@@ -55,10 +55,7 @@ class TestWithFiles : public ::testing::Test {
     }
 
     folder_made_ = false;
-    for (const auto& file : fs_.ListFiles(test_folder_).ConsumeValueOr({})) {
-      fs_.Delete(file);
-    }
-    fs_.Delete(test_folder_);
+    fs_.DeleteRecursive(test_folder_);
   }
 
   // Returns the instance of TestPosixFileSystem to be used by tests.

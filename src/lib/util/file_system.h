@@ -32,11 +32,10 @@ class FileSystem {
   //
   // |directory|. An absolute path to the directory to list.
   //
-  // Returns: A StatusOr with a vector of filenames. An Ok status indicates
-  // that the list operation succeeded, even if the vector is empty.
+  // Returns: A StatusOr with a vector of filenames. An Ok status indicates that the list operation
+  // succeeded, even if the vector is empty.
   //
-  // Note: On unix like systems, the directories "." and ".." should not be
-  // returned.
+  // Note: On unix like systems, the directories "." and ".." should not be returned.
   virtual lib::statusor::StatusOr<std::vector<std::string>> ListFiles(
       const std::string &directory) = 0;
 
@@ -47,13 +46,22 @@ class FileSystem {
   // Returns: True if the file was successfully deleted.
   virtual bool Delete(const std::string &file) = 0;
 
+  // Deletes a directory and all children of that directory.
+  //
+  // |directory|. The starting directory of the delete.
+  //
+  // Returns: True if the directory was successfully deleted.
+  //
+  // Note: The default implementation is a wrapper around Delete(). A more efficient implementation
+  // should be used if it exists on the target system.
+  virtual bool DeleteRecursive(const std::string &directory);
+
   // FileSize returns the size of the |file| on disk.
   //
   // |file|. An absolute path to the file whose size is needed.
   //
-  // Returns: A StatusOr containing the size of the file in bytes. An OK
-  // status indicates that the FileSize operation succeeded, even if the
-  // size_t is 0.
+  // Returns: A StatusOr containing the size of the file in bytes. An OK status indicates that the
+  // FileSize operation succeeded, even if the size_t is 0.
   virtual lib::statusor::StatusOr<size_t> FileSize(const std::string &file) = 0;
 
   // FileExists returns true if the |file| exists.

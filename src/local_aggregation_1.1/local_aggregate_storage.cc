@@ -21,13 +21,11 @@ LocalAggregateStorage::LocalAggregateStorage(
   CHECK(global_project_context_factory_)
       << "No global_project_context_factory provided. Cannot initialize store!";
 
+  DeleteOutdatedMetrics();
   InitializePersistentStore();
-
-  // TODO(zmbush): Look into lazy-loading
-  LoadData();
 }
 
-void LocalAggregateStorage::LoadData() {
+void LocalAggregateStorage::DeleteOutdatedMetrics() {
   for (const auto &customer_folder : fs_->ListFiles(base_directory_).ConsumeValueOr({})) {
     auto customer_dir = absl::StrCat(base_directory_, "/", customer_folder);
 
@@ -49,25 +47,29 @@ void LocalAggregateStorage::LoadData() {
       auto project_context =
           global_project_context_factory_->NewProjectContext(customer_id, project_id);
       if (!project_context) {
-        LOG(WARNING) << "Found customer/project that is not present in the registry: "
-                     << customer_id << " / " << project_id;
-        // TODO(zmbush): Delete the directory, and all sub-files. For now, we just won't load them
+        LOG(WARNING) << "Found customer/project that is not present in the registry: ("
+                     << customer_id << ", " << project_id << "): Deleting it.";
+        if (!fs_->DeleteRecursive(project_dir)) {
+          LOG(ERROR) << "Unable to delete project folder";
+        }
         continue;
       }
 
       for (const auto &metric_file : fs_->ListFiles(project_dir).ConsumeValueOr({})) {
+        auto metric_filename = absl::StrCat(project_dir, "/", metric_file);
+
         uint32_t metric_id;
         if (!absl::SimpleAtoi(metric_file, &metric_id)) {
           LOG(WARNING) << "Found bad metric file name: " << metric_id;
           continue;
         }
 
-        auto status =
-            proto_store_.Read(absl::StrCat(project_dir, "/", metric_file),
-                              &aggregates_[std::make_tuple(customer_id, project_id, metric_id)]);
-        if (!status.ok()) {
-          LOG(WARNING) << "Failed to load aggregate file: " << project_dir << "/" << metric_file
-                       << ": " << status.error_message();
+        if (!project_context->GetMetric(metric_id)) {
+          LOG(WARNING) << "Found metric that is not present in the registry: (" << customer_id
+                       << ", " << project_id << ", " << metric_id << "): Deleting it.";
+          if (!fs_->Delete(metric_filename)) {
+            LOG(ERROR) << "Unable to delete metric file";
+          }
         }
       }
     }
@@ -91,10 +93,9 @@ void LocalAggregateStorage::InitializePersistentStore() {
 
     auto ctx = global_project_context_factory_->NewProjectContext(customer_id, project_id);
     for (const auto &metric_id : ctx->ListMetrics()) {
-      auto tuple = std::make_tuple(customer_id, project_id, metric_id);
-      auto aggregate = aggregates_.find(tuple);
-      if (aggregate == aggregates_.end()) {
-        aggregates_[tuple] = MetricAggregate();
+      auto metric_file = absl::StrCat(project_dir, "/", metric_id);
+      if (!fs_->FileExists(metric_file)) {
+        aggregates_[std::make_tuple(customer_id, project_id, metric_id)] = MetricAggregate();
       }
     }
   }
@@ -103,10 +104,31 @@ void LocalAggregateStorage::InitializePersistentStore() {
 MetricAggregate *LocalAggregateStorage::GetMetricAggregate(const uint32_t customer_id,
                                                            const uint32_t project_id,
                                                            const uint32_t metric_id) {
-  auto aggregate = aggregates_.find(std::make_tuple(customer_id, project_id, metric_id));
+  // Check if the file has already been read
+  auto tuple = std::make_tuple(customer_id, project_id, metric_id);
+  auto aggregate = aggregates_.find(tuple);
   if (aggregate != aggregates_.end()) {
     return &aggregate->second;
   }
+
+  // Try to read the file (if the customer_id/project_id/metric_id tuple actually exists in the
+  // registry)
+  auto ctx = global_project_context_factory_->NewProjectContext(customer_id, project_id);
+  if (ctx) {
+    if (ctx->GetMetric(metric_id)) {
+      auto status = proto_store_.Read(
+          absl::StrCat(base_directory_, "/", customer_id, "/", project_id, "/", metric_id),
+          &aggregates_[tuple]);
+
+      if (!status.ok()) {
+        LOG(WARNING) << "Failed to load aggregate file: " << customer_id << "/" << project_id << "/"
+                     << metric_id << ": " << status.error_message();
+      }
+
+      return &aggregates_[tuple];
+    }
+  }
+
   return nullptr;
 }
 

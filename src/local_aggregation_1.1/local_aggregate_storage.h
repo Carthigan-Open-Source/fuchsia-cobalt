@@ -42,13 +42,12 @@ class LocalAggregateStorage {
   util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id, uint32_t metric_id);
 
  private:
-  // LoadData walks the filesystem from the |base_directory_| down and reads the existing
-  // MetricAggregate checkpoint files into the |aggregates_| object. Any customer/project ids that
-  // are not present in the regsitry will be ignored.
+  // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes
+  // MetricAggregate files, and project directories that do not exist in the CobaltRegistry.
   //
-  // TODO(zmbush): In the future non-present metrics will also be ignored.
-  // TODO(zmbush): In future these ignored files/directories will be deleted.
-  void LoadData();
+  // TODO(fxbug.dev/51390): Customers that are not present in the registry should be deleted
+  // too.
+  void DeleteOutdatedMetrics();
 
   // InitializePersistentStore iterates through the registry and creates the customer/project
   // directories for all of the metrics in the registry (if they don't already exist). Additionally,
