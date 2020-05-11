@@ -15,8 +15,7 @@
   }
 
 #elif defined(__Fuchsia__)
-#include "lib/syslog/cpp/logger.h"
-#include "src/lib/fxl/logging.h"
+#include <lib/syslog/cpp/macros.h>
 
 #define INIT_LOGGING(val)
 
