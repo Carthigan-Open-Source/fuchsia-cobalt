@@ -35,6 +35,7 @@ option go_package = "config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
+// Next ID: 26
 message ReportDefinition {
   reserved 5, 6, 7;
   reserved "expected_population_size", "expected_string_set_size", "threshold";
@@ -610,14 +611,85 @@ message ReportDefinition {
   }
 
   // This field is used with all report types that use local differential
-  // privacy.
+  // privacy in Cobalt 1.0:
   //
-  // In Cobalt 1.0 that is: SIMPLE_OCCURRENCE_COUNT AND
+  // SIMPLE_OCCURRENCE_COUNT
   // UNIQUE_N_DAY_ACTIVES.
-  //
-  // In Cobalt 1.1 that is all report types other than
-  // CUSTOM_RAW_DUMP.
   LocalPrivacyNoiseLevel local_privacy_noise_level = 4;
+
+  // The level of differential privacy applied to the report. Each level
+  // corresponds to an epsilon value in the shuffled model.
+  enum PrivacyLevel {
+    PRIVACY_LEVEL_UNKNOWN = 0;
+
+    // epsilon = infinity
+    NO_ADDED_PRIVACY = 1;
+
+    // epsilon = 10
+    LOW_PRIVACY = 2;
+
+    // epsilon = 5
+    MEDIUM_PRIVACY = 3;
+
+    // epsilon = 1
+    HIGH_PRIVACY = 4;
+  }
+
+  // This field is used to specify the privacy level for a Cobalt 1.1 report.
+  // All Cobalt 1.1 report types other than CUSTOM_RAW_DUMP support differential
+  // privacy.
+  PrivacyLevel privacy_level = 20;
+
+  // The probability of a 1-bit being flipped and 1 minus the probability of a
+  // 0-bit being flipped when performing RAPPOR encoding for Cobalt 1.1 reports.
+  //
+  // The value of this field is computed by the registry parser as a function of
+  // other privacy-related fields and an estimate of the user population size.
+  // It should not be set manually in the Cobalt registry.
+  double rappor_prob_flip_1_to_0 = 21;
+
+  // When reporting numerical values with privacy, the values are mapped to
+  // indices from 0 to num_index_points-1 with a randomized rounding method.
+  //
+  // The value of this field is computed by the registry parser as a function of
+  // other privacy-related fields and an estimate of the user population size.
+  // It should not be set manually in the Cobalt registry.
+  uint32 num_index_points = 22;
+
+  // These fields specify the range of values that can be reported by a device
+  // in the specified local_aggregation_period. If the true value to be reported
+  // falls outside specified range, the value is clipped.
+  //
+  // For UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS, the range
+  // applies to the numerical value computed for the device.
+  //
+  // For UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS and
+  // FLEETWIDE_HISTOGRAMS, the range applies to the values contained in the
+  // individual buckets for each histogram.
+  //
+  // For FLEETWIDE_MEANS, the range applies to the per-device sum of the value
+  // to be averaged.
+  //
+  // If a privacy_level is specified, this field is required for reports of type
+  // * UNIQUE_DEVICE_NUMERIC_STATS
+  // * HOURLY_VALUE_NUMERIC_STATS
+  // * UNIQUE_DEVICE_HISTOGRAMS
+  // * HOURLY_VALUE_HISTOGRAMS
+  // * FLEETWIDE_HISTOGRAMS
+  // * FLEETWIDE_MEANS
+  int64 min_value = 23;
+  int64 max_value = 24;
+
+  // This field specifies the maximum count to be reported by a device in the
+  // specified local_aggregation_period. If the true count is greater than
+  // max_count, then the count will be reported as max_count.
+  //
+  // If a privacy_level is specified, this field is required for reports of
+  // type
+  // * FLEETWIDE_OCCURRENCE_COUNTS
+  // * FLEETWIDE_MEANS
+  // * STRING_HISTOGRAMS
+  uint64 max_count = 25;
 
   // Explicit list of known string values. Either this or |candidate_file|
   // should be used, not both. Used for the hashed |component_name|
