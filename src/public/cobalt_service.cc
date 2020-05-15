@@ -72,7 +72,7 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
       observation_store, encrypt_to_shuffler.get(), encrypt_to_analyzer,
       std::make_unique<lib::clearcut::ClearcutUploader>(cfg->target_pipeline->clearcut_endpoint(),
                                                         cfg->target_pipeline->TakeHttpClient()),
-      system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(), nullptr,
+      system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
       cfg->target_pipeline->clearcut_max_retries(), cfg->api_key);
 
   return std::move(shipping_manager);
@@ -109,6 +109,9 @@ CobaltService::CobaltService(CobaltConfig cfg)
   if (!internal_logger_) {
     LOG(ERROR) << "The global_registry provided does not include the expected internal metrics "
                   "project. Cobalt-measuring-cobalt will be disabled.";
+  } else {
+    // This sets up internal metrics for both the ShippingManager and the ClearcutUploader.
+    shipping_manager_->ResetInternalMetrics(internal_logger_.get());
   }
   shipping_manager_->Start();
 }

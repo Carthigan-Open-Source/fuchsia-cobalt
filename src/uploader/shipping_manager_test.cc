@@ -122,7 +122,7 @@ class ShippingManagerTest : public ::testing::Test {
         encrypt_to_analyzer_.get(),
         std::make_unique<lib::clearcut::ClearcutUploader>("https://test.com",
                                                           std::move(http_client)),
-        /*log_source_id=*/11, /*internal_logger=*/nullptr, /*max_attempts_per_upload=*/1);
+        /*log_source_id=*/11, /*max_attempts_per_upload=*/1);
     shipping_manager_->Start();
   }
 

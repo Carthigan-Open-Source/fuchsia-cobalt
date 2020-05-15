@@ -67,6 +67,11 @@ class InternalMetrics {
   // longer be ignored.
   virtual void ResumeLogging() = 0;
 
+  // Returns true if this is an instance of the real implementation of
+  // InternalMetrics that will really do internal logging and false if this
+  // is a fake or no-op implementation.
+  [[nodiscard]] virtual bool IsRealImpl() const = 0;
+
   virtual ~InternalMetrics() = default;
 };
 
@@ -96,6 +101,8 @@ class NoOpInternalMetrics : public InternalMetrics {
 
   void PauseLogging() override {}
   void ResumeLogging() override {}
+
+  [[nodiscard]] bool IsRealImpl() const override { return false; }
 
   ~NoOpInternalMetrics() override = default;
 };
@@ -127,6 +134,8 @@ class InternalMetricsImpl : public InternalMetrics {
 
   void PauseLogging() override { paused_ = true; }
   void ResumeLogging() override { paused_ = false; }
+
+  [[nodiscard]] bool IsRealImpl() const override { return true; }
 
   ~InternalMetricsImpl() override = default;
 

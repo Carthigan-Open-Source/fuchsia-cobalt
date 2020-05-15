@@ -79,9 +79,15 @@ class TargetPipeline : public TargetPipelineInterface {
   ~TargetPipeline() override = default;
 
   [[nodiscard]] std::optional<std::string> shuffler_encryption_key() const override {
+    if (shuffler_encryption_key_.empty()) {
+      return std::optional<std::string>();
+    }
     return shuffler_encryption_key_;
   }
   [[nodiscard]] std::optional<std::string> analyzer_encryption_key() const override {
+    if (analyzer_encryption_key_.empty()) {
+      return std::optional<std::string>();
+    }
     return analyzer_encryption_key_;
   }
 

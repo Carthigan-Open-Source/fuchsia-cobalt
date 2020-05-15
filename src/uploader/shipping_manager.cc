@@ -298,11 +298,11 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
     std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut, int32_t log_source_id,
-    logger::LoggerInterface* internal_logger, size_t max_attempts_per_upload, std::string api_key)
+    size_t max_attempts_per_upload, std::string api_key)
     : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer),
       max_attempts_per_upload_(max_attempts_per_upload),
       clearcut_(std::move(clearcut)),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(internal_logger)),
+      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
       api_key_(std::move(api_key)),
       encrypt_to_shuffler_(encrypt_to_shuffler),
       log_source_id_(log_source_id) {}

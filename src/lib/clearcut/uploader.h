@@ -59,6 +59,10 @@ class ClearcutUploader {
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
   }
 
+  [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
+    return internal_metrics_.get();
+  };
+
  private:
   // Tries once to upload |log_request|.
   Status TryUploadEvents(LogRequest *log_request, std::chrono::steady_clock::time_point deadline);

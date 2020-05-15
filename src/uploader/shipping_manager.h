@@ -125,6 +125,17 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // provided logger.
   virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
 
+  enum Impl {
+    OTHER = 0,
+
+    // This is an instance of the ClearcutV1ShippingManager
+    CLEARCUTV1 = 1
+  };
+
+  // Returns some information about which implementation of ShippingManager
+  // this is an instance of.
+  virtual Impl impl() const { return OTHER; }
+
  private:
   friend class ClearcutV1ShippingManager;
   friend class LocalShippingManager;
@@ -230,6 +241,9 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
 // A concrete subclass of ShippingManager for sending data to Clearcut, which
 // is the backend used by Cobalt 1.0.
+//
+// Note that by default no internal logging of uploaded bytes is performed.
+// You must call ResetInternalMetrics() to set up internal logging.
 class ClearcutV1ShippingManager : public ShippingManager {
  public:
   ClearcutV1ShippingManager(
@@ -239,7 +253,6 @@ class ClearcutV1ShippingManager : public ShippingManager {
       util::EncryptedMessageMaker* encrypt_to_analyzer,
       std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut,
       int32_t log_source_id = system_data::defaultConfigurationData.GetLogSourceId(),
-      logger::LoggerInterface* internal_logger = nullptr,
       size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,
       std::string api_key = "cobalt-default-api-key");
 
@@ -250,6 +263,11 @@ class ClearcutV1ShippingManager : public ShippingManager {
   // Resets the internal metrics for the ShippingManager and the ClearcutUploader to use the
   // provided logger.
   void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override;
+
+  Impl impl() const override { return CLEARCUTV1; }
+
+  const logger::InternalMetrics* internal_metrics() const { return internal_metrics_.get(); };
+  const lib::clearcut::ClearcutUploader* clearcut_uploader() const { return clearcut_.get(); }
 
  private:
   std::unique_ptr<observation_store::ObservationStore::EnvelopeHolder> SendEnvelopeToBackend(

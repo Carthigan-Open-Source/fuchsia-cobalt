@@ -10,6 +10,9 @@
 
 namespace cobalt {
 
+using uploader::ClearcutV1ShippingManager;
+using uploader::ShippingManager;
+
 namespace {
 
 CobaltConfig MinConfigForTesting() {
@@ -26,22 +29,37 @@ CobaltConfig MinConfigForTesting() {
   return cfg;
 }
 
+std::unique_ptr<TargetPipeline> MinClearcutTargetPipeline() {
+  return std::make_unique<TargetPipeline>(system_data::Environment::DEVEL,
+                                          /*shuffler_encryption_key=*/"",
+                                          /*analyzer_encryption_key=*/"", /*http_client=*/nullptr);
+}
+
 }  // namespace
 
-TEST(CobaltService, CrashesWhenConstructingWithNoGlobalRegistry) {
+class CobaltServiceTest : public ::testing::Test {
+ protected:
+  // Gives access to the private getter method shipping_manager() for the
+  // given |cobalt_service|.
+  static uploader::ShippingManager* GetShippingManager(CobaltService* cobalt_service) {
+    return cobalt_service->shipping_manager();
+  }
+};
+
+TEST_F(CobaltServiceTest, CrashesWhenConstructingWithNoGlobalRegistry) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = nullptr;
   ASSERT_DEATH(CobaltService service(std::move(cfg)), "Cannot initialize store");
 }
 
-TEST(CobaltService, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
+TEST_F(CobaltServiceTest, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   CobaltService service(std::move(cfg));
   EXPECT_FALSE(service.has_internal_logger());
 }
 
-TEST(CobaltService, CreatesInternalLoggerWithValidRegistry) {
+TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   std::string registry_bytes;
@@ -49,6 +67,26 @@ TEST(CobaltService, CreatesInternalLoggerWithValidRegistry) {
   ASSERT_TRUE(cfg.global_registry->ParseFromString(registry_bytes));
   CobaltService service(std::move(cfg));
   EXPECT_TRUE(service.has_internal_logger());
+  ShippingManager* shipping_manager = GetShippingManager(&service);
+  ASSERT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
+}
+
+// Tests that when a real ClearcutV1ShippingManager is used that it
+// gets a real internal logger to use.
+TEST_F(CobaltServiceTest, CreatesClearcutV1ShippingManager) {
+  auto cfg = MinConfigForTesting();
+  cfg.global_registry = std::make_unique<CobaltRegistry>();
+  cfg.target_pipeline = MinClearcutTargetPipeline();
+  std::string registry_bytes;
+  ASSERT_TRUE(absl::Base64Unescape(cobalt::logger::kConfig, &registry_bytes));
+  ASSERT_TRUE(cfg.global_registry->ParseFromString(registry_bytes));
+  CobaltService service(std::move(cfg));
+  EXPECT_TRUE(service.has_internal_logger());
+  ShippingManager* shipping_manager = GetShippingManager(&service);
+  ASSERT_TRUE(shipping_manager->impl() == ShippingManager::Impl::CLEARCUTV1);
+  const auto* clearcut_shipping = static_cast<const ClearcutV1ShippingManager*>(shipping_manager);
+  EXPECT_TRUE(clearcut_shipping->internal_metrics()->IsRealImpl());
+  EXPECT_TRUE(clearcut_shipping->clearcut_uploader()->internal_metrics()->IsRealImpl());
 }
 
 }  // namespace cobalt
