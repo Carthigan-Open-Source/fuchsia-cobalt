@@ -10,6 +10,7 @@
 
 namespace cobalt {
 
+using observation_store::ObservationStore;
 using uploader::ClearcutV1ShippingManager;
 using uploader::ShippingManager;
 
@@ -41,8 +42,14 @@ class CobaltServiceTest : public ::testing::Test {
  protected:
   // Gives access to the private getter method shipping_manager() for the
   // given |cobalt_service|.
-  static uploader::ShippingManager* GetShippingManager(CobaltService* cobalt_service) {
+  static ShippingManager* GetShippingManager(CobaltService* cobalt_service) {
     return cobalt_service->shipping_manager();
+  }
+
+  // Gives access to the private getter method observation_store() for the
+  // given |cobalt_service|.
+  static ObservationStore* GetObservationStore(CobaltService* cobalt_service) {
+    return cobalt_service->observation_store();
   }
 };
 
@@ -57,6 +64,10 @@ TEST_F(CobaltServiceTest, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   CobaltService service(std::move(cfg));
   EXPECT_FALSE(service.has_internal_logger());
+  ShippingManager* shipping_manager = GetShippingManager(&service);
+  EXPECT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
+  ObservationStore* observation_store = GetObservationStore(&service);
+  EXPECT_FALSE(observation_store->internal_metrics()->IsRealImpl());
 }
 
 TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
@@ -68,7 +79,9 @@ TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
   CobaltService service(std::move(cfg));
   EXPECT_TRUE(service.has_internal_logger());
   ShippingManager* shipping_manager = GetShippingManager(&service);
-  ASSERT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
+  EXPECT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
+  ObservationStore* observation_store = GetObservationStore(&service);
+  EXPECT_TRUE(observation_store->internal_metrics()->IsRealImpl());
 }
 
 // Tests that when a real ClearcutV1ShippingManager is used that it
@@ -87,6 +100,8 @@ TEST_F(CobaltServiceTest, CreatesClearcutV1ShippingManager) {
   const auto* clearcut_shipping = static_cast<const ClearcutV1ShippingManager*>(shipping_manager);
   EXPECT_TRUE(clearcut_shipping->internal_metrics()->IsRealImpl());
   EXPECT_TRUE(clearcut_shipping->clearcut_uploader()->internal_metrics()->IsRealImpl());
+  ObservationStore* observation_store = GetObservationStore(&service);
+  EXPECT_TRUE(observation_store->internal_metrics()->IsRealImpl());
 }
 
 }  // namespace cobalt

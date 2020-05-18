@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/envelope.pb.h"
@@ -168,6 +169,8 @@ class ObservationStore : public ObservationStoreWriterInterface {
 
   // Resets the internal metrics to use the provided logger.
   virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
+
+  [[nodiscard]] virtual const logger::InternalMetrics* internal_metrics() const = 0;
 
   // Returns true when the size of the data in the ObservationStore exceeds 60%
   // of max_bytes_total.

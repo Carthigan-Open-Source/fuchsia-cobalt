@@ -149,6 +149,10 @@ class FileObservationStore : public ObservationStore {
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
   }
 
+  const logger::InternalMetrics *internal_metrics() const override {
+    return internal_metrics_.get();
+  };
+
   // ListFinalizedFiles lists all files in root directory that match the format
   // <13-digit timestamp>-<7 digit random number>.data
   std::vector<std::string> ListFinalizedFiles() const;

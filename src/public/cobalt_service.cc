@@ -112,6 +112,8 @@ CobaltService::CobaltService(CobaltConfig cfg)
   } else {
     // This sets up internal metrics for both the ShippingManager and the ClearcutUploader.
     shipping_manager_->ResetInternalMetrics(internal_logger_.get());
+    // And this sets it up for the ObservationStore.
+    observation_store_->ResetInternalMetrics(internal_logger_.get());
   }
   shipping_manager_->Start();
 }
