@@ -294,7 +294,7 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
           metadata->mutable_system_profile()->set_channel(profile.channel());
           break;
         case SystemProfileField::REALM:
-          metadata->mutable_system_profile()->set_realm(profile.channel());
+          metadata->mutable_system_profile()->set_realm(profile.realm());
           break;
       }
     }
