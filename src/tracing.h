@@ -7,7 +7,7 @@
 
 #if defined(__Fuchsia__)
 
-#include <trace/event.h>
+#include <lib/trace/event.h>
 
 #else
 
