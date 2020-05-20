@@ -31,8 +31,8 @@ go_test("validator_test") {
   deps = [
     ":validator",
     "$cobalt_root/src/registry:cobalt_registry_proto_go",
-    "//garnet/public/go/third_party:github.com/golang/glog",
-    "//garnet/public/go/third_party:github.com/golang/protobuf",
+    "//third_party/golibs:github.com/golang/glog",
+    "//third_party/golibs:github.com/golang/protobuf",
   ]
 }
 
@@ -53,8 +53,8 @@ go_binary("bin") {
     ":main",
     ":validator",
     "$cobalt_root/src/registry:cobalt_registry_proto_go",
-    "//garnet/public/go/third_party:github.com/golang/glog",
-    "//garnet/public/go/third_party:github.com/golang/protobuf",
+    "//third_party/golibs:github.com/golang/glog",
+    "//third_party/golibs:github.com/golang/protobuf",
   ]
 }
 

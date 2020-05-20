@@ -51,7 +51,7 @@ import("//build/rust/rustc_artifact.gni")
 #   rustc_test("foo_test") {
 #     source_root = "src/foo_test.rs",
 #     deps = [
-#       "//garnet/public/rust/bar",
+#       "//src/lib/foo/bar",
 #       "//third_party/rust_crates:clap",
 #       "//third_party/rust_crates:serde",
 #       "//third_party/rust_crates:slab",

@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.9)
 project(cobalt)
 set(CMAKE_CXX_STANDARD 17)
 # Some header files include additional header files based on `__Fuchsia__`'s presence
-# (e.g. https://fuchsia.googlesource.com/garnet/+/master/public/lib/fidl/cpp/internal/header.h).
+# (e.g. https://fuchsia.googlesource.com/fuchsia/+/master/sdk/lib/fidl/cpp/internal/header.h).
 add_compile_definitions(__Fuchsia__)
 # This section adds any sub-directory named "include" with the assumption that it is the root for
 # include paths.

@@ -4,7 +4,6 @@ package cobalt;
 
 import "src/pb/encrypted_message.proto";
 
-
 option go_package = "cobalt";
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -55,11 +54,6 @@ message SystemProfile {
 
   // This is a string representing the type of Fuchsia product from which
   // an observation is collected.
-  //
-  // During development, this is going to refer to layers of the Fuchsia cake
-  // such as "garnet", "zircon", "topaz", etc... In the future, we will use
-  // something related to what sort of device we are running on, such as
-  // "Acme Lightbulb X" or "Machine Corp. Laptop III".
   string product_name = 5;
 
   // This is a string representing the version of the currently running system.

@@ -52,7 +52,7 @@ go_library("cobalt_registry_proto_go") {
   foreach(name, _registry_protos) {
     sources += [ "${name}.pb.go" ]
   }
-  deps = [ "//garnet/public/go/third_party:github.com/golang/protobuf" ]
+  deps = [ "//third_party/golibs:github.com/golang/protobuf" ]
 }
 
 source_set("buckets_config") {

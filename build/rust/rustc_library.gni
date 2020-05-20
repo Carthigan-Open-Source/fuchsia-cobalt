@@ -58,7 +58,7 @@ import("//build/rust/rustc_artifact.gni")
 #
 #   rustc_library("foo-bar") {
 #     deps = [
-#       "//garnet/public/rust/bar",
+#       "//src/lib/foo/bar",
 #       "//third_party/rust_crates:clap",
 #       "//third_party/rust_crates:serde",
 #       "//third_party/rust_crates:slab",

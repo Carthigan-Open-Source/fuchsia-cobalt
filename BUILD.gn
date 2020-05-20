@@ -17,7 +17,7 @@ config("cobalt_config") {
 
   if (is_fuchsia_tree) {
     include_dirs += [
-      "//garnet/public/lib/syslog/cpp",
+      "//sdk/lib/syslog/cpp",
       "//zircon/system/ulib/syslog/include",
     ]
   }
