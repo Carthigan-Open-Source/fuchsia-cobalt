@@ -7,7 +7,7 @@
 #include <memory>
 
 #include "src/lib/util/clock.h"
-#include "src/local_aggregation_1.1/aggregation_procedure.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/observation_batch.pb.h"
 

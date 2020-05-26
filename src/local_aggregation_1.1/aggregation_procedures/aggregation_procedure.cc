@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/local_aggregation_1.1/aggregation_procedure.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 
 #include "src/logging.h"
 
