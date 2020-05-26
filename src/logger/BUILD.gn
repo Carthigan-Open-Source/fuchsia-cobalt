@@ -89,6 +89,7 @@ source_set("encoder") {
   deps = [
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/algorithms/rappor:rappor_encoder",
+    "$cobalt_root/src/pb:metadata_builder",
   ]
   public_deps = [
     ":logger_interface",
@@ -97,6 +98,7 @@ source_set("encoder") {
     "$cobalt_root/src:logging",
     "$cobalt_root/src/algorithms/rappor:rappor_config_helper",
     "$cobalt_root/src/lib/crypto_util",
+    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/registry:buckets_config",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "$cobalt_root/src/registry:packed_event_codes",

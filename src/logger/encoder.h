@@ -17,6 +17,7 @@
 #include "src/logger/status.h"
 #include "src/logger/types.h"
 #include "src/pb/event.pb.h"
+#include "src/pb/metadata_builder.h"
 #include "src/pb/observation2.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
@@ -321,7 +322,7 @@ class Encoder {
                          uint32_t day_index) const;
 
   const system_data::ClientSecret client_secret_;
-  const system_data::SystemDataInterface* system_data_;
+  MetadataBuilder metadata_builder_;
   mutable crypto::Random random_;
 };
 

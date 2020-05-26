@@ -12,6 +12,7 @@
 #include "src/lib/crypto_util/hash.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
+#include "src/pb/metadata_builder.h"
 #include "src/pb/observation2.pb.h"
 #include "src/registry/buckets_config.h"
 #include "src/registry/packed_event_codes.h"
@@ -69,7 +70,7 @@ Status TranslateBasicRapporEncoderStatus(MetricRef metric, const ReportDefinitio
 }  // namespace
 
 Encoder::Encoder(ClientSecret client_secret, const system_data::SystemDataInterface* system_data)
-    : client_secret_(std::move(client_secret)), system_data_(system_data) {}
+    : client_secret_(std::move(client_secret)), metadata_builder_(system_data) {}
 
 Encoder::Result Encoder::EncodeBasicRapporObservation(MetricRef metric,
                                                       const ReportDefinition* report,
@@ -254,8 +255,7 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
   result.status = kOK;
   result.observation = std::make_unique<Observation2>();
   auto* observation = result.observation.get();
-  result.metadata = std::make_unique<ObservationMetadata>();
-  auto* metadata = result.metadata.get();
+  result.metadata = metadata_builder_.Build(metric, *report, day_index);
 
   // Generate the random_id field. Currently we use 8 bytes but our
   // infrastructure allows us to change that in the future if we wish to. The
@@ -264,41 +264,6 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
   static const size_t kNumRandomBytes = 8;
   observation->set_allocated_random_id(new std::string(kNumRandomBytes, 0));
   random_.RandomString(observation->mutable_random_id());
-
-  metadata->set_customer_id(metric.project().customer_id());
-  metadata->set_project_id(metric.project().project_id());
-  metadata->set_metric_id(metric.metric_id());
-  metadata->set_report_id(report->id());
-  metadata->set_day_index(day_index);
-
-  if (system_data_) {
-    const auto& profile = system_data_->system_profile();
-    for (const auto& field : report->system_profile_field()) {
-      switch (field) {
-        case SystemProfileField::OS:
-          metadata->mutable_system_profile()->set_os(profile.os());
-          break;
-        case SystemProfileField::ARCH:
-          metadata->mutable_system_profile()->set_arch(profile.arch());
-          break;
-        case SystemProfileField::BOARD_NAME:
-          metadata->mutable_system_profile()->set_board_name(profile.board_name());
-          break;
-        case SystemProfileField::PRODUCT_NAME:
-          metadata->mutable_system_profile()->set_product_name(profile.product_name());
-          break;
-        case SystemProfileField::SYSTEM_VERSION:
-          metadata->mutable_system_profile()->set_system_version(profile.system_version());
-          break;
-        case SystemProfileField::CHANNEL:
-          metadata->mutable_system_profile()->set_channel(profile.channel());
-          break;
-        case SystemProfileField::REALM:
-          metadata->mutable_system_profile()->set_realm(profile.realm());
-          break;
-      }
-    }
-  }
 
   return result;
 }

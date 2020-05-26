@@ -31,3 +31,27 @@ proto_library("pb") {
   ]
   extra_configs = [ "$cobalt_root:cobalt_config" ]
 }
+
+source_set("metadata_builder") {
+  sources = [
+    "metadata_builder.cc",
+    "metadata_builder.h",
+  ]
+  public_deps = [ ":pb" ]
+
+  deps = [
+    "$cobalt_root/src/logger:project_context",
+    "$cobalt_root/src/system_data",
+  ]
+}
+
+source_set("tests") {
+  testonly = true
+  sources = [ "metadata_builder_test.cc" ]
+  deps = [
+    ":metadata_builder",
+    "$cobalt_root/src/logger:project_context",
+    "$cobalt_root/src/system_data:fake_system_data",
+    "//third_party/googletest:gtest",
+  ]
+}
