@@ -85,11 +85,11 @@ logger::Status ObservationGenerator::GenerateObservations(
                                                                         std::get<1>(project_id));
 
       for (auto& metric_id : project->ListMetrics()) {
-        auto metric = project->GetMetric(metric_id);
-        auto aggregate = aggregate_storage_->GetMetricAggregate(
+        const auto* metric = project->GetMetric(metric_id);
+        auto* aggregate = aggregate_storage_->GetMetricAggregate(
             project->project().customer_id(), project->project().project_id(), metric->id());
 
-        for (auto& report : metric->reports()) {
+        for (const auto& report : metric->reports()) {
           auto procedure = AggregationProcedure::Get(*metric, report);
 
           if (procedure && aggregate->mutable_by_report_id()->count(report.id())) {
