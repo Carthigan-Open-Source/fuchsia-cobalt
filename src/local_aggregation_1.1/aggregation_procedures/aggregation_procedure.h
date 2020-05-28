@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 
+#include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
@@ -34,15 +35,8 @@ class AggregationProcedure {
  public:
   // A struct for passing time information to MaybeGenerateObservation()
   struct TimeInfo {
-    // These are used for daily/weekly/monthly aggregates, this will be set to the day index of
-    // yesterday in UTC and system local timezone.
-    uint32_t final_day_index_utc;
-    uint32_t final_day_index_local;
-
-    // These are used for hourly aggregates, this will be set to the hour index of the hour that
-    // just passed in UTC and system local timezone.
-    uint32_t final_hour_index_utc;
-    uint32_t final_hour_index_local;
+    uint32_t day_index;
+    uint32_t hour_index;
   };
 
   AggregationProcedure() = default;
@@ -59,14 +53,16 @@ class AggregationProcedure {
   // UpdateAggregate takes an |event_record| and adds it to the given |aggregate| object according
   // to the aggregation procedure implemented by this instance of AggregationProcedure.
   //
+  // |time_info|: Time period for which this observation should be generated.
   // |event_record|: The event that needs to be added to the aggregate.
   // |aggregate|: A mutable ReportAggregate object.
-  virtual void UpdateAggregate(const logger::EventRecord &event_record,
+  virtual void UpdateAggregate(const TimeInfo &time_info, const logger::EventRecord &event_record,
                                ReportAggregate *aggregate) = 0;
 
-  // MaybeGenerateObservation attempts to generate an observation for the given report. If the
-  // report should not generate an observation at this time (for example a daily metric that has
-  // generated an observation within the last day), nullptr should be returned.
+  // GenerateObservations generates zero or more observations for the given report.
+  //
+  // A non-ok Status means there was an error at some point while generating observations. An empty
+  // vector simply means that no observations needed to be generated.
   //
   // |time_info|: Time period for which this observation should be generated.
   // |encoder|: An instance of logger::Encoder that should be used to encode the observations.
@@ -75,7 +71,7 @@ class AggregationProcedure {
   // Note: This function should maintain only the minimum amount of data required to generate future
   // observations. If the ReportAggregate contains data points that cannot be useful for any future
   // observations, they should be deleted.
-  virtual std::unique_ptr<logger::Encoder::Result> MaybeGenerateObservation(
+  virtual lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation2>>> GenerateObservations(
       const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) = 0;
 };
 
@@ -84,17 +80,18 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   explicit UnimplementedAggregationProcedure(std::string name) : name_(std::move(name)) {}
   ~UnimplementedAggregationProcedure() override = default;
 
-  void UpdateAggregate(const logger::EventRecord & /* event_record */,
+  void UpdateAggregate(const TimeInfo & /* time_info */,
+                       const logger::EventRecord & /* event_record */,
                        ReportAggregate * /* aggregate */) override {
     LOG(ERROR) << "UpdateAggregate is UNIMPLEMENTED for " << name_;
   }
 
-  std::unique_ptr<logger::Encoder::Result> MaybeGenerateObservation(
+  lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation2>>> GenerateObservations(
       const TimeInfo & /* time_info */, const logger::Encoder * /* encoder */,
       ReportAggregate * /* aggregate */) override {
     LOG(ERROR) << "MaybeGenerateObservation is UNIMPLEMENTED for " << name_;
 
-    return nullptr;
+    return std::vector<std::unique_ptr<Observation2>>();
   }
 
  private:

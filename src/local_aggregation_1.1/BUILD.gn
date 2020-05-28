@@ -64,6 +64,7 @@ source_set("local_aggregation") {
   deps = [
     ":local_aggregate_storage",
     ":observation_generator",
+    "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/logger:encoder",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/logger:project_context_factory",
@@ -85,6 +86,7 @@ source_set("observation_generator") {
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/logger:encoder",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/pb:metadata_builder",
     "aggregation_procedures",
   ]
   public_deps = [ "$cobalt_root/src/logger:observation_writer" ]
