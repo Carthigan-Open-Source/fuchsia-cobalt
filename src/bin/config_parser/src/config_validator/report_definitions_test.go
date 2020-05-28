@@ -479,3 +479,158 @@ func TestHistogramReportsHaveIntBuckets(t *testing.T) {
 		t.Errorf("Accepted INT_RANGE_HISTOGRAM report with an invalid exponential step_multiplier in the metric: %v", err)
 	}
 }
+
+func TestValidateHasNoCobalt11OnlyFields(t *testing.T) {
+	r := config.ReportDefinition{
+		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with privacy_level set.")
+	}
+
+	r = config.ReportDefinition{
+		MinValue: 10,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with min_value set.")
+	}
+
+	r = config.ReportDefinition{
+		MaxValue: 10,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with max_value set.")
+	}
+
+	r = config.ReportDefinition{
+		MaxCount: 10,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with max_count set.")
+	}
+
+	r = config.ReportDefinition{
+		LocalAggregationProcedure: config.ReportDefinition_MEAN,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with local_aggregation_procedure set.")
+	}
+
+	r = config.ReportDefinition{
+		LocalAggregationProcedurePercentileN: 2,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with local_aggregation_procedure_percentile_n set.")
+	}
+
+	r = config.ReportDefinition{
+		LocalAggregationPeriod: config.WindowSize_WINDOW_1_DAY,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with local_aggregation_period set.")
+	}
+}
+
+func TestValidateHasNoFieldsDeprecatedInCobalt11(t *testing.T) {
+	r := config.ReportDefinition{
+		LocalPrivacyNoiseLevel: config.ReportDefinition_NONE,
+	}
+
+	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with local_privacy_noise_level set.")
+	}
+
+	r = config.ReportDefinition{
+		CandidateList: []string{"hello"},
+	}
+
+	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with candidate_list set.")
+	}
+
+	r = config.ReportDefinition{
+		WindowSize: []config.WindowSize{config.WindowSize_WINDOW_1_DAY},
+	}
+
+	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with window_size set.")
+	}
+
+	r = config.ReportDefinition{
+		AggregationWindow: []*config.OnDeviceAggregationWindow{
+			&config.OnDeviceAggregationWindow{},
+		},
+	}
+
+	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with aggregation_window set.")
+	}
+}
+
+func TestValidateHasNoCustomRawDumpOnlyFields(t *testing.T) {
+	r := config.ReportDefinition{
+		OutputLocation: "output_location",
+	}
+
+	if err := validateHasNoCustomRawDumpOnlyFields(r); err == nil {
+		t.Error("Accepted non-CUSTOM_RAW_DUMP report with output_location set.")
+	}
+}
+
+func TestValidateMinMaxValue(t *testing.T) {
+	r := config.ReportDefinition{}
+
+	if err := validateMinValueMaxValue(r); err == nil {
+		t.Error("Accepted min_value and max_value not set.")
+	}
+
+	r = config.ReportDefinition{
+		MinValue: 3,
+		MaxValue: 3,
+	}
+
+	if err := validateMinValueMaxValue(r); err == nil {
+		t.Error("Accepted report with min_value == max_value.")
+	}
+
+	r = config.ReportDefinition{
+		MinValue: 10,
+		MaxValue: 3,
+	}
+
+	if err := validateMinValueMaxValue(r); err == nil {
+		t.Error("Accepted report with min_value > max_value.")
+	}
+
+	r = config.ReportDefinition{
+		MinValue: -10,
+		MaxValue: 3,
+	}
+
+	if err := validateMinValueMaxValue(r); err != nil {
+		t.Errorf("Failed to validate valid min_value max_value combination: %v", err)
+	}
+}
+
+func TestValidateCustomRawDumpReportDef(t *testing.T) {
+	r := config.ReportDefinition{}
+
+	if err := validateCustomRawDumpReportDef(r); err == nil {
+		t.Error("Accepted CUSTOM_RAW_DUMP report def with no output_location.")
+	}
+
+	r = config.ReportDefinition{
+		OutputLocation: "Something",
+	}
+
+	if err := validateCustomRawDumpReportDef(r); err != nil {
+		t.Errorf("Failed to validate CUSTOM_RAW_DUMP report def with: %s", err)
+	}
+}

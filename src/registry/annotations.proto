@@ -11,6 +11,8 @@ option go_package = "config";
 
 message CobaltOptions {
   bool hide_on_client = 1;
+  bool deprecated_in_1_1 = 2;
+  bool added_in_1_1 = 3;
 }
 
 extend google.protobuf.FieldOptions {

@@ -6,6 +6,7 @@ package config_validator
 
 import (
 	"config"
+	"errors"
 	"fmt"
 )
 
@@ -73,6 +74,19 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 	config.MetricDefinition_CUSTOM: map[config.ReportDefinition_ReportType]bool{
 		config.ReportDefinition_CUSTOM_RAW_DUMP: true,
 	},
+}
+
+// Report types introduced in Cobalt 1.1.
+var cobalt11ReportTypesSet = map[config.ReportDefinition_ReportType]bool{
+	config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS: true,
+	config.ReportDefinition_UNIQUE_DEVICE_COUNTS:        true,
+	config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:    true,
+	config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:     true,
+	config.ReportDefinition_FLEETWIDE_HISTOGRAMS:        true,
+	config.ReportDefinition_FLEETWIDE_MEANS:             true,
+	config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS: true,
+	config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:  true,
+	config.ReportDefinition_STRING_HISTOGRAMS:           true,
 }
 
 func validateReportDefinitions(m config.MetricDefinition) error {
@@ -149,12 +163,62 @@ func validateReportType(mt config.MetricDefinition_MetricType, rt config.ReportD
 	return nil
 }
 
-/////////////////////////////////////////////////////////////////
-// Validation for specific report types:
-/////////////////////////////////////////////////////////////////
-
 // Validates ReportDefinitions of some types.
 func validateReportDefinitionForType(r config.ReportDefinition) error {
+	switch r.ReportType {
+	case
+		// Report types deprecated in Cobalt 1.1.
+		config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
+		config.ReportDefinition_EVENT_COMPONENT_OCCURRENCE_COUNT,
+		config.ReportDefinition_NUMERIC_AGGREGATION,
+		config.ReportDefinition_INT_RANGE_HISTOGRAM,
+		config.ReportDefinition_NUMERIC_PERF_RAW_DUMP,
+		config.ReportDefinition_UNIQUE_N_DAY_ACTIVES,
+		config.ReportDefinition_PER_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_PER_DEVICE_HISTOGRAM:
+		return validateReportsDeprecatedInCobalt11(r)
+
+	case config.ReportDefinition_CUSTOM_RAW_DUMP:
+		return validateCustomRawDumpReportDef(r)
+	}
+
+	return validateReportsAddedInCobalt11(r)
+}
+
+// Validate reports with a type added in Cobalt 1.1.
+func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
+	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err != nil {
+		return err
+	}
+
+	if err := validateHasNoCustomRawDumpOnlyFields(r); err != nil {
+		return err
+	}
+
+	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
+		if err := validateReportWithPrivacy(r); err != nil {
+			return err
+		}
+	}
+
+	switch r.ReportType {
+	case config.ReportDefinition_STRING_HISTOGRAMS:
+		return validateStringHistogramsReportDef(r)
+	}
+
+	return nil
+}
+
+// Validate reports with a type deprecated in Cobalt 1.1.
+func validateReportsDeprecatedInCobalt11(r config.ReportDefinition) error {
+	if err := validateHasNoCobalt11OnlyFields(r); err != nil {
+		return err
+	}
+
+	if err := validateHasNoCustomRawDumpOnlyFields(r); err != nil {
+		return err
+	}
+
 	switch r.ReportType {
 	case config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT:
 		return validateSimpleOccurrenceCountReportDef(r)
@@ -166,12 +230,42 @@ func validateReportDefinitionForType(r config.ReportDefinition) error {
 		return validatePerDeviceHistogramReportDef(r)
 	case config.ReportDefinition_NUMERIC_AGGREGATION:
 		return validateNumericAggregationReportDef(r)
-	case config.ReportDefinition_STRING_HISTOGRAMS:
-		return validateStringHistogramsReportDef(r)
 	}
 
 	return nil
 }
+
+func validateReportWithPrivacy(r config.ReportDefinition) error {
+	switch r.ReportType {
+	case
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
+		if err := validateMinValueMaxValue(r); err != nil {
+			return err
+		}
+	case
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_STRING_HISTOGRAMS:
+		if err := validateMaxCount(r); err != nil {
+			return err
+		}
+	case config.ReportDefinition_FLEETWIDE_MEANS:
+		if err := validateMinValueMaxValue(r); err != nil {
+			return err
+		}
+		if err := validateMaxCount(r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+/////////////////////////////////////////////////////////////////
+// Validation for specific report types:
+/////////////////////////////////////////////////////////////////
 
 func validateSimpleOccurrenceCountReportDef(r config.ReportDefinition) error {
 	if err := validateLocalPrivacyNoiseLevel(r); err != nil {
@@ -228,6 +322,13 @@ func validateStringHistogramsReportDef(r config.ReportDefinition) error {
 	return nil
 }
 
+func validateCustomRawDumpReportDef(r config.ReportDefinition) error {
+	if len(r.OutputLocation) == 0 {
+		return errors.New("output_location is required for reports of type CUSTOM_RAW_DUMP.")
+	}
+	return nil
+}
+
 /////////////////////////////////////////////////////////////////
 // Validation for specific fields of report definitions
 //
@@ -267,6 +368,82 @@ func validatePercentiles(r config.ReportDefinition) error {
 				"Percentiles must be in the range 0-100.  Received value %d for report of type %s.",
 				percentage, r.ReportType)
 		}
+	}
+
+	return nil
+}
+
+func validateMaxCount(r config.ReportDefinition) error {
+	if r.MaxCount == 0 {
+		return fmt.Errorf("max_count must be set for reports of type %s", r.ReportType)
+	}
+
+	return nil
+}
+
+func validateMinValueMaxValue(r config.ReportDefinition) error {
+	if r.MaxValue == 0 && r.MinValue == 0 {
+		return fmt.Errorf("min_value and max_value must be set for reports of type %s", r.ReportType)
+	}
+
+	if r.MaxValue <= r.MinValue {
+		return fmt.Errorf("min_value must be smaller than max_value: %v >= %v", r.MinValue, r.MaxValue)
+	}
+
+	return nil
+}
+
+func validateHasNoCobalt11OnlyFields(r config.ReportDefinition) error {
+	rt := r.ReportType
+	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
+		return fmt.Errorf("The privacy_level field cannot be set for reports of type %s", rt)
+	}
+
+	if r.MinValue != 0 || r.MaxValue != 0 || r.MaxCount != 0 {
+		return fmt.Errorf("The min_value, max_value and max_count field cannot be set for reports of type %s", rt)
+	}
+
+	if r.LocalAggregationProcedure != config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET {
+		return fmt.Errorf("The local_aggregation_procedure field cannot be set for reports of type %s", rt)
+	}
+
+	if r.LocalAggregationProcedurePercentileN != 0 {
+		return fmt.Errorf("The field local_aggregation_procedure_percentile_n cannot be set for reports of type %s", rt)
+	}
+
+	if r.LocalAggregationPeriod != config.WindowSize_UNSET {
+		return fmt.Errorf("The local_aggregation_period field cannot be set for reports of type %s", rt)
+	}
+
+	return nil
+}
+
+func validateHasNoFieldsDeprecatedInCobalt11(r config.ReportDefinition) error {
+	rt := r.ReportType
+	if r.LocalPrivacyNoiseLevel != config.ReportDefinition_NOISE_LEVEL_UNSET {
+		return fmt.Errorf("The local_privacy_noise_level field cannot be set for reports of type %s", rt)
+	}
+
+	if r.CandidateList != nil && len(r.CandidateList) != 0 {
+		return fmt.Errorf("The candidate_list field cannot be set for reports of type %s", rt)
+	}
+
+	if len(r.WindowSize) != 0 {
+		return fmt.Errorf("The window_size field cannot be set for reports of type %s", rt)
+	}
+
+	if len(r.AggregationWindow) != 0 {
+		return fmt.Errorf("The aggregation_window field cannot be set for reports of type %s", rt)
+	}
+
+	return nil
+}
+
+func validateHasNoCustomRawDumpOnlyFields(r config.ReportDefinition) error {
+	rt := r.ReportType
+
+	if r.OutputLocation != "" {
+		return fmt.Errorf("The output_location field cannot be set for reports of type %s", rt)
 	}
 
 	return nil
