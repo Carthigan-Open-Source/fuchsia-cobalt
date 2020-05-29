@@ -33,6 +33,6 @@ source_set("logging") {
 source_set("tracing") {
   sources = [ "tracing.h" ]
   if (is_fuchsia_tree) {
-    public_deps = [ "//zircon/public/lib/trace" ]
+    public_deps = [ "//zircon/system/ulib/trace" ]
   }
 }
