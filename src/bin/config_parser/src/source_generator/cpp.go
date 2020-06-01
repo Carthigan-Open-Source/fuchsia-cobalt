@@ -35,6 +35,7 @@ func (_ CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName str
 	}
 	so.writeLine("")
 	so.writeLine("#include <cstdint>")
+	so.writeLine("#include <vector>")
 	so.writeLine("")
 }
 
@@ -117,6 +118,29 @@ func (_ CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 func (_ CPP) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	name = append([]string{"k"}, name...)
 	so.writeLineFmt("const char %s[] = \"%s\";", toCamelCase(name...), value)
+}
+
+func (_ CPP) writeStructBegin(so *sourceOutputter, name ...string) {
+	so.writeLineFmt("struct %s {", toPascalCase(name...))
+}
+
+func (_ CPP) writeStructField(so *sourceOutputter, name, typeName []string) {
+	so.writeLineFmt("  %s %s;", toPascalCase(typeName...), toSnakeCase(name...))
+}
+
+func (_ CPP) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
+	so.writeLine("")
+	so.writeLineFmt("  [[nodiscard]] std::vector<uint32_t> ToVector() const {")
+	so.writeLine("    return {")
+	for _, field := range fields {
+		so.writeLineFmt("      %s,", toSnakeCase(field...))
+	}
+	so.writeLine("    };")
+	so.writeLine("  }")
+}
+
+func (_ CPP) writeStructEnd(so *sourceOutputter) {
+	so.writeLine("};")
 }
 
 // Returns an output formatter that will output the contents of a C++ header
