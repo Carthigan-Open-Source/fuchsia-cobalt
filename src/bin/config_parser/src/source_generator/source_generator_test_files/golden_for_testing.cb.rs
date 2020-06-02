@@ -32,6 +32,15 @@ pub const METRIC_METRIC_ID: u32 = 600;
 // second metric
 pub const SECOND_METRIC_METRIC_ID: u32 = 601;
 
+// Index into the list of Metrics. Used to look up Metrics in the registry proto directly.
+pub const THE_METRIC_NAME_METRIC_INDEX: u32 = 0;
+pub const THE_OTHER_METRIC_NAME_METRIC_INDEX: u32 = 1;
+pub const EVENT_GROUPS_METRIC_INDEX: u32 = 2;
+pub const LINEAR_BUCKETS_METRIC_INDEX: u32 = 3;
+pub const EXPONENTIAL_BUCKETS_METRIC_INDEX: u32 = 4;
+pub const METRIC_METRIC_INDEX: u32 = 5;
+pub const SECOND_METRIC_METRIC_INDEX: u32 = 6;
+
 // Report ID Constants
 // the_metric_name the_report
 pub const THE_METRIC_NAME_THE_REPORT_REPORT_ID: u32 = 10;
@@ -43,6 +52,13 @@ pub const THE_METRIC_NAME_THE_OTHER_REPORT_REPORT_ID: u32 = 20;
 pub const EVENT_GROUPS_THE_REPORT_REPORT_ID: u32 = 30;
 // exponential buckets report
 pub const EXPONENTIAL_BUCKETS_REPORT_REPORT_ID: u32 = 40;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+pub const THE_METRIC_NAME_THE_REPORT_REPORT_INDEX: u32 = 0;
+pub const THE_OTHER_METRIC_NAME_THE_REPORT_REPORT_INDEX: u32 = 1;
+pub const THE_METRIC_NAME_THE_OTHER_REPORT_REPORT_INDEX: u32 = 2;
+pub const EVENT_GROUPS_THE_REPORT_REPORT_INDEX: u32 = 3;
+pub const EXPONENTIAL_BUCKETS_REPORT_REPORT_INDEX: u32 = 4;
 
 // Enum for the_other_metric_name (Metric Dimension 0)
 #[derive(Clone, Copy, PartialEq, PartialOrd, Eq, Ord, Debug, Hash)]

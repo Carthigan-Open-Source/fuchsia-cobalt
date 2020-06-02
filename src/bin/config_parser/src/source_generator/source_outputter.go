@@ -113,6 +113,14 @@ func (so *sourceOutputter) writeIdConstants(constType string, entries map[string
 		so.writeComment(name)
 		so.language.writeConstUint32(so, id, name, constType, "id")
 	}
+
+	if so.forTesting {
+		so.writeLine("")
+		so.writeCommentFmt("Index into the list of %ss. Used to look up %ss in the registry proto directly.", constType, constType)
+		for i, name := range keys {
+			so.language.writeConstUint32(so, uint32(i), name, constType, "index")
+		}
+	}
 	so.writeLine("")
 }
 

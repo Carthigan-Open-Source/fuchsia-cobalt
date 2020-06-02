@@ -165,3 +165,12 @@ wrong order, and it's all type checked.
 
 For more examples of what would be outputted, see the files under the
 source_generator_test_files directory.
+
+## For testing
+
+The source generator outputs a few extra things for use in testing cobalt. These include:
+
+- ReportIds.
+- metric/report indices
+    - These indices are the index of the associated metric/report in the registry proto array. These
+      can be used to look up metrics/reports without needing an external ID index.

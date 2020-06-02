@@ -38,6 +38,15 @@ const uint32_t kMetricMetricId = 600;
 // second metric
 const uint32_t kSecondMetricMetricId = 601;
 
+// Index into the list of Metrics. Used to look up Metrics in the registry proto directly.
+const uint32_t kTheMetricNameMetricIndex = 0;
+const uint32_t kTheOtherMetricNameMetricIndex = 1;
+const uint32_t kEventGroupsMetricIndex = 2;
+const uint32_t kLinearBucketsMetricIndex = 3;
+const uint32_t kExponentialBucketsMetricIndex = 4;
+const uint32_t kMetricMetricIndex = 5;
+const uint32_t kSecondMetricMetricIndex = 6;
+
 // Report ID Constants
 // the_metric_name the_report
 const uint32_t kTheMetricNameTheReportReportId = 10;
@@ -49,6 +58,13 @@ const uint32_t kTheMetricNameTheOtherReportReportId = 20;
 const uint32_t kEventGroupsTheReportReportId = 30;
 // exponential buckets report
 const uint32_t kExponentialBucketsReportReportId = 40;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+const uint32_t kTheMetricNameTheReportReportIndex = 0;
+const uint32_t kTheOtherMetricNameTheReportReportIndex = 1;
+const uint32_t kTheMetricNameTheOtherReportReportIndex = 2;
+const uint32_t kEventGroupsTheReportReportIndex = 3;
+const uint32_t kExponentialBucketsReportReportIndex = 4;
 
 // Enum for the_other_metric_name (Metric Dimension 0)
 namespace __the_other_metric_name_metric_dimension_0_internal_scope_do_not_use__ {

@@ -48,6 +48,22 @@ const int metricMetricId = 600;
 // ignore: constant_identifier_names
 const int secondMetricMetricId = 601;
 
+// Index into the list of Metrics. Used to look up Metrics in the registry proto directly.
+// ignore: constant_identifier_names
+const int theMetricNameMetricIndex = 0;
+// ignore: constant_identifier_names
+const int theOtherMetricNameMetricIndex = 1;
+// ignore: constant_identifier_names
+const int eventGroupsMetricIndex = 2;
+// ignore: constant_identifier_names
+const int linearBucketsMetricIndex = 3;
+// ignore: constant_identifier_names
+const int exponentialBucketsMetricIndex = 4;
+// ignore: constant_identifier_names
+const int metricMetricIndex = 5;
+// ignore: constant_identifier_names
+const int secondMetricMetricIndex = 6;
+
 // Report ID Constants
 // the_metric_name the_report
 // ignore: constant_identifier_names
@@ -64,6 +80,18 @@ const int eventGroupsTheReportReportId = 30;
 // exponential buckets report
 // ignore: constant_identifier_names
 const int exponentialBucketsReportReportId = 40;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+// ignore: constant_identifier_names
+const int theMetricNameTheReportReportIndex = 0;
+// ignore: constant_identifier_names
+const int theOtherMetricNameTheReportReportIndex = 1;
+// ignore: constant_identifier_names
+const int theMetricNameTheOtherReportReportIndex = 2;
+// ignore: constant_identifier_names
+const int eventGroupsTheReportReportIndex = 3;
+// ignore: constant_identifier_names
+const int exponentialBucketsReportReportIndex = 4;
 
 // Enum for the_other_metric_name (Metric Dimension 0)
 class TheOtherMetricNameMetricDimension0 {

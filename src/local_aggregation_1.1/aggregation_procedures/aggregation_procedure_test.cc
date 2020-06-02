@@ -15,8 +15,8 @@ TEST(AggregationProcedure, GetWorks) {
       logger::ProjectContextFactory::CreateFromCobaltRegistryBase64(kCobaltRegistryBase64);
 
   auto project = global_project_context_factory->NewProjectContext(kCustomerId, kProjectId);
-  auto metric = project->GetMetric(1);
-  auto report = metric->reports(0);
+  const auto *metric = project->GetMetric(kMetricA1aMetricId);
+  auto report = metric->reports(kMetricA1aReportA1repAReportIndex);
 
   ASSERT_NE(AggregationProcedure::Get(*metric, report), nullptr);
 }
