@@ -59,6 +59,11 @@ class InternalMetrics {
   virtual void InaccurateClockEventsDropped(int64_t event_count, uint32_t customer_id,
                                             uint32_t project_id) = 0;
 
+  // cobalt_internal::metrics::set_software_distribution_info_called is logged
+  // when the SystemData receives SoftwareDistributionInfo.
+  virtual void SetSoftwareDistributionInfoCalled(
+      SetSoftwareDistributionInfoCalledEventCodes event_codes) = 0;
+
   // After PauseLogging is called, all calls to log internal metrics will be
   // ignored.
   virtual void PauseLogging() = 0;
@@ -99,6 +104,9 @@ class NoOpInternalMetrics : public InternalMetrics {
   void InaccurateClockEventsDropped(int64_t event_count, uint32_t customer_id,
                                     uint32_t project_id) override {}
 
+  void SetSoftwareDistributionInfoCalled(
+      SetSoftwareDistributionInfoCalledEventCodes event_codes) override {}
+
   void PauseLogging() override {}
   void ResumeLogging() override {}
 
@@ -131,6 +139,9 @@ class InternalMetricsImpl : public InternalMetrics {
 
   void InaccurateClockEventsDropped(int64_t event_count, uint32_t customer_id,
                                     uint32_t project_id) override;
+
+  void SetSoftwareDistributionInfoCalled(
+      SetSoftwareDistributionInfoCalledEventCodes event_codes) override;
 
   void PauseLogging() override { paused_ = true; }
   void ResumeLogging() override { paused_ = false; }

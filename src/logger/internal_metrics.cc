@@ -134,4 +134,20 @@ void InternalMetricsImpl::InaccurateClockEventsDropped(int64_t event_count, uint
   }
 }
 
+void InternalMetricsImpl::SetSoftwareDistributionInfoCalled(
+    SetSoftwareDistributionInfoCalledEventCodes event_codes) {
+  if (paused_) {
+    return;
+  }
+
+  auto status = logger_->LogEventCount(kSetSoftwareDistributionInfoCalledMetricId,
+                                       event_codes.ToVector(), "", 0, 1);
+
+  if (status != kOK) {
+    VLOG(1) << "InternalMetricsImpl::SetSoftwareDistributionInfoCalled: LogEventCount() returned "
+               "status="
+            << status;
+  }
+}  // namespace cobalt::logger
+
 }  // namespace cobalt::logger
