@@ -99,7 +99,7 @@ struct CalendarDate {
 //
 // (TimeToDayIndex(time, time_zone) * 48) + (tm_hour * 2) + (tm_dst ? 0 : 1)
 //
-// See: go/fx-cobalt-hour-id for more details
+// See: https://fuchsia.googlesource.com/cobalt/+/master/docs/hour_id.md
 uint32_t TimeToHourId(time_t time, MetricDefinition::TimeZonePolicy time_zone);
 
 // Returns the day index corresponding to |time| in the given |time_zone|
