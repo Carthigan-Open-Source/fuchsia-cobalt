@@ -88,7 +88,7 @@ metrics_registry("encoder_test_registry") {
   skip_validation = true
   for_testing = true
   source = "encoder_test_registry.yaml"
-  namespace = "cobalt.logger"
+  namespace = "cobalt.logger.testing.encoder_test_registry"
   var_name = "cobalt_registry_base64"
 
   generate_binarypb = false

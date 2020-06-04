@@ -92,12 +92,13 @@ void PopulateBoardName(SystemProfile* profile) {}
 
 SystemData::SystemData(const std::string& product_name, const std::string& board_name_suggestion,
                        ReleaseStage release_stage, const std::string& version)
-    : release_stage_(release_stage) {
+    : internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
+      release_stage_(release_stage) {
   system_profile_.set_product_name(product_name);
   system_profile_.set_board_name(board_name_suggestion);
   system_profile_.set_system_version(version);
-  SetChannel("<unset>");
-  SetRealm("<unset>");
+  system_profile_.set_realm("<unset>");
+  system_profile_.set_channel("<unset>");
   PopulateSystemProfile();
 }
 
@@ -105,7 +106,63 @@ void SystemData::SetChannel(const std::string& channel) { system_profile_.set_ch
 
 void SystemData::SetRealm(const std::string& realm) { system_profile_.set_realm(realm); }
 
+void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
+  logger::SetSoftwareDistributionInfoCalledEventCodes event_codes;
+
+  if (system_profile_.channel() == "<unset>") {
+    event_codes.previous_channel =
+        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel_Unset;
+  } else if (system_profile_.channel() == "<unknown>") {
+    event_codes.previous_channel =
+        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel_Unknown;
+  } else {
+    event_codes.previous_channel =
+        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel_Valid;
+  }
+
+  if (system_profile_.realm() == "<unset>") {
+    event_codes.previous_realm =
+        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousRealm_Unset;
+  } else if (system_profile_.realm() == "<unknown>") {
+    event_codes.previous_realm =
+        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousRealm_Unknown;
+  } else {
+    event_codes.previous_realm =
+        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousRealm_Valid;
+  }
+
+  if (info.channel) {
+    if (info.channel.value().empty()) {
+      system_profile_.set_channel("<unknown>");
+      event_codes.new_channel =
+          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewChannel_Unknown;
+    } else {
+      system_profile_.set_channel(info.channel.value());
+      event_codes.new_channel =
+          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewChannel_Valid;
+    }
+  }
+
+  if (info.realm) {
+    if (info.realm.value().empty()) {
+      system_profile_.set_realm("<unknown>");
+      event_codes.new_realm =
+          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewRealm_Unknown;
+    } else {
+      system_profile_.set_realm(info.realm.value());
+      event_codes.new_realm =
+          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewRealm_Valid;
+    }
+  }
+
+  internal_metrics_->SetSoftwareDistributionInfoCalled(event_codes);
+}
+
 void SystemData::OverrideSystemProfile(const SystemProfile& profile) { system_profile_ = profile; }
+
+void SystemData::ResetInternalMetrics(logger::LoggerInterface* internal_logger) {
+  internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
+};
 
 void SystemData::PopulateSystemProfile() {
 #if defined(__linux__)

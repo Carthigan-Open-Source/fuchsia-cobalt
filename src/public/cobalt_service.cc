@@ -114,6 +114,8 @@ CobaltService::CobaltService(CobaltConfig cfg)
     shipping_manager_->ResetInternalMetrics(internal_logger_.get());
     // And this sets it up for the ObservationStore.
     observation_store_->ResetInternalMetrics(internal_logger_.get());
+    // And this sets it up for SystemData.
+    system_data_.ResetInternalMetrics(internal_logger_.get());
   }
   shipping_manager_->Start();
 }

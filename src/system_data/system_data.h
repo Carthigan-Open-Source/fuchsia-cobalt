@@ -12,10 +12,16 @@
 #include <vector>
 
 #include "src/lib/util/protected_fields.h"
+#include "src/logger/internal_metrics.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::system_data {
+
+struct SoftwareDistributionInfo {
+  std::optional<std::string> realm;
+  std::optional<std::string> channel;
+};
 
 // An abstraction of the interface to SystemData that allows mocking in
 // tests.
@@ -38,6 +44,9 @@ class SystemDataInterface {
   // Resets the current realm value.
   virtual void SetRealm(const std::string& realm) = 0;
 
+  // Resets the current software distribution info.
+  virtual void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) = 0;
+
   // Returns the current channel.
   [[nodiscard]] virtual const std::string& channel() const = 0;
 
@@ -46,6 +55,9 @@ class SystemDataInterface {
 
   // Returns the current ReleaseStage.
   [[nodiscard]] virtual const ReleaseStage& release_stage() const = 0;
+
+  // Resets the internal metrics to use the provided logger.
+  virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
 };
 
 // The embedding client creates a singleton instance of SystemData at start-up
@@ -100,7 +112,11 @@ class SystemData : public SystemDataInterface {
 
   const std::string& realm() const override { return system_profile_.realm(); }
 
+  void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override;
+
   const ReleaseStage& release_stage() const override { return release_stage_; }
+
+  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override;
 
   // Overrides the stored SystemProfile. Useful for testing.
   void OverrideSystemProfile(const SystemProfile& profile);
@@ -109,6 +125,7 @@ class SystemData : public SystemDataInterface {
   void PopulateSystemProfile();
 
   SystemProfile system_profile_;
+  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
   struct UnprotectedExperiments {
     std::vector<Experiment> experiments;
   };

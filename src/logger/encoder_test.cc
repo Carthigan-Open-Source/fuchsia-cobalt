@@ -37,6 +37,8 @@ namespace logger {
 
 namespace {
 
+namespace registry = testing::encoder_test_registry;
+
 constexpr uint32_t kCustomerId = 1;
 constexpr uint32_t kProjectId = 1;
 constexpr uint32_t kDayIndex = 111;
@@ -45,7 +47,7 @@ constexpr uint32_t kValue = 314159;
 
 bool PopulateCobaltRegistry(CobaltRegistry* cobalt_registry) {
   std::string cobalt_registry_bytes;
-  if (!absl::Base64Unescape(kCobaltRegistryBase64, &cobalt_registry_bytes)) {
+  if (!absl::Base64Unescape(registry::kCobaltRegistryBase64, &cobalt_registry_bytes)) {
     return false;
   }
   return cobalt_registry->ParseFromString(cobalt_registry_bytes);
@@ -176,7 +178,8 @@ TEST_F(EncoderTest, EncodeBasicRapporObservation) {
     result =
         encoder_->EncodeBasicRapporObservation(project_context_->RefMetric(pair.first), pair.second,
                                                day_index, value_index, num_categories);
-    CheckResult(result, kExpectedMetricId, kErrorOccurredErrorCountsByTypeReportId, day_index);
+    CheckResult(result, kExpectedMetricId, registry::kErrorOccurredErrorCountsByTypeReportId,
+                day_index);
     CheckSystemProfile(result, SystemProfile::UNKNOWN_OS, SystemProfile::UNKNOWN_ARCH,
                        "Testing Board", "Testing Product", "Testing Channel", "Testing Realm");
     ASSERT_TRUE(result.observation->has_basic_rappor());
@@ -197,7 +200,8 @@ TEST_F(EncoderTest, EncodeIntegerEventObservation) {
   auto result =
       encoder_->EncodeIntegerEventObservation(project_context_->RefMetric(pair.first), pair.second,
                                               kDayIndex, event_codes, kComponent, kValue);
-  CheckResult(result, kExpectedMetricId, kReadCacheHitsReadCacheHitCountsReportId, kDayIndex);
+  CheckResult(result, kExpectedMetricId, registry::kReadCacheHitsReadCacheHitCountsReportId,
+              kDayIndex);
   // In the SystemProfile only the OS should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::UNKNOWN_ARCH, "", "", "", "");
   ASSERT_TRUE(result.observation->has_numeric_event());
@@ -222,7 +226,7 @@ TEST_F(EncoderTest, MultipleEventCodes) {
   auto result =
       encoder_->EncodeIntegerEventObservation(project_context_->RefMetric(pair.first), pair.second,
                                               kDayIndex, event_codes, kComponent, kValue);
-  CheckResult(result, kExpectedMetricId, kMultiEventCodeTestMultiEventCodeCountsReportId,
+  CheckResult(result, kExpectedMetricId, registry::kMultiEventCodeTestMultiEventCodeCountsReportId,
               kDayIndex);
   // In the SystemProfile only the OS should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::UNKNOWN_ARCH, "", "", "", "");
@@ -251,8 +255,8 @@ TEST_F(EncoderTest, EncodeHistogramObservation) {
   auto result = encoder_->EncodeHistogramObservation(project_context_->RefMetric(pair.first),
                                                      pair.second, kDayIndex, event_codes,
                                                      kComponent, std::move(histogram));
-  CheckResult(result, kExpectedMetricId, kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId,
-              kDayIndex);
+  CheckResult(result, kExpectedMetricId,
+              registry::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
   ASSERT_TRUE(result.observation->has_histogram());
@@ -282,8 +286,8 @@ TEST_F(EncoderTest, EncodeCustomObservation) {
 
   auto result = encoder_->EncodeCustomObservation(project_context_->RefMetric(pair.first),
                                                   pair.second, kDayIndex, std::move(custom_event));
-  CheckResult(result, kExpectedMetricId, kModuleInstallsModuleInstallsDetailedDataReportId,
-              kDayIndex);
+  CheckResult(result, kExpectedMetricId,
+              registry::kModuleInstallsModuleInstallsDetailedDataReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
   ASSERT_TRUE(result.observation->has_custom());
@@ -306,8 +310,8 @@ TEST_F(EncoderTest, EncodeUniqueActivesObservation) {
   auto result_active = encoder_->EncodeUniqueActivesObservation(
       project_context_->RefMetric(pair.first), pair.second, kDayIndex, kEventCode, true,
       MakeDayWindow(kAggregationDays));
-  CheckResult(result_active, kExpectedMetricId, kDeviceBootsDeviceBootsUniqueDevicesReportId,
-              kDayIndex);
+  CheckResult(result_active, kExpectedMetricId,
+              registry::kDeviceBootsDeviceBootsUniqueDevicesReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
   CheckSystemProfile(result_active, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
   ASSERT_TRUE(result_active.observation->has_unique_actives());
@@ -322,10 +326,11 @@ TEST_F(EncoderTest, EncodeUniqueActivesObservation) {
   auto result_inactive = encoder_->EncodeUniqueActivesObservation(
       project_context_->RefMetric(pair.first), pair.second, kDayIndex, kEventCode, false,
       MakeHourWindow(kAggregationHours));
-  CheckResult(result_inactive, kExpectedMetricId, kDeviceBootsDeviceBootsUniqueDevicesReportId,
-              kDayIndex);
+  CheckResult(result_inactive, kExpectedMetricId,
+              registry::kDeviceBootsDeviceBootsUniqueDevicesReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result_inactive, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result_inactive, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "",
+                     "");
   ASSERT_TRUE(result_inactive.observation->has_unique_actives());
   auto inactive_obs = result_inactive.observation->unique_actives();
   ASSERT_EQ(OnDeviceAggregationWindow::kHours, inactive_obs.aggregation_window().units_case());
@@ -351,7 +356,7 @@ TEST_F(EncoderTest, EncodePerDeviceNumericObservation) {
       project_context_->RefMetric(pair.first), pair.second, kDayIndex, kComponent, event_codes,
       kCount, MakeDayWindow(kAggregationDays));
   CheckResult(result, kExpectedMetricId,
-              kConnectionFailuresConnectionFailuresPerDeviceCountReportId, kDayIndex);
+              registry::kConnectionFailuresConnectionFailuresPerDeviceCountReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
   ASSERT_TRUE(result.observation->has_per_device_numeric());
@@ -383,7 +388,7 @@ TEST_F(EncoderTest, EncodePerDeviceNumericHistogramObservation) {
       project_context_->RefMetric(pair.first), pair.second, kDayIndex, kComponent, event_codes,
       kCount, MakeDayWindow(kAggregationDays));
   CheckResult(result, kExpectedMetricId,
-              kConnectionFailuresConnectionFailuresPerDeviceHistogramReportId, kDayIndex);
+              registry::kConnectionFailuresConnectionFailuresPerDeviceHistogramReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
   ASSERT_TRUE(result.observation->has_per_device_histogram());
@@ -409,7 +414,7 @@ TEST_F(EncoderTest, EncodeReportParticipationObservation) {
   auto result = encoder_->EncodeReportParticipationObservation(
       project_context_->RefMetric(pair.first), pair.second, kDayIndex);
   CheckResult(result, kExpectedMetricId,
-              kConnectionFailuresConnectionFailuresPerDeviceCountReportId, kDayIndex);
+              registry::kConnectionFailuresConnectionFailuresPerDeviceCountReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
   CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
   ASSERT_TRUE(result.observation->has_report_participation());

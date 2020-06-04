@@ -35,6 +35,7 @@ source_set("system_data") {
   deps = [
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/util:protected_fields",
+    "$cobalt_root/src/logger:internal_metrics",
     "//third_party/abseil-cpp",
   ]
   public_deps = [

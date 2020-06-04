@@ -20,8 +20,8 @@ class FakeSystemData : public SystemDataInterface {
     system_profile_.set_arch(SystemProfile::ARM_64);
     system_profile_.set_board_name("Testing Board");
     system_profile_.set_product_name("Testing Product");
-    system_profile_.set_channel("Testing Channel");
     system_profile_.set_realm("Testing Realm");
+    system_profile_.set_channel("Testing Channel");
   }
 
   const SystemProfile& system_profile() const override { return system_profile_; }
@@ -36,11 +36,22 @@ class FakeSystemData : public SystemDataInterface {
 
   void SetRealm(const std::string& realm) override { system_profile_.set_realm(realm); };
 
+  void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override {
+    if (info.realm) {
+      system_profile_.set_realm(info.realm.value());
+    }
+    if (info.channel) {
+      system_profile_.set_channel(info.channel.value());
+    }
+  }
+
   const std::string& channel() const override { return system_profile_.channel(); }
 
   const std::string& realm() const override { return system_profile_.realm(); }
 
   const ReleaseStage& release_stage() const override { return release_stage_; }
+
+  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override{};
 
  private:
   SystemProfile system_profile_;
