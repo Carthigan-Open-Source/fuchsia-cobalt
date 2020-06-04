@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 
+#include "src/local_aggregation_1.1/aggregation_procedures/count_aggregation_procedure.h"
 #include "src/logging.h"
 
 namespace cobalt::local_aggregation {
@@ -12,7 +13,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
                                                                 const ReportDefinition &report) {
   switch (report.report_type()) {
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
-      return std::make_unique<UnimplementedAggregationProcedure>("COUNT");
+      return std::make_unique<CountAggregationProcedure>();
     case ReportDefinition::UNIQUE_DEVICE_COUNTS:
       switch (report.local_aggregation_procedure()) {
         case ReportDefinition::AT_LEAST_ONCE:

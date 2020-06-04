@@ -308,6 +308,18 @@ class Encoder {
   // day_index: The day index associated with the Observation being encoded.
   Result EncodeReportParticipationObservation(MetricRef metric, const ReportDefinition* report,
                                               uint32_t day_index) const;
+  //////////////////////////////////////////////////////////////////////////////////////////////////
+  //
+  // Cobalt 1.1
+  //
+  //////////////////////////////////////////////////////////////////////////////////////////////////
+
+  // Encodes an Observation of type IntegerObservation.
+  //
+  // data: A vector of (event_codes, integer_value) pairs, that will be used to encode the
+  // Observation.
+  lib::statusor::StatusOr<std::unique_ptr<Observation2>> EncodeIntegerObservation(
+      const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const;
 
  private:
   // Encodes a BasicRapporObservation for a given |metric|, |report|, and
@@ -320,6 +332,8 @@ class Encoder {
   // is independent of which Encode*() method is being invoked.
   Result MakeObservation(MetricRef metric, const ReportDefinition* report,
                          uint32_t day_index) const;
+
+  std::unique_ptr<Observation2> NewObservation() const;
 
   const system_data::ClientSecret client_secret_;
   MetadataBuilder metadata_builder_;

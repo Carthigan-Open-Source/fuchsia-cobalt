@@ -1,6 +1,6 @@
 metric_definitions:
   - id: 1
-    metric_name: "MetricA1a"
+    metric_name: "occurrence_metric"
     metric_type: OCCURRENCE
     metric_semantics: [NETWORK_COMMUNICATION]
     meta_data:
@@ -9,6 +9,5 @@ metric_definitions:
 
     reports:
       - id: 1
-        report_name: "ReportA1repA"
-        report_type: UNIQUE_DEVICE_COUNTS
-        local_aggregation_procedure: AT_LEAST_ONCE
+        report_name: "fleetwide_occurrence_counts_report"
+        report_type: FLEETWIDE_OCCURRENCE_COUNTS

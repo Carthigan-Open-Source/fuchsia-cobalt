@@ -355,31 +355,34 @@ TEST(DatetimeUtilTest, MonthIndexCalendarDateInversesTest) {
   }
 }
 
-TEST(DatetimeUtilTest, TimeToHourIndexTest) {
+TEST(DatetimeUtilTest, TimeToHourIdTest) {
   // This unix timestamp corresponds to:
   // UTC:  00:00:00 on August 6, 2019
   // PDT:  17:00:00 on August 5, 2019
   static const time_t kSummerExactHourTimestamp = 1565049600;
-  static const uint32_t kUtcSummerExactHourIndex = 434736;
-  static const uint32_t kPacificSummerExactHourIndex = 434729;
+  static const uint32_t kUtcSummerExactHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + 1 /* Not DST */;
+  static const uint32_t kPacificSummerExactHourId =
+      (18113 /* Days */ * kHourIdsPerDay) + (17 * 2) /* DST */;
   // This unix timestamp corresponds to:
   // UTC:  13:42:07 on August 6, 2019
-  // PDT:  06:42:07 on August 5, 2019
+  // PDT:  06:42:07 on August 6, 2019
   static const time_t kSummerOffHourTimestamp = 1565098927;
-  static const uint32_t kUtcSummerOffHourIndex = 434749;
-  static const uint32_t kPacificSummerOffHourIndex = 434742;
+  static const uint32_t kUtcSummerOffHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + (13 * 2) + 1 /* Not DST */;
+  static const uint32_t kPacificSummerOffHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + (6 * 2) /* DST */;
   // This unix timestamp corresponds to:
   // UTC:  00:00:00 on January 6, 2019
   // PST:  16:00:00 on January 5, 2019
   static const time_t kWinterTimestamp = 1546732800;
-  static const uint32_t kUtcWinterHourIndex = 429648;
-  static const uint32_t kPacificWinterHourIndex = 429640;
+  static const uint32_t kUtcWinterHourId = (17902 /* Days */ * kHourIdsPerDay) + 1 /* Not DST */;
+  static const uint32_t kPacificWinterHourId =
+      (17901 /* Days */ * kHourIdsPerDay) + (16 * 2) + 1 /* Not DST*/;
 
-  EXPECT_EQ(kUtcSummerExactHourIndex,
-            TimeToHourIndex(kSummerExactHourTimestamp, MetricDefinition::UTC));
-  EXPECT_EQ(kUtcSummerOffHourIndex,
-            TimeToHourIndex(kSummerOffHourTimestamp, MetricDefinition::UTC));
-  EXPECT_EQ(kUtcWinterHourIndex, TimeToHourIndex(kWinterTimestamp, MetricDefinition::UTC));
+  EXPECT_EQ(kUtcSummerExactHourId, TimeToHourId(kSummerExactHourTimestamp, MetricDefinition::UTC));
+  EXPECT_EQ(kUtcSummerOffHourId, TimeToHourId(kSummerOffHourTimestamp, MetricDefinition::UTC));
+  EXPECT_EQ(kUtcWinterHourId, TimeToHourId(kWinterTimestamp, MetricDefinition::UTC));
   // Only perform the following check when running this test in the Pacific
   // timezone. Note that |timezone| is a global variable defined in <ctime>
   // that stores difference between UTC and the latest local standard time, in
@@ -387,20 +390,20 @@ TEST(DatetimeUtilTest, TimeToHourIndexTest) {
   // See https://www.gnu.org/software/libc/manual/html_node/ \
   //                              Time-Zone-Functions.html#Time-Zone-Functions
   if (timezone / 3600 == 8) {
-    EXPECT_EQ(kPacificSummerExactHourIndex,
-              TimeToHourIndex(kSummerExactHourTimestamp, MetricDefinition::LOCAL));
-    EXPECT_EQ(kPacificSummerOffHourIndex,
-              TimeToHourIndex(kSummerOffHourTimestamp, MetricDefinition::LOCAL));
-    EXPECT_EQ(kPacificWinterHourIndex, TimeToHourIndex(kWinterTimestamp, MetricDefinition::LOCAL));
+    EXPECT_EQ(kPacificSummerExactHourId,
+              TimeToHourId(kSummerExactHourTimestamp, MetricDefinition::LOCAL));
+    EXPECT_EQ(kPacificSummerOffHourId,
+              TimeToHourId(kSummerOffHourTimestamp, MetricDefinition::LOCAL));
+    EXPECT_EQ(kPacificWinterHourId, TimeToHourId(kWinterTimestamp, MetricDefinition::LOCAL));
   }
 }
 
-TEST(DatetimeUtilTest, HourIndexToDayIndexTest) {
-  static const uint32_t kHourIndexMidnight = 434736;
-  static const uint32_t kHourIndexNoon = 434748;
+TEST(DatetimeUtilTest, HourIdToDayIndexTest) {
   static const uint32_t kDayIndex = 18114;
-  EXPECT_EQ(kDayIndex, HourIndexToDayIndex(kHourIndexMidnight));
-  EXPECT_EQ(kDayIndex, HourIndexToDayIndex(kHourIndexNoon));
+  static const uint32_t kHourIdMidnight = kDayIndex * kHourIdsPerDay;
+  static const uint32_t kHourIdNoon = (kDayIndex * kHourIdsPerDay) + (12 * 2);
+  EXPECT_EQ(kDayIndex, HourIdToDayIndex(kHourIdMidnight));
+  EXPECT_EQ(kDayIndex, HourIdToDayIndex(kHourIdNoon));
 }
 
 TEST(DatetimeUtilTest, TimeToDayIndexTest) {

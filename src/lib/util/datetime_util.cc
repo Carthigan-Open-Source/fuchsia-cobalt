@@ -64,7 +64,7 @@ CalendarDate TimeInfoToCalendarDate(const TimeInfo& time_info) {
 }  // namespace
 
 template <typename T>
-inline uint32_t TimeToHourIndex(time_t time, typename T::TimeZonePolicy time_zone) {
+inline uint32_t TimeToHourId(time_t time, typename T::TimeZonePolicy time_zone) {
   TimeInfo time_info;
   switch (time_zone) {
     case T::LOCAL:
@@ -76,12 +76,12 @@ inline uint32_t TimeToHourIndex(time_t time, typename T::TimeZonePolicy time_zon
     default:
       return UINT32_MAX;
   }
-  return time_info.tm_hour +
-         (kNumHoursPerDay * CalendarDateToDayIndex(TimeInfoToCalendarDate(time_info)));
+  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeInfoToCalendarDate(time_info))) +
+         (time_info.tm_hour * 2) + (time_info.tm_isdst ? 0 : 1);
 }
 
-uint32_t TimeToHourIndex(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
-  return TimeToHourIndex<MetricDefinition>(time, time_zone);
+uint32_t TimeToHourId(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
+  return TimeToHourId<MetricDefinition>(time, time_zone);
 }
 
 template <typename T>
@@ -174,7 +174,7 @@ uint32_t DayIndexToWeekIndex(uint32_t day_index) {
   return (day_index + 4) / kDaysPerWeek;
 }
 
-uint32_t HourIndexToDayIndex(uint32_t hour_index) { return (hour_index / kNumHoursPerDay); }
+uint32_t HourIdToDayIndex(uint32_t hour_id) { return (hour_id / kHourIdsPerDay); }
 
 uint32_t CalendarDateToWeekIndex(const CalendarDate& calendar_date) {
   return DayIndexToWeekIndex(CalendarDateToDayIndex(calendar_date));

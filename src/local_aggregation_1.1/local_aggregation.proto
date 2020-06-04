@@ -4,16 +4,41 @@
 
 syntax = "proto3";
 
-package cobalt;
+package cobalt.local_aggregation;
 
 message MetricAggregate {
   uint32 version = 1;
 
+  // Map from report_id to ReportAggregate
   map<uint32, ReportAggregate> by_report_id = 2;
 }
 
 message ReportAggregate {
-  ObservationHistory history = 999;
+  oneof time_period {
+    DailyAggregate daily = 1;
+    HourlyAggregate hourly = 2;
+  }
+}
+
+message DailyAggregate {
+  // Map from day_index to EventCodeAggregate
+  map<uint32, EventCodeAggregate> by_day_index = 1;
+}
+
+message HourlyAggregate {
+  // Map from hour_id to EventCodeAggregate
+  map<uint32, EventCodeAggregate> by_hour_id = 1;
+}
+
+message EventCodeAggregate {
+  // A map from packed event_codes vector to AggregateData
+  map<uint32, AggregateData> by_event_code = 1;
+}
+
+message AggregateData {
+  oneof aggregation_procedure {
+    uint32 count = 1;
+  }
 }
 
 message ObservationHistory {}

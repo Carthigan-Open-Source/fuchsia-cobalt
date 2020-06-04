@@ -36,7 +36,7 @@ class AggregationProcedure {
   // A struct for passing time information to MaybeGenerateObservation()
   struct TimeInfo {
     uint32_t day_index;
-    uint32_t hour_index;
+    uint32_t hour_id;
   };
 
   AggregationProcedure() = default;
@@ -53,16 +53,17 @@ class AggregationProcedure {
   // UpdateAggregate takes an |event_record| and adds it to the given |aggregate| object according
   // to the aggregation procedure implemented by this instance of AggregationProcedure.
   //
-  // |time_info|: Time period for which this observation should be generated.
   // |event_record|: The event that needs to be added to the aggregate.
   // |aggregate|: A mutable ReportAggregate object.
-  virtual void UpdateAggregate(const TimeInfo &time_info, const logger::EventRecord &event_record,
+  virtual void UpdateAggregate(const logger::EventRecord &event_record,
                                ReportAggregate *aggregate) = 0;
+
+  using GeneratedObservations = std::map<uint32_t, std::vector<std::unique_ptr<Observation2>>>;
 
   // GenerateObservations generates zero or more observations for the given report.
   //
   // A non-ok Status means there was an error at some point while generating observations. An empty
-  // vector simply means that no observations needed to be generated.
+  // map simply means that no observations needed to be generated.
   //
   // |time_info|: Time period for which this observation should be generated.
   // |encoder|: An instance of logger::Encoder that should be used to encode the observations.
@@ -71,7 +72,7 @@ class AggregationProcedure {
   // Note: This function should maintain only the minimum amount of data required to generate future
   // observations. If the ReportAggregate contains data points that cannot be useful for any future
   // observations, they should be deleted.
-  virtual lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation2>>> GenerateObservations(
+  virtual lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
       const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) = 0;
 };
 
@@ -80,18 +81,17 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   explicit UnimplementedAggregationProcedure(std::string name) : name_(std::move(name)) {}
   ~UnimplementedAggregationProcedure() override = default;
 
-  void UpdateAggregate(const TimeInfo & /* time_info */,
-                       const logger::EventRecord & /* event_record */,
+  void UpdateAggregate(const logger::EventRecord & /* event_record */,
                        ReportAggregate * /* aggregate */) override {
     LOG(ERROR) << "UpdateAggregate is UNIMPLEMENTED for " << name_;
   }
 
-  lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation2>>> GenerateObservations(
+  lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
       const TimeInfo & /* time_info */, const logger::Encoder * /* encoder */,
       ReportAggregate * /* aggregate */) override {
     LOG(ERROR) << "MaybeGenerateObservation is UNIMPLEMENTED for " << name_;
 
-    return std::vector<std::unique_ptr<Observation2>>();
+    return GeneratedObservations();
   }
 
  private:

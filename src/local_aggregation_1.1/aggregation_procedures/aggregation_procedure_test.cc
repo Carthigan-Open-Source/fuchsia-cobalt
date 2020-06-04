@@ -4,21 +4,20 @@
 
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 
+#include "src/lib/util/datetime_util.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 
-TEST(AggregationProcedure, GetWorks) {
-  auto global_project_context_factory =
-      logger::ProjectContextFactory::CreateFromCobaltRegistryBase64(kCobaltRegistryBase64);
+class AggregationProcedureTest : public testing::TestAggregationProcedure {};
 
-  auto project = global_project_context_factory->NewProjectContext(kCustomerId, kProjectId);
-  const auto *metric = project->GetMetric(kMetricA1aMetricId);
-  auto report = metric->reports(kMetricA1aReportA1repAReportIndex);
-
-  ASSERT_NE(AggregationProcedure::Get(*metric, report), nullptr);
+TEST_F(AggregationProcedureTest, GetWorks) {
+  ASSERT_NE(GetProcedureFor(kOccurrenceMetricMetricId,
+                            kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex),
+            nullptr);
 }
 
 }  // namespace cobalt::local_aggregation

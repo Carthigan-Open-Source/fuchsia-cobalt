@@ -24,7 +24,7 @@ LocalAggregation::LocalAggregation(
                              system_data, observation_writer) {}
 
 util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
-  auto aggregate = aggregate_storage_.GetMetricAggregate(
+  auto *aggregate = aggregate_storage_.GetMetricAggregate(
       event_record.project_context()->project().customer_id(),
       event_record.project_context()->project().project_id(), event_record.metric()->id());
 
@@ -32,23 +32,10 @@ util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record)
     return util::Status(util::StatusCode::NOT_FOUND, "Unable to get MetricAggregate");
   }
 
-  if (!system_clock_) {
-    return util::Status(util::StatusCode::UNAVAILABLE, "No system clock. Cannot store event");
-  }
-
-  auto current_time_t = std::chrono::system_clock::to_time_t(system_clock_->now());
-
-  AggregationProcedure::TimeInfo time_info;
-  time_info.day_index =
-      util::TimeToDayIndex(current_time_t, event_record.metric()->time_zone_policy());
-  time_info.hour_index =
-      util::TimeToHourIndex(current_time_t, event_record.metric()->time_zone_policy());
-
   for (auto &report : event_record.metric()->reports()) {
     auto procedure = AggregationProcedure::Get(*event_record.metric(), report);
     if (procedure) {
-      procedure->UpdateAggregate(time_info, event_record,
-                                 &aggregate->mutable_by_report_id()->at(report.id()));
+      procedure->UpdateAggregate(event_record, &aggregate->mutable_by_report_id()->at(report.id()));
     }
   }
 

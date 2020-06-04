@@ -226,6 +226,23 @@ Encoder::Result Encoder::EncodeReportParticipationObservation(MetricRef metric,
   return result;
 }
 
+lib::statusor::StatusOr<std::unique_ptr<Observation2>> Encoder::EncodeIntegerObservation(
+    const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const {
+  auto observation = NewObservation();
+
+  auto* integer_observation = observation->mutable_integer();
+
+  for (const auto& datum : data) {
+    auto* value_proto = integer_observation->add_values();
+    for (const auto& code : std::get<0>(datum)) {
+      value_proto->add_event_codes(code);
+    }
+    value_proto->set_value(std::get<1>(datum));
+  }
+
+  return observation;
+}
+
 Encoder::Result Encoder::EncodeNullBasicRapporObservation(MetricRef metric,
                                                           const ReportDefinition* report,
                                                           uint32_t day_index,
@@ -253,17 +270,22 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
                                          uint32_t day_index) const {
   Result result;
   result.status = kOK;
-  result.observation = std::make_unique<Observation2>();
-  auto* observation = result.observation.get();
+  result.observation = NewObservation();
   result.metadata = metadata_builder_.Build(metric, *report, day_index);
+
+  return result;
+}
+
+std::unique_ptr<Observation2> Encoder::NewObservation() const {
+  auto result = std::make_unique<Observation2>();
 
   // Generate the random_id field. Currently we use 8 bytes but our
   // infrastructure allows us to change that in the future if we wish to. The
   // random_id is used by the Analyzer Service as part of a unique row key
   // for the observation in the Observation Store.
   static const size_t kNumRandomBytes = 8;
-  observation->set_allocated_random_id(new std::string(kNumRandomBytes, 0));
-  random_.RandomString(observation->mutable_random_id());
+  result->set_allocated_random_id(new std::string(kNumRandomBytes, 0));
+  random_.RandomString(result->mutable_random_id());
 
   return result;
 }

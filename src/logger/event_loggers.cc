@@ -24,7 +24,7 @@ namespace cobalt::logger::internal {
 using ::cobalt::local_aggregation::EventAggregator;
 using ::cobalt::rappor::RapporConfigHelper;
 using ::cobalt::util::TimeToDayIndex;
-using ::cobalt::util::TimeToHourIndex;
+using ::cobalt::util::TimeToHourId;
 using ::google::protobuf::RepeatedField;
 using ::google::protobuf::RepeatedPtrField;
 
@@ -271,8 +271,7 @@ void EventLogger::FinalizeEvent(EventRecord* event_record,
   auto now = std::chrono::system_clock::to_time_t(event_timestamp);
   event_record->event()->set_day_index(
       TimeToDayIndex(now, event_record->metric()->time_zone_policy()));
-  event_record->event()->set_hour_index(
-      TimeToHourIndex(now, event_record->metric()->time_zone_policy()));
+  event_record->event()->set_hour_id(TimeToHourId(now, event_record->metric()->time_zone_policy()));
 }
 
 Status EventLogger::ValidateEvent(const EventRecord& /*event_record*/) { return kOK; }
