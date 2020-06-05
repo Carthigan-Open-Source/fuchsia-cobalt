@@ -19,7 +19,7 @@
 #include <vector>
 
 #include "src/algorithms/rappor/rappor_config.h"
-#include "src/pb/observation.pb.h"
+#include "src/pb/observation2.pb.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::rappor {

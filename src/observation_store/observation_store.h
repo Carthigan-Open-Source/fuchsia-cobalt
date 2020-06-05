@@ -16,7 +16,6 @@
 #include "src/logger/logger_interface.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/envelope.pb.h"
-#include "src/pb/observation.pb.h"
 #include "src/pb/observation_batch.pb.h"
 
 namespace cobalt {

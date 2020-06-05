@@ -17,7 +17,6 @@
 #include "src/logger/status.h"
 #include "src/logger/test_registries/encoder_test_registry.cb.h"
 #include "src/logging.h"
-#include "src/pb/observation.pb.h"
 #include "src/pb/observation2.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/fake_system_data.h"

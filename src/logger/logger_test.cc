@@ -23,7 +23,6 @@
 #include "src/logger/project_context.h"
 #include "src/logger/status.h"
 #include "src/logger/testing_constants.h"
-#include "src/pb/observation.pb.h"
 #include "src/pb/observation2.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"

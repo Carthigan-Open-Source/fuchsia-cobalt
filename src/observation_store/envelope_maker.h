@@ -13,7 +13,6 @@
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/pb/encrypted_message.pb.h"
-#include "src/pb/observation.pb.h"
 
 namespace cobalt::observation_store {
 

@@ -18,7 +18,7 @@
 #include <vector>
 
 #include "src/logging.h"
-#include "src/pb/observation.pb.h"
+#include "src/pb/observation2.pb.h"
 
 namespace cobalt::rappor {
 

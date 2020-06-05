@@ -6,7 +6,6 @@ syntax = "proto3";
 
 package cobalt;
 
-import "src/pb/observation.proto";
 import "src/registry/aggregation_window.proto";
 
 // An Observation is a piece of data sent from a Cobalt client to the Cobalt
@@ -209,6 +208,25 @@ message HistogramBucket {
   uint64 count = 2;
 };
 
+// Observations of this type contain an encoding of an element of an
+// an indexed set. The encoding uses Basic RAPPOR to provide local differential
+// privacy.
+//
+// This type of Observation is used in the following case:
+//
+// A MetricDefinition of type EVENT_OCCURRED and Report of type
+// SIMPLE_OCCURRENCE_COUNT. In this case the Observation is *immediate* meaning
+// it is generated directly from a single EVENT_OCCURRED Event as soon as
+// the Event is logged. The Event contains a single index, the index of the
+// event-type that occurred. The |data| field in this Observation contains
+// an encoding of that index. It contains a bit vector obtained by representing
+// the index as a one-hot bit vector and then adding random noise by
+// flipping bits.
+message BasicRapporObservation {
+  // A bit vector containing the encoding of the index.
+  bytes data = 1;
+}
+
 // Observations of type HistogramObservation contain an event type specified
 // by its index, a component specified by its hash, and a histogram of
 // integer-range buckets. This type of Observation is used in the
@@ -364,3 +382,28 @@ message CustomObservation {
 // number of devices in the fleet on which a given pair (component, event
 // code) did *not* occur during the aggregation window.
 message ReportParticipationObservation {}
+
+
+// TODO(azani) Remove this message. This is a vestige of Cobalt 0.1.
+// Currently it is being used in the interface to the  Basic Rappor Encoder
+// so that needs to be refactored before we can remove this.
+message ValuePart {
+  oneof data {
+    // A human-readable, UTF8 string.
+    string string_value = 1;
+
+    // An integer.
+    int64 int_value = 2;
+
+    // An uninterpreted sequence of bytes.
+    bytes blob_value = 3;
+
+    // A zero-based index into some enumerated set that is specified outside
+    // of Cobalt's configuration. See comments on the INDEX DataType in
+    // metrics.proto for more about this.
+    uint32 index_value = 4;
+
+    // A double-precision floating point value.
+    double double_value = 5;
+  }
+}
