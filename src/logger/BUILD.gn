@@ -197,6 +197,7 @@ source_set("logger") {
     ":encoder",
     ":event_loggers",
     ":event_record",
+    ":event_vector_index",
     ":internal_metrics",
     ":logger_interface",
     ":observation_writer",
@@ -412,12 +413,36 @@ source_set("internal_metrics_test") {
   ]
 }
 
+source_set("event_vector_index") {
+  sources = [
+    "event_vector_index.cc",
+    "event_vector_index.h",
+  ]
+
+  public_deps = [
+    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/registry:cobalt_registry_proto",
+  ]
+}
+
+source_set("event_vector_index_test") {
+  testonly = true
+
+  sources = [ "event_vector_index_test.cc" ]
+  public_deps = [
+    ":event_vector_index",
+    "$cobalt_root/src/registry:cobalt_registry_proto",
+    "//third_party/googletest:gtest",
+  ]
+}
+
 group("tests") {
   testonly = true
 
   deps = [
     ":encoder_test",
     ":event_loggers_test",
+    ":event_vector_index_test",
     ":internal_metrics_test",
     ":logger_test",
     ":project_context_factory_test",
