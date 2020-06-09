@@ -135,7 +135,7 @@ privacy-preserving encodings, and send Envelopes to the Shuffler using HTTP.
 
 ### src/logger
 This directory contains the code for Cobalt 1.0's Logger, which is a client
-library whose job is to encode Observation2s using one of several
+library whose job is to encode Observations using one of several
 privacy-preserving encodings, and send Envelopes to the shuffler.
 
 ### src/test_app2

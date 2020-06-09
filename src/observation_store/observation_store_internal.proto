@@ -17,7 +17,7 @@ message StoredObservationBatch {
 message StoredObservation {
   oneof observation {
     EncryptedMessage encrypted = 1;
-    Observation2 unencrypted = 2;
+    Observation unencrypted = 2;
   }
 }
 
@@ -28,6 +28,6 @@ message FileObservationStoreRecord {
   oneof contents {
     ObservationMetadata meta_data = 1;
     EncryptedMessage encrypted_observation = 2;
-    Observation2 unencrypted_observation = 3;
+    Observation unencrypted_observation = 3;
   }
 }

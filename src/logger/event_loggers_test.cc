@@ -325,7 +325,7 @@ TEST_F(EventOccurredEventLoggerTest, Log) {
 
   // Now use good arguments.
   ASSERT_EQ(kOK, LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
-  Observation2 observation;
+  Observation observation;
   uint32_t expected_report_id = testing::all_report_types::kErrorOccurredErrorCountsByCodeReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
                                      update_recipient_.get()));
@@ -574,7 +574,7 @@ TEST_F(IntHistogramEventLoggerTest, Log) {
 
   ASSERT_EQ(kOK, LogIntHistogram(testing::all_report_types::kFileSystemWriteTimesMetricId, {47},
                                  "component7", indices, counts));
-  Observation2 observation;
+  Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
@@ -600,7 +600,7 @@ TEST_F(CustomEventLoggerTest, LogCustomEvent) {
   std::vector<CustomDimensionValue> values = {module_value, number_value};
   ASSERT_EQ(kOK, LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId, dimension_names,
                                 values));
-  Observation2 observation;
+  Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
@@ -792,7 +792,7 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
   // The ConnectionFailures metric has an immediate report of type
   // EVENT_COMPONENT_OCCURRENCE_COUNT. Check that 4 immediate Observations were
   // generated for that report.
-  std::vector<Observation2> immediate_observations(4);
+  std::vector<Observation> immediate_observations(4);
   std::vector<uint32_t> expected_immediate_report_ids(
       4,
       testing::per_device_numeric_stats::kConnectionFailuresConnectionFailuresGlobalCountReportId);
@@ -848,7 +848,7 @@ TEST_F(PerDeviceNumericFrameRateEventLoggerTest, CheckPerDeviceNumericObsValuesF
   // The LoginModuleFrameRate metric has an immediate report of type
   // NUMERIC_AGGREGATION. Check that 6 immediate Observations were
   // generated for that report.
-  std::vector<Observation2> immediate_observations(6);
+  std::vector<Observation> immediate_observations(6);
   std::vector<uint32_t> expected_immediate_report_ids(
       6, testing::per_device_numeric_stats::
              kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId);
@@ -902,7 +902,7 @@ TEST_F(PerDeviceNumericMemoryUsageEventLoggerTest,
   // The LedgerMemoryUsage metric has an immediate report of type
   // NUMERIC_AGGREGATION. Check that 6 immediate Observations were
   // generated for that report.
-  std::vector<Observation2> immediate_observations(6);
+  std::vector<Observation> immediate_observations(6);
   std::vector<uint32_t> expected_immediate_report_ids(
       6, testing::per_device_numeric_stats::kLedgerMemoryUsageLedgerMemoryUsageAggregatedReportId);
   EXPECT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
@@ -1254,7 +1254,7 @@ TEST_F(PerDeviceNumericElapsedTimeEventLoggerTest, ElapsedTimeCheckObservationVa
 TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsNoEvents) {
   ASSERT_EQ(kOK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC))));
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_aggregation_params_,
                                           observation_store_.get(), update_recipient_.get()));
 }
@@ -1266,7 +1266,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
   // immediate reports.
   ASSERT_EQ(kOK, LogEvent(testing::all_report_types::kDeviceBootsMetricId, 0));
   // Check that no immediate Observation was generated.
-  std::vector<Observation2> immediate_observations(0);
+  std::vector<Observation> immediate_observations(0);
   std::vector<uint32_t> expected_immediate_report_ids = {};
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
                                 observation_store_.get(), update_recipient_.get()));
@@ -1274,7 +1274,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
   ASSERT_EQ(kOK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC))));
   // Check that the expected numbers of aggregated observations were generated.
-  std::vector<Observation2> aggregated_observations;
+  std::vector<Observation> aggregated_observations;
   EXPECT_TRUE(FetchAggregatedObservations(&aggregated_observations, expected_aggregation_params_,
                                           observation_store_.get(), update_recipient_.get()));
 }
@@ -1290,7 +1290,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsImmediateAndAggregated
   ASSERT_EQ(kOK, LogEvent(testing::all_report_types::kEventsOccurredMetricId, 2));
   // Check that each of the 3 logged events resulted in an immediate
   // Observation.
-  std::vector<Observation2> immediate_observations(3);
+  std::vector<Observation> immediate_observations(3);
   std::vector<uint32_t> expected_immediate_report_ids(
       3, testing::all_report_types::kEventsOccurredEventsOccurredGlobalCountReportId);
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
@@ -1301,7 +1301,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsImmediateAndAggregated
   ASSERT_EQ(kOK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC))));
   // Check that the expected aggregated observations were generated.
-  std::vector<Observation2> observations;
+  std::vector<Observation> observations;
   EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_aggregation_params_,
                                           observation_store_.get(), update_recipient_.get()));
 }

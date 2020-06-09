@@ -357,7 +357,7 @@ TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
 }
 
 TEST_F(EnvelopeMakerTest, CanReadUnencrypted) {
-  auto observation = std::make_unique<Observation2>();
+  auto observation = std::make_unique<Observation>();
   observation->set_random_id("test123");
   observation->mutable_basic_rappor()->set_data("test");
 

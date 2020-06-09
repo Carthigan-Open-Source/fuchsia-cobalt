@@ -17,7 +17,7 @@ namespace cobalt::logger {
 using ::cobalt::observation_store::ObservationStoreWriterInterface;
 using observation_store::ObservationStore;
 
-Status ObservationWriter::WriteObservation(const Observation2 &observation,
+Status ObservationWriter::WriteObservation(const Observation &observation,
                                            std::unique_ptr<ObservationMetadata> metadata) const {
   TRACE_DURATION("cobalt_core", "ObservationWriter::WriteObservation");
   ObservationStore::StoreStatus store_status;
@@ -31,7 +31,7 @@ Status ObservationWriter::WriteObservation(const Observation2 &observation,
         observation_store_->StoreObservation(std::move(encrypted_observation), std::move(metadata));
   } else {
     // Make a copy of observation to add to the store.
-    store_status = observation_store_->StoreObservation(std::make_unique<Observation2>(observation),
+    store_status = observation_store_->StoreObservation(std::make_unique<Observation>(observation),
                                                         std::move(metadata));
   }
   if (store_status != ObservationStoreWriterInterface::kOk) {

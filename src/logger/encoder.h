@@ -116,7 +116,7 @@ class Encoder {
   // observation will have been assigned a new quasi-unique |random_id|.
   struct Result {
     Status status;
-    std::unique_ptr<Observation2> observation;
+    std::unique_ptr<Observation> observation;
     std::unique_ptr<ObservationMetadata> metadata;
   };
 
@@ -318,7 +318,7 @@ class Encoder {
   //
   // data: A vector of (event_codes, integer_value) pairs, that will be used to encode the
   // Observation.
-  lib::statusor::StatusOr<std::unique_ptr<Observation2>> EncodeIntegerObservation(
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeIntegerObservation(
       const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const;
 
  private:
@@ -333,7 +333,7 @@ class Encoder {
   Result MakeObservation(MetricRef metric, const ReportDefinition* report,
                          uint32_t day_index) const;
 
-  std::unique_ptr<Observation2> NewObservation() const;
+  std::unique_ptr<Observation> NewObservation() const;
 
   const system_data::ClientSecret client_secret_;
   MetadataBuilder metadata_builder_;

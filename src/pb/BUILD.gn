@@ -13,7 +13,6 @@ proto_library("pb") {
     "envelope.proto",
     "event.proto",
     "key.proto",
-    "observation.proto",
     "observation2.proto",
     "observation_batch.proto",
   ]

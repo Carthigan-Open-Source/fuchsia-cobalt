@@ -212,7 +212,7 @@ ExpectedReportParticipationObservations MakeExpectedReportParticipationObservati
 // the expected number of Observations and that the report_ids of the
 // Observations are equal to |expected_report_ids|. Returns true iff all checks
 // pass.
-bool FetchObservations(std::vector<Observation2>* observations,
+bool FetchObservations(std::vector<Observation>* observations,
                        const std::vector<uint32_t>& expected_report_ids,
                        FakeObservationStore* observation_store,
                        TestUpdateRecipient* update_recipient);
@@ -220,7 +220,7 @@ bool FetchObservations(std::vector<Observation2>* observations,
 // Populates |observation| with the contents of a FakeObservationStore,
 // which is expected to contain a single Observation with a report_id
 // of |expected_report_id|. Returns true iff all checks pass.
-bool FetchSingleObservation(Observation2* observation, uint32_t expected_report_id,
+bool FetchSingleObservation(Observation* observation, uint32_t expected_report_id,
                             FakeObservationStore* observation_store,
                             TestUpdateRecipient* update_recipient);
 
@@ -231,7 +231,7 @@ bool FetchSingleObservation(Observation2* observation, uint32_t expected_report_
 // generate for a single day index, for each locally aggregated report in that
 // config. Does not assume that the contents of the FakeObservationStore have a
 // particular order. The size of |observations| is ignored, and can be 0.
-bool FetchAggregatedObservations(std::vector<Observation2>* observations,
+bool FetchAggregatedObservations(std::vector<Observation>* observations,
                                  const ExpectedAggregationParams& expected_params,
                                  FakeObservationStore* observation_store,
                                  TestUpdateRecipient* update_recipient);

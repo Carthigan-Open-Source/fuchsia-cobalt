@@ -156,7 +156,7 @@ ExpectedReportParticipationObservations MakeExpectedReportParticipationObservati
   return expected_obs;
 }
 
-bool FetchObservations(std::vector<Observation2>* observations,
+bool FetchObservations(std::vector<Observation>* observations,
                        const std::vector<uint32_t>& expected_report_ids,
                        FakeObservationStore* observation_store,
                        TestUpdateRecipient* update_recipient) {
@@ -212,10 +212,10 @@ bool FetchObservations(std::vector<Observation2>* observations,
   return true;
 }
 
-bool FetchSingleObservation(Observation2* observation, uint32_t expected_report_id,
+bool FetchSingleObservation(Observation* observation, uint32_t expected_report_id,
                             FakeObservationStore* observation_store,
                             TestUpdateRecipient* update_recipient) {
-  std::vector<Observation2> observations(1);
+  std::vector<Observation> observations(1);
   std::vector<uint32_t> expected_report_ids;
   expected_report_ids.push_back(expected_report_id);
   if (!FetchObservations(&observations, expected_report_ids, observation_store, update_recipient)) {
@@ -225,7 +225,7 @@ bool FetchSingleObservation(Observation2* observation, uint32_t expected_report_
   return true;
 }
 
-bool FetchAggregatedObservations(std::vector<Observation2>* observations,
+bool FetchAggregatedObservations(std::vector<Observation>* observations,
                                  const ExpectedAggregationParams& expected_params,
                                  FakeObservationStore* observation_store,
                                  TestUpdateRecipient* update_recipient) {
@@ -294,7 +294,7 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
                                    FakeObservationStore* observation_store,
                                    TestUpdateRecipient* update_recipient) {
   size_t expected_num_observations = expected_report_ids.size();
-  std::vector<Observation2> observations(expected_num_observations);
+  std::vector<Observation> observations(expected_num_observations);
   if (!FetchObservations(&observations, expected_report_ids, observation_store, update_recipient)) {
     return false;
   }
@@ -365,7 +365,7 @@ bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& exp
   }
   // Fetch the contents of the ObservationStore and check that each
   // received Observation corresponds to an element of |expected_values|.
-  std::vector<Observation2> observations;
+  std::vector<Observation> observations;
   if (!FetchAggregatedObservations(&observations, expected_params, observation_store,
                                    update_recipient)) {
     return false;
@@ -442,14 +442,14 @@ bool CheckPerDeviceNumericObservations(
   }
   // Fetch the contents of the ObservationStore and check that each
   // received Observation corresponds to an element of |expected_values|.
-  std::vector<Observation2> observations;
+  std::vector<Observation> observations;
   if (!FetchAggregatedObservations(&observations, expected_params, observation_store,
                                    update_recipient)) {
     return false;
   }
-  std::vector<Observation2> report_participation_obs;
+  std::vector<Observation> report_participation_obs;
   std::vector<ObservationMetadata> report_participation_metadata;
-  std::vector<Observation2> per_device_numeric_obs;
+  std::vector<Observation> per_device_numeric_obs;
   std::vector<ObservationMetadata> per_device_numeric_metadata;
   for (size_t i = 0; i < observations.size(); i++) {
     if (observations.at(i).has_report_participation()) {

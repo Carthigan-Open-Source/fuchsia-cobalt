@@ -157,7 +157,7 @@ class PerDeviceNumericLoggerTest : public LoggerTest {
 // Tests the method LogEvent().
 TEST_F(LoggerTest, LogEvent) {
   ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
-  Observation2 observation;
+  Observation observation;
   uint32_t expected_report_id = testing::all_report_types::kErrorOccurredErrorCountsByCodeReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
                                      update_recipient_.get()));
@@ -367,7 +367,7 @@ TEST_F(LoggerTest, LogIntHistogram) {
   auto histogram = testing::NewHistogram(indices, counts);
   ASSERT_EQ(kOK, logger_->LogIntHistogram(testing::all_report_types::kFileSystemWriteTimesMetricId,
                                           47, "component7", std::move(histogram)));
-  Observation2 observation;
+  Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
@@ -394,7 +394,7 @@ TEST_F(LoggerTest, LogCustomEvent) {
   auto custom_event = testing::NewCustomEvent(dimension_names, values);
   ASSERT_EQ(kOK, logger_->LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
                                          std::move(custom_event)));
-  Observation2 observation;
+  Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
@@ -431,7 +431,7 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
   ASSERT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kSettingsChangedMetricId, 0,
                                         "component_B", 0, 15));
   // Check that no immediate Observations were generated.
-  std::vector<Observation2> immediate_observations(0);
+  std::vector<Observation> immediate_observations(0);
   std::vector<uint32_t> expected_immediate_report_ids = {};
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
                                 observation_store_.get(), update_recipient_.get()));
@@ -447,7 +447,7 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
       .num_obs_per_report[testing::all_report_types::kSettingsChangedMetricReportId] += 4;
   // Check that the expected numbers of aggregated observations were
   // generated.
-  std::vector<Observation2> aggregated_observations;
+  std::vector<Observation> aggregated_observations;
   EXPECT_TRUE(FetchAggregatedObservations(&aggregated_observations, expected_aggregation_params_,
                                           observation_store_.get(), update_recipient_.get()));
 }

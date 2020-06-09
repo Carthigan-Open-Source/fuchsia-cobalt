@@ -226,7 +226,7 @@ Encoder::Result Encoder::EncodeReportParticipationObservation(MetricRef metric,
   return result;
 }
 
-lib::statusor::StatusOr<std::unique_ptr<Observation2>> Encoder::EncodeIntegerObservation(
+lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIntegerObservation(
     const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const {
   auto observation = NewObservation();
 
@@ -276,8 +276,8 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
   return result;
 }
 
-std::unique_ptr<Observation2> Encoder::NewObservation() const {
-  auto result = std::make_unique<Observation2>();
+std::unique_ptr<Observation> Encoder::NewObservation() const {
+  auto result = std::make_unique<Observation>();
 
   // Generate the random_id field. Currently we use 8 bytes but our
   // infrastructure allows us to change that in the future if we wish to. The

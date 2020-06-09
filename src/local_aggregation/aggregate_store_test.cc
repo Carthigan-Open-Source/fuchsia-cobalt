@@ -1334,7 +1334,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsNoEvents) {
       kOK, event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
   // Generate locally aggregated Observations for the current day index.
   EXPECT_EQ(kOK, GenerateObservations(CurrentDayIndex()));
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::all_report_types::kExpectedAggregationParams,
       observation_store_.get(), update_recipient_.get()));
@@ -1351,7 +1351,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsTwice) {
   // for the current day index for the first time.
   auto current_day_index = CurrentDayIndex();
   EXPECT_EQ(kOK, GenerateObservations(current_day_index));
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::all_report_types::kExpectedAggregationParams,
       observation_store_.get(), update_recipient_.get()));
@@ -1391,7 +1391,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsFromBadStoreMultiReport) {
   EXPECT_EQ(
       kOK, event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
   EXPECT_EQ(kOK, GenerateObservations(CurrentDayIndex()));
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::all_report_types::kExpectedAggregationParams,
       observation_store_.get(), update_recipient_.get()));
@@ -1458,7 +1458,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GarbageCollect) {
 // for each locally aggregated report ID in the unique_actives registry.
 TEST_F(UniqueActivesAggregateStoreTest, GenerateObservations) {
   int num_days = 35;
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   for (int offset = 0; offset < num_days; offset++) {
     auto day_index = CurrentDayIndex();
     observations.clear();
@@ -1505,7 +1505,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservations) {
 // aggregated report ID in the unique_actives registry.
 TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithGc) {
   int num_days = 35;
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   for (int offset = 0; offset < num_days; offset++) {
     auto day_index = CurrentDayIndex();
     observations.clear();
@@ -2435,7 +2435,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GarbageCollect) {
 // registry.
 TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservations) {
   int num_days = 1;
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   ExpectedAggregationParams expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   for (int offset = 0; offset < num_days; offset++) {
@@ -2504,7 +2504,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservations) {
 // registry.
 TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithGc) {
   int num_days = 35;
-  std::vector<Observation2> observations(0);
+  std::vector<Observation> observations(0);
   ExpectedAggregationParams expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   for (int offset = 0; offset < num_days; offset++) {

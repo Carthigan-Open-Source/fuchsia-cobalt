@@ -32,7 +32,7 @@ class ObservationGenerator {
   // Constructor for ObservationGenerator
   //
   // |aggregate_storage|: The file-backed storage for MetricAggregate objects.
-  // |encoder|: Used to generate Observation2s.
+  // |encoder|: Used to generate Observations.
   // |global_project_context_factory|: The current global registry.
   // |system_data|: A SystemDataInterface pointer. Used to create ObservationMetadata.
   // |observation_writer|: Used for writing generated observations to observation storage.

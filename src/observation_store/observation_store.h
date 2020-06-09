@@ -45,7 +45,7 @@ class ObservationStoreWriterInterface {
   // stores it in the store.
   //
   // The three variants below represent storing a definitely encrypted observation
-  // (EncyrptedMessage), storing a definitely unenrcypted message (Observation2) and storing a
+  // (EncyrptedMessage), storing a definitely unenrcypted message (Observation) and storing a
   // possibly encrypted message (StoredObservation).
   //
   // The first two are convenience methods that wrap around the third.
@@ -57,7 +57,7 @@ class ObservationStoreWriterInterface {
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
-  StoreStatus StoreObservation(std::unique_ptr<Observation2> observation,
+  StoreStatus StoreObservation(std::unique_ptr<Observation> observation,
                                std::unique_ptr<ObservationMetadata> metadata) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_unencrypted(observation.release());

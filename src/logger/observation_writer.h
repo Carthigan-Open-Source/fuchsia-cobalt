@@ -47,7 +47,7 @@ class ObservationWriter {
   // writes an encryption of the Observation together with the unencrypted
   // metadata to the Observation Store, and notifies the UpdateRecipient that an
   // Observation has been added to the store.
-  [[nodiscard]] Status WriteObservation(const Observation2& observation,
+  [[nodiscard]] Status WriteObservation(const Observation& observation,
                                         std::unique_ptr<ObservationMetadata> metadata) const;
 
  private:

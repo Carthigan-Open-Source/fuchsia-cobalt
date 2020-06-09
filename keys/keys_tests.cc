@@ -29,7 +29,7 @@ void ReadKey(const std::string& filename, std::string* key_bytes) {
 // Encrypt some non-empty proto using the supplied EncryptedMessageMaker.
 void EncryptSomething(cobalt::util::EncryptedMessageMaker* maker,
                       cobalt::EncryptedMessage* encrypted_message) {
-  cobalt::Observation2 observation;
+  cobalt::Observation observation;
   observation.set_random_id("random id");
 
   ASSERT_TRUE(maker->Encrypt(observation, encrypted_message));

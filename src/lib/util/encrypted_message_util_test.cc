@@ -40,7 +40,7 @@ std::string MakeCobaltEncryptionKeyBytes(const std::string& key_bytes, uint32_t 
 TEST(EncryptedMessageUtilTest, NoEncryption) {
   // Make a dummy observation.
   std::string obs_id = "obs_id";
-  Observation2 observation;
+  Observation observation;
   observation.set_random_id(obs_id);
 
   // Make an EncryptedMessageMaker that uses the NONE encryption scheme.
@@ -115,7 +115,7 @@ TEST_F(EncryptedMessageMakerTest, EncryptObservation) {
 
   // Build an observation.
   std::string obs_id = "obs_id";
-  Observation2 observation;
+  Observation observation;
   observation.set_random_id(obs_id);
 
   // Encrypt the observation.
