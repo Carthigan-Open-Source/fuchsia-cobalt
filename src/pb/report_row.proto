@@ -4,6 +4,15 @@ package cobalt;
 
 import "src/pb/observation_batch.proto";
 
+////////////////////////////////////////////////////////////////////////////////
+// NOTE: This file is used by the Cobalt server and not by the client. It is
+// included in the client repo only for reference. The canonical version of this
+// file is located in Google's internal code repository, and the file is
+// automatically copied to Cobalt's open source Git repo.  Do
+// not edit the copy of this file in the open-source Cobalt Git repo as those
+// edits will be overwritten when the file is next copied.
+////////////////////////////////////////////////////////////////////////////////
+
 // A row of output for reports that use the OCCURRENCE_COUNTS global aggregation
 // procedure: FLEETWIDE_OCCURRENCE_COUNTS and UNIQUE_DEVICE_COUNTS.
 //

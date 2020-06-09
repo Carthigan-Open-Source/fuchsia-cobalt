@@ -4,20 +4,16 @@ package cobalt;
 
 import "src/pb/encrypted_message.proto";
 
+
 option go_package = "cobalt";
 
 ////////////////////////////////////////////////////////////////////////////////
-//
-// NOTE: The observation_batch.proto is used by the Cobalt client and the Cobalt
-// Shuffler and Analyzers. The canonical version of this file is located in
-// Google's internal code repository, and the file is automatically copied to
-// Cobalt's open source Git repo where it is used by the Cobalt client code. Do
-// not edit the copy of this file in the open-source Cobalt Git repo as those
-// edits will be overwritten when the file is next copied. It is necessary to
-// have two copies due to requirements of the Google Logs Privacy team regarding
-// the location of .proto files used in logs processing pipelines, and because
-// one copy must be open source.
-//
+// NOTE: This file is used by the Cobalt client and the Cobalt servers.
+// The source-of-truth of this file is located in Google's internal code
+// repository, and the file is automatically copied to Cobalt's open source
+// repo where it is used by the Cobalt client code. Do not edit the copy of this
+// file in the open-source repo as those edits will be overwritten when the file
+// is next copied.
 ////////////////////////////////////////////////////////////////////////////////
 
 // The state of a single experiment on a device.
@@ -54,6 +50,11 @@ message SystemProfile {
 
   // This is a string representing the type of Fuchsia product from which
   // an observation is collected.
+  //
+  // During development, this is going to refer to layers of the Fuchsia cake
+  // such as "garnet", "zircon", "topaz", etc... In the future, we will use
+  // something related to what sort of device we are running on, such as
+  // "Acme Lightbulb X" or "Machine Corp. Laptop III".
   string product_name = 5;
 
   // This is a string representing the version of the currently running system.
