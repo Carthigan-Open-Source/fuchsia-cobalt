@@ -18,6 +18,8 @@ class CountAggregationProcedure : public AggregationProcedure {
   lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
       const TimeInfo &time_info, const logger::Encoder *encoder,
       ReportAggregate *aggregate) override;
+
+  [[nodiscard]] std::string DebugString() const override;
 };
 
 }  // namespace cobalt::local_aggregation

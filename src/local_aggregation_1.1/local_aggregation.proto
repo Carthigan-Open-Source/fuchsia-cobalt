@@ -38,6 +38,7 @@ message EventCodeAggregate {
 message AggregateData {
   oneof aggregation_procedure {
     uint32 count = 1;
+    bool at_least_once = 2;
   }
 }
 

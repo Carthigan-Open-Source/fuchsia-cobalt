@@ -55,4 +55,6 @@ CountAggregationProcedure::GenerateObservations(const TimeInfo &time_info,
   return results;
 }
 
+std::string CountAggregationProcedure::DebugString() const { return "COUNT"; }
+
 }  // namespace cobalt::local_aggregation

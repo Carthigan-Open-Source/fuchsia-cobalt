@@ -15,9 +15,15 @@ namespace cobalt::local_aggregation {
 class AggregationProcedureTest : public testing::TestAggregationProcedure {};
 
 TEST_F(AggregationProcedureTest, GetWorks) {
-  ASSERT_NE(GetProcedureFor(kOccurrenceMetricMetricId,
-                            kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex),
-            nullptr);
+  auto count_aggregation_procedure = GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  ASSERT_NE(count_aggregation_procedure, nullptr);
+  EXPECT_EQ(count_aggregation_procedure->DebugString(), "COUNT");
+
+  auto at_least_aggregation_procedure = GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
+  ASSERT_NE(at_least_aggregation_procedure, nullptr);
+  EXPECT_EQ(at_least_aggregation_procedure->DebugString(), "AT_LEAST_ONCE");
 }
 
 }  // namespace cobalt::local_aggregation

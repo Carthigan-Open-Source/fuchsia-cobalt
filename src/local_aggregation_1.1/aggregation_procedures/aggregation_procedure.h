@@ -58,6 +58,7 @@ class AggregationProcedure {
   virtual void UpdateAggregate(const logger::EventRecord &event_record,
                                ReportAggregate *aggregate) = 0;
 
+  // GeneratedObservations maps day indices to a list of observations.
   using GeneratedObservations = std::map<uint32_t, std::vector<std::unique_ptr<Observation2>>>;
 
   // GenerateObservations generates zero or more observations for the given report.
@@ -74,6 +75,8 @@ class AggregationProcedure {
   // observations, they should be deleted.
   virtual lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
       const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) = 0;
+
+  [[nodiscard]] virtual std::string DebugString() const = 0;
 };
 
 class UnimplementedAggregationProcedure : public AggregationProcedure {
@@ -83,15 +86,19 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
 
   void UpdateAggregate(const logger::EventRecord & /* event_record */,
                        ReportAggregate * /* aggregate */) override {
-    LOG(ERROR) << "UpdateAggregate is UNIMPLEMENTED for " << name_;
+    LOG(ERROR) << "UpdateAggregate is UNIMPLEMENTED for " << DebugString();
   }
 
   lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
       const TimeInfo & /* time_info */, const logger::Encoder * /* encoder */,
       ReportAggregate * /* aggregate */) override {
-    LOG(ERROR) << "MaybeGenerateObservation is UNIMPLEMENTED for " << name_;
+    LOG(ERROR) << "MaybeGenerateObservation is UNIMPLEMENTED for " << DebugString();
 
     return GeneratedObservations();
+  }
+
+  [[nodiscard]] std::string DebugString() const override {
+    return absl::StrCat(name_, " (Unimplemented)");
   }
 
  private:

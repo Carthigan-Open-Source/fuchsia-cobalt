@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 
+#include "src/local_aggregation_1.1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/count_aggregation_procedure.h"
 #include "src/logging.h"
 
@@ -17,7 +18,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
     case ReportDefinition::UNIQUE_DEVICE_COUNTS:
       switch (report.local_aggregation_procedure()) {
         case ReportDefinition::AT_LEAST_ONCE:
-          return std::make_unique<UnimplementedAggregationProcedure>("AT_LEAST_ONCE");
+          return std::make_unique<AtLeastOnceAggregationProcedure>(report);
         case ReportDefinition::SELECT_FIRST:
           return std::make_unique<UnimplementedAggregationProcedure>("SELECT_FIRST");
         case ReportDefinition::SELECT_MOST_COMMON:
