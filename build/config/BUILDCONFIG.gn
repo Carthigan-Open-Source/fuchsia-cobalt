@@ -74,6 +74,7 @@ if (is_debug) {
   _shared_binary_target_configs += [
     "//build/config:debug",
     "//build/config/sanitizers:asan",
+    "//build/config/sanitizers:ubsan",
     "//build/config/sanitizers:sancov",
   ]
 } else {
@@ -108,3 +109,17 @@ host_toolchain = "//build/toolchain:clang"
 set_default_toolchain("//build/toolchain:clang")
 
 target_sysroot = rebase_path("//sysroot")
+
+template("executable") {
+  target("executable", target_name) {
+    forward_variables_from(invoker, "*")
+
+    if (!defined(deps)) {
+      deps = []
+    }
+
+    if (is_debug) {
+      deps += [ "//build/config/sanitizers:ubsan_deps" ]
+    }
+  }
+}
