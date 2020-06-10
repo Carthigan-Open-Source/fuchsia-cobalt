@@ -180,7 +180,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // protected by a mutex.
   std::chrono::system_clock::time_point next_scheduled_send_time_;
 
- private:
   // The background worker thread that runs the method "Run()."
   std::thread worker_thread_;
 
@@ -229,7 +228,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
   Fields protected_fields_;
 
- private:
   // Does the work of RequestSendSoon() and assumes that the fields->mutex lock
   // is held.
   void RequestSendSoonLockHeld(Fields::LockedFieldsPtr* fields);

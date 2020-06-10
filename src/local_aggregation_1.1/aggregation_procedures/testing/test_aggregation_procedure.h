@@ -55,7 +55,7 @@ class TestAggregationProcedure : public ::testing::Test {
     }
   }
 
-  lib::statusor::StatusOr<AggregationProcedure::GeneratedObservations> GenerateObservations(
+  static lib::statusor::StatusOr<AggregationProcedure::GeneratedObservations> GenerateObservations(
       AggregationProcedure::TimeInfo info, AggregationProcedure* procedure,
       ReportAggregate* aggregate) {
     auto secret = system_data::ClientSecret::GenerateNewSecret();

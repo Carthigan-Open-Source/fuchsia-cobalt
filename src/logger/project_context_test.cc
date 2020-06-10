@@ -48,14 +48,14 @@ class ProjectContextTest : public ::testing::Test {
 
   // Check that |metric_definition| contains the correct data given that
   // it is supposed to be for MetricA1a.
-  void CheckMetricA1a(const MetricDefinition& metric_definition) {
+  static void CheckMetricA1a(const MetricDefinition& metric_definition) {
     EXPECT_EQ(kMetricA1a, metric_definition.metric_name());
     EXPECT_EQ(kMetricA1aId, metric_definition.id());
   }
 
   // Check that |project_context| contains the correct data given that it is
   // supposed to be for ProjectA1.
-  void CheckProjectContextA1(const ProjectContext& project_context) {
+  static void CheckProjectContextA1(const ProjectContext& project_context) {
 #ifndef PROTO_LITE
     // This check only works with proto full.
     auto debug_string = project_context.DebugString();

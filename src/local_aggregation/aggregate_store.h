@@ -211,12 +211,12 @@ class AggregateStore {
   friend class TestEventAggregatorManager;
 
   // Make a LocalAggregateStore which is empty except that its version number is set to |version|.
-  LocalAggregateStore MakeNewLocalAggregateStore(
+  static LocalAggregateStore MakeNewLocalAggregateStore(
       uint32_t version = kCurrentLocalAggregateStoreVersion);
 
   // Make an AggregatedObservationHistoryStore which is empty except that its version number is set
   // to |version|.
-  AggregatedObservationHistoryStore MakeNewObservationHistoryStore(
+  static AggregatedObservationHistoryStore MakeNewObservationHistoryStore(
       uint32_t version = kCurrentObservationHistoryStoreVersion);
 
   // The LocalAggregateStore or AggregatedObservationHistoryStore may need to be changed in ways
@@ -239,8 +239,9 @@ class AggregateStore {
   // kInvalidArguments. If a non-OK status is returned, the caller should discard the contents of
   // |store| and replace it with an empty store at the current version. The MakeNew*Store() methods
   // may be used to create the new store.
-  logger::Status MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store);
-  logger::Status MaybeUpgradeObservationHistoryStore(AggregatedObservationHistoryStore* store);
+  static logger::Status MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store);
+  static logger::Status MaybeUpgradeObservationHistoryStore(
+      AggregatedObservationHistoryStore* store);
 
   // For a fixed report of type UNIQUE_N_DAY_ACTIVES, generates an Observation
   // for each event code of the parent metric, for each day-based aggregation window of the

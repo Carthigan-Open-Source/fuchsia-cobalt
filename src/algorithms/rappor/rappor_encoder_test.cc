@@ -232,8 +232,9 @@ TEST(BasicRapporEncoderTest, NoRandomness) {
 // Base class for tests of Basic RAPPOR that use a deterministic RNG.
 class BasicRapporDeterministicTest : public ::testing::Test {
  protected:
-  std::unique_ptr<BasicRapporEncoder> BuildEncoder(float prob_0_becomes_1, float prob_1_stays_1,
-                                                   int num_categories) {
+  static std::unique_ptr<BasicRapporEncoder> BuildEncoder(float prob_0_becomes_1,
+                                                          float prob_1_stays_1,
+                                                          int num_categories) {
     // Configure BasicRappor.
     BasicRapporConfig config;
     config.prob_0_becomes_1 = prob_0_becomes_1;
@@ -266,8 +267,8 @@ class BasicRapporDeterministicTest : public ::testing::Test {
   // the expected number of 1's in the bit position corresponding to the
   // selected category is prob_1_stays_1 and the expected number of 1'1 in
   // all other bit positions is prob_0_becomes_1.
-  void DoChiSquaredTest(float prob_0_becomes_1, float prob_1_stays_1, int num_categories,
-                        int selected_category, double chi_squared_threshold) {
+  static void DoChiSquaredTest(float prob_0_becomes_1, float prob_1_stays_1, int num_categories,
+                               int selected_category, double chi_squared_threshold) {
     // Build the encoder
     auto encoder = BuildEncoder(prob_0_becomes_1, prob_1_stays_1, num_categories);
 
@@ -338,8 +339,8 @@ class BasicRapporDeterministicTest : public ::testing::Test {
   //
   // The true value of each bit (before encoding) is 0, so the expected number
   // of 1's in each bit position is prob_0_becomes_1.
-  void DoChiSquaredTestForNullObs(float prob_0_becomes_1, float prob_1_stays_1, int num_categories,
-                                  double chi_squared_threshold) {
+  static void DoChiSquaredTestForNullObs(float prob_0_becomes_1, float prob_1_stays_1,
+                                         int num_categories, double chi_squared_threshold) {
     // Build the encoder.
     // Since no bits of the true bit vector are 1, the probability that 1 stays
     // 1 is irrelevant.

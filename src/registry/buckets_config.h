@@ -10,8 +10,7 @@
 
 #include "src/registry/report_definition.pb.h"
 
-namespace cobalt {
-namespace config {
+namespace cobalt::config {
 
 // IntegerBucketConfig implements the logic for converting an integer into a
 // bucket index according to Cobalt's IntegerBuckets scheme. See the comments in
@@ -30,7 +29,7 @@ class IntegerBucketConfig {
   [[nodiscard]] uint32_t BucketIndex(int64_t val) const;
 
   // Returns the index of the underflow bucket: 0.
-  [[nodiscard]] uint32_t UnderflowBucket() const { return 0; }
+  [[nodiscard]] static uint32_t UnderflowBucket() { return 0; }
 
   // Returns the index of the overflow bucket.
   [[nodiscard]] uint32_t OverflowBucket() const { return floors_.size(); }
@@ -68,7 +67,7 @@ class IntegerBucketConfig {
   // Otherwise, bucket i is defined as [floors_[i-1], floors_[i]).
   const std::vector<int64_t> floors_;
 };
-}  // namespace config
-}  // namespace cobalt
+
+}  // namespace cobalt::config
 
 #endif  // COBALT_SRC_REGISTRY_BUCKETS_CONFIG_H_

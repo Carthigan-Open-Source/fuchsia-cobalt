@@ -165,7 +165,8 @@ class TestApp {
   // Parses a string of the form <part>:<value> and writes <part> into
   // |part_name| and <value> into |value|.
   // Returns true if and only if this succeeds.
-  bool ParsePartValuePair(const std::string& pair, std::string* part_name, std::string* value);
+  static bool ParsePartValuePair(const std::string& pair, std::string* part_name,
+                                 std::string* value);
 
   CustomDimensionValue ParseCustomDimensionValue(const std::string& value_string);
 

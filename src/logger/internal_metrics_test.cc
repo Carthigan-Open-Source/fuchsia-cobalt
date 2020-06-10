@@ -18,7 +18,7 @@ constexpr uint32_t kMany = 100;
 
 class InternalMetricsImplTest : public ::testing::Test {
  public:
-  Project GetTestProject() {
+  static Project GetTestProject() {
     Project project;
     project.set_customer_id(kTestCustomerId);
     project.set_customer_name("test");

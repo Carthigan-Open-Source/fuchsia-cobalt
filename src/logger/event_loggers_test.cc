@@ -1381,23 +1381,24 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     return event_record;
   }
 
-  ReportDefinition ReportDefinitionWithReportType(uint32_t report_id,
-                                                  ReportDefinition::ReportType report_type) {
+  static ReportDefinition ReportDefinitionWithReportType(uint32_t report_id,
+                                                         ReportDefinition::ReportType report_type) {
     ReportDefinition report_definition;
     report_definition.set_report_type(report_type);
     report_definition.set_id(report_id);
     return report_definition;
   }
 
-  Encoder::Result MaybeEncodeImmediateObservation(EventLogger* event_logger,
-                                                  const ReportDefinition& report,
-                                                  EventRecord* event_record) {
+  static Encoder::Result MaybeEncodeImmediateObservation(EventLogger* event_logger,
+                                                         const ReportDefinition& report,
+                                                         EventRecord* event_record) {
     return event_logger->MaybeEncodeImmediateObservation(report, /*may_invalidate=*/false,
                                                          event_record);
   }
 
-  Status MaybeUpdateLocalAggregation(EventLogger* event_logger, const ReportDefinition& report,
-                                     const EventRecord& event_record) {
+  static Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
+                                            const ReportDefinition& report,
+                                            const EventRecord& event_record) {
     return event_logger->MaybeUpdateLocalAggregation(report, event_record);
   }
 

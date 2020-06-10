@@ -89,21 +89,23 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     return event_aggregator_mgr;
   }
 
-  void ShutDown(EventAggregatorManager* event_aggregator_mgr) { event_aggregator_mgr->ShutDown(); }
+  static void ShutDown(EventAggregatorManager* event_aggregator_mgr) {
+    event_aggregator_mgr->ShutDown();
+  }
 
-  bool IsInShutdownState(EventAggregatorManager* event_aggregator_mgr) {
+  static bool IsInShutdownState(EventAggregatorManager* event_aggregator_mgr) {
     return (IsShutdownFlagSet(event_aggregator_mgr) && !IsWorkerJoinable(event_aggregator_mgr));
   }
 
-  bool IsInRunState(EventAggregatorManager* event_aggregator_mgr) {
+  static bool IsInRunState(EventAggregatorManager* event_aggregator_mgr) {
     return (!IsShutdownFlagSet(event_aggregator_mgr) && IsWorkerJoinable(event_aggregator_mgr));
   }
 
-  bool IsShutdownFlagSet(EventAggregatorManager* event_aggregator_mgr) {
+  static bool IsShutdownFlagSet(EventAggregatorManager* event_aggregator_mgr) {
     return event_aggregator_mgr->protected_worker_thread_controller_.const_lock()->shut_down;
   }
 
-  bool IsWorkerJoinable(EventAggregatorManager* event_aggregator_mgr) {
+  static bool IsWorkerJoinable(EventAggregatorManager* event_aggregator_mgr) {
     return event_aggregator_mgr->worker_thread_.joinable();
   }
 
@@ -116,7 +118,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
 
   bool BackUpHappened() { return fs_.FileExists(aggregate_store_path()); }
 
-  uint32_t NumberOfKVPairsInStore(EventAggregatorManager* event_aggregator_mgr) {
+  static uint32_t NumberOfKVPairsInStore(EventAggregatorManager* event_aggregator_mgr) {
     return event_aggregator_mgr->aggregate_store_->CopyLocalAggregateStore().by_report_key().size();
   }
 
@@ -125,10 +127,10 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
   // EventOccurredEvent to the EventAggregator's AggregateStore for that report, day index, and
   // event code. If a non-null LoggedActivity map is provided, updates the map with information
   // about the logged Event.
-  Status AddUniqueActivesEvent(EventAggregatorManager* event_aggregator_mgr,
-                               std::shared_ptr<const ProjectContext> project_context,
-                               const MetricReportId& metric_report_id, uint32_t day_index,
-                               uint32_t event_code) {
+  static Status AddUniqueActivesEvent(EventAggregatorManager* event_aggregator_mgr,
+                                      std::shared_ptr<const ProjectContext> project_context,
+                                      const MetricReportId& metric_report_id, uint32_t day_index,
+                                      uint32_t event_code) {
     EventRecord event_record(std::move(project_context), metric_report_id.first);
     event_record.event()->set_day_index(day_index);
     event_record.event()->mutable_event_occurred_event()->set_event_code(event_code);
@@ -136,7 +138,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
         metric_report_id.second, event_record);
   }
 
-  uint32_t GetNumberOfUniqueActivesAggregates(EventAggregatorManager* event_aggregator_mgr) {
+  static uint32_t GetNumberOfUniqueActivesAggregates(EventAggregatorManager* event_aggregator_mgr) {
     auto local_aggregate_store = event_aggregator_mgr->aggregate_store_->CopyLocalAggregateStore();
     uint32_t num_aggregates = 0;
     for (const auto& [report_key, aggregates] : local_aggregate_store.by_report_key()) {
@@ -152,7 +154,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     return num_aggregates;
   }
 
-  AssertionResult ContainsValidUniqueActivesAggregate(
+  static AssertionResult ContainsValidUniqueActivesAggregate(
       EventAggregatorManager* event_aggregator_mgr,
       const std::shared_ptr<const ProjectContext>& project_context,
       const MetricReportId& metric_report_id, uint32_t day_index, uint32_t event_code) {
@@ -197,7 +199,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     return AssertionSuccess();
   }
 
-  void TriggerAndWaitForDoScheduledTasks(EventAggregatorManager* event_aggregator_mgr) {
+  static void TriggerAndWaitForDoScheduledTasks(EventAggregatorManager* event_aggregator_mgr) {
     {
       // Acquire the lock to manually trigger the scheduled tasks.
       auto locked = event_aggregator_mgr->protected_worker_thread_controller_.lock();
@@ -228,7 +230,6 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     test_system_clock_ptr_->increment_by(std::chrono::seconds(num_seconds));
   }
 
- protected:
   IncrementingSystemClock* test_system_clock_ptr_;  // used for determing CurrentDayIndex
   IncrementingSteadyClock* test_steady_clock_ptr_;  // used for scheduling events.
 

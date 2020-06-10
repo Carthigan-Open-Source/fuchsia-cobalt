@@ -48,7 +48,7 @@ class AtLeastOnceAggregationProcedureTest : public testing::Test {
     return metric->reports(report_index);
   }
 
-  logger::Encoder GetEncoder() {
+  static logger::Encoder GetEncoder() {
     auto secret = system_data::ClientSecret::GenerateNewSecret();
     system_data::SystemData system_data("", "", ReleaseStage::GA);
     return logger::Encoder(secret, &system_data);

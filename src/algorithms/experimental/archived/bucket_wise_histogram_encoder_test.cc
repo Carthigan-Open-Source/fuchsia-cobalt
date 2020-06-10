@@ -30,8 +30,8 @@ class ArchivedBucketWiseHistogramEncoderTest : public ::testing::Test {
 
   // Create an ArchivedKrrIntegerSumEstimator for an ArchivedKrrIntegerEncoder with range [0,
   // |max_count|] and where the number of partitions is equal to |max_count|.
-  std::unique_ptr<ArchivedKrrIntegerSumEstimator> MakeIntegerSumEstimator(int64_t max_count,
-                                                                          double p) {
+  static std::unique_ptr<ArchivedKrrIntegerSumEstimator> MakeIntegerSumEstimator(int64_t max_count,
+                                                                                 double p) {
     return std::make_unique<ArchivedKrrIntegerSumEstimator>(/*min_int=*/0, /*max_int=*/max_count,
                                                             /*partitions=*/max_count, p);
   }

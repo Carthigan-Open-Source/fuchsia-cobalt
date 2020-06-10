@@ -68,8 +68,8 @@ class EventLogger {
   const Encoder* encoder() { return encoder_; }
   local_aggregation::EventAggregator* event_aggregator() { return event_aggregator_; }
 
-  Encoder::Result BadReportType(const std::string& full_metric_name,
-                                const ReportDefinition& report);
+  static Encoder::Result BadReportType(const std::string& full_metric_name,
+                                       const ReportDefinition& report);
 
   // Validates the supplied event_codes against the defined metric dimensions
   // in the MetricDefinition.
@@ -88,8 +88,8 @@ class EventLogger {
 
   // Finishes setting up the event using |event_timestamp| as the time the event occurred at,
   // and then performs any final validation of the |event_record|.
-  void FinalizeEvent(EventRecord* event_record,
-                     const std::chrono::system_clock::time_point& event_timestamp);
+  static void FinalizeEvent(EventRecord* event_record,
+                            const std::chrono::system_clock::time_point& event_timestamp);
 
   // Given an EventRecord and a ReportDefinition, determines whether or not
   // the Event should be used to update a local aggregation and if so passes
@@ -123,7 +123,7 @@ class EventLogger {
 
   // Traces an |event_record| into a string if the metric is tagged with
   // also_log_locally. If not, it will return the empty string.
-  std::string TraceEvent(const EventRecord& event_record);
+  static std::string TraceEvent(const EventRecord& event_record);
 
   // Logs a trace of an |event_record| that failed to be logged to Cobalt.
   //
@@ -131,14 +131,14 @@ class EventLogger {
   // |event_record| The event_record associated with the event.
   // |trace| The string output from TraceEvent().
   // |report| Information about the report for which the logging failed.
-  void TraceLogFailure(const Status& status, const EventRecord& event_record,
-                       const std::string& trace, const ReportDefinition& report);
+  static void TraceLogFailure(const Status& status, const EventRecord& event_record,
+                              const std::string& trace, const ReportDefinition& report);
 
   // Logs a trace of an |event_record| that successfully logged to Cobalt.
   //
   // |event_record| The event_record associated with the event.
   // |trace| The string output from TraceEvent().
-  void TraceLogSuccess(const EventRecord& event_record, const std::string& trace);
+  static void TraceLogSuccess(const EventRecord& event_record, const std::string& trace);
 
   const Encoder* encoder_;
   local_aggregation::EventAggregator* event_aggregator_;

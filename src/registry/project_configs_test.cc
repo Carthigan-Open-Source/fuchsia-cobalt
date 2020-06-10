@@ -89,7 +89,7 @@ std::unique_ptr<ProjectConfigs> NewProjectConfigs(size_t num_customers,
 class ProjectConfigsTest : public ::testing::Test {
  protected:
   // Checks that |*customer_config| is as expected.
-  bool CheckCustomer(uint32_t expected_customer_id, const CustomerConfig* customer_config) {
+  static bool CheckCustomer(uint32_t expected_customer_id, const CustomerConfig* customer_config) {
     EXPECT_NE(nullptr, customer_config);
     if (customer_config == nullptr) {
       return false;
@@ -111,7 +111,7 @@ class ProjectConfigsTest : public ::testing::Test {
   }
 
   // Checks that |*project_config| is as expected.
-  bool CheckProject(uint32_t expected_project_id, const ProjectConfig* project_config) {
+  static bool CheckProject(uint32_t expected_project_id, const ProjectConfig* project_config) {
     EXPECT_NE(nullptr, project_config);
     if (project_config == nullptr) {
       return false;
@@ -131,7 +131,7 @@ class ProjectConfigsTest : public ::testing::Test {
   }
 
   // Checks that |project_configs| is as expected.
-  bool CheckProjectConfigs(const ProjectConfigs& project_configs) {
+  static bool CheckProjectConfigs(const ProjectConfigs& project_configs) {
     for (uint32_t customer_id = 1; customer_id <= kNumCustomers; customer_id++) {
       std::string expected_customer_name = CustomerNameForId(customer_id);
       size_t expected_num_projects = NumProjectsForCustomer(customer_id);
