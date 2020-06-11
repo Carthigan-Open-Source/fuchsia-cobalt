@@ -248,7 +248,7 @@ def _make_prober_config(testapp_config_path, output_path):
 
 
 def _fmt(args):
-  gitfmt.fmt(args.committed, args.all)
+  gitfmt.fmt(args.staged_only, args.committed, args.all)
 
 
 def _lint(args):
@@ -267,7 +267,6 @@ def _lint(args):
   failure_list.append(('gnlint', result))
   status += result
 
-
   if status > 0:
     print('')
     print('******************* SOME LINTERS FAILED *******************')
@@ -280,7 +279,9 @@ def _lint(args):
 
 
 # Specifiers of subsets of tests to run
-TEST_FILTERS = ['all', 'cpp', 'nocpp', 'go', 'nogo', 'perf', 'perf', 'rust', 'other']
+TEST_FILTERS = [
+    'all', 'cpp', 'nocpp', 'go', 'nogo', 'perf', 'perf', 'rust', 'other'
+]
 
 
 # Returns 0 if all tests pass, otherwise returns 1. Prints a failure or success
@@ -705,6 +706,11 @@ def main():
       'fmt',
       parents=[parent_parser],
       help='Run language formatter on modified files.')
+  sub_parser.add_argument(
+      '--staged_only',
+      action='store_true',
+      default=False,
+      help='Run on staged files only.')
   sub_parser.add_argument(
       '--committed',
       action='store_true',

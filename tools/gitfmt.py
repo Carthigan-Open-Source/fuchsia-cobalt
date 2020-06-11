@@ -208,9 +208,13 @@ def _git_root_dir():
   return root_dir.strip()
 
 
-def fmt(also_fmt_last_commit, also_fmt_all_tracked, repo_path=None):
-  """Format changed files in a git repository.
+def fmt(staged_only,
+        also_fmt_last_commit,
+        also_fmt_all_tracked,
+        repo_path=None):
+  """Format last changed files in a git repository.
 
+  If staged_only is True, do not format any files that are not staged.
   If also_fmt_last_commit is True, also format files changes in the latest
   commit.
   If also_fmt_all_tracked is True, also format all tracked files.
@@ -225,10 +229,12 @@ def fmt(also_fmt_last_commit, also_fmt_all_tracked, repo_path=None):
   try:
     os.chdir(repo_path)
     changes = _git_status()
-    if also_fmt_last_commit:
+    if not changes and not staged_only:
       changes += _git_show()
     if also_fmt_all_tracked:
       changes = _git_ls_files()
+    if also_fmt_last_commit:
+      changes += _git_show()
     session = FormattingSession(repo_path)
     session.format_changed(changes)
   finally:
