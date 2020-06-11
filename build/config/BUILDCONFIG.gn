@@ -119,7 +119,10 @@ template("executable") {
     }
 
     if (is_debug) {
-      deps += [ "//build/config/sanitizers:ubsan_deps" ]
+      deps += [
+        "//build/config/sanitizers:asan_deps",
+        "//build/config/sanitizers:ubsan_deps",
+      ]
     }
   }
 }
