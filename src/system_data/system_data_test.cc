@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 
+#include "src/logger/fake_logger.h"
 #include "src/logging.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
@@ -87,6 +88,9 @@ TEST(SystemDataTest, SetRealmTest) {
 
 TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {
   SystemData system_data("test_product", "", ReleaseStage::DEBUG, "test_version");
+  logger::testing::FakeLogger logger;
+  system_data.ResetInternalMetrics(&logger);
+
   EXPECT_EQ(system_data.channel(), "<unset>");
   EXPECT_EQ(system_data.realm(), "<unset>");
 

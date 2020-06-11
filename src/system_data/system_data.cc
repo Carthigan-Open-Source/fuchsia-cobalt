@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "src/logger/internal_metrics_config.cb.h"
 #include "src/logging.h"
 
 namespace cobalt::system_data {
@@ -107,51 +108,44 @@ void SystemData::SetChannel(const std::string& channel) { system_profile_.set_ch
 void SystemData::SetRealm(const std::string& realm) { system_profile_.set_realm(realm); }
 
 void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
+  using EventCode = logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel;
   logger::SetSoftwareDistributionInfoCalledEventCodes event_codes;
 
   if (system_profile_.channel() == "<unset>") {
-    event_codes.previous_channel =
-        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel_Unset;
+    event_codes.previous_channel = EventCode::Unset;
   } else if (system_profile_.channel() == "<unknown>") {
-    event_codes.previous_channel =
-        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel_Unknown;
+    event_codes.previous_channel = EventCode::Unknown;
   } else {
-    event_codes.previous_channel =
-        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel_Valid;
+    event_codes.previous_channel = EventCode::Valid;
   }
 
   if (system_profile_.realm() == "<unset>") {
-    event_codes.previous_realm =
-        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousRealm_Unset;
+    event_codes.previous_realm = EventCode::Unset;
   } else if (system_profile_.realm() == "<unknown>") {
-    event_codes.previous_realm =
-        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousRealm_Unknown;
+    event_codes.previous_realm = EventCode::Unknown;
   } else {
-    event_codes.previous_realm =
-        logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousRealm_Valid;
+    event_codes.previous_realm = EventCode::Valid;
   }
 
+  event_codes.new_channel = EventCode::Unset;
   if (info.channel) {
     if (info.channel.value().empty()) {
       system_profile_.set_channel("<unknown>");
-      event_codes.new_channel =
-          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewChannel_Unknown;
+      event_codes.new_channel = EventCode::Unknown;
     } else {
       system_profile_.set_channel(info.channel.value());
-      event_codes.new_channel =
-          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewChannel_Valid;
+      event_codes.new_channel = EventCode::Valid;
     }
   }
 
+  event_codes.new_realm = EventCode::Unset;
   if (info.realm) {
     if (info.realm.value().empty()) {
       system_profile_.set_realm("<unknown>");
-      event_codes.new_realm =
-          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewRealm_Unknown;
+      event_codes.new_realm = EventCode::Unknown;
     } else {
       system_profile_.set_realm(info.realm.value());
-      event_codes.new_realm =
-          logger::SetSoftwareDistributionInfoCalledMetricDimensionNewRealm_Valid;
+      event_codes.new_realm = EventCode::Valid;
     }
   }
 
