@@ -13,7 +13,7 @@
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/status.h"
 #include "src/logger/types.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 
 namespace cobalt::logger {
 

@@ -5,7 +5,7 @@
 #include "src/local_aggregation_1.1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 
 #include "src/lib/statusor/status_macros.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {

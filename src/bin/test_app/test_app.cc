@@ -24,7 +24,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logger/status.h"
 #include "src/logging.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service.h"
 #include "src/registry/cobalt_registry.pb.h"

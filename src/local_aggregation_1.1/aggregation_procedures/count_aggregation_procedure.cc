@@ -9,7 +9,7 @@
 #include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {

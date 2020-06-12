@@ -9,7 +9,7 @@
 
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 #include "src/tracing.h"
 
 namespace cobalt::logger {

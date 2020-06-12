@@ -19,7 +19,7 @@
 #include "src/logger/encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 #include "src/system_data/client_secret.h"
 
 namespace cobalt {

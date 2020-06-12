@@ -7,7 +7,7 @@
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/file_util.h"
 #include "src/pb/encrypted_message.pb.h"
-#include "src/pb/observation2.pb.h"
+#include "src/pb/observation.pb.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 // Does some sanity-checking on the tink keys.

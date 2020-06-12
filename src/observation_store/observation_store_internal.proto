@@ -4,7 +4,7 @@ package cobalt.observation_store;
 
 import "src/pb/observation_batch.proto";
 import "src/pb/encrypted_message.proto";
-import "src/pb/observation2.proto";
+import "src/pb/observation.proto";
 
 // A StoredObservationBatch is similar to an ObservationBatch except that the observations it
 // contains may or may not be encrypted. It is used internally by ObservationStore.
