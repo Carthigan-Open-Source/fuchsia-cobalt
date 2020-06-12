@@ -8,13 +8,6 @@ package cobalt;
 
 import "src/registry/aggregation_window.proto";
 
-////////////////////////////////////////////////////////////////////////
-//
-// IMPORTANT: Please keep Observation and Observation2 identical
-// until the work on b/158472241 is complete.
-//
-////////////////////////////////////////////////////////////////////////
-
 // An Observation is a piece of data sent from a Cobalt client to the Cobalt
 // server as input to a Report.
 //
@@ -41,35 +34,6 @@ import "src/registry/aggregation_window.proto";
 // the |ciphertext| field of an EncryptedMessage. Many encrypted Observations
 // are transmitted together inside of an ObservationBatch.
 message Observation {
-  // Next observation_type ID: 9
-  // Next general ID: 1002;
-  reserved 4, 5;
-
-  // An Observation has one of the following types.
-  oneof observation_type {
-    IntegerEventObservation numeric_event = 1;
-    HistogramObservation histogram = 2;
-    BasicRapporObservation basic_rappor = 3;
-    UniqueActivesObservation unique_actives = 6;
-    PerDeviceNumericObservation per_device_numeric = 7;
-    PerDeviceHistogramObservation per_device_histogram = 8;
-    SumAndCountObservation sum_and_count = 9;
-    IntegerObservation integer = 10;
-    IndexHistogramObservation index_histogram = 11;
-    StringHistogramObservation string_histogram = 12;
-    CustomObservation custom = 1000;
-    ReportParticipationObservation report_participation = 10000;
-  }
-
-  // A quasi-unique identifier for this observation. This is randomly generated
-  // on the client and used on the server as part of a fully-unique identifier.
-  // This field allows the operation of sending an Observation to the Cobalt
-  // server to be idempotent: If the same Observation is transmitted twice then
-  // the server will store the observation only once.
-  bytes random_id = 1001;
-}
-
-message Observation2 {
   // Next observation_type ID: 9
   // Next general ID: 1002;
   reserved 4, 5;
