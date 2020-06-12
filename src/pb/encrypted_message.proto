@@ -59,7 +59,7 @@ message EncryptedMessage {
   // - A cobalt.Envelope, as defined in Cobalt's envelope.proto.
   //   EncryptedMessages containing Envelopes are the input to the Shuffler.
   //
-  // - A cobalt.Observation, as defined in Cobalt's observation2.proto.
+  // - A cobalt.Observation, as defined in Cobalt's observation.proto.
   //   An ObservationBatch (defined in observation_batch.proto) contains
   //   EncryptedMessages of this type. ObservationBatches are output from the
   //   Shuffler.

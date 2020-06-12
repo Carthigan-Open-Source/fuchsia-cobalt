@@ -137,7 +137,7 @@ message ObservationMetadata {
 // A batch of encrypted Observations with common metadata.
 // The Observations are encrypted to the public key of an Analyzer so the
 // Shuffler cannot read them. |Observation| is defined in Cobalt's
-// observation2.proto.
+// observation.proto.
 //
 // ObservationBatches are used for both input to and output from the Shuffler.
 // As input they are organized into Envelopes, each Envelope coming from some
