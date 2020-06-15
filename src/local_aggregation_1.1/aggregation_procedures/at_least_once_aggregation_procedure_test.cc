@@ -88,7 +88,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
   }
 }
 
-TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations1DayReport) {
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
@@ -106,17 +106,12 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations1DayReport) {
   }
 
   auto encoder = GetEncoder();
-  auto status_or_observations_by_day =
-      procedure->GenerateObservations(time_info, &encoder, &report_aggregate);
-  ASSERT_TRUE(status_or_observations_by_day.ok());
-  auto observations = std::move(status_or_observations_by_day.ValueOrDie());
+  auto status_or_observation =
+      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  auto observation = std::move(status_or_observation.ValueOrDie());
 
-  // Check that observation has all the data.
-  ASSERT_EQ(observations.size(), 1u);
-  ASSERT_EQ(observations.count(kDayIndex), 1);
-  ASSERT_EQ(observations[kDayIndex].size(), 1u);
-
-  auto obs = observations[kDayIndex][0].get();
+  auto *obs = observation.get();
   ASSERT_TRUE(obs->has_integer());
   const auto &integer_obs = obs->integer();
   ASSERT_EQ(integer_obs.values_size(), kNumEventCodes);
@@ -134,7 +129,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations1DayReport) {
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 0u);
 }
 
-TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations7DaysReport) {
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
@@ -152,17 +147,12 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations7DaysReport) {
   }
 
   logger::Encoder encoder = GetEncoder();
-  auto status_or_observations_by_day =
-      procedure->GenerateObservations(time_info, &encoder, &report_aggregate);
-  ASSERT_TRUE(status_or_observations_by_day.ok());
-  auto observations = std::move(status_or_observations_by_day.ValueOrDie());
+  auto status_or_observation =
+      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  auto observation = std::move(status_or_observation.ValueOrDie());
 
-  // Check that observation has all the data.
-  ASSERT_EQ(observations.size(), 1u);
-  ASSERT_EQ(observations.count(kDayIndex), 1);
-  ASSERT_EQ(observations[kDayIndex].size(), 1u);
-
-  auto obs = observations[kDayIndex][0].get();
+  auto *obs = observation.get();
   ASSERT_TRUE(obs->has_integer());
   const auto &integer_obs = obs->integer();
   ASSERT_EQ(integer_obs.values_size(), kNumEventCodes);
@@ -184,7 +174,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations7DaysReport) {
 }
 
 // Test the case where a report with a 7 days window does not have daily aggregates for all days.
-TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations7DaysReportSomeDaysMissing) {
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDaysMissing) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
@@ -200,17 +190,12 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations7DaysReportSomeD
       .set_at_least_once(true);
 
   logger::Encoder encoder = GetEncoder();
-  auto status_or_observations_by_day =
-      procedure->GenerateObservations(time_info, &encoder, &report_aggregate);
-  ASSERT_TRUE(status_or_observations_by_day.ok());
-  auto observations = std::move(status_or_observations_by_day.ValueOrDie());
+  auto status_or_observation =
+      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  auto observation = std::move(status_or_observation.ValueOrDie());
 
-  // Check that observation has all the data.
-  ASSERT_EQ(observations.size(), 1u);
-  ASSERT_EQ(observations.count(kDayIndex), 1);
-  ASSERT_EQ(observations[kDayIndex].size(), 1u);
-
-  auto obs = observations[kDayIndex][0].get();
+  auto *obs = observation.get();
   ASSERT_TRUE(obs->has_integer());
   const auto &integer_obs = obs->integer();
   ASSERT_EQ(integer_obs.values_size(), 1u);
@@ -223,7 +208,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservations7DaysReportSomeD
 }
 
 // Test the case where no events have been seen for the aggregation period.
-TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationsNoAggregates) {
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationNoAggregates) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
@@ -235,13 +220,15 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationsNoAggregates) {
   ReportAggregate report_aggregate;
 
   logger::Encoder encoder = GetEncoder();
-  auto status_or_observations_by_day =
-      procedure->GenerateObservations(time_info, &encoder, &report_aggregate);
-  ASSERT_TRUE(status_or_observations_by_day.ok());
-  auto observations = std::move(status_or_observations_by_day.ValueOrDie());
+  auto status_or_observation =
+      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  auto observation = std::move(status_or_observation.ValueOrDie());
 
-  // Check that no observation was generated.
-  ASSERT_EQ(observations.size(), 0u);
+  auto *obs = observation.get();
+  ASSERT_TRUE(obs->has_integer());
+  const auto &integer_obs = obs->integer();
+  ASSERT_EQ(integer_obs.values_size(), 0u);
 }
 
 }  // namespace cobalt::local_aggregation

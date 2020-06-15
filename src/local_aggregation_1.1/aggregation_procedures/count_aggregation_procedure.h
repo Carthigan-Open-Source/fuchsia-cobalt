@@ -15,7 +15,7 @@ class CountAggregationProcedure : public AggregationProcedure {
   void UpdateAggregate(const logger::EventRecord &event_record,
                        ReportAggregate *aggregate) override;
 
-  lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
       const TimeInfo &time_info, const logger::Encoder *encoder,
       ReportAggregate *aggregate) override;
 

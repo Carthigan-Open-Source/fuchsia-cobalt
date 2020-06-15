@@ -105,25 +105,21 @@ util::Status ObservationGenerator::GenerateObservations(
           time_info.hour_id = final_hour_id_local;
         }
 
+        // TODO(zmbush): Implement backfill and observation history
         for (const auto& report : metric->reports()) {
           auto procedure = AggregationProcedure::Get(*metric, report);
 
           if (procedure && aggregate->mutable_by_report_id()->count(report.id())) {
             CB_ASSIGN_OR_RETURN(
-                auto observations_by_day,
-                procedure->GenerateObservations(
+                auto observation,
+                procedure->GenerateObservation(
                     time_info, encoder_, &aggregate->mutable_by_report_id()->at(report.id())));
 
-            for (const auto& observation_day : observations_by_day) {
-              for (const auto& observation : observation_day.second) {
-                auto status = observation_writer_->WriteObservation(
-                    *observation,
-                    metadata_builder_.Build(metric_ref, report, observation_day.first));
-                if (status != logger::kOK) {
-                  return util::Status(util::StatusCode::INTERNAL,
-                                      absl::StrCat("Unable to write observation: ", status));
-                }
-              }
+            auto status = observation_writer_->WriteObservation(
+                *observation, metadata_builder_.Build(metric_ref, report, time_info.day_index));
+            if (status != logger::kOK) {
+              return util::Status(util::StatusCode::INTERNAL,
+                                  absl::StrCat("Unable to write observation: ", status));
             }
           }
         }

@@ -55,14 +55,14 @@ class TestAggregationProcedure : public ::testing::Test {
     }
   }
 
-  static lib::statusor::StatusOr<AggregationProcedure::GeneratedObservations> GenerateObservations(
+  static lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
       AggregationProcedure::TimeInfo info, AggregationProcedure* procedure,
       ReportAggregate* aggregate) {
     auto secret = system_data::ClientSecret::GenerateNewSecret();
     system_data::SystemData system_data("", "", ReleaseStage::GA);
     logger::Encoder encoder(secret, &system_data);
 
-    return procedure->GenerateObservations(info, &encoder, aggregate);
+    return procedure->GenerateObservation(info, &encoder, aggregate);
   }
 
  private:

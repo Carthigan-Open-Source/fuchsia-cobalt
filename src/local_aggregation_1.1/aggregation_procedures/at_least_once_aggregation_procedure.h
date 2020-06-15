@@ -18,7 +18,7 @@ class AtLeastOnceAggregationProcedure : public AggregationProcedure {
                        ReportAggregate *aggregate) override;
   [[nodiscard]] std::string DebugString() const override;
 
-  lib::statusor::StatusOr<GeneratedObservations> GenerateObservations(
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
       const TimeInfo &time_info, const logger::Encoder *encoder,
       ReportAggregate *aggregate) override;
 

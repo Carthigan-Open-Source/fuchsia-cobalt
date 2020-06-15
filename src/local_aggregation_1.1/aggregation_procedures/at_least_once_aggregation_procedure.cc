@@ -27,11 +27,10 @@ void AtLeastOnceAggregationProcedure::UpdateAggregate(const logger::EventRecord 
 
 std::string AtLeastOnceAggregationProcedure::DebugString() const { return "AT_LEAST_ONCE"; }
 
-lib::statusor::StatusOr<AggregationProcedure::GeneratedObservations>
-AtLeastOnceAggregationProcedure::GenerateObservations(const TimeInfo &time_info,
-                                                      const logger::Encoder *encoder,
-                                                      ReportAggregate *aggregate) {
-  AggregationProcedure::GeneratedObservations generated;
+lib::statusor::StatusOr<std::unique_ptr<Observation>>
+AtLeastOnceAggregationProcedure::GenerateObservation(const TimeInfo &time_info,
+                                                     const logger::Encoder *encoder,
+                                                     ReportAggregate *aggregate) {
   uint32_t end_day_index = time_info.day_index;
   uint32_t start_day_index = end_day_index - static_cast<uint32_t>(window_.days()) + 1;
   std::set<uint32_t> occurred_packed_event_vectors;
@@ -48,11 +47,6 @@ AtLeastOnceAggregationProcedure::GenerateObservations(const TimeInfo &time_info,
     }
   }
 
-  // TODO(fxbug.dev/53777): Review how to handle this case when adding differential privacy.
-  if (occurred_packed_event_vectors.empty()) {
-    return generated;
-  }
-
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
 
   for (auto &packed_event_vector : occurred_packed_event_vectors) {
@@ -61,12 +55,11 @@ AtLeastOnceAggregationProcedure::GenerateObservations(const TimeInfo &time_info,
   }
 
   CB_ASSIGN_OR_RETURN(auto observation, encoder->EncodeIntegerObservation(data));
-  generated[end_day_index].push_back(std::move(observation));
 
   // Cleanup local aggregate store.
   aggregate->mutable_daily()->mutable_by_day_index()->erase(start_day_index);
 
-  return generated;
+  return observation;
 }
 
 }  // namespace cobalt::local_aggregation
