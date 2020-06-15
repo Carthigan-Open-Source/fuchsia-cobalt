@@ -50,6 +50,7 @@ message Observation {
     IntegerObservation integer = 10;
     IndexHistogramObservation index_histogram = 11;
     StringHistogramObservation string_histogram = 12;
+    PrivateIndexObservation private_index = 13;
     CustomObservation custom = 1000;
     ReportParticipationObservation report_participation = 10000;
   }
@@ -155,6 +156,23 @@ message StringHistogramObservation {
   repeated bytes string_hashes = 1;
 
   repeated IndexHistogram string_histograms = 2;
+}
+
+// Cobalt 1.1
+// An observation of type PrivateIndexObservation contains a single integer.
+// Observations of this type are produced by the PrivacyEncoder: given a single
+// Observation of some other type, the PrivacyEncoder outputs one or more
+// PrivateIndexObservations. In Cobalt 1.1, all data for reports with a nontrivial
+// privacy level will be transported from client to server in the form of
+// PrivateIndexObservations.
+//
+// The field |index| of a PrivateIndexObservation is an index into an enumeration
+// of the set of possible Observations of another type (after bucketing some
+// parameters, as specified in the ReportDefinition for which the Observation was
+// generated.) The details of this enumeration depend on the type of Observation
+// which was given to the PrivacyEncoder.
+message PrivateIndexObservation {
+  uint64 index = 1;
 }
 
 // Observations of type IntegerEventObservation contain an event type specified
@@ -382,7 +400,6 @@ message CustomObservation {
 // number of devices in the fleet on which a given pair (component, event
 // code) did *not* occur during the aggregation window.
 message ReportParticipationObservation {}
-
 
 // TODO(azani) Remove this message. This is a vestige of Cobalt 0.1.
 // Currently it is being used in the interface to the  Basic Rappor Encoder
