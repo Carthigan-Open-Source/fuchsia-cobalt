@@ -29,6 +29,13 @@ DiscreteUniformDistribution::DiscreteUniformDistribution(BitGeneratorInterface<u
 
 uint32_t DiscreteUniformDistribution::Sample() { return dist_(*gen_); }
 
+GeometricDistribution::GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, double p)
+    : gen_(gen) {
+  dist_ = std::geometric_distribution<uint64_t>(p);
+}
+
+uint64_t GeometricDistribution::Sample() { return dist_(*gen_); }
+
 PoissonDistribution::PoissonDistribution(BitGeneratorInterface<uint32_t>* gen, int mean)
     : gen_(gen) {
   dist_ = std::poisson_distribution<int>(mean);

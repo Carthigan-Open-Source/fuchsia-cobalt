@@ -124,15 +124,14 @@ class TwoDimRapporHistogramSumEstimator {
  public:
   // |num_buckets| is the number of histogram buckets, |max_count| is the maximum contribution of an
   // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
-  // the arguments that were used to construct the TwoDimRapporHistogramSumEstimator which produced the
-  // encoded histograms.
+  // the arguments that were used to construct the TwoDimRapporHistogramSumEstimator which produced
+  // the encoded histograms.
   TwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by an
-  // TwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users contributing to
-  // the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum()
-  // returns an unbiased estimate of the sum of the counts in the n-th buckets of the encoded
-  // histograms.
+  // TwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users contributing
+  // to the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum() returns an
+  // unbiased estimate of the sum of the counts in the n-th buckets of the encoded histograms.
   std::vector<double> ComputeSum(
       const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
       uint64_t num_participants);
@@ -159,10 +158,12 @@ class SinglePassTwoDimRapporHistogramEncoder {
   SinglePassTwoDimRapporHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
                                          uint64_t max_count, double p);
 
-  // |histogram| is a vector of length |num_buckets|, where the n-th element is the count for that
-  // bucket. Counts should be in the range [0, |max_count|] inclusive; larger bucket counts are
+  // |histogram| is a vector of tuples (i, j), which denotes that the count of the i-th bucket is
+  // equal to j > 0. The buckets that do not appear in the vector have count zero.
+  // bucket. Counts should be in the range [1, |max_count|] inclusive; larger bucket counts are
   // clipped to |max_count| before encoding.
-  std::vector<std::pair<uint32_t, uint64_t>> Encode(const std::vector<uint64_t>& histogram);
+  std::vector<std::pair<uint32_t, uint64_t>> Encode(
+      const std::vector<std::pair<uint32_t, uint64_t>>& histogram);
 
  private:
   BitGeneratorInterface<uint32_t>* gen_;
@@ -177,12 +178,66 @@ class SinglePassTwoDimRapporHistogramSumEstimator {
  public:
   // |num_buckets| is the number of histogram buckets, |max_count| is the maximum contribution of an
   // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
-  // the arguments that were used to construct SinglePassTwoDimRapporHistogramSumEstimator the which produced the
-  // encoded histograms.
+  // the arguments that were used to construct the SinglePassTwoDimRapporHistogramSumEstimator which
+  // produced the encoded histograms.
   SinglePassTwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
 
+  // |encoded_histograms| is a vector of encoded histograms produced by a
+  // SinglePassTwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users
+  // contributing to the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum()
+  // returns an unbiased estimate of the sum of the counts in the n-th buckets of the encoded
+  // histograms.
+  std::vector<double> ComputeSum(
+      const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
+      uint64_t num_participants);
+
+ private:
+  uint32_t num_buckets_;
+  uint64_t max_count_;
+  double p_;
+};
+
+// An encoder that operates on histograms.
+// For each bucket_index such that the count for that bucket is greater than
+// zero, the encoder include a pair (bucket_index, bucket_count) in the output.
+// Then, for every pair (i, j) where i is an integer between 0 and
+// |num_buckets| - 1 and j is an integer between 1 and |max_count|, the encoder
+// add a pair (i, j) to the output with probability p.
+class TwoDimBinomialHistogramEncoder {
+ public:
+  // |num_buckets| is the number of buckets in each input histogram, |max_count| is the maximum
+  // count that should be reported for any bucket, and |p| is the noise parameter, i.e.,
+  // the probability of additionally including each pair (i, j) where i is from
+  // [0, ||num_buckets| - 1|] and j is from [1, |max_count|].
+  TwoDimBinomialHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
+                                 uint64_t max_count, double p);
+
+  // |histogram| is a vector of tuples (i, j), which denotes that the count of the i-th bucket is
+  // equal to j. The buckets that do not appear in the vector have count zero.
+  // bucket. Counts should be in the range [1, |max_count|] inclusive; larger bucket counts are
+  // clipped to |max_count| before encoding.
+  std::vector<std::pair<uint32_t, uint64_t>> Encode(
+      const std::vector<std::pair<uint32_t, uint64_t>>& histogram);
+
+ private:
+  BitGeneratorInterface<uint32_t>* gen_;
+  uint32_t num_buckets_;
+  uint64_t max_count_;
+  double p_;
+};
+
+// Estimates the true sum of a collection of histograms, each of which was encoded with a
+// TwoDimBinomialHistogramEncoder.
+class TwoDimBinomialHistogramSumEstimator {
+ public:
+  // |num_buckets| is the number of histogram buckets, |max_count| is the maximum contribution of an
+  // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
+  // the arguments that were used to construct TwoDimBinomialHistogramEncoder which produced the
+  // encoded histograms.
+  TwoDimBinomialHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
+
   // |encoded_histograms| is a vector of encoded histograms produced by an
-  // SinglePassTwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users contributing to
+  // TwoDimBinomialHistogramEncoder, and |num_participants| is the number of users contributing to
   // the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum()
   // returns an unbiased estimate of the sum of the counts in the n-th buckets of the encoded
   // histograms.

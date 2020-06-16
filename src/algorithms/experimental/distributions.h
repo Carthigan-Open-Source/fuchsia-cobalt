@@ -57,6 +57,18 @@ class DiscreteUniformDistribution : public DiscreteDistribution<uint32_t> {
   std::uniform_int_distribution<uint32_t> dist_;
 };
 
+// Provides samples from the geometric distribution with parameter |p|. Entropy is
+// obtained from a uniform random bit generator |gen|.
+class GeometricDistribution : public DiscreteDistribution<uint64_t> {
+ public:
+  GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, double p);
+  uint64_t Sample() override;
+
+ private:
+  BitGeneratorInterface<uint32_t>* gen_;
+  std::geometric_distribution<uint64_t> dist_;
+};
+
 // Provides samples from the poisson distribution with mean |mean|.
 // Entropy is obtained from a uniform random bit generator |gen|.
 class PoissonDistribution : public DiscreteDistribution<int> {

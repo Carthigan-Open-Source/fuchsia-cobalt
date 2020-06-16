@@ -61,6 +61,19 @@ TEST_F(DistributionsTest, DiscreteUniformSample) {
   }
 }
 
+TEST_F(DistributionsTest, GeometricSample) {
+  double p_1 = 1.0;
+  auto g_1 = GeometricDistribution(GetGenerator(), p_1);
+  auto sample_1 = g_1.Sample();
+  EXPECT_EQ(sample_1, 0ul);
+
+  // Depends on the seed passed to |gen_|.
+  double p = 0.5;
+  auto g = GeometricDistribution(GetGenerator(), p);
+  auto sample = g.Sample();
+  EXPECT_EQ(sample, 1ul);
+}
+
 TEST_F(DistributionsTest, PoissonSample) {
   int mean = 5;
   int sigma = mean;

@@ -147,19 +147,57 @@ SinglePassTwoDimRapporHistogramEncoder::SinglePassTwoDimRapporHistogramEncoder(
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
 std::vector<std::pair<uint32_t, uint64_t>> SinglePassTwoDimRapporHistogramEncoder::Encode(
-    const std::vector<uint64_t>& histogram) {
-  std::vector<uint64_t> clipped_histogram(num_buckets_);
-  for (uint32_t bucket_index = 0u; bucket_index < num_buckets_; bucket_index++) {
-    clipped_histogram[bucket_index] = std::min(histogram[bucket_index], max_count_);
+    const std::vector<std::pair<uint32_t, uint64_t>>& histogram) {
+  std::vector<std::pair<uint32_t, uint64_t>> clipped_histogram;
+  clipped_histogram.reserve(histogram.size());
+  for (std::pair<uint32_t, uint64_t> bucket_index_and_count : histogram) {
+    clipped_histogram.emplace_back(bucket_index_and_count.first,
+                                   std::min(bucket_index_and_count.second, max_count_));
+  }
+  if (p_ == 0.0) {
+    return clipped_histogram;
   }
   std::vector<std::pair<uint32_t, uint64_t>> encoded;
-  auto flip_bit = BernoulliDistribution(gen_, p_);
-  for (uint32_t bucket_index = 0u; bucket_index < num_buckets_; bucket_index++) {
-    for (uint64_t bucket_count = 1u; bucket_count <= max_count_; bucket_count++) {
-      if ((bucket_count == clipped_histogram[bucket_index]) != flip_bit.Sample()) {
-        encoded.emplace_back(std::pair<uint32_t, uint64_t>(bucket_index, bucket_count));
-      }
+  auto geom_dist = GeometricDistribution(gen_, p_);
+
+  // Current index into an enumeration of the set [0,...,|num_buckets|-1] x [1,...,|max_count|]. We
+  // will draw a random sample to decide whether to include the pair (bucket_index, count) at this
+  // index.
+  uint64_t current_histogram_index = 0;
+
+  // Next index to be flipped.
+  uint64_t flipped_index = geom_dist.Sample();
+
+  while (flipped_index < num_buckets_ * max_count_) {
+    auto flipped_bucket_index_and_count =
+        std::pair<uint32_t, uint64_t>(flipped_index / max_count_, 1 + (flipped_index % max_count_));
+
+    while (current_histogram_index < clipped_histogram.size() &&
+           clipped_histogram[current_histogram_index] < flipped_bucket_index_and_count) {
+      // The bit at clipped_histogram[current_histogram_index] is not flipped.
+      // Add it to the output.
+      encoded.emplace_back(clipped_histogram[current_histogram_index]);
+      current_histogram_index++;
     }
+
+    if (current_histogram_index < clipped_histogram.size() &&
+        clipped_histogram[current_histogram_index] == flipped_bucket_index_and_count) {
+      // The bit at histogram[current_histogram_index] is flipped. Do not add it to the output.
+      current_histogram_index++;
+    } else {
+      // The bit at clipped_histogram[flipped_bucket_index_and_count] is flipped.
+      // Add it to the output.
+      encoded.emplace_back(flipped_bucket_index_and_count);
+    }
+
+    // Compute the next index to be flipped.
+    flipped_index += (geom_dist.Sample() + 1);
+  }
+
+  // Add the remaining pairs in the input histogram to the output, as they are not flipped.
+  while (current_histogram_index < clipped_histogram.size()) {
+    encoded.emplace_back(clipped_histogram[current_histogram_index]);
+    current_histogram_index++;
   }
 
   return encoded;
@@ -191,6 +229,77 @@ std::vector<double> SinglePassTwoDimRapporHistogramSumEstimator::ComputeSum(
           (static_cast<double>(raw_bit_counts[{bucket_index, bucket_count}]) -
            p_ * num_participants) /
           (1.0 - 2 * p_);
+      // Clip the estimate into the range of possible true values.
+      if (estimated_bit_count < 0.0) {
+        estimated_bit_count = 0.0;
+      }
+      if (estimated_bit_count > num_participants) {
+        estimated_bit_count = num_participants;
+      }
+      // Compute the contribution of the (estimated number of) bits with true ID (|bucket_index|,
+      // |bucket_count|) to the total count for bucket |bucket_index|.
+      total_count_for_bucket += static_cast<double>(bucket_count) * estimated_bit_count;
+    }
+    sum[bucket_index] = total_count_for_bucket;
+  }
+
+  return sum;
+}
+
+TwoDimBinomialHistogramEncoder::TwoDimBinomialHistogramEncoder(BitGeneratorInterface<uint32_t>* gen,
+                                                               uint32_t num_buckets,
+                                                               uint64_t max_count, double p)
+    : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
+
+std::vector<std::pair<uint32_t, uint64_t>> TwoDimBinomialHistogramEncoder::Encode(
+    const std::vector<std::pair<uint32_t, uint64_t>>& histogram) {
+  std::vector<std::pair<uint32_t, uint64_t>> encoded;
+  encoded.reserve(histogram.size());
+
+  // Add all input pairs to the output.
+  for (std::pair<uint32_t, uint64_t> bucket_index_and_count : histogram) {
+    encoded.emplace_back(bucket_index_and_count.first,
+                         std::min(bucket_index_and_count.second, max_count_));
+  }
+
+  if (p_ == 0.0) {
+    return encoded;
+  }
+  // Add noise to the output; each pair is added with probability p_.
+  auto geom_dist = GeometricDistribution(gen_, p_);
+  uint64_t flipped_index = geom_dist.Sample();
+  while (flipped_index < num_buckets_ * max_count_) {
+    encoded.emplace_back(flipped_index / max_count_, 1 + flipped_index % max_count_);
+    flipped_index += (geom_dist.Sample() + 1);
+  }
+
+  return encoded;
+}
+
+TwoDimBinomialHistogramSumEstimator::TwoDimBinomialHistogramSumEstimator(uint32_t num_buckets,
+                                                                         uint64_t max_count,
+                                                                         double p)
+    : num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
+
+std::vector<double> TwoDimBinomialHistogramSumEstimator::ComputeSum(
+    const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
+    uint64_t num_participants) {
+  // Compute the number of occurrences of each bit ID in |encoded_histograms|.
+  std::map<std::pair<uint32_t, uint64_t>, uint64_t> raw_bit_counts;
+  for (const auto& hist : encoded_histograms) {
+    for (auto bit_id : hist) {
+      raw_bit_counts[bit_id]++;
+    }
+  }
+
+  std::vector<double> sum(num_buckets_);
+  for (uint32_t bucket_index = 0; bucket_index < num_buckets_; bucket_index++) {
+    double total_count_for_bucket = 0.0;
+    for (uint64_t bucket_count = 0; bucket_count <= max_count_; bucket_count++) {
+      // Estimate the true number of occurrences of the bit with ID (|bucket_count|, |bucket_index|)
+      double estimated_bit_count =
+          (static_cast<double>(raw_bit_counts[{bucket_index, bucket_count}]) -
+           p_ * num_participants);
       // Clip the estimate into the range of possible true values.
       if (estimated_bit_count < 0.0) {
         estimated_bit_count = 0.0;

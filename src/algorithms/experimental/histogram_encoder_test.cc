@@ -10,6 +10,7 @@ using testing::ElementsAre;
 using testing::FloatNear;
 using testing::Pair;
 using testing::Pointwise;
+using testing::UnorderedElementsAre;
 
 namespace cobalt {
 
@@ -213,10 +214,50 @@ TEST_F(HistogramEncoderTest, TwoDimRapporHistogramSumEstimator) {
 }
 
 TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoderAllZero) {
+  // Input is a histogram with all counts equal to zero.
+  std::vector<std::pair<uint32_t, uint64_t>> histogram;
+
+  // With the constant seed used by all tests in this file and a small noise parameter, the output
+  // histogram happens to be equal to the input histogram.
   auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
-  std::vector<uint64_t> histogram(20, 0);
   auto encoded = encoder.Encode(histogram);
-  EXPECT_THAT(encoded, ElementsAre(Pair(4, 21)));
+  EXPECT_EQ(encoded.size(), 0u);
+
+  // When the noise parameter is equal to 1 (i.e., all bits get flipped) then the output histogram
+  // is the inverse of the input histogram: a pair (index, count) with count > 0 appears in the
+  // output if and only if it did not appear in the input.
+  encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded,
+              ElementsAre(Pair(0, 1), Pair(0, 2), Pair(1, 1), Pair(1, 2), Pair(2, 1), Pair(2, 2)));
+}
+
+TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoderZeroP) {
+  // When the noise parameter is equal to 0 then the output histogram is equal to the input
+  // histogram.
+  std::vector<std::pair<uint32_t, uint64_t>> histogram = {{2, 1}};
+  auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, 0.0);
+  auto encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(2, 1)));
+}
+
+TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoder) {
+  // With the constant seed used by all tests in this file and a small noise parameter, the output
+  // histogram has its counts clipped to the max count, but otherwise happens to be equal to the
+  // input histogram.
+  auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  std::vector<std::pair<uint32_t, uint64_t>> histogram = {
+      {2, 1}, {5, 10}, {6, 60}, {7, 1}, {15, 3}};
+  auto encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(2, 1), Pair(5, 10), Pair(6, 50), Pair(7, 1), Pair(15, 3)));
+
+  // When the noise parameter is equal to 1 (i.e., all bits get flipped) then the output histogram
+  // is the inverse of the input histogram: a pair (index, count) with count > 0 appears in the
+  // output if and only if it did not appear in the input.
+  encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  histogram = {{2, 1}};
+  encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(0, 1), Pair(0, 2), Pair(1, 1), Pair(1, 2), Pair(2, 2)));
 }
 
 TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramSumEstimator) {
@@ -228,6 +269,65 @@ TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramSumEstimator) {
   std::vector<double> expected_sums = {0.999, 0.000, 4.999, 0.000,  0.000, 9.998, 49.990,
                                        0.999, 0.000, 0.000, 0.000,  0.000, 0.000, 0.000,
                                        0.000, 8.998, 0.000, 33.993, 0.000, 24.995};
+  EXPECT_THAT(estimate, Pointwise(FloatNear(0.001), expected_sums));
+}
+
+TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoderAllZero) {
+  // Input is a histogram with all counts equal to zero.
+  std::vector<std::pair<uint32_t, uint64_t>> histogram;
+
+  // With the constant seed used by all tests in this file and a small noise parameter, the output
+  // histogram happens to be equal to the input histogram.
+  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoded = encoder.Encode(histogram);
+  EXPECT_EQ(encoded.size(), 0u);
+
+  // When the noise parameter is equal to 1 then the output histogram contains all pairs
+  // (bucket_index, count) where count > 0.
+  encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded,
+              ElementsAre(Pair(0, 1), Pair(0, 2), Pair(1, 1), Pair(1, 2), Pair(2, 1), Pair(2, 2)));
+}
+
+TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoderZeroP) {
+  // When the noise parameter is equal to 0 then the output histogram is equal to the input
+  // histogram.
+  std::vector<std::pair<uint32_t, uint64_t>> histogram = {{2, 1}};
+  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, 0.0);
+  auto encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(2, 1)));
+}
+
+TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoder) {
+  // With the constant seed used by all tests in this file and a small noise parameter, the output
+  // histogram has its counts clipped to the max count, but otherwise happens to be equal to the
+  // input histogram.
+  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  std::vector<std::pair<uint32_t, uint64_t>> histogram = {
+      {2, 1}, {5, 10}, {6, 60}, {7, 1}, {15, 3}};
+  auto encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(2, 1), Pair(5, 10), Pair(6, 50), Pair(7, 1), Pair(15, 3)));
+
+  // When the noise parameter is equal to 1, then the output histogram contains all pairs
+  // (bucket_index, count) where count > 0 in addition to the contents of the input histogram. (In
+  // particular, each pair in the input histogram appears twice in the output.)
+  encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  histogram = {{2, 1}};
+  encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, UnorderedElementsAre(Pair(0, 1), Pair(0, 2), Pair(1, 1), Pair(1, 2),
+                                            Pair(2, 1), Pair(2, 1), Pair(2, 2)));
+}
+
+TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramSumEstimator) {
+  auto estimator = TwoDimBinomialHistogramSumEstimator(20, 50, 0.0002);
+  auto estimate = estimator.ComputeSum({{{2, 1}, {5, 10}, {6, 50}},
+                                        {{2, 1}, {7, 1}, {15, 3}, {17, 34}},
+                                        {{0, 1}, {2, 3}, {15, 6}, {19, 25}}},
+                                       3);
+  std::vector<double> expected_sums = {0.999, 0.000, 4.997, 0.000,  0.000, 9.994, 49.970,
+                                       0.999, 0.000, 0.000, 0.000,  0.000, 0.000, 0.000,
+                                       0.000, 8.994, 0.000, 33.979, 0.000, 24.985};
   EXPECT_THAT(estimate, Pointwise(FloatNear(0.001), expected_sums));
 }
 
