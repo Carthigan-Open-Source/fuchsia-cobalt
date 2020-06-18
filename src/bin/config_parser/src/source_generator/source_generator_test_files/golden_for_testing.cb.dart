@@ -68,30 +68,42 @@ const int secondMetricMetricIndex = 6;
 // the_metric_name the_report
 // ignore: constant_identifier_names
 const int theMetricNameTheReportReportId = 10;
-// the_other_metric_name the_report
-// ignore: constant_identifier_names
-const int theOtherMetricNameTheReportReportId = 10;
 // the_metric_name the_other_report
 // ignore: constant_identifier_names
 const int theMetricNameTheOtherReportReportId = 20;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+// ignore: constant_identifier_names
+const int theMetricNameTheReportReportIndex = 0;
+// ignore: constant_identifier_names
+const int theMetricNameTheOtherReportReportIndex = 1;
+
+// Report ID Constants
+// the_other_metric_name the_report
+// ignore: constant_identifier_names
+const int theOtherMetricNameTheReportReportId = 10;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+// ignore: constant_identifier_names
+const int theOtherMetricNameTheReportReportIndex = 0;
+
+// Report ID Constants
 // event groups the_report
 // ignore: constant_identifier_names
 const int eventGroupsTheReportReportId = 30;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+// ignore: constant_identifier_names
+const int eventGroupsTheReportReportIndex = 0;
+
+// Report ID Constants
 // exponential buckets report
 // ignore: constant_identifier_names
 const int exponentialBucketsReportReportId = 40;
 
 // Index into the list of Reports. Used to look up Reports in the registry proto directly.
 // ignore: constant_identifier_names
-const int theMetricNameTheReportReportIndex = 0;
-// ignore: constant_identifier_names
-const int theOtherMetricNameTheReportReportIndex = 1;
-// ignore: constant_identifier_names
-const int theMetricNameTheOtherReportReportIndex = 2;
-// ignore: constant_identifier_names
-const int eventGroupsTheReportReportIndex = 3;
-// ignore: constant_identifier_names
-const int exponentialBucketsReportReportIndex = 4;
+const int exponentialBucketsReportReportIndex = 0;
 
 // Enum for the_other_metric_name (Metric Dimension 0)
 class TheOtherMetricNameMetricDimension0 {

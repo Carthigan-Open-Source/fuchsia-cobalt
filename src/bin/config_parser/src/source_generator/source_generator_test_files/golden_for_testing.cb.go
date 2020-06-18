@@ -45,21 +45,33 @@ const SecondMetricMetricIndex uint32 = 6;
 // Report ID Constants
 // the_metric_name the_report
 const TheMetricNameTheReportReportId uint32 = 10;
-// the_other_metric_name the_report
-const TheOtherMetricNameTheReportReportId uint32 = 10;
 // the_metric_name the_other_report
 const TheMetricNameTheOtherReportReportId uint32 = 20;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+const TheMetricNameTheReportReportIndex uint32 = 0;
+const TheMetricNameTheOtherReportReportIndex uint32 = 1;
+
+// Report ID Constants
+// the_other_metric_name the_report
+const TheOtherMetricNameTheReportReportId uint32 = 10;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+const TheOtherMetricNameTheReportReportIndex uint32 = 0;
+
+// Report ID Constants
 // event groups the_report
 const EventGroupsTheReportReportId uint32 = 30;
+
+// Index into the list of Reports. Used to look up Reports in the registry proto directly.
+const EventGroupsTheReportReportIndex uint32 = 0;
+
+// Report ID Constants
 // exponential buckets report
 const ExponentialBucketsReportReportId uint32 = 40;
 
 // Index into the list of Reports. Used to look up Reports in the registry proto directly.
-const TheMetricNameTheReportReportIndex uint32 = 0;
-const TheOtherMetricNameTheReportReportIndex uint32 = 1;
-const TheMetricNameTheOtherReportReportIndex uint32 = 2;
-const EventGroupsTheReportReportIndex uint32 = 3;
-const ExponentialBucketsReportReportIndex uint32 = 4;
+const ExponentialBucketsReportReportIndex uint32 = 0;
 
 // Enum for the_other_metric_name (Metric Dimension 0)
 type TheOtherMetricNameMetricDimension0 uint32

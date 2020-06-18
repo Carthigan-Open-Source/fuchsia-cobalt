@@ -87,12 +87,17 @@ func (so *sourceOutputter) writeGenerationWarning() {
 in the cobalt_config repository. Edit the YAML there to make changes.`)
 }
 
+type IdEntry struct {
+	id    uint32
+	index int
+}
+
 // writeIdConstants prints out a list of constants to be used in testing. It
 // uses the Name attribute of each Metric and Report to construct the constants.
 //
 // For a metric named "SingleString" the cpp constant would be kSingleStringMetricId
 // For a report named "Test" in the "SingleString" metric, the cpp constant would be kSingleStringTestReportId
-func (so *sourceOutputter) writeIdConstants(constType string, entries map[string]uint32) {
+func (so *sourceOutputter) writeIdConstants(constType string, entries map[string]IdEntry) {
 	if len(entries) == 0 {
 		return
 	}
@@ -101,15 +106,15 @@ func (so *sourceOutputter) writeIdConstants(constType string, entries map[string
 		keys = append(keys, k)
 	}
 	sort.Slice(keys, func(i, j int) bool {
-		if entries[keys[i]] != entries[keys[j]] {
-			return entries[keys[i]] < entries[keys[j]]
+		if entries[keys[i]].id != entries[keys[j]].id {
+			return entries[keys[i]].id < entries[keys[j]].id
 		}
 		return keys[i] < keys[j]
 	})
 
 	so.writeCommentFmt("%s ID Constants", constType)
 	for _, name := range keys {
-		id := entries[name]
+		id := entries[name].id
 		so.writeComment(name)
 		so.language.writeConstUint32(so, id, name, constType, "id")
 	}
@@ -117,8 +122,9 @@ func (so *sourceOutputter) writeIdConstants(constType string, entries map[string
 	if so.forTesting {
 		so.writeLine("")
 		so.writeCommentFmt("Index into the list of %ss. Used to look up %ss in the registry proto directly.", constType, constType)
-		for i, name := range keys {
-			so.language.writeConstUint32(so, uint32(i), name, constType, "index")
+		for _, name := range keys {
+			index := entries[name].index
+			so.language.writeConstUint32(so, uint32(index), name, constType, "index")
 		}
 	}
 	so.writeLine("")
@@ -253,31 +259,35 @@ func (so *sourceOutputter) writeIntBuckets(buckets *config.IntegerBuckets, name 
 }
 
 func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
-	metrics := make(map[string]uint32)
-	reports := make(map[string]uint32)
+	metrics := make(map[string]IdEntry)
+	var reports []map[string]IdEntry
 	if len(c.Customers) > 1 || len(c.Customers[0].Projects) > 1 {
 		return fmt.Errorf("Cobalt v1.0 output can only be used with a single project registry.")
 	}
 	so.writeNames(c)
 	so.writeLine("")
-	for _, metric := range c.Customers[0].Projects[0].Metrics {
+	for i, metric := range c.Customers[0].Projects[0].Metrics {
 		if metric.MetricName != "" {
 			so.writeIntBuckets(metric.GetIntBuckets(), metric.MetricName)
 
-			metrics[metric.MetricName] = metric.Id
-			for _, report := range metric.Reports {
+			metrics[metric.MetricName] = IdEntry{id: metric.Id, index: i}
+			metric_reports := make(map[string]IdEntry)
+			for j, report := range metric.Reports {
 				if report.ReportName != "" {
 					so.writeIntBuckets(report.GetIntBuckets(), metric.MetricName, report.ReportName)
 
-					reports[fmt.Sprintf("%s %s", metric.MetricName, report.ReportName)] = report.Id
+					metric_reports[fmt.Sprintf("%s %s", metric.MetricName, report.ReportName)] = IdEntry{id: report.Id, index: j}
 				}
 			}
+			reports = append(reports, metric_reports)
 		}
 	}
 
 	so.writeIdConstants("Metric", metrics)
 	if so.forTesting {
-		so.writeIdConstants("Report", reports)
+		for _, metric_reports := range reports {
+			so.writeIdConstants("Report", metric_reports)
+		}
 	}
 
 	var enums []EnumEntry
