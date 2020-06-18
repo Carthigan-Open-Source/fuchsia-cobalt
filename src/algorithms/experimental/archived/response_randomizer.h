@@ -5,8 +5,8 @@
 #ifndef COBALT_SRC_ALGORITHMS_EXPERIMENTAL_ARCHIVED_RESPONSE_RANDOMIZER_H_
 #define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_ARCHIVED_RESPONSE_RANDOMIZER_H_
 
-#include "src/algorithms/experimental/distributions.h"
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/distributions.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

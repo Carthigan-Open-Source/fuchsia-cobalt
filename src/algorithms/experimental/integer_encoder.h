@@ -5,8 +5,8 @@
 #ifndef COBALT_SRC_ALGORITHMS_EXPERIMENTAL_INTEGER_ENCODER_H_
 #define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_INTEGER_ENCODER_H_
 
-#include "src/algorithms/experimental/random.h"
 #include "src/algorithms/experimental/randomized_response.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

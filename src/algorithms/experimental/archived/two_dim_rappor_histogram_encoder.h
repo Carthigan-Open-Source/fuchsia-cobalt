@@ -5,7 +5,7 @@
 #ifndef COBALT_SRC_ALGORITHMS_EXPERIMENTAL_ARCHIVED_TWO_DIM_RAPPOR_HISTOGRAM_ENCODER_H_
 #define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_ARCHIVED_TWO_DIM_RAPPOR_HISTOGRAM_ENCODER_H_
 
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

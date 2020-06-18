@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "src/algorithms/experimental/archived/response_randomizer.h"
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

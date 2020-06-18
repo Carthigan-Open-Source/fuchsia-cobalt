@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <map>
 
-#include "src/algorithms/experimental/distributions.h"
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/distributions.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

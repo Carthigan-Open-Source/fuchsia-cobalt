@@ -6,7 +6,7 @@
 #define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_ARCHIVED_OCCURRENCE_WISE_HISTOGRAM_ENCODER_H_
 
 #include "src/algorithms/experimental/archived/response_randomizer.h"
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

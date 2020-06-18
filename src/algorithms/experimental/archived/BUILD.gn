@@ -15,8 +15,8 @@ source_set("response_randomizer") {
   ]
 
   deps = [
-    "$cobalt_root/src/algorithms/experimental:distributions",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:distributions",
+    "$cobalt_root/src/algorithms/random:random",
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
@@ -28,7 +28,7 @@ source_set("response_randomizer_test") {
 
   deps = [
     ":response_randomizer",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:random",
     "//third_party/gflags",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
@@ -45,8 +45,8 @@ source_set("krr_integer_encoder") {
 
   public_deps = [
     ":response_randomizer",
-    "$cobalt_root/src/algorithms/experimental:distributions",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:distributions",
+    "$cobalt_root/src/algorithms/random:random",
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
@@ -59,7 +59,7 @@ source_set("krr_integer_encoder_test") {
   deps = [
     ":krr_integer_encoder",
     ":response_randomizer",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:random",
     "//third_party/gflags",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
@@ -86,7 +86,7 @@ source_set("bucket_wise_histogram_encoder_test") {
   deps = [
     ":bucket_wise_histogram_encoder",
     ":krr_integer_encoder",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:random",
     "//third_party/gflags",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
@@ -104,7 +104,7 @@ source_set("occurrence_wise_histogram_encoder") {
   deps = [
     ":krr_integer_encoder",
     ":response_randomizer",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:random",
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
@@ -117,7 +117,7 @@ source_set("occurrence_wise_histogram_encoder_test") {
   deps = [
     ":krr_integer_encoder",
     ":occurrence_wise_histogram_encoder",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:random",
     "//third_party/gflags",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
@@ -133,8 +133,8 @@ source_set("two_dim_rappor_histogram_encoder") {
   ]
 
   deps = [
-    "$cobalt_root/src/algorithms/experimental:distributions",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:distributions",
+    "$cobalt_root/src/algorithms/random:random",
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
@@ -146,7 +146,7 @@ source_set("two_dim_rappor_histogram_encoder_test") {
 
   deps = [
     ":two_dim_rappor_histogram_encoder",
-    "$cobalt_root/src/algorithms/experimental:random",
+    "$cobalt_root/src/algorithms/random:random",
     "//third_party/gflags",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",

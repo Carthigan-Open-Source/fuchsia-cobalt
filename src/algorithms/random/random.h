@@ -2,8 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef COBALT_SRC_ALGORITHMS_EXPERIMENTAL_RANDOM_H_
-#define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_RANDOM_H_
+#ifndef COBALT_SRC_ALGORITHMS_RANDOM_RANDOM_H_
+#define COBALT_SRC_ALGORITHMS_RANDOM_RANDOM_H_
 
 #include <cstdint>
 #include <random>
@@ -11,11 +11,12 @@
 
 namespace cobalt {
 
-// A class template for an interface to a source of random instances of an unsigned integer type
-// |T|. On Fuchsia this can be implemented by a class which draws from the Zircon CPRNG.
+// A class template for an interface to a source of random instances of an
+// unsigned integer type |T|. On Fuchsia this can be implemented by a class
+// which draws from the Zircon CPRNG.
 //
-// Classes generated from this template satisfy the requirements of the UniformRandomBitGenerator
-// C++ concept.
+// Classes generated from this template satisfy the requirements of the
+// UniformRandomBitGenerator C++ concept.
 template <typename T>
 class BitGeneratorInterface {
  public:
@@ -57,4 +58,4 @@ class FakeRandomNumberGenerator : public BitGeneratorInterface<uint32_t> {
 
 }  // namespace cobalt
 
-#endif  // COBALT_SRC_ALGORITHMS_EXPERIMENTAL_RANDOM_H_
+#endif  // COBALT_SRC_ALGORITHMS_RANDOM_RANDOM_H_

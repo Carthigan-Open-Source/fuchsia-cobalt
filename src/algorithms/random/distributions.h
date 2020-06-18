@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef COBALT_SRC_ALGORITHMS_EXPERIMENTAL_DISTRIBUTIONS_H_
-#define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_DISTRIBUTIONS_H_
+#ifndef COBALT_SRC_ALGORITHMS_RANDOM_DISTRIBUTIONS_H_
+#define COBALT_SRC_ALGORITHMS_RANDOM_DISTRIBUTIONS_H_
 
 #include <random>
 
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 
@@ -83,4 +83,4 @@ class PoissonDistribution : public DiscreteDistribution<int> {
 
 }  // namespace cobalt
 
-#endif  // COBALT_SRC_ALGORITHMS_EXPERIMENTAL_DISTRIBUTIONS_H_
+#endif  // COBALT_SRC_ALGORITHMS_RANDOM_DISTRIBUTIONS_H_

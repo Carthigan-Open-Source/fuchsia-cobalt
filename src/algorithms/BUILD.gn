@@ -9,6 +9,7 @@ group("tests") {
 
   deps = [
     "experimental:tests",
+    "random:tests",
     "rappor:tests",
   ]
 }

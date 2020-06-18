@@ -1,7 +1,7 @@
 #include "src/algorithms/experimental/archived/bucket_wise_histogram_encoder.h"
 
 #include "src/algorithms/experimental/archived/krr_integer_encoder.h"
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/random.h"
 #include "third_party/googletest/googlemock/include/gmock/gmock.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 

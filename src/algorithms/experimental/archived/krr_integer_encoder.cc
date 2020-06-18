@@ -1,8 +1,8 @@
 #include "src/algorithms/experimental/archived/krr_integer_encoder.h"
 
 #include "src/algorithms/experimental/archived/response_randomizer.h"
-#include "src/algorithms/experimental/distributions.h"
-#include "src/algorithms/experimental/random.h"
+#include "src/algorithms/random/distributions.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 

@@ -4,8 +4,8 @@
 #include <map>
 
 #include "src/algorithms/experimental/integer_encoder.h"
-#include "src/algorithms/experimental/random.h"
 #include "src/algorithms/experimental/randomized_response.h"
+#include "src/algorithms/random/random.h"
 
 namespace cobalt {
 
