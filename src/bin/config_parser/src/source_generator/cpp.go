@@ -150,6 +150,6 @@ func (_ CPP) writeStructEnd(so *sourceOutputter) {
 // varName will be the name of the variable containing the base64-encoded serialized proto.
 // namespace is a list of nested namespaces inside of which the variable will be defined.
 // If forTesting is true, a constant will be generated for each report ID, based on the report's name.
-func CppOutputFactory(varName string, namespace []string, forTesting bool) OutputFormatter {
-	return newSourceOutputterWithNamespaces(CPP{}, varName, namespace, forTesting).getOutputFormatter()
+func CppOutputFactory(varName string, namespace []string, features []string) OutputFormatter {
+	return newSourceOutputterWithNamespaces(CPP{}, varName, namespace, features).getOutputFormatter()
 }

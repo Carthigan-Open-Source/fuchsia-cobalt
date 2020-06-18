@@ -85,6 +85,6 @@ func (_ Go) writeStructEnd(so *sourceOutputter) {
 // varName will be the name of the variable containing the base64-encoded serialized proto.
 // packageName is the name of the go package for the generated code.
 // If forTesting is true, a constant will be generated for each report ID, based on the report's name.
-func GoOutputFactory(varName string, packageName string, forTesting bool) OutputFormatter {
-	return newSourceOutputter(Go{packageName: packageName}, varName, forTesting).getOutputFormatter()
+func GoOutputFactory(varName string, packageName string, features []string) OutputFormatter {
+	return newSourceOutputter(Go{packageName: packageName}, varName, features).getOutputFormatter()
 }

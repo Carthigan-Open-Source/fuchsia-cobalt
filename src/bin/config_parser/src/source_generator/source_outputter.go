@@ -42,25 +42,42 @@ type outputLanguage interface {
 
 type OutputFormatter func(c, filtered *config.CobaltRegistry) (outputBytes []byte, err error)
 
+type generatorFeatures struct {
+	enabledFeatures map[string]bool
+}
+
+func newGeneratorFeatures(features []string) generatorFeatures {
+	enabledFeatures := map[string]bool{}
+	for _, feature := range features {
+		enabledFeatures[feature] = true
+	}
+
+	return generatorFeatures{enabledFeatures: enabledFeatures}
+}
+
+func (f *generatorFeatures) isForTesting() bool {
+	return f.enabledFeatures["testing"]
+}
+
 type sourceOutputter struct {
 	buffer     *bytes.Buffer
 	language   outputLanguage
 	varName    string
 	namespaces []string
-	forTesting bool
+	features   generatorFeatures
 }
 
-func newSourceOutputter(language outputLanguage, varName string, forTesting bool) *sourceOutputter {
-	return newSourceOutputterWithNamespaces(language, varName, []string{}, forTesting)
+func newSourceOutputter(language outputLanguage, varName string, features []string) *sourceOutputter {
+	return newSourceOutputterWithNamespaces(language, varName, []string{}, features)
 }
 
-func newSourceOutputterWithNamespaces(language outputLanguage, varName string, namespaces []string, forTesting bool) *sourceOutputter {
+func newSourceOutputterWithNamespaces(language outputLanguage, varName string, namespaces []string, features []string) *sourceOutputter {
 	return &sourceOutputter{
 		buffer:     new(bytes.Buffer),
 		language:   language,
 		varName:    varName,
 		namespaces: namespaces,
-		forTesting: forTesting,
+		features:   newGeneratorFeatures(features),
 	}
 }
 
@@ -87,7 +104,7 @@ func (so *sourceOutputter) writeGenerationWarning() {
 in the cobalt_config repository. Edit the YAML there to make changes.`)
 }
 
-type IdEntry struct {
+type idEntry struct {
 	id    uint32
 	index int
 }
@@ -97,7 +114,7 @@ type IdEntry struct {
 //
 // For a metric named "SingleString" the cpp constant would be kSingleStringMetricId
 // For a report named "Test" in the "SingleString" metric, the cpp constant would be kSingleStringTestReportId
-func (so *sourceOutputter) writeIdConstants(constType string, entries map[string]IdEntry) {
+func (so *sourceOutputter) writeIdConstants(constType string, entries map[string]idEntry) {
 	if len(entries) == 0 {
 		return
 	}
@@ -119,7 +136,7 @@ func (so *sourceOutputter) writeIdConstants(constType string, entries map[string
 		so.language.writeConstUint32(so, id, name, constType, "id")
 	}
 
-	if so.forTesting {
+	if so.features.isForTesting() {
 		so.writeLine("")
 		so.writeCommentFmt("Index into the list of %ss. Used to look up %ss in the registry proto directly.", constType, constType)
 		for _, name := range keys {
@@ -259,8 +276,8 @@ func (so *sourceOutputter) writeIntBuckets(buckets *config.IntegerBuckets, name 
 }
 
 func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
-	metrics := make(map[string]IdEntry)
-	var reports []map[string]IdEntry
+	metrics := make(map[string]idEntry)
+	var reports []map[string]idEntry
 	if len(c.Customers) > 1 || len(c.Customers[0].Projects) > 1 {
 		return fmt.Errorf("Cobalt v1.0 output can only be used with a single project registry.")
 	}
@@ -270,13 +287,13 @@ func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
 		if metric.MetricName != "" {
 			so.writeIntBuckets(metric.GetIntBuckets(), metric.MetricName)
 
-			metrics[metric.MetricName] = IdEntry{id: metric.Id, index: i}
-			metric_reports := make(map[string]IdEntry)
+			metrics[metric.MetricName] = idEntry{id: metric.Id, index: i}
+			metric_reports := make(map[string]idEntry)
 			for j, report := range metric.Reports {
 				if report.ReportName != "" {
 					so.writeIntBuckets(report.GetIntBuckets(), metric.MetricName, report.ReportName)
 
-					metric_reports[fmt.Sprintf("%s %s", metric.MetricName, report.ReportName)] = IdEntry{id: report.Id, index: j}
+					metric_reports[fmt.Sprintf("%s %s", metric.MetricName, report.ReportName)] = idEntry{id: report.Id, index: j}
 				}
 			}
 			reports = append(reports, metric_reports)
@@ -284,7 +301,7 @@ func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
 	}
 
 	so.writeIdConstants("Metric", metrics)
-	if so.forTesting {
+	if so.features.isForTesting() {
 		for _, metric_reports := range reports {
 			so.writeIdConstants("Report", metric_reports)
 		}
@@ -413,7 +430,7 @@ func (so *sourceOutputter) getOutputFormatter() OutputFormatter {
 	}
 }
 
-func getOutputFormatter(format, namespace, goPackageName, varName string, forTesting bool) (OutputFormatter, error) {
+func getOutputFormatter(format, namespace, goPackageName, varName string, features []string) (OutputFormatter, error) {
 	namespaceList := []string{}
 	if namespace != "" {
 		namespaceList = strings.Split(namespace, ".")
@@ -424,18 +441,18 @@ func getOutputFormatter(format, namespace, goPackageName, varName string, forTes
 	case "b64":
 		return Base64Output, nil
 	case "cpp":
-		return CppOutputFactory(varName, namespaceList, forTesting), nil
+		return CppOutputFactory(varName, namespaceList, features), nil
 	case "dart":
-		return DartOutputFactory(varName, forTesting), nil
+		return DartOutputFactory(varName, features), nil
 	case "go":
 		if goPackageName == "" {
 			return nil, fmt.Errorf("no package name specified for go output formatter")
 		}
-		return GoOutputFactory(varName, goPackageName, forTesting), nil
+		return GoOutputFactory(varName, goPackageName, features), nil
 	case "json":
 		return JSONOutput, nil
 	case "rust":
-		return RustOutputFactory(varName, namespaceList, forTesting), nil
+		return RustOutputFactory(varName, namespaceList, features), nil
 	default:
 		return nil, fmt.Errorf("'%v' is an invalid out_format parameter. 'bin', 'b64', 'cpp', 'dart', 'go', 'rust', and 'json' are the only valid values for out_format.", format)
 	}

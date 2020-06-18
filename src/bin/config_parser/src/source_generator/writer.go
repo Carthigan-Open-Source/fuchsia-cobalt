@@ -83,8 +83,12 @@ func WriteConfigFromFlags(c, filtered *config.CobaltRegistry) error {
 		return err
 	}
 	generateFilename := filenameGeneratorFromFlags()
+	features := []string{}
+	if *forTesting {
+		features = append(features, "testing")
+	}
 	for _, format := range parseOutFormatList(*outFormat) {
-		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, *forTesting)
+		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, features)
 		if err != nil {
 			return err
 		}

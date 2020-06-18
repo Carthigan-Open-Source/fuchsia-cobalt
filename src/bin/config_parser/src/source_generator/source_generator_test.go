@@ -173,23 +173,23 @@ var cfgTests = []struct {
 	formatter    OutputFormatter
 	hideOnClient bool
 }{
-	{"golden.cb.dart", DartOutputFactory("config", false), false},
-	{"golden.cb.h", CppOutputFactory("config", []string{}, false), false},
-	{"golden.cb.rs", RustOutputFactory("config", []string{}, false), false},
-	{"golden.cb.go", GoOutputFactory("config", "package", false), false},
+	{"golden.cb.dart", DartOutputFactory("config", []string{}), false},
+	{"golden.cb.h", CppOutputFactory("config", []string{}, []string{}), false},
+	{"golden.cb.rs", RustOutputFactory("config", []string{}, []string{}), false},
+	{"golden.cb.go", GoOutputFactory("config", "package", []string{}), false},
 
-	{"golden_with_ns.cb.h", CppOutputFactory("config", []string{"ns1", "ns2"}, false), false},
-	{"golden_with_ns.cb.rs", RustOutputFactory("config", []string{"ns1", "ns2"}, false), false},
+	{"golden_with_ns.cb.h", CppOutputFactory("config", []string{"ns1", "ns2"}, []string{}), false},
+	{"golden_with_ns.cb.rs", RustOutputFactory("config", []string{"ns1", "ns2"}, []string{}), false},
 
-	{"golden_filtered.cb.dart", DartOutputFactory("config", false), true},
-	{"golden_filtered.cb.h", CppOutputFactory("config", []string{}, false), true},
-	{"golden_filtered.cb.rs", RustOutputFactory("config", []string{}, false), true},
-	{"golden_filtered.cb.go", GoOutputFactory("config", "package", false), true},
+	{"golden_filtered.cb.dart", DartOutputFactory("config", []string{}), true},
+	{"golden_filtered.cb.h", CppOutputFactory("config", []string{}, []string{}), true},
+	{"golden_filtered.cb.rs", RustOutputFactory("config", []string{}, []string{}), true},
+	{"golden_filtered.cb.go", GoOutputFactory("config", "package", []string{}), true},
 
-	{"golden_for_testing.cb.dart", DartOutputFactory("config", true), false},
-	{"golden_for_testing.cb.h", CppOutputFactory("config", []string{}, true), false},
-	{"golden_for_testing.cb.rs", RustOutputFactory("config", []string{}, true), false},
-	{"golden_for_testing.cb.go", GoOutputFactory("config", "package", true), false},
+	{"golden_for_testing.cb.dart", DartOutputFactory("config", []string{"testing"}), false},
+	{"golden_for_testing.cb.h", CppOutputFactory("config", []string{}, []string{"testing"}), false},
+	{"golden_for_testing.cb.rs", RustOutputFactory("config", []string{}, []string{"testing"}), false},
+	{"golden_for_testing.cb.go", GoOutputFactory("config", "package", []string{"testing"}), false},
 
 	// JSONOutput() ignores hideOnClients so we only test once
 	{"golden.cb.json", JSONOutput, true},

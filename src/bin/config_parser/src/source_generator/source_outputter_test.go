@@ -10,7 +10,7 @@ func TestGetOutputFormatter(t *testing.T) {
 	formats := []string{"bin", "b64", "cpp", "dart", "rust", "go", "json"}
 
 	for _, format := range formats {
-		outputFormatter, err := getOutputFormatter(format, "ns", "package", "varName", false)
+		outputFormatter, err := getOutputFormatter(format, "ns", "package", "varName", []string{})
 		if outputFormatter == nil {
 			t.Errorf("Unexpected nil output formatter for format %v", format)
 		}
@@ -19,7 +19,7 @@ func TestGetOutputFormatter(t *testing.T) {
 		}
 	}
 
-	outputFormatter, err := getOutputFormatter("blah", "ns", "package", "varName", false)
+	outputFormatter, err := getOutputFormatter("blah", "ns", "package", "varName", []string{})
 	if outputFormatter != nil {
 		t.Errorf("Unexpectedly got an output formatter.")
 	}
