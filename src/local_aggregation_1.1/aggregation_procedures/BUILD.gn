@@ -10,6 +10,8 @@ source_set("aggregation_procedures") {
     "at_least_once_aggregation_procedure.h",
     "count_aggregation_procedure.cc",
     "count_aggregation_procedure.h",
+    "hourly_aggregation_procedure.cc",
+    "hourly_aggregation_procedure.h",
   ]
 
   deps = [

@@ -4,9 +4,13 @@
 
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 
+#include "src/lib/statusor/status_macros.h"
+#include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/count_aggregation_procedure.h"
+#include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/logging.h"
+#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
 
@@ -55,6 +59,67 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
       VLOG(10) << "Report doesn't seem to be a cobalt 1.1 report";
       return nullptr;
   }
+}
+
+AggregationProcedure::AggregationProcedure(const ReportDefinition &report) {
+  // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been switched to
+  // OnDeviceAggregationWindow.
+  window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
+}
+
+EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(uint32_t time,
+                                                                ReportAggregate *aggregate) const {
+  if (IsDaily()) {
+    return &(*aggregate->mutable_daily()->mutable_by_day_index())[time];
+  }
+  return &(*aggregate->mutable_hourly()->mutable_by_hour_id())[time];
+}
+
+lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
+    const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) {
+  std::vector<EventCodeAggregate *> aggregates;
+
+  uint32_t delete_before;
+  if (IsDaily()) {
+    uint32_t end_day_index = time_info.day_index;
+    uint32_t start_day_index = end_day_index - static_cast<uint32_t>(window_.days()) + 1;
+    delete_before = start_day_index;
+    for (uint32_t i = end_day_index; i >= start_day_index; i--) {
+      aggregates.push_back(GetEventCodeAggregate(i, aggregate));
+    }
+  } else {
+    delete_before = time_info.hour_id;
+    aggregates.push_back(GetEventCodeAggregate(time_info.hour_id, aggregate));
+  }
+
+  CB_ASSIGN_OR_RETURN(auto observation, GenerateSingleObservation(encoder, aggregates));
+
+  // Clean up aggregates that will never be used again.
+  if (IsDaily()) {
+    std::vector<uint32_t> days_to_delete;
+    for (const auto &day : aggregate->daily().by_day_index()) {
+      if (day.first <= delete_before) {
+        days_to_delete.push_back(day.first);
+      }
+    }
+
+    for (auto day : days_to_delete) {
+      aggregate->mutable_daily()->mutable_by_day_index()->erase(day);
+    }
+  } else {
+    std::vector<uint32_t> hours_to_delete;
+    for (const auto &hour : aggregate->hourly().by_hour_id()) {
+      if (hour.first <= delete_before) {
+        hours_to_delete.push_back(hour.first);
+      }
+    }
+
+    for (auto hour : hours_to_delete) {
+      aggregate->mutable_hourly()->mutable_by_hour_id()->erase(hour);
+    }
+  }
+
+  return observation;
 }
 
 }  // namespace cobalt::local_aggregation

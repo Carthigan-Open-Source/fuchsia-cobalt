@@ -25,35 +25,17 @@ void CountAggregationProcedure::UpdateAggregate(const logger::EventRecord &event
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-CountAggregationProcedure::GenerateObservation(const TimeInfo &time_info,
-                                               const logger::Encoder *encoder,
-                                               ReportAggregate *aggregate) {
+CountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *encoder,
+                                                     EventCodeAggregate *aggregate) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
+  data.reserve(aggregate->by_event_code_size());
 
-  auto hour = aggregate->hourly().by_hour_id().find(time_info.hour_id);
-  if (hour != aggregate->hourly().by_hour_id().end()) {
-    data.reserve(hour->second.by_event_code_size());
-
-    for (const auto &event_code : hour->second.by_event_code()) {
-      data.emplace_back(
-          std::make_tuple(config::UnpackEventCodes(event_code.first), event_code.second.count()));
-    }
+  for (const auto &event_code : aggregate->by_event_code()) {
+    data.emplace_back(
+        std::make_tuple(config::UnpackEventCodes(event_code.first), event_code.second.count()));
   }
 
-  CB_ASSIGN_OR_RETURN(auto observation, encoder->EncodeIntegerObservation(data));
-
-  std::vector<uint32_t> hours_to_delete;
-  for (const auto &hour : aggregate->hourly().by_hour_id()) {
-    if (hour.first <= time_info.hour_id) {
-      hours_to_delete.push_back(hour.first);
-    }
-  }
-
-  for (auto hour : hours_to_delete) {
-    aggregate->mutable_hourly()->mutable_by_hour_id()->erase(hour);
-  }
-
-  return observation;
+  return encoder->EncodeIntegerObservation(data);
 }
 
 std::string CountAggregationProcedure::DebugString() const { return "COUNT"; }

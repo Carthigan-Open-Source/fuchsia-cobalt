@@ -10,11 +10,8 @@
 
 namespace cobalt::local_aggregation {
 
-AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const ReportDefinition &report) {
-  // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been switched to
-  // OnDeviceAggregationWindow.
-  window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
-}
+AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const ReportDefinition &report)
+    : AggregationProcedure(report) {}
 
 void AtLeastOnceAggregationProcedure::UpdateAggregate(const logger::EventRecord &event_record,
                                                       ReportAggregate *aggregate) {
@@ -28,19 +25,11 @@ void AtLeastOnceAggregationProcedure::UpdateAggregate(const logger::EventRecord 
 std::string AtLeastOnceAggregationProcedure::DebugString() const { return "AT_LEAST_ONCE"; }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-AtLeastOnceAggregationProcedure::GenerateObservation(const TimeInfo &time_info,
-                                                     const logger::Encoder *encoder,
-                                                     ReportAggregate *aggregate) {
-  uint32_t end_day_index = time_info.day_index;
-  uint32_t start_day_index = end_day_index - static_cast<uint32_t>(window_.days()) + 1;
+AtLeastOnceAggregationProcedure::GenerateSingleObservation(
+    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates) {
   std::set<uint32_t> occurred_packed_event_vectors;
-  for (uint32_t i = end_day_index; i >= start_day_index; --i) {
-    auto day_map = aggregate->daily().by_day_index().find(i);
-    if (day_map == aggregate->daily().by_day_index().end()) {
-      continue;
-    }
-
-    for (const auto &[packed_event_vector, aggregate] : day_map->second.by_event_code()) {
+  for (const auto *aggregate : aggregates) {
+    for (const auto &[packed_event_vector, aggregate] : aggregate->by_event_code()) {
       if (aggregate.at_least_once()) {
         occurred_packed_event_vectors.insert(packed_event_vector);
       }
@@ -49,17 +38,12 @@ AtLeastOnceAggregationProcedure::GenerateObservation(const TimeInfo &time_info,
 
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
 
-  for (auto &packed_event_vector : occurred_packed_event_vectors) {
+  for (const auto &packed_event_vector : occurred_packed_event_vectors) {
     auto event_vector = config::UnpackEventCodes(packed_event_vector);
     data.emplace_back(std::make_tuple(event_vector, 1));
   }
 
-  CB_ASSIGN_OR_RETURN(auto observation, encoder->EncodeIntegerObservation(data));
-
-  // Cleanup local aggregate store.
-  aggregate->mutable_daily()->mutable_by_day_index()->erase(start_day_index);
-
-  return observation;
+  return encoder->EncodeIntegerObservation(data);
 }
 
 }  // namespace cobalt::local_aggregation

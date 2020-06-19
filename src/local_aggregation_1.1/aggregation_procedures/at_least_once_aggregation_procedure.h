@@ -17,13 +17,10 @@ class AtLeastOnceAggregationProcedure : public AggregationProcedure {
   void UpdateAggregate(const logger::EventRecord &event_record,
                        ReportAggregate *aggregate) override;
   [[nodiscard]] std::string DebugString() const override;
+  [[nodiscard]] bool IsDaily() const override { return true; }
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
-      const TimeInfo &time_info, const logger::Encoder *encoder,
-      ReportAggregate *aggregate) override;
-
- private:
-  OnDeviceAggregationWindow window_;
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
+      const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates) override;
 };
 
 }  // namespace cobalt::local_aggregation
