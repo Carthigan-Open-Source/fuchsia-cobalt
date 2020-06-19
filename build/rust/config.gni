@@ -53,8 +53,8 @@ std_deps = []
 if (is_fuchsia) {
   std_deps += [
     # These libraries are required by libstd.
+    "//sdk/lib/fdio",
     "//zircon/public/lib/backtrace",
-    "//zircon/public/lib/fdio",
   ]
 }
 
