@@ -1,5 +1,6 @@
 #include "src/logger/privacy_encoder.h"
 
+#include "src/algorithms/random/random.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/metric_definition.pb.h"
@@ -10,13 +11,40 @@ namespace cobalt::logger {
 
 class PrivacyEncoderTest : public testing::Test {
  protected:
-  static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForUniqueDeviceCount(
-      const Observation &observation, const MetricDefinition &metric_def) {
-    return PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
+  void SetUp() override {
+    auto gen = std::make_unique<RandomNumberGenerator>(0);
+    privacy_encoder_ = std::make_unique<PrivacyEncoder>(std::move(gen));
   }
-  static std::vector<Observation> ObservationsFromIndices(const std::vector<uint64_t> &indices) {
+
+  [[nodiscard]] PrivacyEncoder *GetPrivacyEncoder() const {
+    return privacy_encoder_.get();
+  }
+
+  static lib::statusor::StatusOr<std::vector<uint64_t>>
+  PrepareIndexVectorForUniqueDeviceCount(const Observation &observation,
+                                         const MetricDefinition &metric_def) {
+    return PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(observation,
+                                                                  metric_def);
+  }
+
+  static std::vector<Observation> ObservationsFromIndices(
+      const std::vector<uint64_t> &indices) {
     return PrivacyEncoder::ObservationsFromIndices(indices);
   }
+
+  lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(
+      const std::vector<uint64_t> &indices, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def) {
+    return privacy_encoder_->AddNoise(indices, metric_def, report_def);
+  }
+
+  static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(
+      const MetricDefinition &metric_def, const ReportDefinition &report_def) {
+    return PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
+  }
+
+ private:
+  std::unique_ptr<PrivacyEncoder> privacy_encoder_;
 };
 
 TEST_F(PrivacyEncoderTest, NoAddedPrivacyReport) {
@@ -24,7 +52,8 @@ TEST_F(PrivacyEncoderTest, NoAddedPrivacyReport) {
   ReportDefinition report_def;
   report_def.set_privacy_level(ReportDefinition::NO_ADDED_PRIVACY);
   Observation observation;
-  auto status_or = PrivacyEncoder::MakePrivateObservations(&observation, metric_def, report_def);
+  auto status_or = GetPrivacyEncoder()->MakePrivateObservations(
+      &observation, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
 }
@@ -35,7 +64,8 @@ TEST_F(PrivacyEncoderTest, UnimplementedReportType) {
   report_def.set_privacy_level(ReportDefinition::LOW_PRIVACY);
   report_def.set_report_type(ReportDefinition::CUSTOM_RAW_DUMP);
   Observation observation;
-  auto status_or = PrivacyEncoder::MakePrivateObservations(&observation, metric_def, report_def);
+  auto status_or = GetPrivacyEncoder()->MakePrivateObservations(
+      &observation, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::UNIMPLEMENTED);
 }
@@ -45,7 +75,8 @@ TEST_F(PrivacyEncoderTest, NullObservation) {
   ReportDefinition report_def;
   report_def.set_privacy_level(ReportDefinition::LOW_PRIVACY);
   report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
-  auto status_or = PrivacyEncoder::MakePrivateObservations(nullptr, metric_def, report_def);
+  auto status_or = GetPrivacyEncoder()->MakePrivateObservations(
+      nullptr, metric_def, report_def);
   ASSERT_TRUE(status_or.ok());
 }
 
@@ -65,7 +96,8 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCount) {
     val->set_value(1);
   }
 
-  auto status_or_indices = PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
+  auto status_or_indices =
+      PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
   ASSERT_TRUE(status_or_indices.ok());
   EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
 }
@@ -79,7 +111,8 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
 
   Observation observation;
 
-  auto status_or_indices = PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
+  auto status_or_indices =
+      PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
   ASSERT_FALSE(status_or_indices.ok());
   EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
 }
@@ -89,9 +122,88 @@ TEST_F(PrivacyEncoderTest, ObservationsFromIndices) {
   auto observations = ObservationsFromIndices(indices);
   ASSERT_EQ(observations.size(), indices.size());
   for (size_t i = 0; i < observations.size(); ++i) {
-    ASSERT_EQ(observations[i].observation_type_case(), Observation::kPrivateIndex);
+    ASSERT_EQ(observations[i].observation_type_case(),
+              Observation::kPrivateIndex);
     EXPECT_EQ(observations[i].private_index().index(), indices[i]);
   }
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
+  MetricDefinition metric_def;
+  uint32_t max_event_code = 10;
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
+
+  auto status_or = MaxIndexForReport(metric_def, report_def);
+  ASSERT_TRUE(status_or.ok());
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::CUSTOM_RAW_DUMP);
+
+  auto status_or = MaxIndexForReport(metric_def, report_def);
+  ASSERT_FALSE(status_or.ok());
+  EXPECT_EQ(status_or.status().error_code(), util::UNIMPLEMENTED);
+}
+
+TEST_F(PrivacyEncoderTest, AddNoisePOutOfRange) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
+  std::vector<uint64_t> indices;
+
+  // Check that a negative value of p is rejected.
+  double p = -1.0;
+  report_def.set_rappor_prob_flip_1_to_0(p);
+  auto status_or = AddNoise(indices, metric_def, report_def);
+  ASSERT_FALSE(status_or.ok());
+  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+
+  // Check that a value of p which is greater than 1 is rejected.
+  p = 2.0;
+  report_def.set_rappor_prob_flip_1_to_0(p);
+  status_or = AddNoise(indices, metric_def, report_def);
+  ASSERT_FALSE(status_or.ok());
+  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+}
+
+TEST_F(PrivacyEncoderTest, AddNoiseIndexOutOfRange) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  uint32_t max_event_code = 10;
+  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+  std::vector<uint64_t> indices = {max_event_code + 1};
+
+  double p = 1.0;
+  report_def.set_rappor_prob_flip_1_to_0(p);
+  auto status_or = AddNoise(indices, metric_def, report_def);
+  ASSERT_FALSE(status_or.ok());
+  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+}
+
+TEST_F(PrivacyEncoderTest, AddNoise) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  uint32_t max_event_code = 10;
+  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+  std::vector<uint64_t> indices = {1, 2, 3};
+
+  double p = 1.0;
+  report_def.set_rappor_prob_flip_1_to_0(p);
+  auto status_or = AddNoise(indices, metric_def, report_def);
+  EXPECT_TRUE(status_or.ok());
 }
 
 }  // namespace cobalt::logger

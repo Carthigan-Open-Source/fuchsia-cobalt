@@ -11,7 +11,8 @@ namespace cobalt::logger {
 
 namespace {
 
-// Returns a sorted list of the event codes which are explicitly enumerated in |metric_dim|.
+// Returns a sorted list of the event codes which are explicitly enumerated in
+// |metric_dim|.
 std::vector<uint32_t> GetSortedEnumeratedEventCodes(
     const MetricDefinition::MetricDimension &metric_dim) {
   std::vector<uint32_t> event_codes;
@@ -32,6 +33,14 @@ uint64_t GetNumEventCodes(const MetricDefinition::MetricDimension &metric_dim) {
   return metric_dim.event_codes_size();
 }
 
+uint64_t GetNumEventVectors(const MetricDefinition &metric_def) {
+  uint64_t num_event_vectors = 1;
+  for (const auto &metric_dim : metric_def.metric_dimensions()) {
+    num_event_vectors *= GetNumEventCodes(metric_dim);
+  }
+  return num_event_vectors;
+}
+
 lib::statusor::StatusOr<uint64_t> EventCodeToIndexForDimension(
     uint32_t event_code, const MetricDefinition::MetricDimension &metric_dim) {
   // If |metric_dim| has a max_event_code, just cast |event_code| to a uint64.
@@ -41,7 +50,8 @@ lib::statusor::StatusOr<uint64_t> EventCodeToIndexForDimension(
     }
     return event_code;
   }
-  // Otherwise, find the index of |event_code| in the sorted list of enumerated event codes.
+  // Otherwise, find the index of |event_code| in the sorted list of enumerated
+  // event codes.
   std::vector<uint32_t> event_codes = GetSortedEnumeratedEventCodes(metric_dim);
   for (uint64_t i = 0; i < event_codes.size(); ++i) {
     if (event_codes[i] == event_code) {
@@ -60,7 +70,8 @@ lib::statusor::StatusOr<uint32_t> EventCodeFromIndexForDimension(
     }
     return static_cast<uint32_t>(index);
   }
-  // Otherwise, |index| is an index into the sorted list of enumerated event codes.
+  // Otherwise, |index| is an index into the sorted list of enumerated event
+  // codes.
   if (index >= static_cast<uint64_t>(metric_dim.event_codes_size())) {
     return util::Status(util::INVALID_ARGUMENT, "event_code not found in MetricDimension.");
   }

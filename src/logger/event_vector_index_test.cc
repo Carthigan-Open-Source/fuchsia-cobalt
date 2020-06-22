@@ -21,8 +21,8 @@ std::string EventVectorAsString(const std::vector<uint32_t> &event_vector) {
 }
 }  // namespace
 
-// Test GetNumEventCodes() when the metric dimension has no max_event_code and its enumerated event
-// codes are consecutive.
+// Test GetNumEventCodes() when the metric dimension has no max_event_code and
+// its enumerated event codes are consecutive.
 TEST(GetNumEventCodesTest, ConsecutiveNoMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -33,8 +33,8 @@ TEST(GetNumEventCodesTest, ConsecutiveNoMaxEventCode) {
   EXPECT_EQ(GetNumEventCodes(dimension), 3u);
 }
 
-// Test GetNumEventCodes() when the metric dimension has no max_event_code and its enumerated event
-// codes are not consecutive.
+// Test GetNumEventCodes() when the metric dimension has no max_event_code and
+// its enumerated event codes are not consecutive.
 TEST(GetNumEventCodesTest, NotConsecutiveNoMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -56,9 +56,38 @@ TEST(GetNumEventCodesTest, MaxEventCode) {
   EXPECT_EQ(GetNumEventCodes(dimension), 11u);
 }
 
-// Test EventCodeToIndexForDimension() when the metric dimension has no max_event_code, its
-// enumerated event codes are consecutive, and the supplied event code is valid. Also check
-// that EventCodeFromIndexForDimension() gives us back the original event code.
+// Test GetNumEventVectors when a metric definition has dimensions with
+// consecutive and non-consecutive event codes and max_event_code.
+TEST(GetNumEventVectorsTest, AllDimensionTypes) {
+  MetricDefinition metric_def;
+  auto dimension = metric_def.add_metric_dimensions();
+  dimension->set_dimension("dimension_consecutive");
+  (*dimension->mutable_event_codes())[0] = "dim_0";
+  (*dimension->mutable_event_codes())[1] = "dim_1";
+  (*dimension->mutable_event_codes())[2] = "dim_2";
+
+  dimension = metric_def.add_metric_dimensions();
+  dimension->set_dimension("dimension_non_consecutive");
+  (*dimension->mutable_event_codes())[0] = "dim_0";
+  (*dimension->mutable_event_codes())[100] = "dim_1";
+  (*dimension->mutable_event_codes())[200] = "dim_2";
+  (*dimension->mutable_event_codes())[300] = "dim_3";
+
+  dimension = metric_def.add_metric_dimensions();
+  dimension->set_dimension("dimension_max_event_code");
+  dimension->set_max_event_code(10);
+  (*dimension->mutable_event_codes())[1] = "dim_0";
+  (*dimension->mutable_event_codes())[2] = "dim_1";
+
+  uint64_t expected = 132;
+
+  EXPECT_EQ(GetNumEventVectors(metric_def), expected);
+}
+
+// Test EventCodeToIndexForDimension() when the metric dimension has no
+// max_event_code, its enumerated event codes are consecutive, and the supplied
+// event code is valid. Also check that EventCodeFromIndexForDimension() gives
+// us back the original event code.
 TEST(EventCodeToIndexForDimensionTest, ConsecutiveNoMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -77,9 +106,10 @@ TEST(EventCodeToIndexForDimensionTest, ConsecutiveNoMaxEventCode) {
   EXPECT_EQ(status_or_event_code.ValueOrDie(), event_code);
 }
 
-// Test EventCodeToIndexForDimension() when the metric dimension has no max_event_code, its
-// enumerated event codes are not consecutive, and the supplied event code is valid. Also check
-// that EventCodeFromIndexForDimension() gives us back the original event code.
+// Test EventCodeToIndexForDimension() when the metric dimension has no
+// max_event_code, its enumerated event codes are not consecutive, and the
+// supplied event code is valid. Also check that
+// EventCodeFromIndexForDimension() gives us back the original event code.
 TEST(EventCodeToIndexForDimensionTest, NotConsecutiveNoMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -98,9 +128,9 @@ TEST(EventCodeToIndexForDimensionTest, NotConsecutiveNoMaxEventCode) {
   EXPECT_EQ(status_or_event_code.ValueOrDie(), event_code);
 }
 
-// Test EventCodeToIndexForDimension() when the metric dimension has a max_event_code and
-// the supplied event code is valid. Also check that EventCodeFromIndexForDimension() gives us back
-// the original event code.
+// Test EventCodeToIndexForDimension() when the metric dimension has a
+// max_event_code and the supplied event code is valid. Also check that
+// EventCodeFromIndexForDimension() gives us back the original event code.
 TEST(EventCodeToIndexForDimensionTest, MaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -119,8 +149,9 @@ TEST(EventCodeToIndexForDimensionTest, MaxEventCode) {
   EXPECT_EQ(status_or_event_code.ValueOrDie(), event_code);
 }
 
-// Test that EventCodeToIndexForDimension() returns an error status when the metric dimension has a
-// max_event_code and the supplied event code is too large.
+// Test that EventCodeToIndexForDimension() returns an error status when the
+// metric dimension has a max_event_code and the supplied event code is too
+// large.
 TEST(EventCodeToIndexForDimensionTest, EventCodeLargerThanMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -133,8 +164,9 @@ TEST(EventCodeToIndexForDimensionTest, EventCodeLargerThanMaxEventCode) {
   ASSERT_FALSE(status_or_encoded.ok());
 }
 
-// Test that EventCodeToIndexForDimension() returns an error status when the metric dimension has no
-// max_event_code and the supplied event code is not one of the valid enumerated event codes.
+// Test that EventCodeToIndexForDimension() returns an error status when the
+// metric dimension has no max_event_code and the supplied event code is not one
+// of the valid enumerated event codes.
 TEST(EventCodeToIndexForDimensionTest, InvalidEventCodeNoMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -146,8 +178,9 @@ TEST(EventCodeToIndexForDimensionTest, InvalidEventCodeNoMaxEventCode) {
   ASSERT_FALSE(status_or_index.ok());
 }
 
-// Test that EventCodeFromIndexForDimension() returns an error status when the metric dimension has
-// no max_event_code and the supplied index is larger than the number of enumerated event codes.
+// Test that EventCodeFromIndexForDimension() returns an error status when the
+// metric dimension has no max_event_code and the supplied index is larger than
+// the number of enumerated event codes.
 TEST(EventCodeFromIndexForDimensionTest, InvalidIndexNoMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -159,8 +192,8 @@ TEST(EventCodeFromIndexForDimensionTest, InvalidIndexNoMaxEventCode) {
   ASSERT_FALSE(status_or_event_code.ok());
 }
 
-// Test that EventCodeFromIndexForDimension() returns an error status when the supplied index is
-// larger than the metric definition's max_event_code.
+// Test that EventCodeFromIndexForDimension() returns an error status when the
+// supplied index is larger than the metric definition's max_event_code.
 TEST(EventCodeFromIndexForDimensionTest, InvalidIndexMaxEventCode) {
   MetricDefinition::MetricDimension dimension;
   dimension.set_dimension("dimension 1");
@@ -171,8 +204,9 @@ TEST(EventCodeFromIndexForDimensionTest, InvalidIndexMaxEventCode) {
   ASSERT_FALSE(status_or_event_code.ok());
 }
 
-// Test EventVectorToIndex() when the supplied event vector is valid for the metric definition. Also
-// check that EventVectorFromIndex() gives back the original event vector.
+// Test EventVectorToIndex() when the supplied event vector is valid for the
+// metric definition. Also check that EventVectorFromIndex() gives back the
+// original event vector.
 TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   MetricDefinition metric_def;
   // A dimension with no max_event_code and consecutive enumerated event codes.
@@ -199,8 +233,8 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   (*dimension->mutable_event_codes())[1] = "dim_0";
   (*dimension->mutable_event_codes())[2] = "dim_1";
 
-  // Iterate over all valid event vectors for |metric_def|, testing EventVectorToIndex() and
-  // EventVectorFromIndex().
+  // Iterate over all valid event vectors for |metric_def|, testing
+  // EventVectorToIndex() and EventVectorFromIndex().
   std::vector<uint32_t> event_vector = {0, 0, 0};
   uint64_t expected = 0;
   for (event_vector[2] = 0;
@@ -226,8 +260,8 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   }
 }
 
-// Check that EventVectorToIndex() returns an error status when the size of the supplied event
-// vector is not equal to the number of metric dimensions.
+// Check that EventVectorToIndex() returns an error status when the size of the
+// supplied event vector is not equal to the number of metric dimensions.
 TEST(EventVectorToIndexTest, WrongEventVectorSize) {
   MetricDefinition metric_def;
   auto dimension = metric_def.add_metric_dimensions();
@@ -253,8 +287,9 @@ TEST(EventVectorToIndexTest, WrongEventVectorSize) {
   EXPECT_FALSE(EventVectorToIndex(event_vector, metric_def).ok());
 }
 
-// Check that EventVectorFromIndex() returns an error status when the supplied index is larger than
-// the number of valid event vectors for the metric definition.
+// Check that EventVectorFromIndex() returns an error status when the supplied
+// index is larger than the number of valid event vectors for the metric
+// definition.
 TEST(EventVectorFromIndexTest, InvalidEventVectorIndex) {
   MetricDefinition metric_def;
   auto dimension = metric_def.add_metric_dimensions();
@@ -276,7 +311,8 @@ TEST(EventVectorFromIndexTest, InvalidEventVectorIndex) {
   (*dimension->mutable_event_codes())[1] = "dim_0";
   (*dimension->mutable_event_codes())[2] = "dim_1";
 
-  // There are 132 distinct event vectors. So, 134 cannot refer to an event vector.
+  // There are 132 distinct event vectors. So, 134 cannot refer to an event
+  // vector.
   uint64_t invalid_index = 134;
   EXPECT_FALSE(EventVectorFromIndex(invalid_index, metric_def).ok());
 }

@@ -1,9 +1,14 @@
 #include "src/logger/privacy_encoder.h"
 
+#include "src/algorithms/privacy/rappor.h"
+#include "src/algorithms/random/random.h"
 #include "src/lib/statusor/status_macros.h"
 #include "src/logger/event_vector_index.h"
 
 namespace cobalt::logger {
+
+PrivacyEncoder::PrivacyEncoder(std::unique_ptr<BitGeneratorInterface<uint32_t>> gen)
+    : gen_(std::move(gen)) {}
 
 lib::statusor::StatusOr<std::vector<Observation>> PrivacyEncoder::MakePrivateObservations(
     const Observation *observation, const MetricDefinition &metric_def,
@@ -17,7 +22,8 @@ lib::statusor::StatusOr<std::vector<Observation>> PrivacyEncoder::MakePrivateObs
   if (observation) {
     CB_ASSIGN_OR_RETURN(indices, PrepareIndexVector(*observation, metric_def, report_def));
   }
-  std::vector<uint64_t> indices_with_noise = AddNoise(indices, metric_def, report_def);
+  CB_ASSIGN_OR_RETURN(std::vector<uint64_t> indices_with_noise,
+                      AddNoise(indices, metric_def, report_def));
 
   return ObservationsFromIndices(indices_with_noise);
 }
@@ -50,11 +56,23 @@ std::vector<Observation> PrivacyEncoder::ObservationsFromIndices(
   return observations;
 }
 
-std::vector<uint64_t> PrivacyEncoder::AddNoise(const std::vector<uint64_t> &indices,
-                                               const MetricDefinition & /*metric_def*/,
-                                               const ReportDefinition & /*report_def*/) {
-  // TODO(fxbug.dev/53862): Implement privacy noise.
-  return indices;
+lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
+    const std::vector<uint64_t> &indices, const MetricDefinition &metric_def,
+    const ReportDefinition &report_def) {
+  CB_ASSIGN_OR_RETURN(uint64_t max_index, MaxIndexForReport(metric_def, report_def));
+
+  double p = report_def.rappor_prob_flip_1_to_0();
+  if (p < 0 || p > 1) {
+    return util::Status(util::INVALID_ARGUMENT, "rappor_prob_flip_1_to_0 is not between 0 and 1");
+  }
+
+  for (auto index : indices) {
+    if (index > max_index) {
+      return util::Status(util::INVALID_ARGUMENT, "index is outside the range of valid indices.");
+    }
+  }
+
+  return ApplyRapporNoise(indices, max_index, p, gen_.get());
 }
 
 lib::statusor::StatusOr<std::vector<uint64_t>>
@@ -72,6 +90,19 @@ PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(const Observation &observ
     }
   }
   return occurred_indices;
+}
+
+lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
+    const MetricDefinition &metric_def, const ReportDefinition &report_def) {
+  switch (report_def.report_type()) {
+    case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
+      return GetNumEventVectors(metric_def) - 1;
+      break;
+    }
+
+    default:
+      return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
+  }
 }
 
 }  // namespace cobalt::logger

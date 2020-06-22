@@ -38,6 +38,9 @@ lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
 // - Otherwise, an event code is valid if and only if it is enumerated in |metric_dim|.
 uint64_t GetNumEventCodes(const MetricDefinition::MetricDimension &metric_dim);
 
+// A helper function which returns the number of valid event vectors associated to |metric_def|.
+uint64_t GetNumEventVectors(const MetricDefinition &metric_def);
+
 // A helper function which returns the index of |event_code| in an enumeration of the valid event
 // codes for |metric_dim|, or else returns an error if |event_code| is not a valid event code for
 // |metric_dim|.
