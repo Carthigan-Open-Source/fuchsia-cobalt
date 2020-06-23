@@ -12,6 +12,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/local_aggregation/event_aggregator.h"
+#include "src/local_aggregation_1.1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
@@ -54,6 +55,11 @@ class Logger : public LoggerInterface {
   // uses this to aggregate values derived from Events and to produce locally
   // aggregated Observations.
   //
+  // |local_aggregation| The system's singleton instance of LocalAggregation.
+  // This must remain valid as long as the Logger is being used. The Logger
+  // uses this to aggregate values derived from Cobalt 1.1 Events and to produce
+  // locally aggregated Observations.
+  //
   // |observation_writer| An instance of ObservationWriter, used by the Logger
   // to write immediate Observations to an ObservationStore. Must remain valid
   // as long as the Logger is in use.
@@ -65,6 +71,7 @@ class Logger : public LoggerInterface {
   // internal logging will be performed by this Logger.
   Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
          local_aggregation::EventAggregator* event_aggregator,
+         local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          LoggerInterface* internal_logger = nullptr);
 
@@ -81,6 +88,11 @@ class Logger : public LoggerInterface {
   // This must remain valid as long as the Logger is being used. The Logger
   // uses this to aggregate values derived from Events and to produce locally
   // aggregated Observations.
+  //
+  // |local_aggregation| The system's singleton instance of LocalAggregation.
+  // This must remain valid as long as the Logger is being used. The Logger
+  // uses this to aggregate values derived from Cobalt 1.1 Events and to produce
+  // locally aggregated Observations.
   //
   // |observation_writer| An instance of ObservationWriter, used by the Logger
   // to write immediate Observations to an ObservationStore. Must remain valid
@@ -99,6 +111,7 @@ class Logger : public LoggerInterface {
   // internal logging will be performed by this Logger.
   Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
          local_aggregation::EventAggregator* event_aggregator,
+         local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          util::ValidatedClockInterface* validated_clock,
          std::weak_ptr<UndatedEventManager> undated_event_manager,
@@ -192,6 +205,7 @@ class Logger : public LoggerInterface {
 
   const Encoder* encoder_;
   local_aggregation::EventAggregator* event_aggregator_;
+  local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
   util::ValidatedClockInterface* validated_clock_;

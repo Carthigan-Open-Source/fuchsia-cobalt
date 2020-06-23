@@ -19,16 +19,19 @@ namespace cobalt::logger {
 using local_aggregation::EventAggregator;
 
 UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator* event_aggregator,
+                                         local_aggregation::LocalAggregation* local_aggregation,
                                          ObservationWriter* observation_writer,
                                          system_data::SystemDataInterface* system_data,
                                          int32_t max_saved_events)
     : encoder_(encoder),
       event_aggregator_(event_aggregator),
+      local_aggregation_(local_aggregation),
       observation_writer_(observation_writer),
       system_data_(system_data),
       max_saved_events_(max_saved_events) {
   CHECK(encoder_);
   CHECK(event_aggregator_);
+  CHECK(local_aggregation_);
   CHECK(observation_writer_);
   steady_clock_ = std::make_unique<util::SteadyClock>();
 }
@@ -117,9 +120,9 @@ Status UndatedEventManager::FlushSavedRecord(
       reference_monotonic_time - saved_record->monotonic_time);
   std::chrono::system_clock::time_point event_timestamp = reference_system_time - time_shift;
 
-  auto event_logger =
-      internal::EventLogger::Create(saved_record->event_record->metric()->metric_type(), encoder_,
-                                    event_aggregator_, observation_writer_, system_data_);
+  auto event_logger = internal::EventLogger::Create(
+      saved_record->event_record->metric()->metric_type(), encoder_, event_aggregator_,
+      local_aggregation_, observation_writer_, system_data_);
 
   if (event_logger == nullptr) {
     return Status::kInvalidArguments;

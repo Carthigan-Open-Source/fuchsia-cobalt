@@ -33,20 +33,25 @@ void CopyEventCodesAndComponent(const std::vector<uint32_t>& event_codes,
 }  // namespace
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
-               EventAggregator* event_aggregator, ObservationWriter* observation_writer,
-               system_data::SystemDataInterface* system_data, LoggerInterface* internal_logger)
-    : Logger(std::move(project_context), encoder, event_aggregator, observation_writer, system_data,
-             nullptr, std::weak_ptr<UndatedEventManager>(), internal_logger) {}
+               EventAggregator* event_aggregator,
+               local_aggregation::LocalAggregation* local_aggregation,
+               ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
+               LoggerInterface* internal_logger)
+    : Logger(std::move(project_context), encoder, event_aggregator, local_aggregation,
+             observation_writer, system_data, nullptr, std::weak_ptr<UndatedEventManager>(),
+             internal_logger) {}
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
-               EventAggregator* event_aggregator, ObservationWriter* observation_writer,
-               system_data::SystemDataInterface* system_data,
+               EventAggregator* event_aggregator,
+               local_aggregation::LocalAggregation* local_aggregation,
+               ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
                util::ValidatedClockInterface* validated_clock,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
                LoggerInterface* internal_logger)
     : project_context_(std::move(project_context)),
       encoder_(encoder),
       event_aggregator_(event_aggregator),
+      local_aggregation_(local_aggregation),
       observation_writer_(observation_writer),
       system_data_(system_data),
       validated_clock_(validated_clock),
@@ -54,6 +59,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
   CHECK(project_context_);
   CHECK(encoder_);
   CHECK(event_aggregator_);
+  CHECK(local_aggregation_);
   CHECK(observation_writer_);
   if (!validated_clock_) {
     local_validated_clock_ =
@@ -148,8 +154,9 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
                    std::unique_ptr<EventRecord> event_record) {
   const int kVerboseLoggingLevel = (is_internal_logger_ ? 9 : 7);
   VLOG(kVerboseLoggingLevel) << "Received logged event for " << event_record->FullMetricName();
-  auto event_logger = internal::EventLogger::Create(metric_type, encoder_, event_aggregator_,
-                                                    observation_writer_, system_data_);
+  auto event_logger =
+      internal::EventLogger::Create(metric_type, encoder_, event_aggregator_, local_aggregation_,
+                                    observation_writer_, system_data_);
   Status validation_result =
       event_logger->PrepareAndValidateEvent(metric_id, metric_type, event_record.get());
   if (validation_result != kOK) {

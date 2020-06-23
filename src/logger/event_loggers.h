@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "src/local_aggregation/event_aggregator.h"
+#include "src/local_aggregation_1.1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
 #include "src/logger/observation_writer.h"
@@ -33,10 +34,12 @@ using ::google::protobuf::RepeatedField;
 class EventLogger {
  public:
   EventLogger(const Encoder* encoder, local_aggregation::EventAggregator* event_aggregator,
+              local_aggregation::LocalAggregation* local_aggregation,
               const ObservationWriter* observation_writer,
               const system_data::SystemDataInterface* system_data)
       : encoder_(encoder),
         event_aggregator_(event_aggregator),
+        local_aggregation_(local_aggregation),
         observation_writer_(observation_writer),
         system_data_(system_data) {}
 
@@ -50,6 +53,7 @@ class EventLogger {
   static std::unique_ptr<EventLogger> Create(MetricDefinition::MetricType metric_type,
                                              const Encoder* encoder,
                                              local_aggregation::EventAggregator* event_aggregator,
+                                             local_aggregation::LocalAggregation* local_aggregation,
                                              const ObservationWriter* observation_writer,
                                              const system_data::SystemDataInterface* system_data);
 
@@ -142,6 +146,7 @@ class EventLogger {
 
   const Encoder* encoder_;
   local_aggregation::EventAggregator* event_aggregator_;
+  local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
 };

@@ -32,36 +32,37 @@ constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder* encoder,
-    EventAggregator* event_aggregator, const ObservationWriter* observation_writer,
+    EventAggregator* event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
+    const ObservationWriter* observation_writer,
     const system_data::SystemDataInterface* system_data) {
   switch (metric_type) {
     case MetricDefinition::EVENT_OCCURRED: {
-      return std::make_unique<internal::EventOccurredEventLogger>(encoder, event_aggregator,
-                                                                  observation_writer, system_data);
+      return std::make_unique<internal::EventOccurredEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::EVENT_COUNT: {
-      return std::make_unique<internal::EventCountEventLogger>(encoder, event_aggregator,
-                                                               observation_writer, system_data);
+      return std::make_unique<internal::EventCountEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::ELAPSED_TIME: {
-      return std::make_unique<internal::ElapsedTimeEventLogger>(encoder, event_aggregator,
-                                                                observation_writer, system_data);
+      return std::make_unique<internal::ElapsedTimeEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::FRAME_RATE: {
-      return std::make_unique<internal::FrameRateEventLogger>(encoder, event_aggregator,
-                                                              observation_writer, system_data);
+      return std::make_unique<internal::FrameRateEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::MEMORY_USAGE: {
-      return std::make_unique<internal::MemoryUsageEventLogger>(encoder, event_aggregator,
-                                                                observation_writer, system_data);
+      return std::make_unique<internal::MemoryUsageEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::INT_HISTOGRAM: {
-      return std::make_unique<internal::IntHistogramEventLogger>(encoder, event_aggregator,
-                                                                 observation_writer, system_data);
+      return std::make_unique<internal::IntHistogramEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::CUSTOM: {
-      return std::make_unique<internal::CustomEventLogger>(encoder, event_aggregator,
-                                                           observation_writer, system_data);
+      return std::make_unique<internal::CustomEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     default: {
       LOG(ERROR) << "Failed to process a metric type of " << metric_type;

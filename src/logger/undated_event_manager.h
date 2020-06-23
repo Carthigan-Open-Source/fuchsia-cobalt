@@ -10,6 +10,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/local_aggregation/event_aggregator.h"
+#include "src/local_aggregation_1.1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
@@ -55,6 +56,7 @@ class UndatedEventManager {
   // |steady_clock| An optional steady clock to use to record the monotonic time of saved events.
   // Primarily for testing.
   UndatedEventManager(const Encoder* encoder, local_aggregation::EventAggregator* event_aggregator,
+                      local_aggregation::LocalAggregation* local_aggregation,
                       ObservationWriter* observation_writer,
                       system_data::SystemDataInterface* system_data,
                       int32_t max_saved_events = kDefaultMaxSavedEvents);
@@ -87,6 +89,7 @@ class UndatedEventManager {
   // Used only to construct EventLogger instances.
   const Encoder* encoder_;
   local_aggregation::EventAggregator* event_aggregator_;
+  local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
 

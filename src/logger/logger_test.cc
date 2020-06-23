@@ -17,6 +17,7 @@
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation/test_utils/test_event_aggregator_mgr.h"
+#include "src/local_aggregation_1.1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
@@ -35,6 +36,7 @@ using ::google::protobuf::util::MessageDifferencer;
 namespace cobalt::logger {
 
 using local_aggregation::EventAggregatorManager;
+using local_aggregation::LocalAggregation;
 using local_aggregation::TestEventAggregatorManager;
 using system_data::ClientSecret;
 using system_data::SystemDataInterface;
@@ -47,6 +49,7 @@ using testing::FakeObservationStore;
 using testing::FetchObservations;
 using testing::FetchSingleObservation;
 using testing::GetTestProject;
+using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;
 using util::EncryptedMessageMaker;
 using util::FakeValidatedClock;
@@ -86,8 +89,13 @@ class LoggerTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
 
+    project_context_factory_ = GetTestProjectContextFactory(registry_base64);
+
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
+    local_aggregation_ =
+        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
+                                           fs(), encoder_.get(), observation_writer_.get());
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
     // Create a mock clock which does not increment by default when called.
@@ -99,13 +107,14 @@ class LoggerTest : public util::testing::TestWithFiles {
     validated_clock_->SetAccurate(true);
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
-        encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), observation_writer_.get(),
-        system_data_.get());
+        encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        observation_writer_.get(), system_data_.get());
 
-    logger_ = std::make_unique<Logger>(
-        GetTestProject(registry_base64), encoder_.get(),
-        event_aggregator_mgr_->GetEventAggregator(), observation_writer_.get(), system_data_.get(),
-        validated_clock_.get(), undated_event_manager_, internal_logger_.get());
+    logger_ = std::make_unique<Logger>(GetTestProject(registry_base64), encoder_.get(),
+                                       event_aggregator_mgr_->GetEventAggregator(),
+                                       local_aggregation_.get(), observation_writer_.get(),
+                                       system_data_.get(), validated_clock_.get(),
+                                       undated_event_manager_, internal_logger_.get());
   }
 
   void TearDown() override {
@@ -138,7 +147,9 @@ class LoggerTest : public util::testing::TestWithFiles {
   ExpectedAggregationParams expected_aggregation_params_;
 
   std::unique_ptr<Encoder> encoder_;
+  std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
+  std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
@@ -562,14 +573,21 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
 
+    project_context_factory_ =
+        GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
+
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
+    local_aggregation_ =
+        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
+                                           fs(), encoder_.get(), observation_writer_.get());
+
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
     logger_ = std::make_unique<Logger>(
         GetTestProject(testing::all_report_types::kCobaltRegistryBase64), encoder_.get(),
-        event_aggregator_mgr_->GetEventAggregator(), observation_writer_.get(), system_data_.get(),
-        internal_logger_.get());
+        event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        observation_writer_.get(), system_data_.get(), internal_logger_.get());
   }
 
   void TearDown() override {
@@ -585,7 +603,9 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 
  private:
   std::unique_ptr<Encoder> encoder_;
+  std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EventAggregatorManager> event_aggregator_mgr_;
+  std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;
 };

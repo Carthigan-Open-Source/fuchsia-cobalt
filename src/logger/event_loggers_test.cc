@@ -19,6 +19,7 @@
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation/test_utils/test_event_aggregator_mgr.h"
+#include "src/local_aggregation_1.1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
@@ -38,6 +39,7 @@ namespace cobalt::logger {
 
 using config::PackEventCodes;
 using internal::EventLogger;
+using local_aggregation::LocalAggregation;
 using local_aggregation::TestEventAggregatorManager;
 using system_data::ClientSecret;
 using system_data::SystemDataInterface;
@@ -51,6 +53,7 @@ using testing::FakeObservationStore;
 using testing::FetchObservations;
 using testing::FetchSingleObservation;
 using testing::GetTestProject;
+using testing::GetTestProjectContextFactory;
 using testing::MakeNullExpectedUniqueActivesObservations;
 using testing::TestUpdateRecipient;
 using util::EncryptedMessageMaker;
@@ -93,8 +96,13 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
 
+    project_context_factory_ = GetTestProjectContextFactory(registry_base64);
+
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
+    local_aggregation_ =
+        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
+                                           fs(), encoder_.get(), observation_writer_.get());
     // Create a mock clock which does not increment by default when called.
     // Set the time to 1 year after the start of Unix time so that the start
     // date of any aggregation window falls after the start of time.
@@ -102,9 +110,9 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     mock_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
     project_context_ = GetTestProject(registry_base64);
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
-    logger_ = std::make_unique<EventLoggerClass>(encoder_.get(),
-                                                 event_aggregator_mgr_->GetEventAggregator(),
-                                                 observation_writer_.get(), system_data_.get());
+    logger_ = std::make_unique<EventLoggerClass>(
+        encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        observation_writer_.get(), system_data_.get());
   }
 
   void TearDown() override {
@@ -241,6 +249,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<internal::EventLogger> logger_;
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
+  std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<ObservationWriter> observation_writer_;
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
@@ -251,6 +260,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
+  std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::shared_ptr<ProjectContext> project_context_;
 };
 
@@ -1320,6 +1330,8 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), system_data_.get());
+    project_context_factory_ =
+        GetTestProjectContextFactory(testing::per_device_histogram::kCobaltRegistryBase64);
     project_context_ = GetTestProject(testing::per_device_histogram::kCobaltRegistryBase64);
     // Create a mock clock which does not increment by default when called.
     // Set the time to 1 year after the start of Unix time so that the start
@@ -1335,12 +1347,16 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
+    local_aggregation_ =
+        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
+                                           fs(), encoder_.get(), observation_writer_.get());
   }
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
       MetricDefinition::MetricType metric_type) {
-    auto logger = EventLogger::Create(
-        metric_type, nullptr, event_aggregator_mgr_->GetEventAggregator(), nullptr, nullptr);
+    auto logger =
+        EventLogger::Create(metric_type, nullptr, event_aggregator_mgr_->GetEventAggregator(),
+                            local_aggregation_.get(), nullptr, nullptr);
     return logger;
   }
 
@@ -1410,8 +1426,10 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
+  std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::shared_ptr<ProjectContext> project_context_;
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
+  std::unique_ptr<LocalAggregation> local_aggregation_;
 };
 
 TEST_F(EventLoggersAddEventTest, EventCountPerDeviceHistogramNoImmediateObservation) {

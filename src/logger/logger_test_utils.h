@@ -20,6 +20,7 @@
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
+#include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/registry/project_configs.h"
@@ -163,6 +164,11 @@ class MockConsistentProtoStore : public ::cobalt::util::ConsistentProtoStore {
   ::cobalt::util::PosixFileSystem fs_;
   std::unique_ptr<google::protobuf::MessageLite> stored_proto_;
 };
+
+// Creates and returns a ProjectContextFactory from a serialized, base64-encoded Cobalt
+// registry.
+std::unique_ptr<ProjectContextFactory> GetTestProjectContextFactory(
+    const std::string& registry_base64);
 
 // Creates and returns a ProjectContext from a serialized, base64-encoded Cobalt
 // registry.

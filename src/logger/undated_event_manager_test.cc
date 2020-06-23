@@ -17,6 +17,7 @@
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
+#include "src/local_aggregation_1.1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/internal_metrics_config.cb.h"
@@ -31,10 +32,12 @@
 namespace cobalt::logger {
 
 using local_aggregation::EventAggregatorManager;
+using local_aggregation::LocalAggregation;
 using system_data::ClientSecret;
 using system_data::SystemDataInterface;
 using testing::FakeObservationStore;
 using testing::GetTestProject;
+using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;
 using util::EncryptedMessageMaker;
 using util::IncrementingSteadyClock;
@@ -73,8 +76,15 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
 
+    project_context_factory_ =
+        GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
+
     event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                      observation_writer_.get());
+    local_aggregation_ =
+        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
+                                           fs(), encoder_.get(), observation_writer_.get());
+
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
     mock_system_clock_ =
@@ -83,8 +93,8 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     mock_steady_clock_ = new IncrementingSteadyClock();
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
-        encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), observation_writer_.get(),
-        system_data_.get(), kMaxSavedEvents);
+        encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        observation_writer_.get(), system_data_.get(), kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }
 
@@ -103,7 +113,9 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
  private:
   std::unique_ptr<Encoder> encoder_;
+  std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EventAggregatorManager> event_aggregator_mgr_;
+  std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;
 };

@@ -182,6 +182,7 @@ source_set("event_loggers") {
     ":status",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/local_aggregation:event_aggregator",
+    "$cobalt_root/src/local_aggregation_1.1:local_aggregation",
   ]
 }
 
@@ -204,6 +205,8 @@ source_set("logger") {
     ":status",
     ":undated_event_manager",
     "$cobalt_root/src/lib/util:clock",
+    "$cobalt_root/src/local_aggregation:event_aggregator",
+    "$cobalt_root/src/local_aggregation_1.1:local_aggregation",
   ]
 
   visibility += [ "//src/cobalt/bin/app:lib" ]
@@ -309,6 +312,7 @@ source_set("event_loggers_test") {
     ":testing_constants",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation:event_aggregator_mgr",
+    "$cobalt_root/src/local_aggregation_1.1:local_aggregation",
     "//third_party/googletest:gtest",
     "//third_party/protobuf:protobuf_lite",
   ]

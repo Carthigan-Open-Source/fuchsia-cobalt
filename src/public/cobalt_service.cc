@@ -99,8 +99,8 @@ CobaltService::CobaltService(CobaltConfig cfg)
       local_aggregation_(cfg, global_project_context_factory_.get(), &system_data_, fs_.get(),
                          &logger_encoder_, &observation_writer_),
       undated_event_manager_(new logger::UndatedEventManager(
-          &logger_encoder_, event_aggregator_manager_.GetEventAggregator(), &observation_writer_,
-          &system_data_)),
+          &logger_encoder_, event_aggregator_manager_.GetEventAggregator(), &local_aggregation_,
+          &observation_writer_, &system_data_)),
       validated_clock_(cfg.validated_clock),
       internal_logger_(
           (global_project_context_factory_)
@@ -146,14 +146,14 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
 
   auto logger = include_internal_logger ? internal_logger_.get() : nullptr;
   if (undated_event_manager_) {
-    return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
-                                            event_aggregator_manager_.GetEventAggregator(),
-                                            &observation_writer_, &system_data_, validated_clock_,
-                                            undated_event_manager_, logger);
+    return std::make_unique<logger::Logger>(
+        std::move(project_context), &logger_encoder_,
+        event_aggregator_manager_.GetEventAggregator(), &local_aggregation_, &observation_writer_,
+        &system_data_, validated_clock_, undated_event_manager_, logger);
   }
-  return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
-                                          event_aggregator_manager_.GetEventAggregator(),
-                                          &observation_writer_, &system_data_, logger);
+  return std::make_unique<logger::Logger>(
+      std::move(project_context), &logger_encoder_, event_aggregator_manager_.GetEventAggregator(),
+      &local_aggregation_, &observation_writer_, &system_data_, logger);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,

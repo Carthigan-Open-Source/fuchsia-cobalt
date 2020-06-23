@@ -54,10 +54,16 @@ bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash
 }
 }  // namespace
 
-std::unique_ptr<ProjectContext> GetTestProject(const std::string& registry_base64) {
+std::unique_ptr<ProjectContextFactory> GetTestProjectContextFactory(
+    const std::string& registry_base64) {
   auto project_context_factory =
       ProjectContextFactory::CreateFromCobaltRegistryBase64(registry_base64);
   EXPECT_NE(nullptr, project_context_factory);
+  return project_context_factory;
+}
+
+std::unique_ptr<ProjectContext> GetTestProject(const std::string& registry_base64) {
+  auto project_context_factory = GetTestProjectContextFactory(registry_base64);
   EXPECT_TRUE(project_context_factory->is_single_project());
   return project_context_factory->TakeSingleProjectContext();
 }
