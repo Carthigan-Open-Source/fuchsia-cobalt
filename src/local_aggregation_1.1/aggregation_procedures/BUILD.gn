@@ -12,6 +12,8 @@ source_set("aggregation_procedures") {
     "count_aggregation_procedure.h",
     "hourly_aggregation_procedure.cc",
     "hourly_aggregation_procedure.h",
+    "sum_and_count_aggregation_procedure.cc",
+    "sum_and_count_aggregation_procedure.h",
   ]
 
   deps = [
@@ -45,6 +47,7 @@ source_set("aggregation_procedure_test") {
   sources = [
     "aggregation_procedure_test.cc",
     "count_aggregation_procedure_test.cc",
+    "sum_and_count_aggregation_procedure_test.cc",
   ]
   deps = [
     ":aggregation_procedures",

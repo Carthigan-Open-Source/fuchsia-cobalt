@@ -38,8 +38,14 @@ message EventCodeAggregate {
 message AggregateData {
   oneof aggregation_procedure {
     uint32 count = 1;
+    SumAndCount sum_and_count = 3;
     bool at_least_once = 2;
   }
+}
+
+message SumAndCount {
+  int64 sum = 1;
+  uint32 count = 2;
 }
 
 message ObservationHistory {}

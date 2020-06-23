@@ -243,6 +243,25 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIntegerObse
   return observation;
 }
 
+lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeSumAndCountObservation(
+    const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data) const {
+  std::unique_ptr<Observation> observation = NewObservation();
+
+  SumAndCountObservation* sum_and_count_observation = observation->mutable_sum_and_count();
+
+  for (auto [event_codes, sum, count] : data) {
+    SumAndCountObservation_SumAndCount* sum_and_count =
+        sum_and_count_observation->add_sums_and_counts();
+    for (uint32_t code : event_codes) {
+      sum_and_count->add_event_codes(code);
+    }
+    sum_and_count->set_sum(sum);
+    sum_and_count->set_count(count);
+  }
+
+  return observation;
+}
+
 Encoder::Result Encoder::EncodeNullBasicRapporObservation(MetricRef metric,
                                                           const ReportDefinition* report,
                                                           uint32_t day_index,

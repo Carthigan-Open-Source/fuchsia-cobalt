@@ -80,7 +80,7 @@ TEST_F(LocalAggregateStorageTest, MakesExpectedFiles) {
 }
 
 TEST_F(LocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
-  auto *agg = storage_->GetMetricAggregate(123, 1, 1);
+  auto* agg = storage_->GetMetricAggregate(123, 1, 1);
   ASSERT_NE(agg, nullptr);
   agg->set_version(100);
   ASSERT_TRUE(storage_->SaveMetricAggregate(123, 1, 1).ok());
@@ -97,7 +97,9 @@ TEST_F(LocalAggregateStorageTest, CleansUpOldMetrics) {
               Contains("1"));
 
   auto registry = GetRegistry();
-  registry->mutable_customers(0)->mutable_projects(0)->mutable_metrics()->RemoveLast();
+  google::protobuf::RepeatedPtrField<MetricDefinition>* metrics =
+      registry->mutable_customers(0)->mutable_projects(0)->mutable_metrics();
+  metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
   ReplaceRegistry(std::move(registry));
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),

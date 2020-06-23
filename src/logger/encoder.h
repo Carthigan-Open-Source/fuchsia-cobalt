@@ -321,6 +321,13 @@ class Encoder {
   lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeIntegerObservation(
       const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const;
 
+  // Encodes an Observation of type SumAndCountObservation.
+  //
+  // data: A vector of (event_codes, sum, count) triples, that will be used to encode the
+  // Observation.
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeSumAndCountObservation(
+      const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data) const;
+
  private:
   // Encodes a BasicRapporObservation for a given |metric|, |report|, and
   // |day_index| in which the data field is a Basic RAPPOR encoding of a vector

@@ -20,3 +20,15 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_7_DAYS
+  - id: 2
+    metric_name: "integer_metric"
+    metric_type: INTEGER
+    metric_semantics: [LATENCY]
+    metric_units: MICROSECONDS
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_means_report"
+        report_type: FLEETWIDE_MEANS

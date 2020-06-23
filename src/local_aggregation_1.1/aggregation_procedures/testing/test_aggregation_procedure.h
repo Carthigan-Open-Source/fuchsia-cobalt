@@ -55,6 +55,27 @@ class TestAggregationProcedure : public ::testing::Test {
     }
   }
 
+  void AddIntegerEvents(uint32_t num_events, int64_t value, uint32_t hour_id,
+                        AggregationProcedure* procedure, ReportAggregate* aggregate) {
+    logger::EventRecord record = MakeEventRecord();
+    record.event()->set_hour_id(hour_id);
+    IntegerEvent* event = record.event()->mutable_integer_event();
+    event->add_event_code(0);
+    event->set_value(value);
+
+    for (uint32_t i = 1; i <= num_events; i++) {
+      event->set_event_code(0, i);
+      for (uint32_t j = 0; j < i; j++) {
+        procedure->UpdateAggregate(record, aggregate);
+      }
+
+      const SumAndCount& sum_and_count =
+          aggregate->hourly().by_hour_id().at(hour_id).by_event_code().at(i).sum_and_count();
+      ASSERT_EQ(sum_and_count.count(), i);
+      ASSERT_EQ(sum_and_count.sum(), i * value);
+    }
+  }
+
   static lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
       AggregationProcedure::TimeInfo info, AggregationProcedure* procedure,
       ReportAggregate* aggregate) {
