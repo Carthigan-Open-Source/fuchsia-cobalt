@@ -61,9 +61,9 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
     const ReportDefinition &report_def) {
   CB_ASSIGN_OR_RETURN(uint64_t max_index, MaxIndexForReport(metric_def, report_def));
 
-  double p = report_def.rappor_prob_flip_1_to_0();
+  double p = report_def.prob_bit_flip();
   if (p < 0 || p > 1) {
-    return util::Status(util::INVALID_ARGUMENT, "rappor_prob_flip_1_to_0 is not between 0 and 1");
+    return util::Status(util::INVALID_ARGUMENT, "prob_bit_flip is not between 0 and 1");
   }
 
   for (auto index : indices) {

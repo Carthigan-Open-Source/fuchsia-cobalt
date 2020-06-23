@@ -160,14 +160,14 @@ TEST_F(PrivacyEncoderTest, AddNoisePOutOfRange) {
 
   // Check that a negative value of p is rejected.
   double p = -1.0;
-  report_def.set_rappor_prob_flip_1_to_0(p);
+  report_def.set_prob_bit_flip(p);
   auto status_or = AddNoise(indices, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
 
   // Check that a value of p which is greater than 1 is rejected.
   p = 2.0;
-  report_def.set_rappor_prob_flip_1_to_0(p);
+  report_def.set_prob_bit_flip(p);
   status_or = AddNoise(indices, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
@@ -184,7 +184,7 @@ TEST_F(PrivacyEncoderTest, AddNoiseIndexOutOfRange) {
   std::vector<uint64_t> indices = {max_event_code + 1};
 
   double p = 1.0;
-  report_def.set_rappor_prob_flip_1_to_0(p);
+  report_def.set_prob_bit_flip(p);
   auto status_or = AddNoise(indices, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
@@ -201,7 +201,7 @@ TEST_F(PrivacyEncoderTest, AddNoise) {
   std::vector<uint64_t> indices = {1, 2, 3};
 
   double p = 1.0;
-  report_def.set_rappor_prob_flip_1_to_0(p);
+  report_def.set_prob_bit_flip(p);
   auto status_or = AddNoise(indices, metric_def, report_def);
   EXPECT_TRUE(status_or.ok());
 }

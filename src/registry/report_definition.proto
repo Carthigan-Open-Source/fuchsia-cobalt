@@ -640,13 +640,13 @@ message ReportDefinition {
   // privacy.
   PrivacyLevel privacy_level = 20;
 
-  // The probability of a 1-bit being flipped and 1 minus the probability of a
-  // 0-bit being flipped when performing RAPPOR encoding for Cobalt 1.1 reports.
+  // The probability of a bit being flipped when performing RAPPOR encoding for
+  // Cobalt 1.1 reports.
   //
   // The value of this field is computed by the registry parser as a function of
   // other privacy-related fields and an estimate of the user population size.
   // It should not be set manually in the Cobalt registry.
-  double rappor_prob_flip_1_to_0 = 21;
+  double prob_bit_flip = 21;
 
   // When reporting numerical values with privacy, the values are mapped to
   // indices from 0 to num_index_points-1 with a randomized rounding method.
