@@ -20,7 +20,6 @@ var (
 	configFile    = flag.String("config_file", "", "File containing the config for a single project. Exactly one of 'repo_url', 'config_file' or 'config_dir' must be specified.")
 	customerId    = flag.Int64("customer_id", -1, "Customer Id for the config to be read. Must be set if and only if 'config_file' is set.")
 	projectId     = flag.Int64("project_id", -1, "Project Id for the config to be read. Must be set if and only if 'config_file' is set.")
-	v1Project     = flag.Bool("v1_project", false, "Specified project is a Cobalt 1.0 project. Can be set if and only if 'config_file' is set.")
 	gitTimeoutSec = flag.Int64("git_timeout", 60, "How many seconds should I wait on git commands?")
 )
 
@@ -49,10 +48,6 @@ func checkFlags() error {
 
 	if *configFile == "" && len(configDirs) == 0 && (*customerId >= 0 || *projectId >= 0) {
 		return fmt.Errorf("'customer_id' and 'project_id' must be set if and only if 'config_file' or 'config_dir' are set.")
-	}
-
-	if *v1Project && *configFile == "" {
-		return fmt.Errorf("'v1_project' can be set if and only if 'config_file' is set.")
 	}
 
 	if *configFile != "" && (*customerId < 0 || *projectId < 0) {
@@ -100,10 +95,7 @@ func ParseConfigFromFlags() ([]ProjectConfig, error) {
 			}
 		}
 	} else if *configFile != "" {
-		version := CobaltVersion0
-		if *v1Project {
-			version = CobaltVersion1
-		}
+		version := CobaltVersion1
 		if pc, err = ReadConfigFromYaml(*configFile, uint32(*customerId), uint32(*projectId), CobaltVersion(version)); err != nil {
 			return nil, err
 		}

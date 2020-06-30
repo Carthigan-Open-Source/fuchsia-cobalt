@@ -23,7 +23,6 @@
 #   generate_cc: (default: false) Should we generate a *.cb.h file and a library.
 #   generate_dart: (default: false) Should we generate a dart library.
 #   generate_rust: (default: false) Should we generate a rust crate.
-#   v1_project: (default: true) Is this a v1 project?
 #   directories: (default: [//third_party/cobalt_config]) The directories to parse.
 #   allow_empty_output: (default: false) Should we allow the output file to be empty.
 #
@@ -119,12 +118,6 @@ template("metrics_registry") {
 
   if (defined(invoker.var_name)) {
     var_name = invoker.var_name
-  }
-
-  if (defined(invoker.v1_project)) {
-    v1_project = invoker.v1_project
-  } else {
-    v1_project = true
   }
 
   if (defined(invoker.use_target_name)) {
@@ -230,12 +223,7 @@ template("metrics_registry") {
         "-config_file",
         rebase_path(source, root_build_dir),
       ]
-      if (v1_project) {
-        args += [ "-v1_project" ]
-      }
     } else {
-      not_needed([ "v1_project" ])
-
       foreach(config_dir, cobalt_config_dirs) {
         args += [
           "-config_dir",
