@@ -173,10 +173,10 @@ var cfgTests = []struct {
 	formatter    OutputFormatter
 	hideOnClient bool
 }{
-	{"golden.cb.dart", DartOutputFactory("config", []string{}), false},
-	{"golden.cb.h", CppOutputFactory("config", []string{}, []string{}), false},
-	{"golden.cb.rs", RustOutputFactory("config", []string{}, []string{}), false},
-	{"golden.cb.go", GoOutputFactory("config", "package", []string{}), false},
+	{"golden.cb.dart", DartOutputFactory("config", []string{"generate-config-base64"}), false},
+	{"golden.cb.h", CppOutputFactory("config", []string{}, []string{"generate-config-base64"}), false},
+	{"golden.cb.rs", RustOutputFactory("config", []string{}, []string{"generate-config-base64"}), false},
+	{"golden.cb.go", GoOutputFactory("config", "package", []string{"generate-config-base64"}), false},
 
 	{"golden_with_ns.cb.h", CppOutputFactory("config", []string{"ns1", "ns2"}, []string{}), false},
 	{"golden_with_ns.cb.rs", RustOutputFactory("config", []string{"ns1", "ns2"}, []string{}), false},

@@ -8,7 +8,10 @@ metrics_registry("a") {
   customer_id = 11
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
   directories = [ "." ]
   namespace = "cobalt.logger.a"
   var_name = "cobalt_registry_base64"
@@ -20,7 +23,10 @@ metrics_registry("b") {
   customer_id = 22
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
   directories = [ "." ]
   namespace = "cobalt.logger.b"
   var_name = "cobalt_registry_base64"
@@ -31,7 +37,10 @@ metrics_registry("b") {
 metrics_registry("c") {
   global = true
   skip_validation = true
-  for_testing = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
   directories = [ "." ]
   namespace = "cobalt.logger.c"
   var_name = "cobalt_registry_base64"

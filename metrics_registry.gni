@@ -110,10 +110,18 @@ template("metrics_registry") {
     skip_validation = false
   }
 
-  if (defined(invoker.for_testing)) {
-    for_testing = invoker.for_testing
-  } else {
-    for_testing = false
+  if (defined(invoker.features)) {
+    features = invoker.features
+  }
+
+  if (defined(invoker.for_testing) && invoker.for_testing) {
+    if (!defined(features)) {
+      features = []
+    }
+    features += [
+      "testing",
+      "generate-config-base64",
+    ]
   }
 
   if (defined(invoker.var_name)) {
@@ -207,8 +215,11 @@ template("metrics_registry") {
       args += [ "-skip_validation" ]
     }
 
-    if (for_testing) {
-      args += [ "-for_testing" ]
+    if (defined(features)) {
+      args += [
+        "-features",
+        string_join(",", features),
+      ]
     }
 
     if (defined(var_name)) {

@@ -8,7 +8,10 @@ metrics_registry("all_report_types_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "all_report_types_test_registry.yaml"
   namespace = "cobalt.logger.testing.all_report_types"
   var_name = "cobalt_registry_base64"
@@ -20,7 +23,10 @@ metrics_registry("mixed_time_zone_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "mixed_time_zone_test_registry.yaml"
   namespace = "cobalt.logger.testing.mixed_time_zone"
   var_name = "cobalt_registry_base64"
@@ -32,7 +38,10 @@ metrics_registry("per_device_numeric_stats_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "per_device_numeric_stats_test_registry.yaml"
   namespace = "cobalt.logger.testing.per_device_numeric_stats"
   var_name = "cobalt_registry_base64"
@@ -44,7 +53,10 @@ metrics_registry("per_device_histogram_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "per_device_histogram_test_registry.yaml"
   namespace = "cobalt.logger.testing.per_device_histogram"
   var_name = "cobalt_registry_base64"
@@ -56,7 +68,10 @@ metrics_registry("unique_actives_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "unique_actives_test_registry.yaml"
   namespace = "cobalt.logger.testing.unique_actives"
   var_name = "cobalt_registry_base64"
@@ -68,7 +83,10 @@ metrics_registry("unique_actives_noise_free_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "unique_actives_noise_free_test_registry.yaml"
   namespace = "cobalt.logger.testing.unique_actives_noise_free"
   var_name = "cobalt_registry_base64"
@@ -80,7 +98,10 @@ metrics_registry("encoder_test_registry") {
   customer_id = 1
   project_id = 1
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   source = "encoder_test_registry.yaml"
   namespace = "cobalt.logger.testing.encoder_test_registry"
   var_name = "cobalt_registry_base64"
@@ -91,7 +112,10 @@ metrics_registry("encoder_test_registry") {
 metrics_registry("project_context_test_registry") {
   global = true
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   directories = [ "project_context_test_registry" ]
   namespace = "cobalt.logger"
   var_name = "cobalt_registry_base64"
@@ -102,7 +126,10 @@ metrics_registry("project_context_test_registry") {
 metrics_registry("multiple_project_context_test_registry_directories") {
   global = true
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   directories = [
     "project_context_factory_test_registry",
     "project_context_test_registry",
@@ -117,7 +144,10 @@ metrics_registry("empty_test_registry") {
   global = true
   allow_empty_output = true
   skip_validation = true
-  for_testing = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
   directories = [ "empty_test_registry" ]
   namespace = "cobalt.logger"
   var_name = "cobalt_registry_base64"

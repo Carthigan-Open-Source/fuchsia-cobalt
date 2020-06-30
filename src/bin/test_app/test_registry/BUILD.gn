@@ -8,7 +8,10 @@ metrics_registry("test_registry") {
   project_id = 1
 
   skip_validation = true
-  for_testing = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
   directories = [ "." ]
   namespace = "cobalt.test_app.testing"
   generate_cc = true

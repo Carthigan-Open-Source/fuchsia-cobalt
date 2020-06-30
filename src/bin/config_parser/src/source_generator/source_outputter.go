@@ -59,6 +59,10 @@ func (f *generatorFeatures) isForTesting() bool {
 	return f.enabledFeatures["testing"]
 }
 
+func (f *generatorFeatures) shouldGenerateConfigBase64() bool {
+	return f.enabledFeatures["generate-config-base64"]
+}
+
 type sourceOutputter struct {
 	buffer     *bytes.Buffer
 	language   outputLanguage
@@ -414,8 +418,10 @@ func (so *sourceOutputter) writeFile(c, filtered *config.CobaltRegistry) error {
 		return err
 	}
 
-	so.writeComment("The base64 encoding of the bytes of a serialized CobaltRegistry proto message.")
-	so.language.writeStringConstant(so, string(b64Bytes), so.varName)
+	if so.features.shouldGenerateConfigBase64() {
+		so.writeComment("The base64 encoding of the bytes of a serialized CobaltRegistry proto message.")
+		so.language.writeStringConstant(so, string(b64Bytes), so.varName)
+	}
 
 	so.language.writeNamespacesEnd(so, so.namespaces)
 	so.language.writeExtraFooter(so, customer, project, so.namespaces)
