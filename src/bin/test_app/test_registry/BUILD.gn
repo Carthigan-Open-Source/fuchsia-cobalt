@@ -11,6 +11,5 @@ metrics_registry("test_registry") {
   for_testing = true
   directories = [ "." ]
   namespace = "cobalt.test_app.testing"
-  generate_binarypb = false
   generate_cc = true
 }

@@ -14,7 +14,6 @@ metrics_registry("internal_metrics_config") {
   project_id = 205836624
   namespace = "cobalt.logger"
 
-  generate_binarypb = false
   generate_cc = true
 }
 

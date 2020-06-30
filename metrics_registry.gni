@@ -3,20 +3,27 @@
 # found in the LICENSE file.
 
 # Runs the Cobalt registry parser on either the entire (global) registry or
-# the registry for a single project. Generates a .pb file containing the
-# registry.
+# the registry for a single project. This has the following effects:
+# - Validates the registry entries
+# - Optionally generates source code files in various programming languages
+#   containing definitions of constants that facilitate interacting with
+#   the Cobalt API.
+# - Optionally generates a binary protocol buffer representation of the
+#   registry
 #
 # Args:
-#   global: (default: false) Should generate the global config.
-#   customer_id: (default: 1) Override the customer for the config.
-#   project_id: numeric project_id of the project to generate the config of
-#   output_name: base of the filename for the output
-#   generate_binarypb: (default: true) should we generate a *.pb file with a
-#                      binary representation of the config.
+#   global: (default: false) Should generate the global registry. If true then
+#           do not specify |customer_id| or |project_id|.
+#   customer_id: (default: 1) numeric customer_id of the project to generate.
+#                optional.
+#   project_id: numeric project_id of the project to generate the registry of
+#   output_name: base of the filename for the output. optional.
+#   generate_binarypb: (default: false) should we generate a *.pb file with a
+#                      binary representation of the registry.
 #   generate_cc: (default: false) Should we generate a *.cb.h file and a library.
 #   generate_dart: (default: false) Should we generate a dart library.
 #   generate_rust: (default: false) Should we generate a rust crate.
-#   v1_project: (default: true) Is this a v1 project.
+#   v1_project: (default: true) Is this a v1 project?
 #   directories: (default: [//third_party/cobalt_config]) The directories to parse.
 #   allow_empty_output: (default: false) Should we allow the output file to be empty.
 #
@@ -24,7 +31,7 @@
 #
 # example usage:
 #
-# metrics_registry("generate_testapp_config") {
+# metrics_registry("generate_testapp_registry") {
 #   project_id = 2
 # }
 
@@ -61,7 +68,9 @@ template("metrics_registry") {
   if (defined(invoker.generate_binarypb)) {
     generate_binarypb = invoker.generate_binarypb
   } else {
-    generate_binarypb = true
+    # If generate_binarypb has not been specified it defaults to false for
+    # non-global and true for global.
+    generate_binarypb = global
   }
 
   if (defined(invoker.generate_cc)) {

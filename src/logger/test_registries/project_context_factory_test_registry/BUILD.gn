@@ -13,7 +13,6 @@ metrics_registry("a") {
   namespace = "cobalt.logger.a"
   var_name = "cobalt_registry_base64"
 
-  generate_binarypb = false
   generate_cc = true
 }
 
@@ -26,7 +25,6 @@ metrics_registry("b") {
   namespace = "cobalt.logger.b"
   var_name = "cobalt_registry_base64"
 
-  generate_binarypb = false
   generate_cc = true
 }
 
@@ -38,6 +36,5 @@ metrics_registry("c") {
   namespace = "cobalt.logger.c"
   var_name = "cobalt_registry_base64"
 
-  generate_binarypb = false
   generate_cc = true
 }
