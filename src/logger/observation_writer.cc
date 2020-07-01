@@ -39,7 +39,9 @@ Status ObservationWriter::WriteObservation(const Observation &observation,
                            << store_status;
     return kOther;
   }
-  update_recipient_->NotifyObservationsAdded();
+  if (update_recipient_) {
+    update_recipient_->NotifyObservationsAdded();
+  }
   return kOK;
 }
 

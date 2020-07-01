@@ -9,12 +9,15 @@
 #include <thread>
 
 #include "src/lib/util/clock.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1.1/backfill_manager.h"
 #include "src/local_aggregation_1.1/local_aggregate_storage.h"
 #include "src/logger/encoder.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logger/status.h"
 #include "src/pb/metadata_builder.h"
+#include "src/registry/report_definition.pb.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {
@@ -49,13 +52,20 @@ class ObservationGenerator {
   void ShutDown();
 
  private:
+  friend class ObservationGeneratorTest;
+
   void Run(util::SystemClockInterface* clock);
 
-  // GenerateObservations iterates through all of the metrics/reports in the global registry and
-  // attempts to generate observations for them. Any generated observations will be written to the
-  // |observation_writer_|.
+  // GenerateObservations calculates TimeInfos for UTC and LOCAL timezones, and passes them in to
+  // InnerGenerateObservations().
   util::Status GenerateObservations(std::chrono::system_clock::time_point system_time,
                                     std::chrono::steady_clock::time_point steady_time);
+
+  // InnerGenerateObservations iterates through all of the metrics/reports in the global registry
+  // and attempts to generate observations for them. Any generated observations will be written to
+  // the |observation_writer_|.
+  util::Status InnerGenerateObservations(AggregationProcedure::TimeInfo utc,
+                                         AggregationProcedure::TimeInfo local);
 
   LocalAggregateStorage* aggregate_storage_;
   const logger::Encoder* encoder_;
@@ -65,6 +75,7 @@ class ObservationGenerator {
   std::unique_ptr<util::SteadyClockInterface> steady_clock_;
   std::chrono::steady_clock::time_point next_generate_obs_;
   std::chrono::seconds generate_obs_interval_;
+  BackfillManager backfill_manager_;
 
   std::thread worker_thread_;
   struct ProtectedFields {

@@ -9,6 +9,7 @@
 #include <string>
 
 #include "src/lib/statusor/statusor.h"
+#include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
@@ -41,6 +42,20 @@ class AggregationProcedure {
   struct TimeInfo {
     uint32_t day_index;
     uint32_t hour_id;
+
+    static TimeInfo FromHourId(uint32_t hour_id) {
+      TimeInfo data;
+      data.hour_id = hour_id;
+      data.day_index = util::HourIdToDayIndex(data.hour_id);
+      return data;
+    }
+
+    static TimeInfo FromDayIndex(uint32_t day_index) {
+      TimeInfo data;
+      data.day_index = day_index;
+      data.hour_id = util::DayIndexToHourId(data.day_index);
+      return data;
+    }
   };
 
   explicit AggregationProcedure(const ReportDefinition &report);
@@ -74,6 +89,23 @@ class AggregationProcedure {
 
   [[nodiscard]] virtual std::string DebugString() const = 0;
 
+  // IsDaily returns true if this particular report should be treated as daily data.
+  [[nodiscard]] virtual bool IsDaily() const = 0;
+
+  TimeInfo GetLastTimeInfo(const ReportAggregate &aggregate) const {
+    if (IsDaily()) {
+      return TimeInfo::FromDayIndex(aggregate.daily().last_day_index());
+    }
+    return TimeInfo::FromHourId(aggregate.hourly().last_hour_id());
+  }
+
+  void SetLastTimeInfo(ReportAggregate *aggregate, TimeInfo info) const {
+    if (IsDaily()) {
+      aggregate->mutable_daily()->set_last_day_index(info.day_index);
+    }
+    aggregate->mutable_hourly()->set_last_hour_id(info.hour_id);
+  }
+
  protected:
   // GenerateSingleObservation generates an observation for the given report at the given time.
   //
@@ -101,9 +133,6 @@ class AggregationProcedure {
   // |time|: Either a day_index (for daily metrics) or an hour_id (for hourly metrics)
   // |aggregate|: A mutable reference to a ReportAggregate object.
   EventCodeAggregate *GetEventCodeAggregate(uint32_t time, ReportAggregate *aggregate) const;
-
-  // IsDaily returns true if this particular report should be treated as daily data.
-  [[nodiscard]] virtual bool IsDaily() const = 0;
 
   OnDeviceAggregationWindow window_;
 };

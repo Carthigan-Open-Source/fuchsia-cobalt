@@ -4,12 +4,148 @@
 
 #include "src/local_aggregation_1.1/observation_generator.h"
 
+#include <memory>
+
+#include "absl/strings/escaping.h"
+#include "src/lib/util/clock.h"
+#include "src/lib/util/datetime_util.h"
+#include "src/lib/util/testing/test_with_files.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage.h"
+#include "src/local_aggregation_1.1/local_aggregation.pb.h"
+#include "src/local_aggregation_1.1/testing/test_registry.cb.h"
+#include "src/logger/observation_writer.h"
+#include "src/logger/project_context_factory.h"
+#include "src/observation_store/observation_store.h"
+#include "src/observation_store/observation_store_internal.pb.h"
+#include "src/pb/observation_batch.pb.h"
+#include "src/system_data/client_secret.h"
+#include "src/system_data/fake_system_data.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 
-TEST(ObservationGenerator, NoopTest) {
-  // TODO(zmbush): Add tests once there is functionality that can be tested
+using TimeInfo = AggregationProcedure::TimeInfo;
+
+namespace {
+
+std::unique_ptr<CobaltRegistry> GetRegistry() {
+  std::string bytes;
+  if (!absl::Base64Unescape(kCobaltRegistryBase64, &bytes)) {
+    LOG(ERROR) << "Unable to decode Base64 String";
+    return nullptr;
+  }
+
+  auto registry = std::make_unique<CobaltRegistry>();
+  if (!registry->ParseFromString(bytes)) {
+    LOG(ERROR) << "Unable to parse registry from bytes";
+    return nullptr;
+  }
+
+  return registry;
+}
+
+}  // namespace
+
+class ObservationGeneratorTest : public util::testing::TestWithFiles {
+ public:
+  void SetUp() override {
+    MakeTestFolder();
+
+    encoder_ = std::make_unique<logger::Encoder>(system_data::ClientSecret::GenerateNewSecret(),
+                                                 &system_data_);
+    project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(GetRegistry());
+    aggregate_storage_ = std::make_unique<LocalAggregateStorage>(test_folder(), fs(),
+                                                                 project_context_factory_.get());
+  }
+
+  MetricAggregate* GetMetricAggregate(uint32_t metric_id) {
+    return aggregate_storage_->GetMetricAggregate(kCustomerId, kProjectId, metric_id);
+  }
+
+  util::Status SaveMetricAggregate(uint32_t metric_id) {
+    return aggregate_storage_->SaveMetricAggregate(kCustomerId, kProjectId, metric_id);
+  }
+
+  void ConstructObservationGenerator(const logger::ObservationWriter* observation_writer) {
+    observation_generator_ = std::make_unique<ObservationGenerator>(
+        aggregate_storage_.get(), encoder_.get(), project_context_factory_.get(), &system_data_,
+        observation_writer);
+  }
+
+  void TearDown() override { observation_generator_->ShutDown(); }
+
+  util::Status GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
+                                        AggregationProcedure::TimeInfo local) {
+    return observation_generator_->InnerGenerateObservations(utc, local);
+  }
+
+ private:
+  system_data::FakeSystemData system_data_;
+
+  std::unique_ptr<logger::Encoder> encoder_;
+  std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
+  std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
+  std::unique_ptr<ObservationGenerator> observation_generator_;
+};
+
+class TestObservationStoreWriter : public observation_store::ObservationStoreWriterInterface {
+ public:
+  explicit TestObservationStoreWriter(
+      std::function<void(std::unique_ptr<observation_store::StoredObservation>,
+                         std::unique_ptr<ObservationMetadata>)>
+          watcher)
+      : watcher_(std::move(watcher)) {}
+
+  StoreStatus StoreObservation(std::unique_ptr<observation_store::StoredObservation> observation,
+                               std::unique_ptr<ObservationMetadata> metadata) override {
+    watcher_(std::move(observation), std::move(metadata));
+    return StoreStatus::kOk;
+  }
+
+ private:
+  std::function<void(std::unique_ptr<observation_store::StoredObservation>,
+                     std::unique_ptr<ObservationMetadata>)>
+      watcher_;
+};
+
+TEST_F(ObservationGeneratorTest, GeneratesObservationsAsExpected) {
+  auto* aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
+  auto* report = &(
+      *aggregate->mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
+  const uint32_t kMaxHourId = 101;
+  for (uint32_t i = 1; i <= kMaxHourId; i += 2) {
+    (*(*report->mutable_hourly()->mutable_by_hour_id())[i].mutable_by_event_code())[0].set_count(
+        i * 100);
+  }
+  ASSERT_TRUE(SaveMetricAggregate(kOccurrenceMetricMetricId).ok());
+
+  std::unique_ptr<ObservationMetadata> last_metadata;
+  std::unique_ptr<Observation> last_observation;
+  TestObservationStoreWriter test_writer(
+      [&last_metadata, &last_observation](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() == kOccurrenceMetricFleetwideOccurrenceCountsReportReportId) {
+          last_metadata = std::move(metadata);
+          if (observation->has_unencrypted()) {
+            last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  ConstructObservationGenerator(&observation_writer);
+
+  for (uint32_t i = 1; i <= kMaxHourId; i += 4) {
+    GenerateObservationsOnce(TimeInfo::FromHourId(i), TimeInfo::FromHourId(i));
+
+    ASSERT_EQ(last_metadata->customer_id(), kCustomerId);
+    ASSERT_TRUE(last_observation);
+    ASSERT_TRUE(last_observation->has_integer());
+    ASSERT_GT(last_observation->integer().values_size(), 0);
+    ASSERT_EQ(last_observation->integer().values(0).value(), i * 100);
+  }
 }
 
 }  // namespace cobalt::local_aggregation

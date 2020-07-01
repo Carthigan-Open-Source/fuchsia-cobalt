@@ -126,6 +126,9 @@ CalendarDate DayIndexToCalendarDate(uint32_t day_index);
 // containing that date.
 uint32_t DayIndexToWeekIndex(uint32_t day_index);
 
+// Giver a day index, returns the hour identifier for the start of that day.
+uint32_t DayIndexToHourId(uint32_t day_index);
+
 // Given an hour identifier, returns the index of the Cobalt day containing that hour.
 uint32_t HourIdToDayIndex(uint32_t hour_id);
 
@@ -159,6 +162,7 @@ CalendarDate MonthIndexToCalendarDate(uint32_t month_index);
 
 // Returns the the given time as a number of seconds since the Unix epoch.
 int64_t ToUnixSeconds(std::chrono::system_clock::time_point t);
+int64_t DayIndexToUnixSeconds(uint32_t day_index);
 
 // Returns the given number of seconds since the Unix epoch as a time_point.
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds);

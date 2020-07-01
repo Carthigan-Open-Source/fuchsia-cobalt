@@ -23,11 +23,17 @@ message ReportAggregate {
 message DailyAggregate {
   // Map from day_index to EventCodeAggregate
   map<uint32, EventCodeAggregate> by_day_index = 1;
+
+  // The last day index this report has generated observations for
+  uint32 last_day_index = 2;
 }
 
 message HourlyAggregate {
   // Map from hour_id to EventCodeAggregate
   map<uint32, EventCodeAggregate> by_hour_id = 1;
+
+  // The last hour id this report has generated observations for
+  uint32 last_hour_id = 2;
 }
 
 message EventCodeAggregate {

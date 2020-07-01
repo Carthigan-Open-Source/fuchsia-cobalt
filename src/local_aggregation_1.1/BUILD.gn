@@ -24,17 +24,25 @@ proto_library("proto") {
 source_set("tests") {
   testonly = true
   deps = [
+    ":backfill_manager",
     ":local_aggregate_storage",
     ":local_aggregation",
     ":observation_generator",
+    ":proto",
+    "$cobalt_root/src/lib/util:clock",
+    "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1.1/testing:test_registry",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/system_data:client_secret",
+    "$cobalt_root/src/system_data:fake_system_data",
+    "aggregation_procedures",
     "aggregation_procedures:tests",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]
   sources = [
+    "backfill_manager_test.cc",
     "local_aggregate_storage_test.cc",
     "observation_generator_test.cc",
     "test.cc",
@@ -75,12 +83,25 @@ source_set("local_aggregation") {
   configs += [ "$cobalt_root:cobalt_config" ]
 }
 
+source_set("backfill_manager") {
+  sources = [
+    "backfill_manager.cc",
+    "backfill_manager.h",
+  ]
+
+  deps = [
+    "$cobalt_root/src/lib/util:datetime_util",
+    "aggregation_procedures",
+  ]
+}
+
 source_set("observation_generator") {
   sources = [
     "observation_generator.cc",
     "observation_generator.h",
   ]
   deps = [
+    ":backfill_manager",
     ":local_aggregate_storage",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:datetime_util",
