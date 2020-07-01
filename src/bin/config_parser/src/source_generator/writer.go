@@ -20,7 +20,6 @@ var (
 	outFilename      = flag.String("out_filename", "", "The base name to use for writing files. Should not be used with output_file.")
 	outDir           = flag.String("out_dir", "", "The directory into which files should be written.")
 	outFormat        = flag.String("out_format", "bin", "Specifies the output formats (separated by ' '). Supports 'bin' (serialized proto), 'b64' (serialized proto to base 64), 'cpp' (a C++ file containing a variable with a base64-encoded serialized proto.) 'dart' (a Dart library), 'json' (a JSON object), and 'rust' (a rust crate)")
-	forTesting       = flag.Bool("for_testing", false, "Generates a constant for each report ID. Report names should be unique in the registry.")
 	features         = flag.String("features", "", "A comma separated list of source generator features to enable.")
 	namespace        = flag.String("namespace", "", "When using the 'cpp', 'rust', or 'go' output format, this will specify the period-separated namespace within which the config variable must be placed (this will be transformed into an underscore-separated package name for go).")
 	goPackageName    = flag.String("go_package", "", "When using the 'go' output format, this will specify the package for generated code.")
@@ -86,9 +85,6 @@ func WriteConfigFromFlags(c, filtered *config.CobaltRegistry) error {
 	}
 	generateFilename := filenameGeneratorFromFlags()
 	features := strings.Split(*features, ",")
-	if *forTesting {
-		features = append(features, "testing")
-	}
 	for _, format := range parseOutFormatList(*outFormat) {
 		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, features)
 		if err != nil {

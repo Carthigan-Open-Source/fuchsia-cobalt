@@ -114,16 +114,6 @@ template("metrics_registry") {
     features = invoker.features
   }
 
-  if (defined(invoker.for_testing) && invoker.for_testing) {
-    if (!defined(features)) {
-      features = []
-    }
-    features += [
-      "testing",
-      "generate-config-base64",
-    ]
-  }
-
   if (defined(invoker.var_name)) {
     var_name = invoker.var_name
   }
