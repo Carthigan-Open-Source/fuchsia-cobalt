@@ -122,4 +122,45 @@ TEST_F(LocalAggregateStorageTest, CleansUpOldProjects) {
               Not(Contains("1")));
 }
 
+class LocalAggregateStorageMissingDirectoryTest : public util::testing::TestWithFiles {
+ private:
+  void SetUp() override {
+    MakeTestFolder();
+    ReplaceRegistry();
+  }
+
+ public:
+  void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
+    global_project_context_factory_ =
+        std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    storage_ = std::make_unique<LocalAggregateStorage>(test_subfolder(), fs(),
+                                                       global_project_context_factory_.get());
+  }
+
+ protected:
+  std::string test_subfolder() { return absl::StrCat(test_folder(), "/sub"); }
+
+  std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
+  std::unique_ptr<LocalAggregateStorage> storage_;
+};
+
+TEST_F(LocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryExists) {
+  // Root directory should contain expected customer_id: 123
+  ASSERT_THAT(fs()->ListFiles(test_subfolder()).ConsumeValueOrDie(), Contains("123"));
+
+  // Customer 123 directory should contain expected project: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123")).ConsumeValueOrDie(),
+              Contains("1"));
+
+  // Customer 123 Project 1 directory should *not* contain the metric file: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/1")).ConsumeValueOrDie(),
+              Not(Contains("1")));
+
+  storage_->SaveMetricAggregate(123, 1, 1);
+
+  // Customer 123 Project 1 directory should contain the metric file: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/1")).ConsumeValueOrDie(),
+              Contains("1"));
+}
+
 }  // namespace cobalt::local_aggregation

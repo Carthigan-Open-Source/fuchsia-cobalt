@@ -21,7 +21,8 @@ class LocalAggregateStorage {
   // Constructor for a LocalAggregateStorage object
   //
   // |base_directory|: The absolute path to the directory where the local aggregation files are
-  //                   stored.
+  //                   stored. This directory doesn't need to exist yet, but its parent
+  //                   directory must already exist.
   // |fs|: An instance of the FileSystem interface. Used for reading/writing files.
   // |global_project_context_factory|: The current global registry.
   LocalAggregateStorage(std::string base_directory, util::FileSystem *fs,

@@ -77,6 +77,9 @@ void LocalAggregateStorage::DeleteOutdatedMetrics() {
 }
 
 void LocalAggregateStorage::InitializePersistentStore() {
+  if (!fs_->FileExists(base_directory_)) {
+    fs_->MakeDirectory(base_directory_);
+  }
   for (const auto &project : global_project_context_factory_->ListProjects()) {
     auto customer_id = std::get<0>(project);
     auto project_id = std::get<1>(project);

@@ -156,19 +156,21 @@ struct CobaltConfig {
   size_t max_bytes_total;
 
   // |observation_store_directory|: If |use_memory_observation_store| is false, this is the absolute
-  // path to the directory the observation_store will use to store observations.
+  // path to the directory the observation_store will use to store observations. This directory
+  // doesn't need to exist yet, but its parent directory must already exist.
   std::string observation_store_directory;
 
-  // |local_aggregate_proto_store_path|: The absolute path where the local aggregate proto should be
-  // stored.
+  // |local_aggregate_proto_store_path|: The absolute path to a file where the local aggregate proto
+  // should be stored. The directory this file is in must already exist.
   std::string local_aggregate_proto_store_path;
 
-  // |obs_history_proto_store_path|: The absolute path where the observation history proto should be
-  // stored.
+  // |obs_history_proto_store_path|: The absolute path to a file where the observation history proto
+  // should be stored. The directory this file is in must already exist.
   std::string obs_history_proto_store_path;
 
   // |local_aggregate_store_dir|: The absolute path to the directory where the local aggregate store
-  // for Cobalt 1.1 should be stored.
+  // for Cobalt 1.1 should be stored. This directory doesn't need to exist yet, but its parent
+  // directory must already exist.
   std::string local_aggregate_store_dir;
 
   // These three values are provided to the UploadScheduler of the shipping manager.
