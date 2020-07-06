@@ -35,7 +35,10 @@ util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record)
   for (auto &report : event_record.metric()->reports()) {
     auto procedure = AggregationProcedure::Get(*event_record.metric(), report);
     if (procedure) {
-      procedure->UpdateAggregate(event_record, &aggregate->mutable_by_report_id()->at(report.id()));
+      google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
+          aggregate->mutable_by_report_id();
+      ReportAggregate report_aggregate = (*by_report_id)[report.id()];
+      procedure->UpdateAggregate(event_record, &report_aggregate);
     }
   }
 
