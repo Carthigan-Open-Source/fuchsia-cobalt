@@ -7,7 +7,7 @@
 namespace cobalt {
 
 std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uint64_t max_index,
-                                       double p, BitGeneratorInterface<uint32_t>* gen) {
+                                       double p, SecureBitGeneratorInterface<uint32_t>* gen) {
   if (p == 0.0) {
     return indices;
   }

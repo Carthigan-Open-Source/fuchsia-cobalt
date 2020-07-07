@@ -30,7 +30,7 @@ source_set("rappor_test") {
 
   deps = [
     ":rappor",
-    "$cobalt_root/src/algorithms/random:random",
+    "$cobalt_root/src/algorithms/random:test_secure_random",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]

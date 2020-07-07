@@ -23,6 +23,15 @@ source_set("random_test") {
   configs += [ "$cobalt_root:cobalt_config" ]
 }
 
+source_set("test_secure_random") {
+  testonly = true
+  sources = [ "test_secure_random.h" ]
+
+  deps = [ ":random" ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
 source_set("distributions") {
   sources = [
     "distributions.cc",

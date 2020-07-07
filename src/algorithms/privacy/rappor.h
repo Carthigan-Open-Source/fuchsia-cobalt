@@ -27,7 +27,7 @@ namespace cobalt {
 // The output is a list of the indices of the the "1" bits in the modified bitvector. Each element
 // of this list is less than or equal to |max_index|.
 std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uint64_t max_index,
-                                       double p, BitGeneratorInterface<uint32_t>* gen);
+                                       double p, SecureBitGeneratorInterface<uint32_t>* gen);
 
 }  // namespace cobalt
 

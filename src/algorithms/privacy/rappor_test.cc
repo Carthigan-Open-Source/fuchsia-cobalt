@@ -1,6 +1,6 @@
 #include "src/algorithms/privacy/rappor.h"
 
-#include "src/algorithms/random/random.h"
+#include "src/algorithms/random/test_secure_random.h"
 #include "third_party/googletest/googlemock/include/gmock/gmock.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
@@ -11,12 +11,12 @@ using testing::UnorderedElementsAreArray;
 namespace cobalt {
 class RapporNoiseTest : public ::testing::Test {
  protected:
-  void SetUp() override { gen_ = std::make_unique<RandomNumberGenerator>(0); }
+  void SetUp() override { gen_ = std::make_unique<TestSecureRandomNumberGenerator>(0); }
 
-  RandomNumberGenerator* GetGenerator() { return gen_.get(); }
+  TestSecureRandomNumberGenerator* GetGenerator() { return gen_.get(); }
 
  private:
-  std::unique_ptr<RandomNumberGenerator> gen_;
+  std::unique_ptr<TestSecureRandomNumberGenerator> gen_;
 };
 
 TEST_F(RapporNoiseTest, PIsZero) {

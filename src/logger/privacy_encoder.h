@@ -20,7 +20,7 @@ namespace cobalt::logger {
 // ObservationGenerator's ObservationWriter.
 class PrivacyEncoder {
  public:
-  explicit PrivacyEncoder(std::unique_ptr<BitGeneratorInterface<uint32_t>> gen);
+  explicit PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen);
 
   // Transforms a user contribution for a local aggregation period into a list
   // of private observations. If the local aggregation produced an Observation
@@ -38,21 +38,19 @@ class PrivacyEncoder {
       const Observation &observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def);
 
-  static lib::statusor::StatusOr<std::vector<uint64_t>>
-  PrepareIndexVectorForUniqueDeviceCount(const Observation &observation,
-                                         const MetricDefinition &metric_def);
+  static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForUniqueDeviceCount(
+      const Observation &observation, const MetricDefinition &metric_def);
 
-  static std::vector<Observation> ObservationsFromIndices(
-      const std::vector<uint64_t> &indices);
+  static std::vector<Observation> ObservationsFromIndices(const std::vector<uint64_t> &indices);
 
-  lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(
-      const std::vector<uint64_t> &indices, const MetricDefinition &metric_def,
-      const ReportDefinition &report_def);
+  lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(const std::vector<uint64_t> &indices,
+                                                          const MetricDefinition &metric_def,
+                                                          const ReportDefinition &report_def);
 
-  static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(
-      const MetricDefinition &metric_def, const ReportDefinition &report_def);
+  static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
+                                                             const ReportDefinition &report_def);
 
-  std::unique_ptr<BitGeneratorInterface<uint32_t>> gen_;
+  std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen_;
 };
 
 }  // namespace cobalt::logger

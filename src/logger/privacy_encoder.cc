@@ -7,7 +7,7 @@
 
 namespace cobalt::logger {
 
-PrivacyEncoder::PrivacyEncoder(std::unique_ptr<BitGeneratorInterface<uint32_t>> gen)
+PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen)
     : gen_(std::move(gen)) {}
 
 lib::statusor::StatusOr<std::vector<Observation>> PrivacyEncoder::MakePrivateObservations(
