@@ -29,6 +29,13 @@ namespace cobalt {
 std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uint64_t max_index,
                                        double p, SecureBitGeneratorInterface<uint32_t>* gen);
 
+// Given a |raw_count| of set bits from a population of |num_contributions| total contributed bits,
+// encoded with a RAPPOR noise parameter of |p|, estimate the true count. (See Erlingsson, Pihur,
+// Korolova, "RAPPOR: Randomized Aggregatable Privacy-Preserving Ordinal Response" section 4, taking
+// f = 1.) The estimated true count is not clipped to the valid range. The returned value can be
+// negative or in excess of num_contributions.
+double DebiasRapporCount(uint64_t raw_count, uint64_t num_contributions, double p);
+
 }  // namespace cobalt
 
 #endif  // COBALT_SRC_ALGORITHMS_PRIVACY_RAPPOR_H_

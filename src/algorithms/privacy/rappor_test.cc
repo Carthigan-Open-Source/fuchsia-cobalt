@@ -56,4 +56,29 @@ TEST_F(RapporNoiseTest, NumIndicesChanged) {
               DoubleNear(expected_indices_changed, interval_radius));
 }
 
+TEST_F(RapporNoiseTest, DebiasRapporCountPIsZero) {
+  double p = 0.0;
+  uint64_t raw_count = 500;
+  uint64_t num_contributions = 1000;
+
+  EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p),
+              DoubleNear(static_cast<double>(raw_count), 0.001));
+}
+
+TEST_F(RapporNoiseTest, DebiasRapporCountNegativeEstimate) {
+  double p = 0.25;
+  uint64_t raw_count = 500;
+  uint64_t num_contributions = 10000;
+
+  EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p), DoubleNear(-4000, 0.001));
+}
+
+TEST_F(RapporNoiseTest, DebiasRapporCount) {
+  double p = 0.1;
+  uint64_t raw_count = 2000;
+  uint64_t num_contributions = 10000;
+
+  EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p), DoubleNear(1250, 0.001));
+}
+
 }  // namespace cobalt
