@@ -11,6 +11,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
 #include "src/logger/project_context.h"
+#include "src/public/activity_listener_interface.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/configuration_data.h"
@@ -212,6 +213,9 @@ struct CobaltConfig {
   // |validated_clock|: A reference to a ValidatedClockInterface, used to determine when the system
   // has a clock that we can rely on.
   util::ValidatedClockInterface* validated_clock;
+
+  // |activity_listener|: The interface to receive information on the current device state.
+  std::unique_ptr<ActivityListenerInterface> activity_listener;
 };
 
 }  // namespace cobalt

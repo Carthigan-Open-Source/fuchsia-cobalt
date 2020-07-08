@@ -34,10 +34,12 @@ std::string ToString(const std::chrono::system_clock::time_point& t) {
 
 ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
                                  ObservationStore* observation_store,
-                                 util::EncryptedMessageMaker* encrypt_to_analyzer)
+                                 util::EncryptedMessageMaker* encrypt_to_analyzer,
+                                 std::unique_ptr<ActivityListenerInterface> activity_listener)
     : encrypt_to_analyzer_(encrypt_to_analyzer),
       upload_scheduler_(upload_scheduler),
       next_scheduled_send_time_(std::chrono::system_clock::now() + upload_scheduler_.Interval()),
+      activity_listener_(std::move(activity_listener)),
       protected_fields_(observation_store) {}
 
 ShippingManager::~ShippingManager() {
@@ -297,9 +299,11 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     const UploadScheduler& upload_scheduler, ObservationStore* observation_store,
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
-    std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut, int32_t log_source_id,
+    std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut,
+    std::unique_ptr<ActivityListenerInterface> activity_listener, int32_t log_source_id,
     size_t max_attempts_per_upload, std::string api_key)
-    : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer),
+    : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer,
+                      std::move(activity_listener)),
       max_attempts_per_upload_(max_attempts_per_upload),
       clearcut_(std::move(clearcut)),
       internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),

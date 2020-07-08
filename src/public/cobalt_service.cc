@@ -72,6 +72,7 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
       observation_store, encrypt_to_shuffler.get(), encrypt_to_analyzer,
       std::make_unique<lib::clearcut::ClearcutUploader>(cfg->target_pipeline->clearcut_endpoint(),
                                                         cfg->target_pipeline->TakeHttpClient()),
+      std::move(cfg->activity_listener),
       system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
       cfg->target_pipeline->clearcut_max_retries(), cfg->api_key);
 

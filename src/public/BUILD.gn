@@ -11,6 +11,7 @@ source_set("cobalt_config") {
   configs += [ "$cobalt_root:cobalt_config" ]
 
   public_deps = [
+    ":activity_listener_interface",
     "$cobalt_root/src/lib/clearcut",
     "$cobalt_root/src/lib/util:file_system",
     "$cobalt_root/src/logger:project_context",
@@ -20,12 +21,18 @@ source_set("cobalt_config") {
   ]
 }
 
+source_set("activity_listener_interface") {
+  sources = [ "activity_listener_interface.h" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
 source_set("cobalt_service_interface") {
   sources = [ "cobalt_service_interface.h" ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
 
   deps = [
+    ":activity_listener_interface",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/logger:project_context",

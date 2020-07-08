@@ -23,6 +23,7 @@
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
+#include "src/public/activity_listener_interface.h"
 #include "src/system_data/configuration_data.h"
 #include "src/uploader/upload_scheduler.h"
 
@@ -62,9 +63,14 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // encrypt_to_analyzer: An EncryptedMessageMaker that will be used to encrypt the observations in
   // an envelope before sending. TODO(zmbush): add nullptr check once storing unencrypted
   // observations is enabled.
+  //
+  // activity_listener: An interface that provides access to the device activity state. If this
+  // value is set the ShippingManager will try to avoid upload and encryption while the device is
+  // active. Defaults to null.
   ShippingManager(const UploadScheduler& upload_scheduler,
                   observation_store::ObservationStore* observation_store,
-                  util::EncryptedMessageMaker* encrypt_to_analyzer);
+                  util::EncryptedMessageMaker* encrypt_to_analyzer,
+                  std::unique_ptr<ActivityListenerInterface> activity_listener = nullptr);
 
   // The destructor will stop the worker thread and wait for it to stop
   // before exiting.
@@ -183,6 +189,10 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // The background worker thread that runs the method "Run()."
   std::thread worker_thread_;
 
+  // The activity listener provides information on the device state to avoid uploading while the
+  // device is active. If the activity listener is unset, we upload regardless of the state.
+  std::unique_ptr<ActivityListenerInterface> activity_listener_;
+
   // A struct that contains all the fields we want protected by a mutex.
   struct UnprotectedFields {
     explicit UnprotectedFields(observation_store::ObservationStore* store)
@@ -250,6 +260,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
       util::EncryptedMessageMaker* encrypt_to_shuffler,
       util::EncryptedMessageMaker* encrypt_to_analyzer,
       std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut,
+      std::unique_ptr<ActivityListenerInterface> activity_listener,
       int32_t log_source_id = system_data::defaultConfigurationData.GetLogSourceId(),
       size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,
       std::string api_key = "cobalt-default-api-key");

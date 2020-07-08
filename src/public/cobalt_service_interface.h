@@ -8,6 +8,7 @@
 #include "src/lib/util/clock.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
+#include "src/public/activity_listener_interface.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt {
