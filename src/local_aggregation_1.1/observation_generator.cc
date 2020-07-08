@@ -72,7 +72,10 @@ void ObservationGenerator::Run(util::SystemClockInterface* clock) {
     locked->wakeup_notifier.wait_until(locked, next_generate_obs_,
                                        [&locked]() { return locked->shut_down; });
 
-    GenerateObservations(clock->now(), steady_clock_->now());
+    const util::Status status = GenerateObservations(clock->now(), steady_clock_->now());
+    if (!status.ok()) {
+      LOG(ERROR) << "Error occurred while generating observations: " << status.error_message();
+    }
   }
 }
 

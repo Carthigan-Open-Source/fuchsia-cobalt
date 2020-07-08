@@ -60,7 +60,7 @@ void LocalAggregateStorage::DeleteOutdatedMetrics() {
 
         uint32_t metric_id;
         if (!absl::SimpleAtoi(metric_file, &metric_id)) {
-          LOG(WARNING) << "Found bad metric file name: " << metric_id;
+          LOG(WARNING) << "Unable to parse metric file name `" << metric_file << "` as an integer";
           continue;
         }
 
