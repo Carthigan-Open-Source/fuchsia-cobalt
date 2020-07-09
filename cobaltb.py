@@ -2,7 +2,6 @@
 # Copyright 2016 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
-
 """The Cobalt build system command-line interface."""
 
 from __future__ import print_function
@@ -24,6 +23,7 @@ import tools.golint as golint
 import tools.gnlint as gnlint
 import tools.test_runner as test_runner
 import tools.gitfmt as gitfmt
+import tools.lint_visibility as lint_visibility
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 SYSROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, 'sysroot'))
@@ -256,6 +256,10 @@ def _lint(args):
 
   result = gnlint.main(args.directory, args.all)
   failure_list.append(('gnlint', result))
+  status += result
+
+  result = lint_visibility.main()
+  failure_list.append(('lint_visibility', result))
   status += result
 
   if status > 0:
