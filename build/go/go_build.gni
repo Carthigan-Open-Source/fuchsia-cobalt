@@ -42,6 +42,8 @@ declare_args() {
 #     Whether this target defines a test.
 #
 template("go_build") {
+  forward_variables_from(invoker, [ "visibility" ])
+
   assert(defined(invoker.gopackages),
          "gopackages must be defined for $target_name")
 

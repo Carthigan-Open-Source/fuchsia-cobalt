@@ -18,6 +18,8 @@ import("//build/go/go_build.gni")
 #     Labels in the list must represent SDK-ready targets.
 
 template("go_binary") {
+  forward_variables_from(invoker, [ "visibility" ])
+
   go_build(target_name) {
     assert(defined(invoker.gopackage),
            "gopackage must be defined for $target_name")

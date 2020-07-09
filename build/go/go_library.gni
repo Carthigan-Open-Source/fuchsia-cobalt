@@ -36,6 +36,8 @@
 #     Scope giving the metadata of this library.
 #
 template("go_library") {
+  forward_variables_from(invoker, [ "visibility" ])
+
   assert(!(defined(invoker.name) && defined(invoker.name_file)),
          "Defining both name and name_file is not allowed")
   if (defined(invoker.name)) {

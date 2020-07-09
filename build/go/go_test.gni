@@ -28,6 +28,8 @@ import("//build/go/go_build.gni")
 #     See //build/testing/test_spec.gni for more details.
 #
 template("go_test") {
+  forward_variables_from(invoker, [ "visibility" ])
+
   _main_target_name = target_name
 
   output_name = "tests/go/$target_name"
