@@ -66,8 +66,16 @@ source_set("buckets_config") {
   ]
 
   public_configs = [ "$cobalt_root:cobalt_config" ]
-  visibility = []
-  visibility = [ "*" ]
+
+  # TODO(zmbush): Make buckets_config accessible through //src/public
+  #
+  # This is the list of targets that currently use this library out-of-tree.
+  #
+  # DO NOT ADD TO THIS LIST.
+  visibility += [
+    "//src/cobalt/bin/system-metrics/*",
+    "//src/ui/scenic/*",
+  ]
 }
 
 source_set("buckets_config_test") {

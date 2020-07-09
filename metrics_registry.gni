@@ -37,6 +37,8 @@
 import("//build/config/clang/clang.gni")
 
 template("metrics_registry") {
+  forward_variables_from(invoker, [ "visibility" ])
+
   if (defined(invoker.global)) {
     global = invoker.global
   } else {
