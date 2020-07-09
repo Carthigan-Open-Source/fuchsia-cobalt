@@ -24,13 +24,13 @@ class ActivityListenerInterface {
   //
   // |callback| will be called when the device state changes and when device state is received for
   // the first time.
-  virtual void Start(const std::function<void(ActivityState)>& callback);
+  virtual void Start(const std::function<void(ActivityState)>& callback) = 0;
 
   // Returns the current activity state of the device. Start() must be called before the
   // ActivityState value is read directly.
   //
   // Start() should be
-  virtual ActivityState state();
+  virtual ActivityState state() = 0;
 };
 
 }  // namespace cobalt
