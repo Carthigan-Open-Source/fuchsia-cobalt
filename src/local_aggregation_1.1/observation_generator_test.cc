@@ -77,7 +77,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
 
   util::Status GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
                                         AggregationProcedure::TimeInfo local) {
-    return observation_generator_->InnerGenerateObservations(utc, local);
+    return observation_generator_->GenerateObservationsOnce(utc, local);
   }
 
  private:

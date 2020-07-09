@@ -33,6 +33,8 @@ source_set("tests") {
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1.1/testing:test_registry",
+    "$cobalt_root/src/logger:event_record",
+    "$cobalt_root/src/logger:logger_test_utils",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/system_data:client_secret",
     "$cobalt_root/src/system_data:fake_system_data",
@@ -44,8 +46,8 @@ source_set("tests") {
   sources = [
     "backfill_manager_test.cc",
     "local_aggregate_storage_test.cc",
+    "local_aggregation_test.cc",
     "observation_generator_test.cc",
-    "test.cc",
   ]
 }
 

@@ -88,6 +88,7 @@ using ExpectedPerDeviceNumericObservations =
 using ExpectedReportParticipationObservations = std::set<std::pair<MetricReportId, uint32_t>>;
 
 // A mock ObservationStore.
+// TODO(zmbush): Move this to a more appropriate location (Perhaps in //src/observation_store)
 class FakeObservationStore : public ::cobalt::observation_store::ObservationStoreWriterInterface {
  public:
   using ::cobalt::observation_store::ObservationStoreWriterInterface::StoreObservation;

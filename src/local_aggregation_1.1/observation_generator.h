@@ -51,21 +51,22 @@ class ObservationGenerator {
   // ShutDown halts the background thread, allowing the ObservationGenerator to be destroyed.
   void ShutDown();
 
- private:
-  friend class ObservationGeneratorTest;
+  // GenerateObservationsOnce iterates through all of the metrics/reports in the global registry and
+  // attempts to generate observations for them. Any generated observations will be written to the
+  // |observation_writer_|.
+  //
+  // This method is called automatically in the background thread by 'GenerateObservations()', but
+  // can be called manually while testing to avoid having to wait.
+  util::Status GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
+                                        AggregationProcedure::TimeInfo local);
 
+ private:
   void Run(util::SystemClockInterface* clock);
 
   // GenerateObservations calculates TimeInfos for UTC and LOCAL timezones, and passes them in to
   // InnerGenerateObservations().
   util::Status GenerateObservations(std::chrono::system_clock::time_point system_time,
                                     std::chrono::steady_clock::time_point steady_time);
-
-  // InnerGenerateObservations iterates through all of the metrics/reports in the global registry
-  // and attempts to generate observations for them. Any generated observations will be written to
-  // the |observation_writer_|.
-  util::Status InnerGenerateObservations(AggregationProcedure::TimeInfo utc,
-                                         AggregationProcedure::TimeInfo local);
 
   LocalAggregateStorage* aggregate_storage_;
   const logger::Encoder* encoder_;

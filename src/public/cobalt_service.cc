@@ -8,6 +8,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/project_context.h"
 #include "src/observation_store/file_observation_store.h"
@@ -195,6 +196,25 @@ void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy 
       shipping_manager_->Disable(true);
       break;
   }
+}
+logger::Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_utc) {
+  logger::Status status =
+      event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);
+  if (status != logger::kOK) {
+    return status;
+  }
+
+  util::Status ustatus = local_aggregation_.GenerateAggregatedObservations(
+      local_aggregation::AggregationProcedure::TimeInfo::FromDayIndex(final_day_index_utc),
+      local_aggregation::AggregationProcedure::TimeInfo::FromDayIndex(final_day_index_utc));
+
+  if (!ustatus.ok()) {
+    LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: "
+               << ustatus.error_message();
+    return logger::kOther;
+  }
+
+  return logger::kOK;
 }
 
 }  // namespace cobalt

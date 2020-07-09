@@ -86,9 +86,7 @@ class CobaltService : public CobaltServiceInterface {
   // Sets the data collection policy.
   void SetDataCollectionPolicy(DataCollectionPolicy policy) override;
 
-  logger::Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override {
-    return event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);
-  }
+  logger::Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override;
 
   [[nodiscard]] uint64_t num_aggregator_runs() const override {
     return event_aggregator_manager_.num_runs();

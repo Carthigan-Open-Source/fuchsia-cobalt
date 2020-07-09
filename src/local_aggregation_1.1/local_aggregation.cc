@@ -32,12 +32,12 @@ util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record)
     return util::Status(util::StatusCode::NOT_FOUND, "Unable to get MetricAggregate");
   }
 
-  for (auto &report : event_record.metric()->reports()) {
+  for (const auto &report : event_record.metric()->reports()) {
     auto procedure = AggregationProcedure::Get(*event_record.metric(), report);
     if (procedure) {
       google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
           aggregate->mutable_by_report_id();
-      ReportAggregate report_aggregate = (*by_report_id)[report.id()];
+      ReportAggregate &report_aggregate = (*by_report_id)[report.id()];
       procedure->UpdateAggregate(event_record, &report_aggregate);
     }
   }
@@ -50,6 +50,13 @@ util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record)
 void LocalAggregation::Start(std::unique_ptr<util::SystemClockInterface> clock) {
   system_clock_ = std::move(clock);
   observation_generator_.Start(system_clock_.get());
+}
+
+void LocalAggregation::ShutDown() { observation_generator_.ShutDown(); }
+
+util::Status LocalAggregation::GenerateAggregatedObservations(
+    AggregationProcedure::TimeInfo utc, AggregationProcedure::TimeInfo local) {
+  return observation_generator_.GenerateObservationsOnce(utc, local);
 }
 
 }  // namespace cobalt::local_aggregation

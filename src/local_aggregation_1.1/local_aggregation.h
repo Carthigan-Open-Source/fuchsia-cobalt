@@ -8,6 +8,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/status.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregate_storage.h"
 #include "src/local_aggregation_1.1/observation_generator.h"
 #include "src/logger/encoder.h"
@@ -43,6 +44,20 @@ class LocalAggregation {
   // |clock|: An implementation of the SystemClockInterface. The caller should make sure that this
   // clock is an accurate representation of the current system time before calling Start.
   void Start(std::unique_ptr<util::SystemClockInterface> clock);
+
+  // ShutDown stops all background process and waits until they end.
+  void ShutDown();
+
+  // GenerateAggregatedObservations forces the observation generator to run a single observation
+  // generation pass. This should not be called if Start() has been called previously.
+  //
+  // |utc| A TimeInfo for UTC based metrics. Can be created from a day_index using
+  //       `TimeInfo::FromDayIndex(day_index)`
+  // |local| A TimeInfo for LOCAL based metrics. Can be created from a day_index using
+  //         `TimeInfo::FromDayIndex(day_index)`. (This may be set to the same value as utc in
+  //         testing)
+  util::Status GenerateAggregatedObservations(AggregationProcedure::TimeInfo utc,
+                                              AggregationProcedure::TimeInfo local);
 
   // AddEvent adds an EventRecord to local aggregation.
   util::Status AddEvent(const logger::EventRecord &event_record);

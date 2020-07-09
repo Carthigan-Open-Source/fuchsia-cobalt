@@ -13,6 +13,7 @@ namespace cobalt::util::testing {
 // Filenames for constructors of ConsistentProtoStores
 constexpr char kAggregateStoreFilename[] = "local_aggregate_store_backup";
 constexpr char kObsHistoryFilename[] = "obs_history_backup";
+constexpr char kLocalAggregationStoreDirectory[] = "local_aggregation_store";
 
 // TestWithFiles is a test fixture to make testing using the filesystem easier.
 //
@@ -72,6 +73,9 @@ class TestWithFiles : public ::testing::Test {
   // Helper methods for commonly used paths relative to test_folder().
   std::string aggregate_store_path() { return test_folder() + "/" + kAggregateStoreFilename; }
   std::string obs_history_path() { return test_folder() + "/" + kObsHistoryFilename; }
+  std::string local_aggregation_store_path() {
+    return test_folder() + "/" + kLocalAggregationStoreDirectory;
+  }
 
  private:
   bool folder_made_ = false;

@@ -97,17 +97,16 @@ util::Status ObservationGenerator::GenerateObservations(
 
   if (steady_time >= next_generate_obs_) {
     next_generate_obs_ += generate_obs_interval_;
-    return InnerGenerateObservations(utc, local);
+    return GenerateObservationsOnce(utc, local);
   }
 
   return util::Status::OK;
 }
 
-util::Status ObservationGenerator::InnerGenerateObservations(AggregationProcedure::TimeInfo utc,
-                                                             AggregationProcedure::TimeInfo local) {
-  for (auto& project_id : global_project_context_factory_->ListProjects()) {
-    auto project = global_project_context_factory_->NewProjectContext(std::get<0>(project_id),
-                                                                      std::get<1>(project_id));
+util::Status ObservationGenerator::GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
+                                                            AggregationProcedure::TimeInfo local) {
+  for (auto& [customer_id, project_id] : global_project_context_factory_->ListProjects()) {
+    auto project = global_project_context_factory_->NewProjectContext(customer_id, project_id);
 
     for (auto& metric_id : project->ListMetrics()) {
       const auto* metric = project->GetMetric(metric_id);
