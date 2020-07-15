@@ -243,15 +243,15 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
   shipping_manager_->RequestSendSoon();
   shipping_manager_->WaitUntilIdle(kMaxSeconds);
 
-  // Same checks as the pervious test.
+  // Same checks as the previous test.
   EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
   EXPECT_EQ(0u, shipping_manager_->num_failed_attempts());
   EXPECT_EQ(util::OK, shipping_manager_->last_send_status().error_code());
   CheckCallCount(1, 1);
 
-  // Attempt and Succeed in the Shipping Manager for a project and Attempt and
-  // Succeed in Clearcut Uploader.
-  EXPECT_EQ(4, logger.call_count());
+  // Attempt and Succeed in the Shipping Manager for a project (2), Attempt and Succeed in Clearcut
+  // Uploader (2), and a IdleObservationUpload when the envelopes are sent (1).
+  EXPECT_EQ(5, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
   EXPECT_TRUE(event.has_event_count_event());
@@ -308,9 +308,9 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   EXPECT_EQ(util::OK, shipping_manager_->last_send_status().error_code());
   CheckCallCount(1, 2);
 
-  // Attempt and Succeed in the Shipping Manager and Attempt and Succeed in Clearcut Uploader for
-  // the envelope.
-  EXPECT_EQ(4, logger.call_count());
+  // Attempt and Succeed in the Shipping Manager (2), Attempt and Succeed in Clearcut Uploader for
+  // the envelope (2), and an IdleObservationUpload when the envelopes are sent (1).
+  EXPECT_EQ(5, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
   EXPECT_TRUE(event.has_event_count_event());

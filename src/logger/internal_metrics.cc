@@ -98,6 +98,19 @@ void InternalMetricsImpl::BytesStored(PerProjectBytesStoredMetricDimensionStatus
   }
 }
 
+void InternalMetricsImpl::IdleObservationUpload(
+    IdleObservationUploadMetricDimensionDeviceState state) {
+  if (paused_) {
+    return;
+  }
+
+  auto status = logger_->LogEventCount(kIdleObservationUploadMetricId, state, "", 0, 1);
+  if (status != kOK) {
+    VLOG(1) << "InternalMetricsImpl::IdleObservationUpload: LogEventCount() returned status="
+            << status;
+  }
+}
+
 void InternalMetricsImpl::InaccurateClockEventsCached(int64_t event_count, uint32_t customer_id,
                                                       uint32_t project_id) {
   if (paused_) {

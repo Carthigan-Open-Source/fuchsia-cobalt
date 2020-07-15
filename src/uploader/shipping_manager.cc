@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "src/lib/util/protected_fields.h"
+#include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
 #include "src/pb/clearcut_extensions.pb.h"
@@ -37,6 +38,7 @@ ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
                                  util::EncryptedMessageMaker* encrypt_to_analyzer,
                                  std::unique_ptr<ActivityListenerInterface> activity_listener)
     : encrypt_to_analyzer_(encrypt_to_analyzer),
+      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
       upload_scheduler_(upload_scheduler),
       next_scheduled_send_time_(std::chrono::system_clock::now() + upload_scheduler_.Interval()),
       activity_listener_(std::move(activity_listener)),
@@ -50,6 +52,13 @@ ShippingManager::~ShippingManager() {
   VLOG(4) << "ShippingManager destructor: waiting for worker thread to exit...";
   worker_thread_.join();
 }
+
+std::map<ActivityState, logger::IdleObservationUploadMetricDimensionDeviceState>
+    idle_observation_metric_dimension_map = {
+        {ActivityState::ACTIVE, logger::IdleObservationUploadMetricDimensionDeviceState::Active},
+        {ActivityState::UNKNOWN, logger::IdleObservationUploadMetricDimensionDeviceState::Unknown},
+        {ActivityState::IDLE, logger::IdleObservationUploadMetricDimensionDeviceState::Idle},
+};
 
 void ShippingManager::Start() {
   {
@@ -247,6 +256,12 @@ void ShippingManager::SendAllEnvelopes() {
     return;
   }
 
+  auto state = logger::IdleObservationUploadMetricDimensionDeviceState::Unknown;
+  if (activity_listener_ != nullptr) {
+    state = idle_observation_metric_dimension_map[activity_listener_->state()];
+  }
+  internal_metrics_->IdleObservationUpload(state);
+
   VLOG(5) << name() << ": SendAllEnvelopes().";
   bool success = true;
   size_t failures_without_success = 0;
@@ -306,7 +321,6 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
                       std::move(activity_listener)),
       max_attempts_per_upload_(max_attempts_per_upload),
       clearcut_(std::move(clearcut)),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
       api_key_(std::move(api_key)),
       encrypt_to_shuffler_(encrypt_to_shuffler),
       log_source_id_(log_source_id) {}

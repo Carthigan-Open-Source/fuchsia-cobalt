@@ -49,6 +49,10 @@ class InternalMetrics {
   virtual void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status,
                            int64_t byte_count, uint32_t customer_id, uint32_t project_id) = 0;
 
+  // cobalt_internal::metrics::idle_observation_upload is logged when the
+  // Shipping Manager encrypts and uploads observations.
+  virtual void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) = 0;
+
   // cobalt_internal::metrics::inaccurate_clock_events_cached is logged when the
   // UndatedEventManager saves an event while the clock is inaccurate.
   virtual void InaccurateClockEventsCached(int64_t event_count, uint32_t customer_id,
@@ -98,6 +102,8 @@ class NoOpInternalMetrics : public InternalMetrics {
   void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, int64_t byte_count,
                    uint32_t customer_id, uint32_t project_id) override {}
 
+  void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) override {}
+
   void InaccurateClockEventsCached(int64_t event_count, uint32_t customer_id,
                                    uint32_t project_id) override {}
 
@@ -133,6 +139,8 @@ class InternalMetricsImpl : public InternalMetrics {
 
   void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, int64_t byte_count,
                    uint32_t customer_id, uint32_t project_id) override;
+
+  void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) override;
 
   void InaccurateClockEventsCached(int64_t event_count, uint32_t customer_id,
                                    uint32_t project_id) override;

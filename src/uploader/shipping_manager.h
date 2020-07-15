@@ -147,6 +147,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   friend class LocalShippingManager;
 
   util::EncryptedMessageMaker* encrypt_to_analyzer_;
+  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
 
   // Has the ShippingManager been shut down?
   bool shut_down() const;
@@ -291,7 +292,6 @@ class ClearcutV1ShippingManager : public ShippingManager {
 
   std::mutex clearcut_mutex_;
   std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut_;
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
   const std::string api_key_;
   util::EncryptedMessageMaker* encrypt_to_shuffler_;
   const int32_t log_source_id_;
