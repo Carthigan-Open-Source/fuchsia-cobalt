@@ -7,9 +7,14 @@ visibility = [ "$cobalt_root/*" ]
 import("//build/test.gni")
 
 source_set("random") {
-  sources = [ "random.h" ]
+  sources = [
+    "random.cc",
+    "random.h",
+  ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [ "//third_party/boringssl" ]
 }
 
 source_set("random_test") {
