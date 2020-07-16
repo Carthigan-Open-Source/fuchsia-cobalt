@@ -849,7 +849,7 @@ message ReportDefinition {
   // Next id: 103
 
   // The list of SystemProfileFields to include in each row of the report.
-  // Optional. If not specified a reasonable default will be used.
+  // Optional.
   repeated SystemProfileField system_profile_field = 100;
 
   // Configuration of differentially private release for this report.
