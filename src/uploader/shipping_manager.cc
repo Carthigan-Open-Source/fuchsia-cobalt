@@ -256,7 +256,7 @@ void ShippingManager::SendAllEnvelopes() {
     return;
   }
 
-  auto state = logger::IdleObservationUploadMetricDimensionDeviceState::Unknown;
+  auto state = logger::IdleObservationUploadMetricDimensionDeviceState::Unreported;
   if (activity_listener_ != nullptr) {
     state = idle_observation_metric_dimension_map[activity_listener_->state()];
   }
