@@ -42,7 +42,11 @@ ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
       upload_scheduler_(upload_scheduler),
       next_scheduled_send_time_(std::chrono::system_clock::now() + upload_scheduler_.Interval()),
       activity_listener_(std::move(activity_listener)),
-      protected_fields_(observation_store) {}
+      protected_fields_(observation_store) {
+  if (activity_listener_ != nullptr) {
+    activity_listener_->Start([](ActivityState state) {});
+  }
+}
 
 ShippingManager::~ShippingManager() {
   if (!worker_thread_.joinable()) {
