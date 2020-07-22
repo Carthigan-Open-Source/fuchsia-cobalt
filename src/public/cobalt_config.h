@@ -10,6 +10,7 @@
 #include "src/lib/clearcut/http_client.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context.h"
 #include "src/public/activity_listener_interface.h"
 #include "src/registry/metric_definition.pb.h"
@@ -21,6 +22,8 @@ namespace cobalt {
 constexpr char kDefaultClearcutEndpoint[] = "https://play.googleapis.com/staging/log";
 constexpr char kProductionClearcutEndpoint[] = "https://play.googleapis.com/log";
 constexpr size_t kDefaultClearcutMaxRetries = 5;
+
+using StorageStrategy = local_aggregation::LocalAggregateStorage::StorageStrategy;
 
 class TargetPipelineInterface {
  public:
@@ -173,6 +176,14 @@ struct CobaltConfig {
   // for Cobalt 1.1 should be stored. This directory doesn't need to exist yet, but its parent
   // directory must already exist.
   std::string local_aggregate_store_dir;
+
+  // |local_aggregate_store_strategy|: The strategy to use for LocalAggregateStorage.
+  //
+  // Immediate: Always write to disk immediately after every modification. (The default)
+  // Delayed: Writes to disk every 5 seconds if there have been any modifications. (Note: This
+  //          implementation has more potential to lose data. Only use this on systems where
+  //          Immediate performs poorly)
+  StorageStrategy local_aggregate_store_strategy = StorageStrategy::Immediate;
 
   // These three values are provided to the UploadScheduler of the shipping manager.
   //

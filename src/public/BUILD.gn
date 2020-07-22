@@ -14,6 +14,7 @@ source_set("cobalt_config") {
     ":activity_listener_interface",
     "$cobalt_root/src/lib/clearcut",
     "$cobalt_root/src/lib/util:file_system",
+    "$cobalt_root/src/local_aggregation_1.1/local_aggregate_storage",
     "$cobalt_root/src/logger:project_context",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "$cobalt_root/src/system_data:client_secret",

@@ -6,6 +6,18 @@ syntax = "proto3";
 
 package cobalt.local_aggregation;
 
+message GlobalAggregates {
+  map<uint32, CustomerAggregates> by_customer_id = 1;
+}
+
+message CustomerAggregates {
+  map<uint32, ProjectAggregates> by_project_id = 1;
+}
+
+message ProjectAggregates {
+  map<uint32, MetricAggregate> by_metric_id = 1;
+}
+
 message MetricAggregate {
   uint32 version = 1;
 

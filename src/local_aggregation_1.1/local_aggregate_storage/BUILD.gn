@@ -6,6 +6,8 @@ visibility = [ "$cobalt_root/*" ]
 
 source_set("local_aggregate_storage") {
   sources = [
+    "delayed_local_aggregate_storage.cc",
+    "delayed_local_aggregate_storage.h",
     "immediate_local_aggregate_storage.cc",
     "immediate_local_aggregate_storage.h",
     "local_aggregate_storage.cc",
@@ -25,7 +27,10 @@ source_set("local_aggregate_storage") {
 
 source_set("tests") {
   testonly = true
-  sources = [ "immediate_local_aggregate_storage_test.cc" ]
+  sources = [
+    "delayed_local_aggregate_storage_test.cc",
+    "immediate_local_aggregate_storage_test.cc",
+  ]
   deps = [
     ":local_aggregate_storage",
     "$cobalt_root/src:logging",

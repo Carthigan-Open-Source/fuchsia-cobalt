@@ -24,7 +24,11 @@ class LocalAggregateStorage {
   enum class StorageStrategy {
     // Use the ImmediateLocalAggregateStorage implementation. This method writes to disk
     // synchronously after each call to SaveMetricAggregate.
-    Immediate
+    Immediate,
+
+    // Use the DelayedLocalAggregateStorage implementation. This method is best used on embeddings
+    // where writes to disk are slow, or write amplification is an issue.
+    Delayed,
   };
 
   // MetricAggregateRef contains a pointer to the requested MetricAggregate, as well as unique_lock

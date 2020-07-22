@@ -34,7 +34,9 @@ ObservationGenerator::ObservationGenerator(
       observation_writer_(observation_writer),
       steady_clock_(new util::SteadyClock()),
       generate_obs_interval_(kDefaultGenerateObsInterval),
-      backfill_manager_(kBackfillManagerDays) {}
+      backfill_manager_(kBackfillManagerDays) {
+  CHECK(aggregate_storage_);
+}
 
 void ObservationGenerator::Start(util::SystemClockInterface* clock) {
   auto locked = protected_fields_.lock();
