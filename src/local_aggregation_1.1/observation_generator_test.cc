@@ -11,7 +11,8 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
-#include "src/local_aggregation_1.1/local_aggregate_storage.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/immediate_local_aggregate_storage.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/observation_writer.h"
@@ -26,6 +27,7 @@
 namespace cobalt::local_aggregation {
 
 using TimeInfo = AggregationProcedure::TimeInfo;
+using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
 
 namespace {
 
@@ -55,16 +57,16 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     encoder_ = std::make_unique<logger::Encoder>(system_data::ClientSecret::GenerateNewSecret(),
                                                  &system_data_);
     project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(GetRegistry());
-    aggregate_storage_ = std::make_unique<LocalAggregateStorage>(test_folder(), fs(),
-                                                                 project_context_factory_.get());
+    aggregate_storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
+        test_folder(), fs(), project_context_factory_.get());
   }
 
-  MetricAggregate* GetMetricAggregate(uint32_t metric_id) {
-    return aggregate_storage_->GetMetricAggregate(kCustomerId, kProjectId, metric_id);
-  }
+  MetricAggregateRef GetMetricAggregate(uint32_t metric_id) {
+    lib::statusor::StatusOr<MetricAggregateRef> metric_aggregate_or =
+        aggregate_storage_->GetMetricAggregate(kCustomerId, kProjectId, metric_id);
+    EXPECT_TRUE(metric_aggregate_or.ok());
 
-  util::Status SaveMetricAggregate(uint32_t metric_id) {
-    return aggregate_storage_->SaveMetricAggregate(kCustomerId, kProjectId, metric_id);
+    return metric_aggregate_or.ConsumeValueOrDie();
   }
 
   void ConstructObservationGenerator(const logger::ObservationWriter* observation_writer) {
@@ -85,7 +87,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<logger::Encoder> encoder_;
   std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
-  std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
+  std::unique_ptr<ImmediateLocalAggregateStorage> aggregate_storage_;
   std::unique_ptr<ObservationGenerator> observation_generator_;
 };
 
@@ -110,15 +112,18 @@ class TestObservationStoreWriter : public observation_store::ObservationStoreWri
 };
 
 TEST_F(ObservationGeneratorTest, GeneratesObservationsAsExpected) {
-  auto* aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
-  auto* report = &(
-      *aggregate->mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
   const uint32_t kMaxHourId = 101;
-  for (uint32_t i = 1; i <= kMaxHourId; i += 2) {
-    (*(*report->mutable_hourly()->mutable_by_hour_id())[i].mutable_by_event_code())[0].set_count(
-        i * 100);
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
+    auto* report =
+        &(*aggregate.aggregate()
+               ->mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
+    for (uint32_t i = 1; i <= kMaxHourId; i += 2) {
+      (*(*report->mutable_hourly()->mutable_by_hour_id())[i].mutable_by_event_code())[0].set_count(
+          i * 100);
+    }
+    ASSERT_TRUE(aggregate.Save().ok());
   }
-  ASSERT_TRUE(SaveMetricAggregate(kOccurrenceMetricMetricId).ok());
 
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;

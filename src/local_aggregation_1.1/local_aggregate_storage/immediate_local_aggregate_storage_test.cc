@@ -2,13 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/local_aggregation_1.1/local_aggregate_storage.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/immediate_local_aggregate_storage.h"
 
 #include <memory>
 
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
+#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/testing/test_with_files.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
@@ -17,8 +19,10 @@
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
+using lib::statusor::StatusOr;
 using ::testing::Contains;
 using ::testing::Not;
+using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
 
 namespace {
 
@@ -40,7 +44,7 @@ std::unique_ptr<CobaltRegistry> GetRegistry() {
 
 }  // namespace
 
-class LocalAggregateStorageTest : public util::testing::TestWithFiles {
+class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
  private:
   void SetUp() override {
     MakeTestFolder();
@@ -51,16 +55,16 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
   void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
-    storage_ = std::make_unique<LocalAggregateStorage>(test_folder(), fs(),
-                                                       global_project_context_factory_.get());
+    storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
+        test_folder(), fs(), global_project_context_factory_.get());
   }
 
  protected:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
-  std::unique_ptr<LocalAggregateStorage> storage_;
+  std::unique_ptr<ImmediateLocalAggregateStorage> storage_;
 };
 
-TEST_F(LocalAggregateStorageTest, MakesExpectedFiles) {
+TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
   // Root directory should contain expected customer_id: 123
   ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
 
@@ -72,26 +76,36 @@ TEST_F(LocalAggregateStorageTest, MakesExpectedFiles) {
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
-  storage_->SaveMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  ASSERT_TRUE(agg_or.ok());
+  agg_or.ConsumeValueOrDie().Save();
 
   // Customer 123 Project 1 directory should contain the metric file: 1
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
               Contains("1"));
 }
 
-TEST_F(LocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
-  auto* agg = storage_->GetMetricAggregate(123, 1, 1);
-  ASSERT_NE(agg, nullptr);
-  agg->set_version(100);
-  ASSERT_TRUE(storage_->SaveMetricAggregate(123, 1, 1).ok());
+TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+    ASSERT_TRUE(agg_or.ok());
+
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+    agg.aggregate()->set_version(100);
+    ASSERT_TRUE(agg.Save().ok());
+  }
 
   ReplaceRegistry();
-  ASSERT_NE(storage_->GetMetricAggregate(123, 1, 1), nullptr);
-  ASSERT_TRUE(storage_->SaveMetricAggregate(123, 1, 1).ok());
+
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  ASSERT_TRUE(agg_or.ok());
+  ASSERT_TRUE(agg_or.ConsumeValueOrDie().Save().ok());
 }
 
-TEST_F(LocalAggregateStorageTest, CleansUpOldMetrics) {
-  storage_->SaveMetricAggregate(123, 1, 1);
+TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  ASSERT_TRUE(agg_or.ok());
+  agg_or.ConsumeValueOrDie().Save();
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
               Contains("1"));
@@ -106,8 +120,10 @@ TEST_F(LocalAggregateStorageTest, CleansUpOldMetrics) {
               Not(Contains("1")));
 }
 
-TEST_F(LocalAggregateStorageTest, CleansUpOldProjects) {
-  storage_->SaveMetricAggregate(123, 1, 1);
+TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  ASSERT_TRUE(agg_or.ok());
+  agg_or.ConsumeValueOrDie().Save();
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
               Contains("1"));
@@ -122,7 +138,7 @@ TEST_F(LocalAggregateStorageTest, CleansUpOldProjects) {
               Not(Contains("1")));
 }
 
-class LocalAggregateStorageMissingDirectoryTest : public util::testing::TestWithFiles {
+class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing::TestWithFiles {
  private:
   void SetUp() override {
     MakeTestFolder();
@@ -133,18 +149,18 @@ class LocalAggregateStorageMissingDirectoryTest : public util::testing::TestWith
   void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
-    storage_ = std::make_unique<LocalAggregateStorage>(test_subfolder(), fs(),
-                                                       global_project_context_factory_.get());
+    storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
+        test_subfolder(), fs(), global_project_context_factory_.get());
   }
 
  protected:
   std::string test_subfolder() { return absl::StrCat(test_folder(), "/sub"); }
 
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
-  std::unique_ptr<LocalAggregateStorage> storage_;
+  std::unique_ptr<ImmediateLocalAggregateStorage> storage_;
 };
 
-TEST_F(LocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryExists) {
+TEST_F(ImmediateLocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryExists) {
   // Root directory should contain expected customer_id: 123
   ASSERT_THAT(fs()->ListFiles(test_subfolder()).ConsumeValueOrDie(), Contains("123"));
 
@@ -156,7 +172,9 @@ TEST_F(LocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryExists) {
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/1")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
-  storage_->SaveMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  ASSERT_TRUE(agg_or.ok());
+  agg_or.ConsumeValueOrDie().Save();
 
   // Customer 123 Project 1 directory should contain the metric file: 1
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/1")).ConsumeValueOrDie(),

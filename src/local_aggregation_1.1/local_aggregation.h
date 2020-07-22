@@ -9,7 +9,7 @@
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/status.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
-#include "src/local_aggregation_1.1/local_aggregate_storage.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1.1/observation_generator.h"
 #include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
@@ -63,7 +63,7 @@ class LocalAggregation {
   util::Status AddEvent(const logger::EventRecord &event_record);
 
  private:
-  LocalAggregateStorage aggregate_storage_;
+  std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
   ObservationGenerator observation_generator_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
 };

@@ -6,9 +6,11 @@
 
 #include <memory>
 
+#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/system_data/system_data.h"
@@ -19,32 +21,30 @@ LocalAggregation::LocalAggregation(
     const CobaltConfig &cfg, const logger::ProjectContextFactory *global_project_context_factory,
     const system_data::SystemDataInterface *system_data, util::FileSystem *fs,
     const logger::Encoder *encoder, const logger::ObservationWriter *observation_writer)
-    : aggregate_storage_(cfg.local_aggregate_store_dir, fs, global_project_context_factory),
-      observation_generator_(&aggregate_storage_, encoder, global_project_context_factory,
+    : aggregate_storage_(LocalAggregateStorage::New(
+          LocalAggregateStorage::StorageStrategy::Immediate, cfg.local_aggregate_store_dir, fs,
+          global_project_context_factory)),
+      observation_generator_(aggregate_storage_.get(), encoder, global_project_context_factory,
                              system_data, observation_writer) {}
 
 util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
-  auto *aggregate = aggregate_storage_.GetMetricAggregate(
-      event_record.project_context()->project().customer_id(),
-      event_record.project_context()->project().project_id(), event_record.metric()->id());
-
-  if (!aggregate) {
-    return util::Status(util::StatusCode::NOT_FOUND, "Unable to get MetricAggregate");
-  }
+  CB_ASSIGN_OR_RETURN(
+      LocalAggregateStorage::MetricAggregateRef aggregate,
+      aggregate_storage_->GetMetricAggregate(
+          event_record.project_context()->project().customer_id(),
+          event_record.project_context()->project().project_id(), event_record.metric()->id()));
 
   for (const auto &report : event_record.metric()->reports()) {
     auto procedure = AggregationProcedure::Get(*event_record.metric(), report);
     if (procedure) {
       google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
-          aggregate->mutable_by_report_id();
+          aggregate.aggregate()->mutable_by_report_id();
       ReportAggregate &report_aggregate = (*by_report_id)[report.id()];
       procedure->UpdateAggregate(event_record, &report_aggregate);
     }
   }
 
-  return aggregate_storage_.SaveMetricAggregate(
-      event_record.project_context()->project().customer_id(),
-      event_record.project_context()->project().project_id(), event_record.metric()->id());
+  return aggregate.Save();
 }
 
 void LocalAggregation::Start(std::unique_ptr<util::SystemClockInterface> clock) {

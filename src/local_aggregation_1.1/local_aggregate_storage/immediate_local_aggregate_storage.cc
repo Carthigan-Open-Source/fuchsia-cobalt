@@ -2,16 +2,17 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/local_aggregation_1.1/local_aggregate_storage.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/immediate_local_aggregate_storage.h"
 
 #include "absl/strings/numbers.h"
-#include "absl/strings/str_join.h"
+#include "absl/strings/str_cat.h"
+#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
 
 namespace cobalt::local_aggregation {
 
-LocalAggregateStorage::LocalAggregateStorage(
+ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
     std::string base_directory, util::FileSystem *fs,
     const logger::ProjectContextFactory *global_project_context_factory)
     : base_directory_(std::move(base_directory)),
@@ -25,7 +26,7 @@ LocalAggregateStorage::LocalAggregateStorage(
   InitializePersistentStore();
 }
 
-void LocalAggregateStorage::DeleteOutdatedMetrics() {
+void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
   for (const auto &customer_folder : fs_->ListFiles(base_directory_).ConsumeValueOr({})) {
     auto customer_dir = absl::StrCat(base_directory_, "/", customer_folder);
 
@@ -76,7 +77,7 @@ void LocalAggregateStorage::DeleteOutdatedMetrics() {
   }
 }
 
-void LocalAggregateStorage::InitializePersistentStore() {
+void ImmediateLocalAggregateStorage::InitializePersistentStore() {
   if (!fs_->FileExists(base_directory_)) {
     fs_->MakeDirectory(base_directory_);
   }
@@ -104,14 +105,15 @@ void LocalAggregateStorage::InitializePersistentStore() {
   }
 }
 
-MetricAggregate *LocalAggregateStorage::GetMetricAggregate(const uint32_t customer_id,
-                                                           const uint32_t project_id,
-                                                           const uint32_t metric_id) {
+lib::statusor::StatusOr<LocalAggregateStorage::MetricAggregateRef>
+ImmediateLocalAggregateStorage::GetMetricAggregate(const uint32_t customer_id,
+                                                   const uint32_t project_id,
+                                                   const uint32_t metric_id) {
   // Check if the file has already been read
   auto tuple = std::make_tuple(customer_id, project_id, metric_id);
   auto aggregate = aggregates_.find(tuple);
   if (aggregate != aggregates_.end()) {
-    return &aggregate->second;
+    return MetricAggregateRef(customer_id, project_id, metric_id, &aggregate->second, this, mutex_);
   }
 
   // Try to read the file (if the customer_id/project_id/metric_id tuple actually exists in the
@@ -128,16 +130,19 @@ MetricAggregate *LocalAggregateStorage::GetMetricAggregate(const uint32_t custom
                      << metric_id << ": " << status.error_message();
       }
 
-      return &aggregates_[tuple];
+      return MetricAggregateRef(customer_id, project_id, metric_id, &aggregates_[tuple], this,
+                                mutex_);
     }
   }
 
-  return nullptr;
+  return util::Status(util::StatusCode::NOT_FOUND,
+                      absl::StrCat("Unable to find metric aggregate for (", customer_id, ", ",
+                                   project_id, ", ", metric_id, ")"));
 }
 
-util::Status LocalAggregateStorage::SaveMetricAggregate(const uint32_t customer_id,
-                                                        const uint32_t project_id,
-                                                        const uint32_t metric_id) {
+util::Status ImmediateLocalAggregateStorage::SaveMetricAggregate(const uint32_t customer_id,
+                                                                 const uint32_t project_id,
+                                                                 const uint32_t metric_id) {
   auto aggregate = aggregates_.find(std::make_tuple(customer_id, project_id, metric_id));
   if (aggregate != aggregates_.end()) {
     return proto_store_.Write(

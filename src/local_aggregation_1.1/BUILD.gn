@@ -25,7 +25,6 @@ source_set("tests") {
   testonly = true
   deps = [
     ":backfill_manager",
-    ":local_aggregate_storage",
     ":local_aggregation",
     ":observation_generator",
     ":proto",
@@ -40,30 +39,16 @@ source_set("tests") {
     "$cobalt_root/src/system_data:fake_system_data",
     "aggregation_procedures",
     "aggregation_procedures:tests",
+    "local_aggregate_storage",
+    "local_aggregate_storage:tests",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]
   sources = [
     "backfill_manager_test.cc",
-    "local_aggregate_storage_test.cc",
     "local_aggregation_test.cc",
     "observation_generator_test.cc",
   ]
-}
-
-source_set("local_aggregate_storage") {
-  sources = [
-    "local_aggregate_storage.cc",
-    "local_aggregate_storage.h",
-  ]
-  public_deps = [ "$cobalt_root/src/lib/util:file_system" ]
-  deps = [
-    ":proto",
-    "$cobalt_root/src/lib/util:consistent_proto_store",
-    "$cobalt_root/src/logger:project_context_factory",
-    "$cobalt_root/src/registry:cobalt_registry_proto",
-  ]
-  configs += [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("local_aggregation") {
@@ -72,7 +57,6 @@ source_set("local_aggregation") {
     "local_aggregation.h",
   ]
   deps = [
-    ":local_aggregate_storage",
     ":observation_generator",
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/logger:encoder",
@@ -80,6 +64,7 @@ source_set("local_aggregation") {
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/public:cobalt_config",
     "aggregation_procedures",
+    "local_aggregate_storage",
   ]
   public_deps = [ "$cobalt_root/src/logger:observation_writer" ]
   configs += [ "$cobalt_root:cobalt_config" ]
@@ -104,13 +89,13 @@ source_set("observation_generator") {
   ]
   deps = [
     ":backfill_manager",
-    ":local_aggregate_storage",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/logger:encoder",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/pb:metadata_builder",
     "aggregation_procedures",
+    "local_aggregate_storage",
   ]
   public_deps = [ "$cobalt_root/src/logger:observation_writer" ]
 }
