@@ -107,7 +107,7 @@ message IntegerObservation {
     // Value is between 0 and the configured maximum count (inclusive).
     //
     // UNIQUE_DEVICE_COUNTS
-    // 1 if the associated event vector was observed, 0 otherwise.
+    // 1 if the associated event vector was observed.
     //
     // HOURLY_VALUE_NUMERIC_STATS
     // UNIQUE_DEVICE_NUMERIC_STATS
