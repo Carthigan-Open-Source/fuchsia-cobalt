@@ -41,6 +41,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+        - 28
         - 30
 
 - id: 3

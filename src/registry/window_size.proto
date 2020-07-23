@@ -17,6 +17,9 @@ enum WindowSize {
   // Window size of 7 days.
   WINDOW_7_DAYS = 7;
 
+  // Window size of 28 days.
+  WINDOW_28_DAYS = 28;
+
   // Window size of 30 days.
   WINDOW_30_DAYS = 30;
 }

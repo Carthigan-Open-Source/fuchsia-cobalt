@@ -31,6 +31,9 @@ enum AggregationDays {
   // Window size of 7 days.
   DAYS_7 = 7;
 
+  // Window size of 28 days.
+  DAYS_28 = 28;
+
   // Window size of 30 days.
   DAYS_30 = 30;
 }

@@ -1766,6 +1766,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesSingleDay
   expected_obs[{logger::testing::unique_actives_noise_free::kFeaturesActiveMetricReportId,
                 day_index}] = {{1, {true, false, false, false, false}},
                                {7, {true, false, false, false, false}},
+                               {28, {true, false, false, false, false}},
                                {30, {true, false, false, false, false}}};
   expected_obs[{logger::testing::unique_actives_noise_free::kEventsOccurredMetricReportId,
                 day_index}] = {{1, {false, true, false, false, false}},

@@ -224,15 +224,15 @@ constexpr MetricReportId kNetworkActivityAggregationWindowMetricReportId =
 
 // Expected parameters of the locally aggregated reports in this registry
 const ExpectedAggregationParams kExpectedAggregationParams = {
-    30,
+    36,
 
     {kDeviceBootsMetricReportId, kFeaturesActiveMetricReportId,
      kNetworkActivityWindowSizeMetricReportId, kNetworkActivityAggregationWindowMetricReportId},
 
     {{kDeviceBootsMetricReportId, 2},
      {kFeaturesActiveMetricReportId, 10},
-     {kNetworkActivityWindowSizeMetricReportId, 9},
-     {kNetworkActivityAggregationWindowMetricReportId, 9}},
+     {kNetworkActivityWindowSizeMetricReportId, 12},
+     {kNetworkActivityAggregationWindowMetricReportId, 12}},
 
     {{kDeviceBootsMetricReportId, 2},
      {kFeaturesActiveMetricReportId, 5},
@@ -241,8 +241,8 @@ const ExpectedAggregationParams kExpectedAggregationParams = {
 
     {{kDeviceBootsMetricReportId, {1}},
      {kFeaturesActiveMetricReportId, {7, 30}},
-     {kNetworkActivityWindowSizeMetricReportId, {1, 7, 30}},
-     {kNetworkActivityAggregationWindowMetricReportId, {1, 7, 30}}}};
+     {kNetworkActivityWindowSizeMetricReportId, {1, 7, 28, 30}},
+     {kNetworkActivityAggregationWindowMetricReportId, {1, 7, 28, 30}}}};
 
 }  // namespace unique_actives
 
@@ -260,7 +260,7 @@ constexpr MetricReportId kEventsOccurredMetricReportId =
 
 // Expected parameters of the locally aggregated reports in this registry
 const ExpectedAggregationParams kExpectedAggregationParams = {
-    27,
+    28,
 
     {kDeviceBootsMetricReportId, kFeaturesActiveMetricReportId, kEventsOccurredMetricReportId},
 
@@ -273,7 +273,7 @@ const ExpectedAggregationParams kExpectedAggregationParams = {
      {kEventsOccurredMetricReportId, 5}},
 
     {{kDeviceBootsMetricReportId, {1}},
-     {kFeaturesActiveMetricReportId, {1, 7, 30}},
+     {kFeaturesActiveMetricReportId, {1, 7, 28, 30}},
      {kEventsOccurredMetricReportId, {1, 7}}}};
 
 }  // namespace unique_actives_noise_free

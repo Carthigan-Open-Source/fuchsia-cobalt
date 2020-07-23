@@ -662,6 +662,7 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesSingleDay) {
   expected_obs[{testing::unique_actives_noise_free::kFeaturesActiveMetricReportId,
                 current_day_index}] = {{1, {true, true, false, false, false}},
                                        {7, {true, true, false, false, false}},
+                                       {28, {true, true, false, false, false}},
                                        {30, {true, true, false, false, false}}};
   // Check that the expected aggregated observations were generated.
   EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs, observation_store_.get(),

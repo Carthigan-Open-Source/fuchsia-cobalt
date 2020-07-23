@@ -61,6 +61,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+        - 28
         - 30
     # Report ID: 763431326
     - report_name: "NetworkActivity_UniqueDevices_AggregationWindow"
@@ -70,4 +71,5 @@ metric_definitions:
       aggregation_window:
         - days: 1
         - days: 7
+        - days: 28
         - days: 30
