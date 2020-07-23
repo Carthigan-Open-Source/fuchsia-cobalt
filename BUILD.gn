@@ -18,6 +18,7 @@ config("cobalt_config") {
   if (is_fuchsia_tree) {
     include_dirs += [
       "//sdk/lib/syslog/cpp",
+      "//sdk/lib/syslog/cpp:backend_legacy",
       "//zircon/system/ulib/syslog/include",
     ]
   }
