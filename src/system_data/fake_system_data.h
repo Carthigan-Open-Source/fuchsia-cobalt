@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "src/pb/common.pb.h"
+#include "src/pb/observation_batch.pb.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::system_data {

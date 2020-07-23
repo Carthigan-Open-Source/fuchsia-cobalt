@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package cobalt;
+
+option go_package = "cobalt";
+
+////////////////////////////////////////////////////////////////////////////////
+// NOTE: This file is used by the Cobalt client and the Cobalt servers.
+// The source-of-truth of this file is located in Google's internal code
+// repository, and the file is automatically copied to Cobalt's open source
+// repo where it is used by the Cobalt client code. Do not edit the copy of this
+// file in the open-source repo as those edits will be overwritten when the file
+// is next copied.
+////////////////////////////////////////////////////////////////////////////////

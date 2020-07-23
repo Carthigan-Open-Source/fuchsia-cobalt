@@ -11,6 +11,8 @@
 
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logging.h"
+#include "src/pb/common.pb.h"
+#include "src/pb/observation_batch.pb.h"
 
 namespace cobalt::system_data {
 

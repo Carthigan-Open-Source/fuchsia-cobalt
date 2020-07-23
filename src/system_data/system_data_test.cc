@@ -12,6 +12,8 @@
 
 #include "src/logger/fake_logger.h"
 #include "src/logging.h"
+#include "src/pb/common.pb.h"
+#include "src/pb/observation_batch.pb.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::system_data {

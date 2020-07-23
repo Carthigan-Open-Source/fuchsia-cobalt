@@ -9,6 +9,7 @@ import("//third_party/protobuf/proto_library.gni")
 proto_library("pb") {
   sources = [
     "clearcut_extensions.proto",
+    "common.proto",
     "encrypted_message.proto",
     "envelope.proto",
     "event.proto",

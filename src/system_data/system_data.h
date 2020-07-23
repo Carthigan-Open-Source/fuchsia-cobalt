@@ -13,6 +13,7 @@
 
 #include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics.h"
+#include "src/pb/common.pb.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/registry/metric_definition.pb.h"
 
