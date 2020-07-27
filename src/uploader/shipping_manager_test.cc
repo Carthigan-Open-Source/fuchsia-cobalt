@@ -166,6 +166,15 @@ TEST_F(ShippingManagerTest, AddOneObservationAndDestruct) {
   EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
 }
 
+// We construct a ShippingManager and add one Observation. While the ShippingManager is trying to
+// send the Observation we destruct it and confirm that it terminates cleanly.
+TEST_F(ShippingManagerTest, DestructWhileSendingEnvelope) {
+  for (int i = 0; i < 100; i++) {
+    Init(std::chrono::seconds::zero(), std::chrono::seconds::zero());
+    EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
+  }
+}
+
 // We add one Observation, confirm that it is not immediately sent,
 // invoke RequestSendSoon, wait for the Observation to be sent, confirm
 // that it was sent.
