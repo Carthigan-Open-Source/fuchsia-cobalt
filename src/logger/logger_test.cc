@@ -24,6 +24,7 @@
 #include "src/logger/project_context.h"
 #include "src/logger/status.h"
 #include "src/logger/testing_constants.h"
+#include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
@@ -81,7 +82,9 @@ class LoggerTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), system_data_.get());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_.get());
+    encoder_ =
+        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
 
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
@@ -93,9 +96,9 @@ class LoggerTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    local_aggregation_ =
-        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
-                                           fs(), encoder_.get(), observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(
+        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
+        observation_writer_.get());
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
     // Create a mock clock which does not increment by default when called.
@@ -146,6 +149,7 @@ class LoggerTest : public util::testing::TestWithFiles {
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
   ExpectedAggregationParams expected_aggregation_params_;
 
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
@@ -566,7 +570,9 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), system_data_.get());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_.get());
+    encoder_ =
+        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
@@ -578,9 +584,9 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    local_aggregation_ =
-        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
-                                           fs(), encoder_.get(), observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(
+        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
+        observation_writer_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
@@ -602,6 +608,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
 
  private:
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EventAggregatorManager> event_aggregator_mgr_;

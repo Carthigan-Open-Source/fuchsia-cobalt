@@ -24,8 +24,7 @@
 #include "src/system_data/client_secret.h"
 #include "src/system_data/system_data.h"
 
-namespace cobalt {
-namespace logger {
+namespace cobalt::logger {
 
 // A HistogramPtr provides a moveable way of passing the buckets of a Histogram.
 using HistogramPtr = std::unique_ptr<google::protobuf::RepeatedPtrField<HistogramBucket>>;
@@ -99,17 +98,12 @@ class Encoder {
  public:
   // Constructor
   //
-  // client_secret: A random secret that is generated once on the client
-  //     and then persisted by the client and used repeatedly. It is used as
-  //     an input by some of the encodings.
+  // client_secret: A random secret that is generated once on the client and then persisted by the
+  //     client and used repeatedly. It is used as an input by some of the encodings.
   //
-  // system_data: Used to obtain the SystemProfile, a filtered copy of which
-  //     will be included in the generated ObservationMetadata. The Encoder does
-  //     not take ownership of system_data and system_data is allowed to be
-  //     NULL, in which case no SystemProfile will be added to the
-  //     ObservationMetadata.
-  Encoder(system_data::ClientSecret client_secret,
-          const system_data::SystemDataInterface* system_data);
+  // metadata_builder: Used to construct ObservationMetadata. The Encoder does not take ownership of
+  //     metadata_builder.
+  Encoder(system_data::ClientSecret client_secret, MetadataBuilder* metadata_builder);
 
   // The output of the Encode*() methods is a triple consisting of a status
   // and, if the status is kOK, a new observation and its metadata. The
@@ -343,11 +337,10 @@ class Encoder {
   std::unique_ptr<Observation> NewObservation() const;
 
   const system_data::ClientSecret client_secret_;
-  MetadataBuilder metadata_builder_;
+  MetadataBuilder* metadata_builder_;
   mutable crypto::Random random_;
 };
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_ENCODER_H_

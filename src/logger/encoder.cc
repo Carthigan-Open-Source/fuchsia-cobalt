@@ -26,7 +26,6 @@ using ::cobalt::crypto::hash::DIGEST_SIZE;
 using ::cobalt::rappor::BasicRapporEncoder;
 using ::cobalt::rappor::RapporConfigHelper;
 using ::cobalt::system_data::ClientSecret;
-using ::cobalt::system_data::SystemDataInterface;
 using ::google::protobuf::RepeatedField;
 
 namespace {
@@ -69,8 +68,8 @@ Status TranslateBasicRapporEncoderStatus(MetricRef metric, const ReportDefinitio
 
 }  // namespace
 
-Encoder::Encoder(ClientSecret client_secret, const system_data::SystemDataInterface* system_data)
-    : client_secret_(std::move(client_secret)), metadata_builder_(system_data) {}
+Encoder::Encoder(ClientSecret client_secret, MetadataBuilder* metadata_builder)
+    : client_secret_(std::move(client_secret)), metadata_builder_(metadata_builder) {}
 
 Encoder::Result Encoder::EncodeBasicRapporObservation(MetricRef metric,
                                                       const ReportDefinition* report,
@@ -290,7 +289,7 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
   Result result;
   result.status = kOK;
   result.observation = NewObservation();
-  result.metadata = metadata_builder_.Build(metric, *report, day_index);
+  result.metadata = metadata_builder_->Build(metric, *report, day_index);
 
   return result;
 }

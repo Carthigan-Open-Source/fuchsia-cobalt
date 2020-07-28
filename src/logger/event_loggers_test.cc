@@ -25,6 +25,7 @@
 #include "src/logger/project_context.h"
 #include "src/logger/status.h"
 #include "src/logger/testing_constants.h"
+#include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
@@ -89,7 +90,9 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), system_data_.get());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_.get());
+    encoder_ =
+        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
@@ -100,9 +103,9 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    local_aggregation_ =
-        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
-                                           fs(), encoder_.get(), observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(
+        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
+        observation_writer_.get());
     // Create a mock clock which does not increment by default when called.
     // Set the time to 1 year after the start of Unix time so that the start
     // date of any aggregation window falls after the start of time.
@@ -256,6 +259,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   ExpectedAggregationParams expected_aggregation_params_;
 
  private:
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;
@@ -1330,7 +1334,9 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), system_data_.get());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_.get());
+    encoder_ =
+        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     project_context_factory_ =
         GetTestProjectContextFactory(testing::per_device_histogram::kCobaltRegistryBase64);
     project_context_ = GetTestProject(testing::per_device_histogram::kCobaltRegistryBase64);
@@ -1348,9 +1354,9 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
-    local_aggregation_ =
-        std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(), system_data_.get(),
-                                           fs(), encoder_.get(), observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(
+        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
+        observation_writer_.get());
   }
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
@@ -1423,6 +1429,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
   std::unique_ptr<ObservationWriter> observation_writer_;
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   std::unique_ptr<SystemDataInterface> system_data_;

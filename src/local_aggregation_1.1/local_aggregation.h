@@ -28,13 +28,13 @@ class LocalAggregation {
   //
   // |cfg|: A reference to the CobaltConfig used to construct the CobaltService.
   // |global_project_context_factory|: The current global registry.
-  // |system_data|: A SystemDataInterface pointer. Used to construct ObservationMetadata.
+  // |metadata_builder|: Used to construct ObservationMetadata.
   // |fs|: An instance of util::FileSystem
   // |encoder|: An instance of Encoder, used to create Observations.
   // |observation_writer|: An implementation of the ObservationWriter interface.
   LocalAggregation(const CobaltConfig &cfg,
                    const logger::ProjectContextFactory *global_project_context_factory,
-                   const system_data::SystemDataInterface *system_data, util::FileSystem *fs,
+                   MetadataBuilder *metadata_builder, util::FileSystem *fs,
                    const logger::Encoder *encoder,
                    const logger::ObservationWriter *observation_writer);
 

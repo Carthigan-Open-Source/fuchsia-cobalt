@@ -138,6 +138,7 @@ class CobaltService : public CobaltServiceInterface {
   std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_analyzer_;
   std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_shuffler_;
   std::unique_ptr<uploader::ShippingManager> shipping_manager_;
+  MetadataBuilder metadata_builder_;
   logger::Encoder logger_encoder_;
   logger::ObservationWriter observation_writer_;
   local_aggregation::EventAggregatorManager event_aggregator_manager_;

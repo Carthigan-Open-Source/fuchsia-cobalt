@@ -19,6 +19,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
+#include "src/pb/metadata_builder.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -53,9 +54,9 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
  public:
   void SetUp() override {
     MakeTestFolder();
-
+    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_);
     encoder_ = std::make_unique<logger::Encoder>(system_data::ClientSecret::GenerateNewSecret(),
-                                                 &system_data_);
+                                                 metadata_builder_.get());
     project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(GetRegistry());
     aggregate_storage_ =
         LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Immediate, test_folder(),
@@ -72,8 +73,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
 
   void ConstructObservationGenerator(const logger::ObservationWriter* observation_writer) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
-        aggregate_storage_.get(), encoder_.get(), project_context_factory_.get(), &system_data_,
-        observation_writer);
+        aggregate_storage_.get(), encoder_.get(), project_context_factory_.get(),
+        metadata_builder_.get(), observation_writer);
   }
 
   void TearDown() override { observation_generator_->ShutDown(); }
@@ -86,6 +87,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
  private:
   system_data::FakeSystemData system_data_;
 
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<logger::Encoder> encoder_;
   std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
