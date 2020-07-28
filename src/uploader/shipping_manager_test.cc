@@ -134,6 +134,9 @@ class ShippingManagerTest : public ::testing::Test {
     return retval;
   }
 
+  void DestroyShippingManager() { shipping_manager_ = nullptr; }
+  void DeleteData() { observation_store_.DeleteData(); }
+
   void CheckCallCount(int expected_call_count, int expected_observation_count) {
     ASSERT_NE(nullptr, http_client_);
     std::unique_lock<std::mutex> lock(http_client_->mutex);
@@ -164,6 +167,19 @@ TEST_F(ShippingManagerTest, ConstructAndDestruct) { Init(kMaxSeconds, kMaxSecond
 TEST_F(ShippingManagerTest, AddOneObservationAndDestruct) {
   Init(kMaxSeconds, kMaxSeconds);
   EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
+}
+
+// We construct a ShippingManager and add one Observation. While the ShippingManager is trying to
+// send the Observation we destruct it and confirm that it terminates cleanly.
+TEST_F(ShippingManagerTest, DestructWhileSendingEnvelope) {
+  for (int i = 0; i < 100; i++) {
+    Init(std::chrono::seconds::zero(), std::chrono::seconds::zero());
+    EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
+    DestroyShippingManager();
+
+    // Empty the ObservationStore so it doesn't fill up.
+    DeleteData();
+  }
 }
 
 // We add one Observation, confirm that it is not immediately sent,

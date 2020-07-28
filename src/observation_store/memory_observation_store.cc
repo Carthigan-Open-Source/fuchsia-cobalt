@@ -138,7 +138,7 @@ bool MemoryObservationStore::Empty() const {
 }
 
 void MemoryObservationStore::DeleteData() {
-  LOG(INFO) << "MemoryObservationStore: Deleting stored data";
+  VLOG(4) << "MemoryObservationStore: Deleting stored data";
 
   std::unique_lock<std::mutex> lock(envelope_mutex_);
   current_envelope_ = NewEnvelopeMaker();
