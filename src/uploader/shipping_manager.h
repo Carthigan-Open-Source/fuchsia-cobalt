@@ -155,13 +155,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // Causes the ShippingManager to shut down. Any active sends will be canceled.
   // All condition variables will be notified in order to wake up any waiting
   // threads. The worker thread will exit as soon as it can.
-  //
-  // It then waits for the background thread to end.
-  void ShutDownAndJoin();
-
-  // Causes the ShippingManager to shut down. Any active sends will be canceled.
-  // All condition variables will be notified in order to wake up any waiting
-  // threads. The worker thread will exit as soon as it can.
   void ShutDown();
 
   // The main method run by the worker thread. Executes a loop that
@@ -275,7 +268,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
 
   // The destructor will stop the worker thread and wait for it to stop
   // before exiting.
-  ~ClearcutV1ShippingManager() override { ShutDownAndJoin(); }
+  ~ClearcutV1ShippingManager() override = default;
 
   // Resets the internal metrics for the ShippingManager and the ClearcutUploader to use the
   // provided logger.
@@ -334,7 +327,7 @@ class LocalShippingManager : public ShippingManager {
 
   // The destructor will stop the worker thread and wait for it to stop
   // before exiting.
-  ~LocalShippingManager() override { ShutDownAndJoin(); }
+  ~LocalShippingManager() override = default;
 
   // We don't want to track internal metrics for LocalShippingManager
   void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override {}

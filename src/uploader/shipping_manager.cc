@@ -49,13 +49,6 @@ ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
 }
 
 ShippingManager::~ShippingManager() {
-  if (worker_thread_.joinable()) {
-    LOG(FATAL) << "worker_thread should be stopped in sub classes. Please call ShutDownAndJoin in "
-                  "the sub class destructor.";
-  }
-}
-
-void ShippingManager::ShutDownAndJoin() {
   if (!worker_thread_.joinable()) {
     return;
   }
