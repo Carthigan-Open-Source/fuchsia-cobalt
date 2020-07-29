@@ -75,6 +75,18 @@ EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(uint32_t time,
   return &(*aggregate->mutable_hourly()->mutable_by_hour_id())[time];
 }
 
+void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_record,
+                                           ReportAggregate *aggregate) {
+  EventCodeAggregate *event_code_aggregate;
+  if (IsDaily()) {
+    event_code_aggregate = GetEventCodeAggregate(event_record.event()->day_index(), aggregate);
+  } else {
+    event_code_aggregate = GetEventCodeAggregate(event_record.event()->hour_id(), aggregate);
+  }
+
+  UpdateEventCodeAggregate(event_record, event_code_aggregate);
+}
+
 lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
     const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) {
   std::vector<EventCodeAggregate *> aggregates;

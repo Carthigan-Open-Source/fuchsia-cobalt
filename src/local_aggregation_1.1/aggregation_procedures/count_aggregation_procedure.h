@@ -13,8 +13,8 @@ namespace cobalt::local_aggregation {
 
 class CountAggregationProcedure : public HourlyAggregationProcedure {
  public:
-  void UpdateAggregate(const logger::EventRecord &event_record,
-                       ReportAggregate *aggregate) override;
+  void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
+                                EventCodeAggregate *aggregate) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
       const logger::Encoder *encoder, EventCodeAggregate *aggregates) override;

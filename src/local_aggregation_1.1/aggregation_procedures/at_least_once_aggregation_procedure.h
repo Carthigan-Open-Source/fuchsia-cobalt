@@ -14,8 +14,8 @@ class AtLeastOnceAggregationProcedure : public AggregationProcedure {
  public:
   explicit AtLeastOnceAggregationProcedure(const ReportDefinition &report);
 
-  void UpdateAggregate(const logger::EventRecord &event_record,
-                       ReportAggregate *aggregate) override;
+  void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
+                                EventCodeAggregate *aggregate) override;
   [[nodiscard]] std::string DebugString() const override;
   [[nodiscard]] bool IsDaily() const override { return true; }
 

@@ -74,8 +74,7 @@ class AggregationProcedure {
   //
   // |event_record|: The event that needs to be added to the aggregate.
   // |aggregate|: A mutable ReportAggregate object.
-  virtual void UpdateAggregate(const logger::EventRecord &event_record,
-                               ReportAggregate *aggregate) = 0;
+  void UpdateAggregate(const logger::EventRecord &event_record, ReportAggregate *aggregate);
 
   // GenerateObservation is the public interface for generating observations. It handles
   // reading EventCodeAggregates out of the ReportAggregate based on the provided time_info, and
@@ -107,6 +106,14 @@ class AggregationProcedure {
   }
 
  protected:
+  // UpdateAggregate takes an |event_record| and adds it to the given |event_code_aggregate| object
+  // according to the aggregation procedure implemented by this instance of AggregationProcedure.
+  //
+  // |event_record|: The event that needs to be added to the aggregate.
+  // |event_code_aggregate|: A mutable EventCodeAggregate object.
+  virtual void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
+                                        EventCodeAggregate *event_code_aggregate) = 0;
+
   // GenerateSingleObservation generates an observation for the given report at the given time.
   //
   // A non-ok Status means there was an error at some point while generating observations. An ok
@@ -143,15 +150,15 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
       : AggregationProcedure(ReportDefinition()), name_(std::move(name)) {}
   ~UnimplementedAggregationProcedure() override = default;
 
-  void UpdateAggregate(const logger::EventRecord & /* event_record */,
-                       ReportAggregate * /* aggregate */) override {
-    LOG(ERROR) << "UpdateAggregate is UNIMPLEMENTED for " << DebugString();
+  void UpdateEventCodeAggregate(const logger::EventRecord & /* event_record */,
+                                EventCodeAggregate * /* aggregate */) override {
+    LOG(ERROR) << "UpdateEventCodeAggregate is UNIMPLEMENTED for " << DebugString();
   }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const logger::Encoder * /* encoder */,
       const std::vector<EventCodeAggregate *> & /* aggregates */) override {
-    LOG(ERROR) << "MaybeGenerateObservation is UNIMPLEMENTED for " << DebugString();
+    LOG(ERROR) << "GenerateSingleObservation is UNIMPLEMENTED for " << DebugString();
 
     return util::Status::CANCELLED;
   }

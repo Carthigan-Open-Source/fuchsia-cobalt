@@ -13,12 +13,11 @@ namespace cobalt::local_aggregation {
 AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const ReportDefinition &report)
     : AggregationProcedure(report) {}
 
-void AtLeastOnceAggregationProcedure::UpdateAggregate(const logger::EventRecord &event_record,
-                                                      ReportAggregate *aggregate) {
+void AtLeastOnceAggregationProcedure::UpdateEventCodeAggregate(
+    const logger::EventRecord &event_record, EventCodeAggregate *aggregate) {
   // TODO(fxbug.dev/53775): Handle the case where event_record is malformed.
-  (*(*aggregate->mutable_daily()->mutable_by_day_index())[event_record.event()->day_index()]
-        .mutable_by_event_code())[config::PackEventCodes(
-                                      event_record.event()->occurrence_event().event_code())]
+  (*aggregate->mutable_by_event_code())[config::PackEventCodes(
+                                            event_record.event()->occurrence_event().event_code())]
       .set_at_least_once(true);
 }
 

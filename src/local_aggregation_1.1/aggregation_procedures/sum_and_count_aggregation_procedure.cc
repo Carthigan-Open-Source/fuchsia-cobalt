@@ -13,14 +13,10 @@
 
 namespace cobalt::local_aggregation {
 
-void SumAndCountAggregationProcedure::UpdateAggregate(const logger::EventRecord& event_record,
-                                                      ReportAggregate* aggregate) {
-  google::protobuf::Map<uint32_t, EventCodeAggregate>* by_hour_id =
-      aggregate->mutable_hourly()->mutable_by_hour_id();
-  EventCodeAggregate& hour_entry_to_update = (*by_hour_id)[event_record.event()->hour_id()];
-
+void SumAndCountAggregationProcedure::UpdateEventCodeAggregate(
+    const logger::EventRecord& event_record, EventCodeAggregate* aggregate) {
   google::protobuf::Map<uint32_t, AggregateData>* by_event_code =
-      hour_entry_to_update.mutable_by_event_code();
+      aggregate->mutable_by_event_code();
   uint64_t packed_event_codes =
       config::PackEventCodes(event_record.event()->integer_event().event_code());
   AggregateData& event_code_entry_to_update = (*by_event_code)[packed_event_codes];
