@@ -117,19 +117,10 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // that state to never be entered.
   void WaitUntilWorkerWaiting(std::chrono::seconds max_wait);
 
-  // Blocks for |max_wait| seconds or until the worker thread is in the state
-  // where there are Observations to be sent, but have not been sent because the
-  // device is in an ACTIVE state. This method is most useful if it can be
-  // arranged that there are no concurrent invocations of RequestSendSoon()
-  // (for example in a test) because such concurrent invocations might cause
-  // that state to never be entered.
-  void WaitUntilWorkerWaitingIdleDevice(std::chrono::seconds max_wait);
-
   // These diagnostic stats are mostly useful in a testing environment but
   // may possibly prove useful in production also.
   size_t num_send_attempts() const;
   size_t num_failed_attempts() const;
-  size_t num_delayed_sends() const;
   cobalt::util::Status last_send_status() const;
 
   // Disable allows enabling/disabling the ShippingManager. When the ShippingManager is disabled,
@@ -160,9 +151,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
   // Has the ShippingManager been shut down?
   bool shut_down() const;
-
-  // True if the device state is known and currently ACTIVE.
-  bool device_active();
 
   // Causes the ShippingManager to shut down. Any active sends will be canceled.
   // All condition variables will be notified in order to wake up any waiting
@@ -235,16 +223,10 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     bool idle = true;
     bool waiting_for_schedule = true;
 
-    // If true, the ShippingManager tried to send envelopes while the device
-    // was ACTIVE and is waiting for device to switch states before sending. The
-    // ShippingManager will only delay one consecutive upload at a time.
-    bool waiting_for_idle_device = false;
-
     // These diagnostic stats are mostly useful in a testing environment but
     // may possibly prove useful in production also.
     size_t num_send_attempts = 0;
     size_t num_failed_attempts = 0;
-    size_t num_delayed_sends = 0;
     cobalt::util::Status last_send_status;
 
     bool is_disabled = false;
@@ -255,7 +237,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     std::condition_variable_any shutdown_notifier;
     std::condition_variable_any idle_notifier;
     std::condition_variable_any waiting_for_schedule_notifier;
-    std::condition_variable_any waiting_for_idle_device_notifier;
 
     [[nodiscard]] bool ObservationsAvailable() const {
       return !observation_store->Empty() && !is_disabled;
