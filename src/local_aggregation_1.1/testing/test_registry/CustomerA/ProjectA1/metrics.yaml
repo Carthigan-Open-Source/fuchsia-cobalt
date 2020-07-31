@@ -32,3 +32,71 @@ metric_definitions:
       - id: 1
         report_name: "fleetwide_means_report"
         report_type: FLEETWIDE_MEANS
+      - id: 2
+        report_name: "unique_device_numeric_stats_report_7_day_sum"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: SUM_PROCEDURE
+        local_aggregation_period: WINDOW_7_DAYS
+      - id: 3
+        report_name: "unique_device_numeric_stats_report_7_day_min"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: MIN_PROCEDURE
+        local_aggregation_period: WINDOW_7_DAYS
+      - id: 4
+        report_name: "unique_device_numeric_stats_report_7_day_max"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: MAX_PROCEDURE
+        local_aggregation_period: WINDOW_7_DAYS
+      - id: 5
+        report_name: "unique_device_numeric_stats_report_7_day_mean"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: MEAN
+        local_aggregation_period: WINDOW_7_DAYS
+      - id: 6
+        report_name: "unique_device_numeric_stats_report_7_day_median"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: MEDIAN
+        local_aggregation_period: WINDOW_7_DAYS
+      - id: 7
+        report_name: "unique_device_numeric_stats_report_7_day_75th_percentile"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 75
+        local_aggregation_period: WINDOW_7_DAYS
+      - id: 8
+        report_name: "unique_device_numeric_stats_report_7_day_99th_percentile"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 99
+        local_aggregation_period: WINDOW_7_DAYS
+
+      - id: 9
+        report_name: "hourly_value_numeric_stats_sum"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: SUM_PROCEDURE
+      - id: 10
+        report_name: "hourly_value_numeric_stats_min"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: MIN_PROCEDURE
+      - id: 11
+        report_name: "hourly_value_numeric_stats_max"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: MAX_PROCEDURE
+      - id: 12
+        report_name: "hourly_value_numeric_stats_mean"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: MEAN
+      - id: 13
+        report_name: "hourly_value_numeric_stats_median"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: MEDIAN
+      - id: 14
+        report_name: "hourly_value_numeric_stats_75th_percentile"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 75
+      - id: 15
+        report_name: "hourly_value_numeric_stats_99th_percentile"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 99

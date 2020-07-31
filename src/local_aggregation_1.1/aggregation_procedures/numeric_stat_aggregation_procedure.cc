@@ -1,0 +1,190 @@
+// Copyright 2020 The Fuchsia Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+#include "src/local_aggregation_1.1/aggregation_procedures/numeric_stat_aggregation_procedure.h"
+
+#include <algorithm>
+#include <limits>
+#include <memory>
+
+#include "src/lib/statusor/status_macros.h"
+#include "src/local_aggregation_1.1/local_aggregation.pb.h"
+#include "src/pb/observation.pb.h"
+#include "src/registry/packed_event_codes.h"
+#include "src/registry/report_definition.pb.h"
+
+namespace cobalt::local_aggregation {
+
+NumericStatAggregationProcedure::NumericStatAggregationProcedure(const ReportDefinition &report)
+    : AggregationProcedure(report) {}
+
+std::unique_ptr<NumericStatAggregationProcedure> NumericStatAggregationProcedure::New(
+    const ReportDefinition &report) {
+  switch (report.local_aggregation_procedure()) {
+    case ReportDefinition::SUM_PROCEDURE:
+      return std::make_unique<SumNumericStatAggregationProcedure>(report);
+    case ReportDefinition::MIN_PROCEDURE:
+      return std::make_unique<MinNumericStatAggregationProcedure>(report);
+    case ReportDefinition::MAX_PROCEDURE:
+      return std::make_unique<MaxNumericStatAggregationProcedure>(report);
+    case ReportDefinition::MEAN:
+      return std::make_unique<MeanNumericStatAggregationProcedure>(report);
+    case ReportDefinition::MEDIAN:
+      return std::make_unique<MedianNumericStatAggregationProcedure>(report);
+    case ReportDefinition::PERCENTILE_N:
+      return std::make_unique<PercentileNNumericStatAggregationProcedure>(report);
+    default:
+      LOG(ERROR) << "Unexpected aggregation procedure. Nothing will be collected";
+      return nullptr;
+  }
+}
+
+bool NumericStatAggregationProcedure::IsDaily() const {
+  switch (report_type()) {
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+      return true;
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
+      return false;
+    default:
+      LOG(ERROR) << "Unexpected report_type for NumericStatAggregationProcedure: " << report_type()
+                 << ". Defaulting to IsDaily=true.";
+      return true;
+  }
+}
+
+void NumericStatAggregationProcedure::UpdateEventCodeAggregate(
+    const logger::EventRecord &event_record, EventCodeAggregate *aggregate) {
+  // TODO(fxbug.dev/53775): Handle the case where event_record is malformed.
+  AggregateData *data_to_update = &(*aggregate->mutable_by_event_code())[config::PackEventCodes(
+      event_record.event()->integer_event().event_code())];
+
+  UpdateAggregateData(event_record.event()->integer_event().value(), data_to_update);
+}
+
+lib::statusor::StatusOr<std::unique_ptr<Observation>>
+NumericStatAggregationProcedure::GenerateSingleObservation(
+    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates) {
+  std::map<uint64_t, std::vector<const AggregateData *>> aggregates_by_event_code;
+
+  for (const auto *aggregate : aggregates) {
+    for (const auto &[packed_event_vector, aggregate] : aggregate->by_event_code()) {
+      aggregates_by_event_code[packed_event_vector].push_back(&aggregate);
+    }
+  }
+
+  std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
+  data.reserve(aggregates_by_event_code.size());
+  for (auto [packed_event_vector, aggregates] : aggregates_by_event_code) {
+    data.emplace_back(
+        std::make_tuple(config::UnpackEventCodes(packed_event_vector), CollectValue(aggregates)));
+  }
+
+  return encoder->EncodeIntegerObservation(data);
+}
+
+void SumNumericStatAggregationProcedure::UpdateAggregateData(int64_t value,
+                                                             AggregateData *aggregate_data) {
+  aggregate_data->set_integer_value(aggregate_data->integer_value() + value);
+}
+int64_t SumNumericStatAggregationProcedure::CollectValue(
+    const std::vector<const AggregateData *> &aggregates) {
+  int64_t value = 0;
+  for (const auto *aggregate : aggregates) {
+    value += aggregate->integer_value();
+  }
+  return value;
+}
+
+void MinNumericStatAggregationProcedure::UpdateAggregateData(int64_t value,
+                                                             AggregateData *aggregate_data) {
+  if (aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
+    aggregate_data->set_integer_value(std::min(aggregate_data->integer_value(), value));
+  } else {
+    aggregate_data->set_integer_value(value);
+  }
+}
+int64_t MinNumericStatAggregationProcedure::CollectValue(
+    const std::vector<const AggregateData *> &aggregates) {
+  int64_t value = std::numeric_limits<int64_t>::max();
+  for (const auto *aggregate : aggregates) {
+    value = std::min(value, aggregate->integer_value());
+  }
+  return value;
+}
+
+void MaxNumericStatAggregationProcedure::UpdateAggregateData(int64_t value,
+                                                             AggregateData *aggregate_data) {
+  if (aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
+    aggregate_data->set_integer_value(std::max(aggregate_data->integer_value(), value));
+  } else {
+    aggregate_data->set_integer_value(value);
+  }
+}
+int64_t MaxNumericStatAggregationProcedure::CollectValue(
+    const std::vector<const AggregateData *> &aggregates) {
+  int64_t value = std::numeric_limits<int64_t>::min();
+  for (const auto *aggregate : aggregates) {
+    value = std::max(value, aggregate->integer_value());
+  }
+  return value;
+}
+
+void MeanNumericStatAggregationProcedure::UpdateAggregateData(int64_t value,
+                                                              AggregateData *aggregate_data) {
+  SumAndCount *sum_and_count = aggregate_data->mutable_sum_and_count();
+  sum_and_count->set_sum(sum_and_count->sum() + value);
+  sum_and_count->set_count(sum_and_count->count() + 1);
+}
+int64_t MeanNumericStatAggregationProcedure::CollectValue(
+    const std::vector<const AggregateData *> &aggregates) {
+  int64_t sum = 0;
+  uint32_t count = 0;
+  for (const auto *aggregate : aggregates) {
+    sum += aggregate->sum_and_count().sum();
+    count += aggregate->sum_and_count().count();
+  }
+  return sum / count;
+}
+
+void MedianNumericStatAggregationProcedure::UpdateAggregateData(int64_t value,
+                                                                AggregateData *aggregate_data) {
+  aggregate_data->mutable_integer_values()->add_value(value);
+}
+
+namespace {
+std::vector<int64_t> CollectValues(const std::vector<const AggregateData *> &aggregates) {
+  std::vector<int64_t> values;
+  for (const auto *aggregate : aggregates) {
+    values.insert(values.end(), aggregate->integer_values().value().begin(),
+                  aggregate->integer_values().value().end());
+  }
+
+  sort(values.begin(), values.end());
+
+  return values;
+}
+}  // namespace
+
+int64_t MedianNumericStatAggregationProcedure::CollectValue(
+    const std::vector<const AggregateData *> &aggregates) {
+  std::vector<int64_t> values = CollectValues(aggregates);
+
+  if (values.size() % 2 == 0) {
+    return (values[values.size() / 2 - 1] + values[values.size() / 2]) / 2;
+  }
+  return values[values.size() / 2];
+}
+
+int64_t PercentileNNumericStatAggregationProcedure::CollectValue(
+    const std::vector<const AggregateData *> &aggregates) {
+  std::vector<int64_t> values = CollectValues(aggregates);
+
+  auto index = static_cast<uint32_t>((static_cast<double>(percentile_n_) / 100.0) *
+                                     static_cast<double>(values.size()));
+  return values[index];
+}
+
+}  // namespace cobalt::local_aggregation

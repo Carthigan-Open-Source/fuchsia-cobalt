@@ -134,6 +134,11 @@ class AggregationProcedure {
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates) = 0;
 
+  ReportDefinition::ReportType report_type() const { return report_type_; }
+
+  EventCodeAggregate *GetEventCodeAggregate(const logger::EventRecord &event_record,
+                                            ReportAggregate *aggregate) const;
+
  private:
   // Returns a mutable reference to the EventCodeAggregate associated with the given time specifier.
   //
@@ -142,6 +147,7 @@ class AggregationProcedure {
   EventCodeAggregate *GetEventCodeAggregate(uint32_t time, ReportAggregate *aggregate) const;
 
   OnDeviceAggregationWindow window_;
+  ReportDefinition::ReportType report_type_;
 };
 
 class UnimplementedAggregationProcedure : public AggregationProcedure {

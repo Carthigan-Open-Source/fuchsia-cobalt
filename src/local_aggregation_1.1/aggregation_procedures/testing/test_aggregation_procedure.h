@@ -8,6 +8,7 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
+#include "src/logger/event_record.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
@@ -32,16 +33,20 @@ class TestAggregationProcedure : public ::testing::Test {
     return AggregationProcedure::Get(*metric, report);
   }
 
-  logger::EventRecord MakeEventRecord() {
-    return logger::EventRecord(
+  logger::EventRecord MakeEventRecord(AggregationProcedure::TimeInfo time_info) {
+    logger::EventRecord record(
         global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId),
         current_metric_id_);
+
+    record.event()->set_day_index(time_info.day_index);
+    record.event()->set_hour_id(time_info.hour_id);
+
+    return record;
   }
 
   void AddOccurrenceEvents(uint32_t num_events, uint32_t hour_id, AggregationProcedure* procedure,
                            ReportAggregate* aggregate) {
-    auto record = MakeEventRecord();
-    record.event()->set_hour_id(hour_id);
+    auto record = MakeEventRecord(AggregationProcedure::TimeInfo::FromHourId(hour_id));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
 
@@ -57,8 +62,8 @@ class TestAggregationProcedure : public ::testing::Test {
 
   void AddIntegerEvents(uint32_t num_events, int64_t value, uint32_t hour_id,
                         AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    logger::EventRecord record = MakeEventRecord();
-    record.event()->set_hour_id(hour_id);
+    logger::EventRecord record =
+        MakeEventRecord(AggregationProcedure::TimeInfo::FromHourId(hour_id));
     IntegerEvent* event = record.event()->mutable_integer_event();
     event->add_event_code(0);
     event->set_value(value);

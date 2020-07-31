@@ -24,6 +24,7 @@ class EventRecord {
     metric_ = project_context_->GetMetric(metric_id);
   }
   ~EventRecord() = default;
+  EventRecord(EventRecord&& rhs) = default;
 
   // Get the ProjectContext associated with this Event.
   [[nodiscard]] const ProjectContext* project_context() const { return project_context_.get(); }
@@ -45,7 +46,7 @@ class EventRecord {
  private:
   const std::shared_ptr<const ProjectContext> project_context_;
   const MetricDefinition* metric_;
-  const std::unique_ptr<Event> event_;
+  std::unique_ptr<Event> event_;
 };
 
 }  // namespace cobalt::logger

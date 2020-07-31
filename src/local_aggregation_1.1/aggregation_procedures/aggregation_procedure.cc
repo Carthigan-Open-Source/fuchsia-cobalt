@@ -8,6 +8,7 @@
 #include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/count_aggregation_procedure.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/numeric_stat_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/sum_and_count_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/logging.h"
@@ -43,7 +44,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
         case MetricDefinition::OCCURRENCE:
           return std::make_unique<UnimplementedAggregationProcedure>("COUNT_AS_INTEGER");
         case MetricDefinition::INTEGER:
-          return std::make_unique<UnimplementedAggregationProcedure>("NUMERIC_STAT");
+          return NumericStatAggregationProcedure::New(report);
         default:
           LOG(ERROR) << "Report of type UNIQUE_DEVICE_HISTOGRAMS is not valid for metric of type: "
                      << metric.metric_type();
@@ -65,6 +66,15 @@ AggregationProcedure::AggregationProcedure(const ReportDefinition &report) {
   // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been switched to
   // OnDeviceAggregationWindow.
   window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
+  report_type_ = report.report_type();
+}
+
+EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(
+    const logger::EventRecord &event_record, ReportAggregate *aggregate) const {
+  if (IsDaily()) {
+    return GetEventCodeAggregate(event_record.event()->day_index(), aggregate);
+  }
+  return GetEventCodeAggregate(event_record.event()->hour_id(), aggregate);
 }
 
 EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(uint32_t time,
