@@ -28,6 +28,19 @@ lib::statusor::StatusOr<std::vector<Observation>> PrivacyEncoder::MakePrivateObs
   return ObservationsFromIndices(indices_with_noise);
 }
 
+lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
+    const MetricDefinition &metric_def, const ReportDefinition &report_def) {
+  switch (report_def.report_type()) {
+    case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
+      return GetNumEventVectors(metric_def) - 1;
+      break;
+    }
+
+    default:
+      return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
+  }
+}
+
 lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVector(
     const Observation &observation, const MetricDefinition &metric_def,
     const ReportDefinition &report_def) {
@@ -90,19 +103,6 @@ PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(const Observation &observ
     }
   }
   return occurred_indices;
-}
-
-lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
-    const MetricDefinition &metric_def, const ReportDefinition &report_def) {
-  switch (report_def.report_type()) {
-    case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
-      return GetNumEventVectors(metric_def) - 1;
-      break;
-    }
-
-    default:
-      return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
-  }
 }
 
 }  // namespace cobalt::logger

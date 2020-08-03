@@ -31,6 +31,11 @@ class PrivacyEncoder {
       const Observation *observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def);
 
+  // Returns the maximum index of a PrivateIndexObservation for the metric and report specified by
+  // |metric_def| and |report_def|.
+  static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
+                                                             const ReportDefinition &report_def);
+
  private:
   friend class PrivacyEncoderTest;
 
@@ -46,9 +51,6 @@ class PrivacyEncoder {
   lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(const std::vector<uint64_t> &indices,
                                                           const MetricDefinition &metric_def,
                                                           const ReportDefinition &report_def);
-
-  static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
-                                                             const ReportDefinition &report_def);
 
   std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen_;
 };

@@ -33,11 +33,6 @@ class PrivacyEncoderTest : public testing::Test {
     return privacy_encoder_->AddNoise(indices, metric_def, report_def);
   }
 
-  static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
-                                                             const ReportDefinition &report_def) {
-    return PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
-  }
-
  private:
   std::unique_ptr<PrivacyEncoder> privacy_encoder_;
 };
@@ -129,7 +124,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
   ReportDefinition report_def;
   report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
 
-  auto status_or = MaxIndexForReport(metric_def, report_def);
+  auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
   ASSERT_TRUE(status_or.ok());
 }
 
@@ -138,7 +133,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {
   ReportDefinition report_def;
   report_def.set_report_type(ReportDefinition::CUSTOM_RAW_DUMP);
 
-  auto status_or = MaxIndexForReport(metric_def, report_def);
+  auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::UNIMPLEMENTED);
 }
