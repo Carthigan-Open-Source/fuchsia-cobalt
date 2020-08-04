@@ -34,6 +34,12 @@ rustc_test("source_generator_interop_test") {
     ":rustc_registry_ns_rustlib",
     ":rustc_registry_rustlib",
   ]
+
+  if (is_fuchsia_tree) {
+    enforce_source_listing = true
+
+    sources = [ "tests/source_generator_interop_test.rs" ]
+  }
 }
 
 rustc_library("cobalt-client") {
@@ -42,6 +48,15 @@ rustc_library("cobalt-client") {
   version = "0.1.0"
 
   with_unit_tests = true
+
+  if (is_fuchsia_tree) {
+    enforce_source_listing = true
+
+    sources = [
+      "src/lib.rs",
+      "src/traits.rs",
+    ]
+  }
 
   visibility = []
   visibility = [ "*" ]
