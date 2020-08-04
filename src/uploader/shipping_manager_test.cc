@@ -358,7 +358,7 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   EXPECT_LE(2 * 40, event.event_count_event().count());  // This is an estimate.
 }
 
-// Trys to add an Observation that is too big. Tests that kObservationTooBig
+// Tries to add an Observation that is too big. Tests that kObservationTooBig
 // is returned.
 TEST_F(ShippingManagerTest, ObservationTooBig) {
   // Init with a very long time for the regular schedule interval but
@@ -688,6 +688,8 @@ TEST_F(ShippingManagerTest, DelaysUntilDeviceStateIdle) {
   // does not have to wait.
   Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
 
+  // Ensure that the ShippingManager uploads because the device became idle, not
+  // because it forces upload after two failed attempts.
   {
     std::unique_lock<std::mutex> lock(http_client_->mutex);
 
@@ -716,6 +718,8 @@ TEST_F(ShippingManagerTest, DelaysUntilDeviceStateUnknown) {
   // does not have to wait.
   Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
 
+  // Ensure that the ShippingManager uploads because the device became idle, not
+  // because it forces upload after two failed attempts.
   {
     std::unique_lock<std::mutex> lock(http_client_->mutex);
 
