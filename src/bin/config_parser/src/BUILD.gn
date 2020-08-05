@@ -29,7 +29,8 @@ go_library("yamlpb_test_lib") {
 }
 
 go_library("config_parser") {
-  source_dir = "config_parser"
+  name = target_name
+  source_dir = target_name
 
   sources = [
     "config_parser.go",
@@ -65,7 +66,8 @@ go_test("config_parser_test") {
 }
 
 go_library("config_validator") {
-  source_dir = "config_validator"
+  name = target_name
+  source_dir = target_name
   sources = [
     "int_buckets.go",
     "metric_definitions.go",
@@ -92,7 +94,8 @@ go_test("config_validator_test") {
 }
 
 go_library("source_generator") {
-  source_dir = "source_generator"
+  name = target_name
+  source_dir = target_name
   sources = [
     "cpp.go",
     "dart.go",
@@ -133,7 +136,8 @@ go_test("source_generator_test") {
 }
 
 go_library("yamlpb") {
-  source_dir = "yamlpb"
+  name = target_name
+  source_dir = target_name
   sources = [
     "yamlpb.go",
     "yamlpb_test.go",
@@ -158,7 +162,7 @@ go_test("yamlpb_test") {
 # This duplicates some source paths, but main needs to be relocated into a
 # package path for our go_build rules.
 go_library("main") {
-  name = "main"
+  name = target_name
 
   source_dir = "."
   sources = [ "config_parser_main.go" ]

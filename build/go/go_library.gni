@@ -8,10 +8,10 @@
 #
 #   name (optional)
 #     Name of the Go package.
-#     Defaults to the target name.
+#     Defaults to "go.fuchsia.dev/fuchsia/${source_dir}".
 #
 #   name_file (optional)
-#     Path to a file containing the name of the Go package..
+#     Path to a file containing the name of the Go package.
 #     This should be used when the package's name requires some computation in
 #     its own build target.
 #
@@ -36,10 +36,14 @@
 #     Scope giving the metadata of this library.
 #
 template("go_library") {
-  forward_variables_from(invoker, [ "visibility" ])
-
   assert(!(defined(invoker.name) && defined(invoker.name_file)),
          "Defining both name and name_file is not allowed")
+
+  source_dir = "."
+  if (defined(invoker.source_dir)) {
+    source_dir = invoker.source_dir
+  }
+
   if (defined(invoker.name)) {
     name_args = [
       "--name",
@@ -49,27 +53,24 @@ template("go_library") {
     # Make name_file a system-absolute path and add it to args.
     name_args = [
       "--name-file",
-      rebase_path(invoker.name_file, ""),
+      rebase_path(invoker.name_file),
     ]
   } else {
+    target_name_dir = get_label_info(":$target_name", "dir")
+    source_dir = rebase_path(source_dir, target_name_dir)
     name_args = [
       "--name",
-      target_name,
+      "go.fuchsia.dev/fuchsia/" + rebase_path(source_dir, "//"),
     ]
   }
-
-  source_dir = "."
-  if (defined(invoker.source_dir)) {
-    source_dir = invoker.source_dir
-  }
-
-  assert(defined(invoker.sources) || defined(invoker.no_sources), "sources or no_sources is required")
 
   go_sources = []
   if (defined(invoker.sources)) {
     go_sources = invoker.sources
   } else if (defined(invoker.no_sources)) {
-    not_needed(invoker, ["no_sources"])
+    not_needed(invoker, [ "no_sources" ])
+  } else {
+    assert(false, "sources or no_sources is required")
   }
 
   action(target_name) {
@@ -77,9 +78,7 @@ template("go_library") {
 
     library_file = "$target_gen_dir/$target_name.go_deps"
 
-    outputs = [
-      library_file,
-    ]
+    outputs = [ library_file ]
 
     deps = []
     dependent_libraries = []
@@ -114,6 +113,10 @@ template("go_library") {
       metadata = invoker.metadata
     }
 
-    forward_variables_from(invoker, [ "testonly" ])
+    forward_variables_from(invoker,
+                           [
+                             "testonly",
+                             "visibility",
+                           ])
   }
 }

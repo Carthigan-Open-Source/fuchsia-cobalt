@@ -9,7 +9,8 @@ import("//build/go/go_library.gni")
 import("//build/go/go_test.gni")
 
 go_library("validator") {
-  source_dir = "validator"
+  name = target_name
+  source_dir = target_name
   sources = [
     "customers.go",
     "escape_hatch.go",
@@ -39,7 +40,7 @@ go_test("validator_test") {
 # This duplicates some source paths, but main needs to be relocated into a
 # package path for our go_build rules.
 go_library("main") {
-  name = "main"
+  name = target_name
 
   sources = [ "config_change_validator_main.go" ]
   source_dir = "."

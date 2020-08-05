@@ -370,6 +370,7 @@ template("metrics_registry") {
 
     source_dir = target_gen_dir
     go_library("${target_name}_golib") {
+      name = target_name
       non_go_deps = [ ":$gen_target_name" ]
     }
   }
