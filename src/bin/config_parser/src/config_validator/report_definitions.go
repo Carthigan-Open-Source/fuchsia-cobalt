@@ -70,6 +70,7 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 	},
 	config.MetricDefinition_STRING: map[config.ReportDefinition_ReportType]bool{
 		config.ReportDefinition_STRING_HISTOGRAMS: true,
+		config.ReportDefinition_STRING_COUNTS:     true,
 	},
 	config.MetricDefinition_CUSTOM: map[config.ReportDefinition_ReportType]bool{
 		config.ReportDefinition_CUSTOM_RAW_DUMP: true,
@@ -87,6 +88,7 @@ var cobalt11ReportTypesSet = map[config.ReportDefinition_ReportType]bool{
 	config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS: true,
 	config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:  true,
 	config.ReportDefinition_STRING_HISTOGRAMS:           true,
+	config.ReportDefinition_STRING_COUNTS:               true,
 }
 
 func validateReportDefinitions(m config.MetricDefinition) error {
@@ -202,8 +204,10 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 	}
 
 	switch r.ReportType {
-	case config.ReportDefinition_STRING_HISTOGRAMS:
-		return validateStringHistogramsReportDef(r)
+	case
+		config.ReportDefinition_STRING_HISTOGRAMS,
+		config.ReportDefinition_STRING_COUNTS:
+		return validateStringCountsReportDef(r)
 	}
 
 	return nil
@@ -248,7 +252,8 @@ func validateReportWithPrivacy(r config.ReportDefinition) error {
 		}
 	case
 		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		config.ReportDefinition_STRING_HISTOGRAMS:
+		config.ReportDefinition_STRING_HISTOGRAMS,
+		config.ReportDefinition_STRING_COUNTS:
 		if err := validateMaxCount(r); err != nil {
 			return err
 		}
@@ -314,7 +319,7 @@ func validateNumericAggregationReportDef(r config.ReportDefinition) error {
 	return nil
 }
 
-func validateStringHistogramsReportDef(r config.ReportDefinition) error {
+func validateStringCountsReportDef(r config.ReportDefinition) error {
 	if r.IntBuckets != nil {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
 	}

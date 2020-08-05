@@ -57,7 +57,7 @@ func getMatchingReportType(mt config.MetricDefinition_MetricType) config.ReportD
 	case config.MetricDefinition_INTEGER_HISTOGRAM:
 		return config.ReportDefinition_FLEETWIDE_HISTOGRAMS
 	case config.MetricDefinition_STRING:
-		return config.ReportDefinition_STRING_HISTOGRAMS
+		return config.ReportDefinition_STRING_COUNTS
 	}
 
 	return config.ReportDefinition_REPORT_TYPE_UNSET
@@ -232,18 +232,18 @@ func TestValidateReportDefinitionForNumericAggregation(t *testing.T) {
 	}
 }
 
-// Test that int_buckets is not set if the report type is STRING_HISTOGRAMS.
-func TestValidateReportDefinitionForStringHistograms(t *testing.T) {
+// Test that int_buckets is not set if the report type is STRING_COUNTS.
+func TestValidateReportDefinitionForStringCounts(t *testing.T) {
 	r := makeValidReport()
-	r.ReportType = config.ReportDefinition_STRING_HISTOGRAMS
+	r.ReportType = config.ReportDefinition_STRING_COUNTS
 
 	if err := validateReportDefinition(r); err != nil {
-		t.Errorf("Failed validation for valid report of type STRING_HISTOGRAMS: %v", err)
+		t.Errorf("Failed validation for valid report of type STRING_COUNTS: %v", err)
 	}
 
 	r.IntBuckets = &config.IntegerBuckets{}
 	if err := validateReportDefinition(r); err == nil {
-		t.Error("Accepted report definition of type STRING_HISTOGRAMS with int_buckets specified.")
+		t.Error("Accepted report definition of type STRING_COUNTS with int_buckets specified.")
 	}
 }
 
