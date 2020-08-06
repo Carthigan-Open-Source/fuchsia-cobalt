@@ -133,11 +133,15 @@ ImmediateLocalAggregateStorage::GetMetricAggregate(const uint32_t customer_id,
       return MetricAggregateRef(customer_id, project_id, metric_id, &aggregates_[tuple], this,
                                 mutex_);
     }
+    return util::Status(
+        util::StatusCode::NOT_FOUND,
+        absl::StrCat("Metric id `", metric_id, "` not found in registry for project (", customer_id,
+                     ", ", project_id, ")"));
   }
 
-  return util::Status(util::StatusCode::NOT_FOUND,
-                      absl::StrCat("Unable to find metric aggregate for (", customer_id, ", ",
-                                   project_id, ", ", metric_id, ")"));
+  return util::Status(
+      util::StatusCode::NOT_FOUND,
+      absl::StrCat("Project (", customer_id, ", ", project_id, ") not found in registry"));
 }
 
 util::Status ImmediateLocalAggregateStorage::SaveMetricAggregate(const uint32_t customer_id,
