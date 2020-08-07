@@ -222,14 +222,14 @@ message NumericStatsReportRow {
   double percentile_99 = 199;
 }
 
-// A row of output for reports that utilize the STRING_HISTOGRAMS
-// global aggregation procedure, namely the STRING_HISTOGRAM report type.
+// A row of output for reports that utilize the STRING_HISTOGRAMS global
+// aggregation procedure, namely the STRING_COUNTS report type.
 //
-// This row gives one string and its associated count for the string histogram
-// associated with a date, a system_profile and an event_vector.
+// This row gives one string and its associated count of occurrences for the
+// string associated with a date, a system_profile and an event_vector.
 //
 // This is part of Cobalt 1.1.
-message StringHistogramReportRow {
+message StringCountReportRow {
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -255,7 +255,8 @@ message StringHistogramReportRow {
 
   // The count for this string.  Unless the report is
   // configured to not use any local differential privacy noise, each of these
-  // value is an estimate and has been truncated to fit in a double.
+  // value is an estimate and has been truncated to fit in a double. Also the
+  // value is truncated to MAX_DOUBLE.
   double count = 5;
 }
 
