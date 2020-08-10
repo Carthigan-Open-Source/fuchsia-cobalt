@@ -6,7 +6,6 @@ package config_validator
 
 import (
 	"config"
-	"errors"
 	"fmt"
 )
 
@@ -180,8 +179,6 @@ func validateReportDefinitionForType(r config.ReportDefinition) error {
 		config.ReportDefinition_PER_DEVICE_HISTOGRAM:
 		return validateReportsDeprecatedInCobalt11(r)
 
-	case config.ReportDefinition_CUSTOM_RAW_DUMP:
-		return validateCustomRawDumpReportDef(r)
 	}
 
 	return validateReportsAddedInCobalt11(r)
@@ -190,10 +187,6 @@ func validateReportDefinitionForType(r config.ReportDefinition) error {
 // Validate reports with a type added in Cobalt 1.1.
 func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err != nil {
-		return err
-	}
-
-	if err := validateHasNoCustomRawDumpOnlyFields(r); err != nil {
 		return err
 	}
 
@@ -216,10 +209,6 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 // Validate reports with a type deprecated in Cobalt 1.1.
 func validateReportsDeprecatedInCobalt11(r config.ReportDefinition) error {
 	if err := validateHasNoCobalt11OnlyFields(r); err != nil {
-		return err
-	}
-
-	if err := validateHasNoCustomRawDumpOnlyFields(r); err != nil {
 		return err
 	}
 
@@ -324,13 +313,6 @@ func validateStringCountsReportDef(r config.ReportDefinition) error {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
 	}
 
-	return nil
-}
-
-func validateCustomRawDumpReportDef(r config.ReportDefinition) error {
-	if len(r.OutputLocation) == 0 {
-		return errors.New("output_location is required for reports of type CUSTOM_RAW_DUMP.")
-	}
 	return nil
 }
 
@@ -439,16 +421,6 @@ func validateHasNoFieldsDeprecatedInCobalt11(r config.ReportDefinition) error {
 
 	if len(r.AggregationWindow) != 0 {
 		return fmt.Errorf("The aggregation_window field cannot be set for reports of type %s", rt)
-	}
-
-	return nil
-}
-
-func validateHasNoCustomRawDumpOnlyFields(r config.ReportDefinition) error {
-	rt := r.ReportType
-
-	if r.OutputLocation != "" {
-		return fmt.Errorf("The output_location field cannot be set for reports of type %s", rt)
 	}
 
 	return nil

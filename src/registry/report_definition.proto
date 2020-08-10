@@ -747,9 +747,9 @@ message ReportDefinition {
   // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
   repeated OnDeviceAggregationWindow aggregation_window = 16;
 
-  // This field is used only with CUSTOM_RAW_DUMP Report type. Used to
-  // specify the path to the location the metrics should be written to.
-  string output_location = 12;
+  // DEPRECATED: CUSTOM_RAW_DUMP output location is now stored in internal
+  // Cobalt metadata.
+  string output_location = 12 [deprecated = true];
 
   // This field can be used with all Report types. When set, the generated
   // report will exclude an Observation if there are not at least

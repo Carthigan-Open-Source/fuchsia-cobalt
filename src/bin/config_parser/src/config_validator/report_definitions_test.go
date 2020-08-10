@@ -574,16 +574,6 @@ func TestValidateHasNoFieldsDeprecatedInCobalt11(t *testing.T) {
 	}
 }
 
-func TestValidateHasNoCustomRawDumpOnlyFields(t *testing.T) {
-	r := config.ReportDefinition{
-		OutputLocation: "output_location",
-	}
-
-	if err := validateHasNoCustomRawDumpOnlyFields(r); err == nil {
-		t.Error("Accepted non-CUSTOM_RAW_DUMP report with output_location set.")
-	}
-}
-
 func TestValidateMinMaxValue(t *testing.T) {
 	r := config.ReportDefinition{}
 
@@ -616,21 +606,5 @@ func TestValidateMinMaxValue(t *testing.T) {
 
 	if err := validateMinValueMaxValue(r); err != nil {
 		t.Errorf("Failed to validate valid min_value max_value combination: %v", err)
-	}
-}
-
-func TestValidateCustomRawDumpReportDef(t *testing.T) {
-	r := config.ReportDefinition{}
-
-	if err := validateCustomRawDumpReportDef(r); err == nil {
-		t.Error("Accepted CUSTOM_RAW_DUMP report def with no output_location.")
-	}
-
-	r = config.ReportDefinition{
-		OutputLocation: "Something",
-	}
-
-	if err := validateCustomRawDumpReportDef(r); err != nil {
-		t.Errorf("Failed to validate CUSTOM_RAW_DUMP report def with: %s", err)
 	}
 }
