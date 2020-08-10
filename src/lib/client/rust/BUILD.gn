@@ -36,8 +36,6 @@ rustc_test("source_generator_interop_test") {
   ]
 
   if (is_fuchsia_tree) {
-    enforce_source_listing = true
-
     sources = [ "tests/source_generator_interop_test.rs" ]
   }
 }
@@ -50,8 +48,6 @@ rustc_library("cobalt-client") {
   with_unit_tests = true
 
   if (is_fuchsia_tree) {
-    enforce_source_listing = true
-
     sources = [
       "src/lib.rs",
       "src/traits.rs",
