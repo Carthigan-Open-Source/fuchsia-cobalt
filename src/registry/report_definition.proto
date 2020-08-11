@@ -37,9 +37,8 @@ option go_package = "config";
 // MetricDefinition called the owning MetricDefinition.
 // Next ID: 26
 message ReportDefinition {
-  reserved 5, 6, 7;
-  reserved "expected_population_size", "expected_string_set_size", "threshold";
-  // Next id: 20
+  reserved 5, 6, 7, 12;
+  reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
 
   // Unique name for this Report within its owning MetricDefinition.
   // The name must obey the syntax of a C variable name and must have length
@@ -743,10 +742,6 @@ message ReportDefinition {
   //
   // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
   repeated OnDeviceAggregationWindow aggregation_window = 16;
-
-  // DEPRECATED: CUSTOM_RAW_DUMP output location is now stored in internal
-  // Cobalt metadata.
-  string output_location = 12 [deprecated = true];
 
   // This field can be used with all Report types. When set, the generated
   // report will exclude an Observation if there are not at least
