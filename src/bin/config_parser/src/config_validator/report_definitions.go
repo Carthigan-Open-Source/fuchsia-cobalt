@@ -68,8 +68,7 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS: true,
 	},
 	config.MetricDefinition_STRING: map[config.ReportDefinition_ReportType]bool{
-		config.ReportDefinition_STRING_HISTOGRAMS: true,
-		config.ReportDefinition_STRING_COUNTS:     true,
+		config.ReportDefinition_STRING_COUNTS: true,
 	},
 	config.MetricDefinition_CUSTOM: map[config.ReportDefinition_ReportType]bool{
 		config.ReportDefinition_CUSTOM_RAW_DUMP: true,
@@ -86,7 +85,6 @@ var cobalt11ReportTypesSet = map[config.ReportDefinition_ReportType]bool{
 	config.ReportDefinition_FLEETWIDE_MEANS:             true,
 	config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS: true,
 	config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:  true,
-	config.ReportDefinition_STRING_HISTOGRAMS:           true,
 	config.ReportDefinition_STRING_COUNTS:               true,
 }
 
@@ -197,9 +195,7 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 	}
 
 	switch r.ReportType {
-	case
-		config.ReportDefinition_STRING_HISTOGRAMS,
-		config.ReportDefinition_STRING_COUNTS:
+	case config.ReportDefinition_STRING_COUNTS:
 		return validateStringCountsReportDef(r)
 	}
 
@@ -241,7 +237,6 @@ func validateReportWithPrivacy(r config.ReportDefinition) error {
 		}
 	case
 		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		config.ReportDefinition_STRING_HISTOGRAMS,
 		config.ReportDefinition_STRING_COUNTS:
 		if err := validateMaxCount(r); err != nil {
 			return err
