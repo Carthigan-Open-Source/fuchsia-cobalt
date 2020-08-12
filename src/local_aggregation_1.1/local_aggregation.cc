@@ -11,6 +11,7 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
+#include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation_batch.pb.h"
@@ -26,7 +27,8 @@ LocalAggregation::LocalAggregation(
                                                     cfg.local_aggregate_store_dir, fs,
                                                     global_project_context_factory)),
       observation_generator_(aggregate_storage_.get(), encoder, global_project_context_factory,
-                             metadata_builder, observation_writer) {}
+                             metadata_builder, observation_writer,
+                             logger::PrivacyEncoder::MakeSecurePrivacyEncoder()) {}
 
 util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
   CB_ASSIGN_OR_RETURN(

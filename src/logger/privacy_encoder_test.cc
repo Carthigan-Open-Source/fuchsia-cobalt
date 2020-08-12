@@ -23,7 +23,8 @@ class PrivacyEncoderTest : public testing::Test {
     return PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
   }
 
-  static std::vector<Observation> ObservationsFromIndices(const std::vector<uint64_t> &indices) {
+  static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
+      const std::vector<uint64_t> &indices) {
     return PrivacyEncoder::ObservationsFromIndices(indices);
   }
 
@@ -33,39 +34,57 @@ class PrivacyEncoderTest : public testing::Test {
     return privacy_encoder_->AddNoise(indices, metric_def, report_def);
   }
 
+  lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>> MakePrivateObservations(
+      const Observation *observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def) {
+    return privacy_encoder_->MakePrivateObservations(observation, metric_def, report_def);
+  }
+
  private:
   std::unique_ptr<PrivacyEncoder> privacy_encoder_;
 };
 
-TEST_F(PrivacyEncoderTest, NoAddedPrivacyReport) {
+TEST_F(PrivacyEncoderTest, MaybeMakePrivateObservationsNoAddedPrivacyReport) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  report_def.set_privacy_level(ReportDefinition::NO_ADDED_PRIVACY);
+  auto observation = std::make_unique<Observation>();
+  Observation *expected = observation.get();
+  auto status_or = GetPrivacyEncoder()->MaybeMakePrivateObservations(std::move(observation),
+                                                                     metric_def, report_def);
+  ASSERT_TRUE(status_or.ok());
+  auto observations = std::move(status_or.ValueOrDie());
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].get(), expected);
+}
+
+TEST_F(PrivacyEncoderTest, MakePrivateObservationsNoAddedPrivacyReport) {
   MetricDefinition metric_def;
   ReportDefinition report_def;
   report_def.set_privacy_level(ReportDefinition::NO_ADDED_PRIVACY);
   Observation observation;
-  auto status_or =
-      GetPrivacyEncoder()->MakePrivateObservations(&observation, metric_def, report_def);
+  auto status_or = MakePrivateObservations(&observation, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
 }
 
-TEST_F(PrivacyEncoderTest, UnimplementedReportType) {
+TEST_F(PrivacyEncoderTest, MakePrivateObservationsUnimplementedReportType) {
   MetricDefinition metric_def;
   ReportDefinition report_def;
   report_def.set_privacy_level(ReportDefinition::LOW_PRIVACY);
   report_def.set_report_type(ReportDefinition::CUSTOM_RAW_DUMP);
   Observation observation;
-  auto status_or =
-      GetPrivacyEncoder()->MakePrivateObservations(&observation, metric_def, report_def);
+  auto status_or = MakePrivateObservations(&observation, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
   EXPECT_EQ(status_or.status().error_code(), util::UNIMPLEMENTED);
 }
 
-TEST_F(PrivacyEncoderTest, NullObservation) {
+TEST_F(PrivacyEncoderTest, MakePrivateObservationsNullObservation) {
   MetricDefinition metric_def;
   ReportDefinition report_def;
   report_def.set_privacy_level(ReportDefinition::LOW_PRIVACY);
   report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
-  auto status_or = GetPrivacyEncoder()->MakePrivateObservations(nullptr, metric_def, report_def);
+  auto status_or = MakePrivateObservations(nullptr, metric_def, report_def);
   ASSERT_TRUE(status_or.ok());
 }
 
@@ -109,8 +128,8 @@ TEST_F(PrivacyEncoderTest, ObservationsFromIndices) {
   auto observations = ObservationsFromIndices(indices);
   ASSERT_EQ(observations.size(), indices.size());
   for (size_t i = 0; i < observations.size(); ++i) {
-    ASSERT_EQ(observations[i].observation_type_case(), Observation::kPrivateIndex);
-    EXPECT_EQ(observations[i].private_index().index(), indices[i]);
+    ASSERT_EQ(observations[i]->observation_type_case(), Observation::kPrivateIndex);
+    EXPECT_EQ(observations[i]->private_index().index(), indices[i]);
   }
 }
 

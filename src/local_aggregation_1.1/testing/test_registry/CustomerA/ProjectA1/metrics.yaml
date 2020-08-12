@@ -10,16 +10,19 @@ metric_definitions:
       - id: 1
         report_name: "fleetwide_occurrence_counts_report"
         report_type: FLEETWIDE_OCCURRENCE_COUNTS
+        privacy_level: NO_ADDED_PRIVACY
       - id: 2
         report_name: "unique_device_counts_report_1_day"
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_1_DAY
+        privacy_level: NO_ADDED_PRIVACY
       - id: 3
         report_name: "unique_device_counts_report_7_days"
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_7_DAYS
+        privacy_level: NO_ADDED_PRIVACY
   - id: 2
     metric_name: "integer_metric"
     metric_type: INTEGER

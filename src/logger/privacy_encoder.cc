@@ -10,11 +10,29 @@ namespace cobalt::logger {
 PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen)
     : gen_(std::move(gen)) {}
 
-lib::statusor::StatusOr<std::vector<Observation>> PrivacyEncoder::MakePrivateObservations(
-    const Observation *observation, const MetricDefinition &metric_def,
-    const ReportDefinition &report_def) {
+std::unique_ptr<PrivacyEncoder> PrivacyEncoder::MakeSecurePrivacyEncoder() {
+  return std::make_unique<PrivacyEncoder>(std::make_unique<SecureRandomNumberGenerator>());
+}
+
+lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
+PrivacyEncoder::MaybeMakePrivateObservations(std::unique_ptr<Observation> observation,
+                                             const MetricDefinition &metric_def,
+                                             const ReportDefinition &report_def) {
+  if (report_def.privacy_level() > ReportDefinition::NO_ADDED_PRIVACY) {
+    return MakePrivateObservations(observation.get(), metric_def, report_def);
+  }
+
+  std::vector<std::unique_ptr<Observation>> observations;
+  observations.push_back(std::move(observation));
+  return observations;
+}
+
+lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
+PrivacyEncoder::MakePrivateObservations(const Observation *observation,
+                                        const MetricDefinition &metric_def,
+                                        const ReportDefinition &report_def) {
   // Check that the report has a nontrivial privacy level and return if not.
-  if (report_def.privacy_level() == ReportDefinition::NO_ADDED_PRIVACY) {
+  if (report_def.privacy_level() <= ReportDefinition::NO_ADDED_PRIVACY) {
     return util::Status(util::INVALID_ARGUMENT, "report has no added privacy.");
   }
   // If |observation| is null, then proceed with an empty list of indices.
@@ -57,14 +75,14 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
   return indices;
 }
 
-std::vector<Observation> PrivacyEncoder::ObservationsFromIndices(
+std::vector<std::unique_ptr<Observation>> PrivacyEncoder::ObservationsFromIndices(
     const std::vector<uint64_t> &indices) {
-  std::vector<Observation> observations;
+  std::vector<std::unique_ptr<Observation>> observations;
   for (uint64_t index : indices) {
-    Observation observation;
-    auto *private_index = observation.mutable_private_index();
+    auto observation = std::make_unique<Observation>();
+    auto *private_index = observation->mutable_private_index();
     private_index->set_index(index);
-    observations.push_back(observation);
+    observations.push_back(std::move(observation));
   }
   return observations;
 }

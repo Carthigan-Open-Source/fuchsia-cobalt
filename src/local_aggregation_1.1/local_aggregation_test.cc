@@ -100,12 +100,18 @@ TEST_F(LocalAggregationTest, AddEventWorks) {
 }
 
 TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
-  logger::testing::FakeObservationStore test_writer;
+  auto project_context = GetProjectContext();
+  auto metric = project_context->GetMetric(kOccurrenceMetricMetricId);
+  // This test assumes that this metric has no reports with added privacy.
+  for (const auto& report : metric->reports()) {
+    ASSERT_EQ(ReportDefinition::NO_ADDED_PRIVACY, report.privacy_level());
+  }
 
+  logger::testing::FakeObservationStore test_writer;
   logger::ObservationWriter observation_writer(&test_writer, nullptr);
   auto aggregation = MakeLocalAggregation(&observation_writer);
 
-  logger::EventRecord record(GetProjectContext(), kOccurrenceMetricMetricId);
+  logger::EventRecord record(project_context, kOccurrenceMetricMetricId);
   record.event()->set_day_index(1);
   record.event()->set_hour_id(1);
   ASSERT_TRUE(aggregation->AddEvent(record).ok());
@@ -115,8 +121,8 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
 
   aggregation->GenerateAggregatedObservations(TimeInfo::FromHourId(1), TimeInfo::FromHourId(1));
 
-  ASSERT_EQ(test_writer.metadata_received[0]->customer_id(), kCustomerId);
   ASSERT_EQ(test_writer.num_observations_added(), 1);
+  ASSERT_EQ(test_writer.metadata_received[0]->customer_id(), kCustomerId);
   std::unique_ptr<observation_store::StoredObservation> last_stored_observation =
       std::move(test_writer.messages_received[0]);
   ASSERT_TRUE(last_stored_observation->has_unencrypted());

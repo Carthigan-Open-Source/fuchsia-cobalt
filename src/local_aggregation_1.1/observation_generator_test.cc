@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "absl/strings/escaping.h"
+#include "src/algorithms/random/test_secure_random.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/testing/test_with_files.h"
@@ -16,6 +17,7 @@
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/observation_writer.h"
+#include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
@@ -48,6 +50,36 @@ std::unique_ptr<CobaltRegistry> GetRegistry() {
   return registry;
 }
 
+class FakePrivacyEncoder : public logger::PrivacyEncoder {
+ public:
+  explicit FakePrivacyEncoder(bool return_private_observations, int num_private_observations = 0)
+      : PrivacyEncoder(std::make_unique<TestSecureRandomNumberGenerator>(0)),
+        return_private_observations_(return_private_observations),
+        num_private_observations_(num_private_observations) {}
+
+  lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>> MaybeMakePrivateObservations(
+      std::unique_ptr<Observation> observation, const MetricDefinition& /*metric_def*/,
+      const ReportDefinition& /*report_def*/) override {
+    std::vector<std::unique_ptr<Observation>> observations;
+
+    if (!return_private_observations_) {
+      observations.push_back(std::move(observation));
+      return observations;
+    }
+
+    for (int i = 0; i < num_private_observations_; i++) {
+      auto observation = std::make_unique<Observation>();
+      observations.push_back(std::move(observation));
+    }
+
+    return observations;
+  }
+
+ private:
+  bool return_private_observations_;
+  int num_private_observations_;
+};
+
 }  // namespace
 
 class ObservationGeneratorTest : public util::testing::TestWithFiles {
@@ -71,10 +103,11 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     return metric_aggregate_or.ConsumeValueOrDie();
   }
 
-  void ConstructObservationGenerator(const logger::ObservationWriter* observation_writer) {
+  void ConstructObservationGenerator(const logger::ObservationWriter* observation_writer,
+                                     std::unique_ptr<FakePrivacyEncoder> privacy_encoder) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         aggregate_storage_.get(), encoder_.get(), project_context_factory_.get(),
-        metadata_builder_.get(), observation_writer);
+        metadata_builder_.get(), observation_writer, std::move(privacy_encoder));
   }
 
   void TearDown() override { observation_generator_->ShutDown(); }
@@ -144,7 +177,7 @@ TEST_F(ObservationGeneratorTest, GeneratesObservationsAsExpected) {
       });
 
   logger::ObservationWriter observation_writer(&test_writer, nullptr);
-  ConstructObservationGenerator(&observation_writer);
+  ConstructObservationGenerator(&observation_writer, std::make_unique<FakePrivacyEncoder>(false));
 
   for (uint32_t i = 1; i <= kMaxHourId; i += 4) {
     GenerateObservationsOnce(TimeInfo::FromHourId(i), TimeInfo::FromHourId(i));
@@ -155,6 +188,34 @@ TEST_F(ObservationGeneratorTest, GeneratesObservationsAsExpected) {
     ASSERT_GT(last_observation->integer().values_size(), 0);
     ASSERT_EQ(last_observation->integer().values(0).value(), i * 100);
   }
+}
+
+TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
+  uint32_t kMaxHourId = 101;
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
+    auto* report =
+        &(*aggregate.aggregate()
+               ->mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
+    for (uint32_t i = 1; i <= kMaxHourId; i += 2) {
+      (*(*report->mutable_hourly()->mutable_by_hour_id())[i].mutable_by_event_code())[0].set_count(
+          i * 100);
+    }
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  size_t stored_observations_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&stored_observations_count](
+          std::unique_ptr<observation_store::StoredObservation> /*observation*/,
+          std::unique_ptr<ObservationMetadata> /*metadata*/) { stored_observations_count++; });
+
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  ConstructObservationGenerator(&observation_writer,
+                                std::make_unique<FakePrivacyEncoder>(true, 10));
+  GenerateObservationsOnce(TimeInfo::FromHourId(1), TimeInfo::FromHourId(1));
+
+  EXPECT_EQ(stored_observations_count, 10);
 }
 
 }  // namespace cobalt::local_aggregation

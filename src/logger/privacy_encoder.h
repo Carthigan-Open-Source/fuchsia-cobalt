@@ -22,14 +22,21 @@ class PrivacyEncoder {
  public:
   explicit PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen);
 
-  // Transforms a user contribution for a local aggregation period into a list
-  // of private observations. If the local aggregation produced an Observation
-  // for the period, then this should be passed as |observation|. If not (i.e.
-  // if no events were logged during the aggregation period), then |observation|
-  // should be nullptr.
-  lib::statusor::StatusOr<std::vector<Observation>> MakePrivateObservations(
-      const Observation *observation, const MetricDefinition &metric_def,
-      const ReportDefinition &report_def);
+  // Returns a PrivacyEncoder with a private random number generator.
+  static std::unique_ptr<PrivacyEncoder> MakeSecurePrivacyEncoder();
+
+  virtual ~PrivacyEncoder() = default;
+
+  // If the report definition does not specify a privacy level, MaybeMakeObservations returns
+  // |observation|. Else, MaybeMakeObservations transforms a user contribution for a local
+  // aggregation period into a list of private observations. If the local aggregation produced an
+  // Observation for the period, then this should be passed as
+  // |observation|. If not (i.e. if no events were logged during the
+  // aggregation period), then |observation| should be nullptr.
+  virtual lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
+  MaybeMakePrivateObservations(std::unique_ptr<Observation> observation,
+                               const MetricDefinition &metric_def,
+                               const ReportDefinition &report_def);
 
   // Returns the maximum index of a PrivateIndexObservation for the metric and report specified by
   // |metric_def| and |report_def|.
@@ -39,6 +46,10 @@ class PrivacyEncoder {
  private:
   friend class PrivacyEncoderTest;
 
+  lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>> MakePrivateObservations(
+      const Observation *observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def);
+
   static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVector(
       const Observation &observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def);
@@ -46,7 +57,8 @@ class PrivacyEncoder {
   static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForUniqueDeviceCount(
       const Observation &observation, const MetricDefinition &metric_def);
 
-  static std::vector<Observation> ObservationsFromIndices(const std::vector<uint64_t> &indices);
+  static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
+      const std::vector<uint64_t> &indices);
 
   lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(const std::vector<uint64_t> &indices,
                                                           const MetricDefinition &metric_def,
