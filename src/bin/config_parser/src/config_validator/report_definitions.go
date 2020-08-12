@@ -188,7 +188,7 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 		return err
 	}
 
-	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
+	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN && r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
 		if err := validateReportWithPrivacy(r); err != nil {
 			return err
 		}
