@@ -210,40 +210,38 @@ TEST(EventCodeFromIndexForDimensionTest, InvalidIndexMaxEventCode) {
 TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   MetricDefinition metric_def;
   // A dimension with no max_event_code and consecutive enumerated event codes.
-  auto dimension = metric_def.add_metric_dimensions();
-  dimension->set_dimension("dimension_consecutive");
-  (*dimension->mutable_event_codes())[0] = "dim_0";
-  (*dimension->mutable_event_codes())[1] = "dim_1";
-  (*dimension->mutable_event_codes())[2] = "dim_2";
+  auto dim_0 = metric_def.add_metric_dimensions();
+  dim_0->set_dimension("dimension_consecutive");
+  (*dim_0->mutable_event_codes())[0] = "code_0";
+  (*dim_0->mutable_event_codes())[1] = "code_1";
+  (*dim_0->mutable_event_codes())[2] = "code_2";
 
   // A dimension with no max_event_code and consecutive enumerated event codes.
-  dimension = metric_def.add_metric_dimensions();
-  dimension->set_dimension("dimension_non_consecutive");
-  (*dimension->mutable_event_codes())[0] = "dim_0";
-  (*dimension->mutable_event_codes())[100] = "dim_1";
-  (*dimension->mutable_event_codes())[200] = "dim_2";
-  (*dimension->mutable_event_codes())[300] = "dim_3";
+  auto dim_1 = metric_def.add_metric_dimensions();
+  dim_1->set_dimension("dimension_non_consecutive");
+  (*dim_1->mutable_event_codes())[0] = "code_0";
+  (*dim_1->mutable_event_codes())[100] = "code_1";
+  (*dim_1->mutable_event_codes())[200] = "code_2";
+  (*dim_1->mutable_event_codes())[300] = "code_3";
   // The enumerated event codes from this dimension.
   std::vector<uint32_t> non_consecutive_codes = {0, 100, 200, 300};
 
   // A dimension with a max_event_code.
-  dimension = metric_def.add_metric_dimensions();
-  dimension->set_dimension("dimension_max_event_code");
-  dimension->set_max_event_code(10);
-  (*dimension->mutable_event_codes())[1] = "dim_0";
-  (*dimension->mutable_event_codes())[2] = "dim_1";
+  auto dim_2 = metric_def.add_metric_dimensions();
+  dim_2->set_dimension("dimension_max_event_code");
+  dim_2->set_max_event_code(10);
+  (*dim_2->mutable_event_codes())[1] = "code_0";
+  (*dim_2->mutable_event_codes())[2] = "code_1";
 
   // Iterate over all valid event vectors for |metric_def|, testing
   // EventVectorToIndex() and EventVectorFromIndex().
   std::vector<uint32_t> event_vector = {0, 0, 0};
   uint64_t expected = 0;
-  for (event_vector[2] = 0;
-       event_vector[2] < uint32_t(metric_def.metric_dimensions(2).event_codes_size());
+  for (event_vector[2] = 0; event_vector[2] < uint32_t(dim_2->event_codes_size());
        ++event_vector[2]) {
     for (uint32_t event_code_1 : non_consecutive_codes) {
       event_vector[1] = event_code_1;
-      for (event_vector[0] = 0;
-           event_vector[0] < uint32_t(metric_def.metric_dimensions(0).event_codes_size());
+      for (event_vector[0] = 0; event_vector[0] < uint32_t(dim_0->event_codes_size());
            event_vector[0]++) {
         auto status_or_index_event_vector = EventVectorToIndex(event_vector, metric_def);
         ASSERT_TRUE(status_or_index_event_vector.ok());
@@ -251,7 +249,8 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
         uint64_t index = status_or_index_event_vector.ValueOrDie();
         EXPECT_EQ(index, expected) << EventVectorAsString(event_vector);
 
-        auto status_or_event_code_event_vector = EventVectorFromIndex(index, metric_def);
+        auto status_or_event_code_event_vector =
+            EventVectorFromIndex(index, {*dim_0, *dim_1, *dim_2});
         ASSERT_TRUE(status_or_event_code_event_vector.ok());
         EXPECT_EQ(status_or_event_code_event_vector.ValueOrDie(), event_vector);
         expected++;
@@ -314,7 +313,7 @@ TEST(EventVectorFromIndexTest, InvalidEventVectorIndex) {
   // There are 132 distinct event vectors. So, 134 cannot refer to an event
   // vector.
   uint64_t invalid_index = 134;
-  EXPECT_FALSE(EventVectorFromIndex(invalid_index, metric_def).ok());
+  EXPECT_FALSE(EventVectorFromIndex(invalid_index, {*dimension}).ok());
 }
 
 }  // namespace cobalt::logger
