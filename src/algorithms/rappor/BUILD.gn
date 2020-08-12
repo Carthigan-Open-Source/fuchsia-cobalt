@@ -66,6 +66,10 @@ test("rappor_tests") {
     "//third_party/googletest:gtest_main",
   ]
   configs += [ ":rappor_config" ]
+
+  if (is_fuchsia_tree) {
+    deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
+  }
 }
 
 group("tests") {
