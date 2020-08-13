@@ -93,13 +93,13 @@ func getNamespaces(namespaces []string) string {
 	return strings.Join(ns, "::")
 }
 
-func (_ CPP) writeNamespacesBegin(so *sourceOutputter, namespaces []string) {
+func (_ CPP) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		so.writeLineFmt("namespace %s {", getNamespaces(namespaces))
 	}
 }
 
-func (_ CPP) writeNamespacesEnd(so *sourceOutputter, namespaces []string) {
+func (_ CPP) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		so.writeLineFmt("}  // %s", getNamespaces(namespaces))
 	}

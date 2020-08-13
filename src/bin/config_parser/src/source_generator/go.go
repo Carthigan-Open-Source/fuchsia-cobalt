@@ -43,9 +43,9 @@ func (_ Go) writeTypeAlias(so *sourceOutputter, from, to []string) {
 	so.writeLineFmt("type %s = %s", toPascalCase(to...), toPascalCase(from...))
 }
 
-func (_ Go) writeNamespacesBegin(so *sourceOutputter, namespaces []string) {}
+func (_ Go) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {}
 
-func (_ Go) writeNamespacesEnd(so *sourceOutputter, namespaces []string) {}
+func (_ Go) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {}
 
 func (_ Go) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("const %s uint32 = %d;", toPascalCase(name...), value)

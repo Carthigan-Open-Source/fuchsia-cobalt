@@ -30,6 +30,8 @@ func getFilenameGenerator(outFile, outFilename, outDir, dartOutDir string) func(
 			return fmt.Sprintf("%s.cb.h", fnameBase)
 		case "rust":
 			return fmt.Sprintf("%s.rs", fnameBase)
+		case "java":
+			return fmt.Sprintf("%s.java", filepath.Join(dir, toPascalCase(outFilename)))
 		case "json":
 			return fmt.Sprintf("%s.json", fnameBase)
 		default:

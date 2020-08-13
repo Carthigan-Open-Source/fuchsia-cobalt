@@ -29,8 +29,8 @@ type outputLanguage interface {
 	writeEnumEnd(so *sourceOutputter, name ...string)
 	writeEnumExport(so *sourceOutputter, enumName, name []string)
 	writeTypeAlias(so *sourceOutputter, from, to []string)
-	writeNamespacesBegin(so *sourceOutputter, namespaces []string)
-	writeNamespacesEnd(so *sourceOutputter, namespaces []string)
+	writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string)
+	writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string)
 	writeConstUint32(so *sourceOutputter, value uint32, name ...string)
 	writeConstInt64(so *sourceOutputter, value int64, name ...string)
 	writeStringConstant(so *sourceOutputter, value string, name ...string)
@@ -64,11 +64,12 @@ func (f *generatorFeatures) shouldGenerateConfigBase64() bool {
 }
 
 type sourceOutputter struct {
-	buffer     *bytes.Buffer
-	language   outputLanguage
-	varName    string
-	namespaces []string
-	features   generatorFeatures
+	buffer      *bytes.Buffer
+	language    outputLanguage
+	varName     string
+	namespaces  []string
+	features    generatorFeatures
+	outFilename string
 }
 
 func newSourceOutputter(language outputLanguage, varName string, features []string) *sourceOutputter {
@@ -76,12 +77,17 @@ func newSourceOutputter(language outputLanguage, varName string, features []stri
 }
 
 func newSourceOutputterWithNamespaces(language outputLanguage, varName string, namespaces []string, features []string) *sourceOutputter {
+	return newSourceOutputterWithNamespacesAndFilename(language, varName, namespaces, features, "")
+}
+
+func newSourceOutputterWithNamespacesAndFilename(language outputLanguage, varName string, namespaces []string, features []string, outFilename string) *sourceOutputter {
 	return &sourceOutputter{
-		buffer:     new(bytes.Buffer),
-		language:   language,
-		varName:    varName,
-		namespaces: namespaces,
-		features:   newGeneratorFeatures(features),
+		buffer:      new(bytes.Buffer),
+		language:    language,
+		varName:     varName,
+		namespaces:  namespaces,
+		features:    newGeneratorFeatures(features),
+		outFilename: outFilename,
 	}
 }
 
@@ -405,7 +411,7 @@ func (so *sourceOutputter) writeFile(c, filtered *config.CobaltRegistry) error {
 	}
 
 	so.language.writeExtraHeader(so, customer, project, so.namespaces)
-	so.language.writeNamespacesBegin(so, so.namespaces)
+	so.language.writeNamespacesBegin(so, so.namespaces, so.outFilename)
 
 	if len(c.Customers) == 1 && len(c.Customers[0].Projects) == 1 {
 		if err := so.writeV1Constants(c); err != nil {
@@ -423,7 +429,7 @@ func (so *sourceOutputter) writeFile(c, filtered *config.CobaltRegistry) error {
 		so.language.writeStringConstant(so, string(b64Bytes), so.varName)
 	}
 
-	so.language.writeNamespacesEnd(so, so.namespaces)
+	so.language.writeNamespacesEnd(so, so.namespaces, so.outFilename)
 	so.language.writeExtraFooter(so, customer, project, so.namespaces)
 
 	return nil
@@ -436,7 +442,7 @@ func (so *sourceOutputter) getOutputFormatter() OutputFormatter {
 	}
 }
 
-func getOutputFormatter(format, namespace, goPackageName, varName string, features []string) (OutputFormatter, error) {
+func getOutputFormatter(format, namespace, goPackageName, varName string, features []string, outFilename string) (OutputFormatter, error) {
 	namespaceList := []string{}
 	if namespace != "" {
 		namespaceList = strings.Split(namespace, ".")
@@ -455,11 +461,13 @@ func getOutputFormatter(format, namespace, goPackageName, varName string, featur
 			return nil, fmt.Errorf("no package name specified for go output formatter")
 		}
 		return GoOutputFactory(varName, goPackageName, features), nil
+	case "java":
+		return JavaOutputFactory(varName, namespaceList, features, outFilename), nil
 	case "json":
 		return JSONOutput, nil
 	case "rust":
 		return RustOutputFactory(varName, namespaceList, features), nil
 	default:
-		return nil, fmt.Errorf("'%v' is an invalid out_format parameter. 'bin', 'b64', 'cpp', 'dart', 'go', 'rust', and 'json' are the only valid values for out_format.", format)
+		return nil, fmt.Errorf("'%v' is an invalid out_format parameter. 'bin', 'b64', 'cpp', 'dart', 'go', 'java', 'rust', and 'json' are the only valid values for out_format.", format)
 	}
 }

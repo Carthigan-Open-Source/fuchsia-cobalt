@@ -53,7 +53,7 @@ func (_ Rust) writeTypeAlias(so *sourceOutputter, from, to []string) {
 	so.writeLineFmt("pub use %s as %s;", toPascalCase(from...), toPascalCase(to...))
 }
 
-func (_ Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string) {
+func (_ Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		for _, ns := range namespaces {
 			so.writeLineFmt("pub mod %s {", toSnakeCase(ns))
@@ -61,7 +61,7 @@ func (_ Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string) {
 	}
 }
 
-func (_ Rust) writeNamespacesEnd(so *sourceOutputter, namespaces []string) {
+func (_ Rust) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		for _, _ = range namespaces {
 			so.writeLine("}")

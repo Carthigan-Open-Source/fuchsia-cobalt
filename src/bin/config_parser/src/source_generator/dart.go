@@ -40,9 +40,9 @@ func (_ Dart) writeEnumExport(so *sourceOutputter, enumName, name []string) {
 	so.writeLineFmt("const int %s_%s = %s::%s;", enum, variant, enum, variant)
 }
 
-func (_ Dart) writeTypeAlias(so *sourceOutputter, from, to []string)         {}
-func (_ Dart) writeNamespacesBegin(so *sourceOutputter, namespaces []string) {}
-func (_ Dart) writeNamespacesEnd(so *sourceOutputter, namespaces []string)   {}
+func (_ Dart) writeTypeAlias(so *sourceOutputter, from, to []string)                                {}
+func (_ Dart) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {}
+func (_ Dart) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string)   {}
 
 func (_ Dart) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	so.writeComment("ignore: constant_identifier_names")
