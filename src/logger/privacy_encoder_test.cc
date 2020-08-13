@@ -123,14 +123,25 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
   EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
 }
 
+TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {
+  std::vector<uint64_t> indices;
+  auto observations = ObservationsFromIndices(indices);
+  // Expect one ReportParticipationObservation.
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0]->observation_type_case(), Observation::kReportParticipation);
+}
+
 TEST_F(PrivacyEncoderTest, ObservationsFromIndices) {
   std::vector<uint64_t> indices = {1, 2, 20, 50};
   auto observations = ObservationsFromIndices(indices);
-  ASSERT_EQ(observations.size(), indices.size());
-  for (size_t i = 0; i < observations.size(); ++i) {
+  // Expect 1 PrivateIndexObservation for each index, plus one ReportParticipationObservation.
+  ASSERT_EQ(observations.size(), indices.size() + 1);
+  for (size_t i = 0; i < observations.size() - 1; ++i) {
     ASSERT_EQ(observations[i]->observation_type_case(), Observation::kPrivateIndex);
     EXPECT_EQ(observations[i]->private_index().index(), indices[i]);
   }
+  EXPECT_EQ(observations[observations.size() - 1]->observation_type_case(),
+            Observation::kReportParticipation);
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {

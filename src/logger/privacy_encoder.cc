@@ -4,6 +4,7 @@
 #include "src/algorithms/random/random.h"
 #include "src/lib/statusor/status_macros.h"
 #include "src/logger/event_vector_index.h"
+#include "src/pb/observation.pb.h"
 
 namespace cobalt::logger {
 
@@ -84,6 +85,9 @@ std::vector<std::unique_ptr<Observation>> PrivacyEncoder::ObservationsFromIndice
     private_index->set_index(index);
     observations.push_back(std::move(observation));
   }
+  auto observation = std::make_unique<Observation>();
+  observation->mutable_report_participation();
+  observations.push_back(std::move(observation));
   return observations;
 }
 

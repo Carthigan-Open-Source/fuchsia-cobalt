@@ -389,7 +389,7 @@ message CustomObservation {
 // aggregation window may be provided. Observations are generated and
 // rate-limited by the EventAggregator.
 //
-// Current usage:
+// Cobalt 1.0 usage:
 // ReportParticipationObservations are produced by the EventAggregator and
 // consumed by the ReportGenerator for reports of type PER_DEVICE_COUNT_STATS.
 // For each report of that type, each device sends one Observation of this type
@@ -399,6 +399,10 @@ message CustomObservation {
 // uses the number of each of the two kinds of Observations to compute the
 // number of devices in the fleet on which a given pair (component, event
 // code) did *not* occur during the aggregation window.
+//
+// Cobalt 1.1 usage:
+// ReportParticipationObservations are produced by the PrivacyEncoder and consumed by the
+// ReportGenerator for reports that use local differential privacy.
 message ReportParticipationObservation {}
 
 // TODO(azani) Remove this message. This is a vestige of Cobalt 0.1.
