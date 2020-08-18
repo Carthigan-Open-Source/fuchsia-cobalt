@@ -103,3 +103,29 @@ metric_definitions:
         report_type: HOURLY_VALUE_NUMERIC_STATS
         local_aggregation_procedure: PERCENTILE_N
         local_aggregation_procedure_percentile_n: 99
+
+      - id: 16
+        report_name: "fleetwide_histograms"
+        report_type: FLEETWIDE_HISTOGRAMS
+        int_buckets:
+          linear:
+            floor: 1
+            num_buckets: 100
+            step_size: 1
+  - id: 3
+    metric_name: "integer_histogram_metric"
+    metric_type: INTEGER_HISTOGRAM
+    int_buckets:
+      linear:
+        floor: 1
+        num_buckets: 100
+        step_size: 1
+    metric_semantics: [LATENCY]
+    metric_units: MICROSECONDS
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_histograms"
+        report_type: FLEETWIDE_HISTOGRAMS

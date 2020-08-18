@@ -60,6 +60,7 @@ message AggregateData {
     SumAndCount sum_and_count = 3;
     int64 integer_value = 4;
     IntegerValues integer_values = 5;
+    IntegerHistogram integer_histogram = 6;
   }
 }
 
@@ -72,4 +73,6 @@ message IntegerValues {
   repeated int64 value = 1;
 }
 
-message ObservationHistory {}
+message IntegerHistogram {
+  map<uint32, sint64> histogram = 1;
+}
