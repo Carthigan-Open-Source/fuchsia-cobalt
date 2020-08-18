@@ -18,12 +18,15 @@ source_set("aggregation_procedures") {
     "integer_histogram_aggregation_procedure.h",
     "numeric_stat_aggregation_procedure.cc",
     "numeric_stat_aggregation_procedure.h",
+    "string_histogram_aggregation_procedure.cc",
+    "string_histogram_aggregation_procedure.h",
     "sum_and_count_aggregation_procedure.cc",
     "sum_and_count_aggregation_procedure.h",
   ]
 
   deps = [
     "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/registry:cobalt_registry_proto",
@@ -33,6 +36,8 @@ source_set("aggregation_procedures") {
     "$cobalt_root/src/local_aggregation_1.1:proto",
     "$cobalt_root/src/logger:encoder",
   ]
+
+  public_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("at_least_once_aggregation_procedure_test") {
@@ -58,11 +63,13 @@ source_set("aggregation_procedure_test") {
     "count_aggregation_procedure_test.cc",
     "integer_histogram_aggregation_procedure_test.cc",
     "numeric_stat_aggregation_procedure_test.cc",
+    "string_histogram_aggregation_procedure_test.cc",
     "sum_and_count_aggregation_procedure_test.cc",
   ]
   deps = [
     ":aggregation_procedures",
     "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/local_aggregation_1.1/testing:test_registry",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/logger:project_context_factory",
@@ -71,6 +78,7 @@ source_set("aggregation_procedure_test") {
     "$cobalt_root/src/system_data",
     "$cobalt_root/src/system_data:client_secret",
     "testing:test_aggregation_procedure",
+    "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]
 }

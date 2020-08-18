@@ -51,6 +51,10 @@ message HourlyAggregate {
 message EventCodeAggregate {
   // A map from packed event_codes vector to AggregateData
   map<uint32, AggregateData> by_event_code = 1;
+
+  // used for metrics of type STRING only. This list should not exceed string_buffer_max entries per
+  // aggregation period
+  repeated bytes string_hashes = 2;
 }
 
 message AggregateData {
@@ -61,6 +65,7 @@ message AggregateData {
     int64 integer_value = 4;
     IntegerValues integer_values = 5;
     IntegerHistogram integer_histogram = 6;
+    StringHistogram string_histogram = 7;
   }
 }
 
@@ -75,4 +80,8 @@ message IntegerValues {
 
 message IntegerHistogram {
   map<uint32, sint64> histogram = 1;
+}
+
+message StringHistogram {
+  map<uint32, sint64> histogram = 2;
 }

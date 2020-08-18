@@ -257,6 +257,15 @@ source_set("protected_fields_test") {
   ]
 }
 
+source_set("hash") {
+  sources = [
+    "hash.cc",
+    "hash.h",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [ "//third_party/github.com/google/farmhash" ]
+}
+
 group("tests") {
   testonly = true
   deps = [

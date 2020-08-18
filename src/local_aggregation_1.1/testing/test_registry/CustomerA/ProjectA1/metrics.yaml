@@ -129,3 +129,17 @@ metric_definitions:
       - id: 1
         report_name: "fleetwide_histograms"
         report_type: FLEETWIDE_HISTOGRAMS
+
+  - id: 4
+    metric_name: "string_metric"
+    metric_type: STRING
+    metric_semantics: [LATENCY]
+    string_candidate_file: "candidates.txt"
+    string_buffer_max: 5
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "string_counts"
+        report_type: STRING_COUNTS

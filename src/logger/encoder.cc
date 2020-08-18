@@ -282,6 +282,33 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIndexHistog
   return observation;
 }
 
+lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeStringHistogramObservation(
+    const std::vector<std::string>& hashes,
+    const std::vector<std::tuple<std::vector<uint32_t>,
+                                 std::vector<std::tuple<uint32_t, int64_t>>>>& data) const {
+  std::unique_ptr<Observation> observation = NewObservation();
+
+  StringHistogramObservation* string_histogram_observation =
+      observation->mutable_string_histogram();
+
+  for (const auto& hash : hashes) {
+    string_histogram_observation->add_string_hashes(hash);
+  }
+
+  for (auto [event_codes, histogram] : data) {
+    IndexHistogram* index_histogram = string_histogram_observation->add_string_histograms();
+    for (uint32_t code : event_codes) {
+      index_histogram->add_event_codes(code);
+    }
+    for (auto& [index, count] : histogram) {
+      index_histogram->add_bucket_indices(index);
+      index_histogram->add_bucket_counts(count);
+    }
+  }
+
+  return observation;
+}
+
 Encoder::Result Encoder::EncodeNullBasicRapporObservation(MetricRef metric,
                                                           const ReportDefinition* report,
                                                           uint32_t day_index,

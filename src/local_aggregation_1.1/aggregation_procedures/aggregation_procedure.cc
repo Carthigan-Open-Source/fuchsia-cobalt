@@ -12,6 +12,7 @@
 #include "src/local_aggregation_1.1/aggregation_procedures/count_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/integer_histogram_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/numeric_stat_aggregation_procedure.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/string_histogram_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/sum_and_count_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/logging.h"
@@ -60,7 +61,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
     case ReportDefinition::FLEETWIDE_MEANS:
       return std::make_unique<SumAndCountAggregationProcedure>(metric, report);
     case ReportDefinition::STRING_COUNTS:
-      return std::make_unique<UnimplementedAggregationProcedure>("STRING_HISTOGRAM");
+      return std::make_unique<StringHistogramAggregationProcedure>(metric, report);
     default:
       return nullptr;
   }

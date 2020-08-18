@@ -63,3 +63,6 @@
 [submodule "third_party/pytoml"]
 	path = third_party/pytoml
 	url = https://fuchsia.googlesource.com/third_party/pytoml
+[submodule "third_party/github.com/google/farmhash"]
+	path = third_party/github.com/google/farmhash
+	url = https://fuchsia.googlesource.com/third_party/github.com/google/farmhash
