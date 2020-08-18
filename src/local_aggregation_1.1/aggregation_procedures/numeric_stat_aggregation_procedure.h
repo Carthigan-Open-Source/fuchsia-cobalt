@@ -8,15 +8,18 @@
 #include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/event_record.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
 
 class NumericStatAggregationProcedure : public AggregationProcedure {
  public:
-  static std::unique_ptr<NumericStatAggregationProcedure> New(const ReportDefinition &report);
+  static std::unique_ptr<NumericStatAggregationProcedure> New(const MetricDefinition &metric,
+                                                              const ReportDefinition &report);
 
-  explicit NumericStatAggregationProcedure(const ReportDefinition &report);
+  explicit NumericStatAggregationProcedure(const MetricDefinition &metric,
+                                           const ReportDefinition &report);
 
   void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
                                 EventCodeAggregate *aggregate) override;
@@ -34,8 +37,9 @@ class NumericStatAggregationProcedure : public AggregationProcedure {
 #define PROCEDURE(type)                                                                      \
   class type##NumericStatAggregationProcedure : public NumericStatAggregationProcedure {     \
    public:                                                                                   \
-    explicit type##NumericStatAggregationProcedure(const ReportDefinition &report)           \
-        : NumericStatAggregationProcedure(report){};                                         \
+    explicit type##NumericStatAggregationProcedure(const MetricDefinition &metric,           \
+                                                   const ReportDefinition &report)           \
+        : NumericStatAggregationProcedure(metric, report){};                                 \
                                                                                              \
     [[nodiscard]] std::string DebugString() const override { return #type " NUMERIC_STAT"; } \
                                                                                              \
@@ -52,8 +56,9 @@ PROCEDURE(Median);
 
 class PercentileNNumericStatAggregationProcedure : public MedianNumericStatAggregationProcedure {
  public:
-  explicit PercentileNNumericStatAggregationProcedure(const ReportDefinition &report)
-      : MedianNumericStatAggregationProcedure(report),
+  explicit PercentileNNumericStatAggregationProcedure(const MetricDefinition &metric,
+                                                      const ReportDefinition &report)
+      : MedianNumericStatAggregationProcedure(metric, report),
         percentile_n_(report.local_aggregation_procedure_percentile_n()) {}
 
   [[nodiscard]] std::string DebugString() const override { return "PercentileN NUMERIC_STAT"; }

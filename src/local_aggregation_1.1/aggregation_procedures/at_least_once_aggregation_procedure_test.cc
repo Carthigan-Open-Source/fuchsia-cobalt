@@ -36,7 +36,8 @@ class AtLeastOnceAggregationProcedureTest : public testing::Test {
   }
 
   std::unique_ptr<AggregationProcedure> GetProcedure(uint32_t metric_id, uint32_t report_index) {
-    return std::make_unique<AtLeastOnceAggregationProcedure>(GetReportDef(metric_id, report_index));
+    return std::make_unique<AtLeastOnceAggregationProcedure>(GetMetricDef(metric_id),
+                                                             GetReportDef(metric_id, report_index));
   }
 
   MetricDefinition GetMetricDef(uint32_t metric_id) {

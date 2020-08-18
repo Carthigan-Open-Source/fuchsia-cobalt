@@ -91,6 +91,7 @@ TEST_F(LocalAggregationTest, AddEventWorks) {
               Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
 
   logger::EventRecord record(GetProjectContext(), kOccurrenceMetricMetricId);
+  record.event()->mutable_occurrence_event();
   aggregation->AddEvent(record);
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
@@ -112,6 +113,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   auto aggregation = MakeLocalAggregation(&observation_writer);
 
   logger::EventRecord record(project_context, kOccurrenceMetricMetricId);
+  record.event()->mutable_occurrence_event();
   record.event()->set_day_index(1);
   record.event()->set_hour_id(1);
   ASSERT_TRUE(aggregation->AddEvent(record).ok());

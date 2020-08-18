@@ -7,12 +7,16 @@
 
 #include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/hourly_aggregation_procedure.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
 
 class CountAggregationProcedure : public HourlyAggregationProcedure {
  public:
+  CountAggregationProcedure(const MetricDefinition &metric, const ReportDefinition &report)
+      : HourlyAggregationProcedure(metric, report) {}
+
   void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
                                 EventCodeAggregate *aggregate) override;
 

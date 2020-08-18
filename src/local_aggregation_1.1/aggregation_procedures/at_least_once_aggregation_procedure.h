@@ -12,7 +12,8 @@ namespace cobalt::local_aggregation {
 
 class AtLeastOnceAggregationProcedure : public AggregationProcedure {
  public:
-  explicit AtLeastOnceAggregationProcedure(const ReportDefinition &report);
+  explicit AtLeastOnceAggregationProcedure(const MetricDefinition &metric,
+                                           const ReportDefinition &report);
 
   void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
                                 EventCodeAggregate *aggregate) override;

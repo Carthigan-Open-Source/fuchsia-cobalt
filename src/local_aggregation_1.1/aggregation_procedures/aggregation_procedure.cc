@@ -12,6 +12,7 @@
 #include "src/local_aggregation_1.1/aggregation_procedures/sum_and_count_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/logging.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -20,11 +21,11 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
                                                                 const ReportDefinition &report) {
   switch (report.report_type()) {
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
-      return std::make_unique<CountAggregationProcedure>();
+      return std::make_unique<CountAggregationProcedure>(metric, report);
     case ReportDefinition::UNIQUE_DEVICE_COUNTS:
       switch (report.local_aggregation_procedure()) {
         case ReportDefinition::AT_LEAST_ONCE:
-          return std::make_unique<AtLeastOnceAggregationProcedure>(report);
+          return std::make_unique<AtLeastOnceAggregationProcedure>(metric, report);
         case ReportDefinition::SELECT_FIRST:
           return std::make_unique<UnimplementedAggregationProcedure>("SELECT_FIRST");
         case ReportDefinition::SELECT_MOST_COMMON:
@@ -44,7 +45,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
         case MetricDefinition::OCCURRENCE:
           return std::make_unique<UnimplementedAggregationProcedure>("COUNT_AS_INTEGER");
         case MetricDefinition::INTEGER:
-          return NumericStatAggregationProcedure::New(report);
+          return NumericStatAggregationProcedure::New(metric, report);
         default:
           LOG(ERROR) << "Report of type UNIQUE_DEVICE_HISTOGRAMS is not valid for metric of type: "
                      << metric.metric_type();
@@ -54,7 +55,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
     case ReportDefinition::FLEETWIDE_HISTOGRAMS:
       return std::make_unique<UnimplementedAggregationProcedure>("INTEGER_HISTOGRAM");
     case ReportDefinition::FLEETWIDE_MEANS:
-      return std::make_unique<SumAndCountAggregationProcedure>();
+      return std::make_unique<SumAndCountAggregationProcedure>(metric, report);
     case ReportDefinition::STRING_COUNTS:
       return std::make_unique<UnimplementedAggregationProcedure>("STRING_HISTOGRAM");
     default:
@@ -62,11 +63,12 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
   }
 }
 
-AggregationProcedure::AggregationProcedure(const ReportDefinition &report) {
+AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
+                                           const ReportDefinition &report)
+    : metric_type_(metric.metric_type()), report_type_(report.report_type()) {
   // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been switched to
   // OnDeviceAggregationWindow.
   window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
-  report_type_ = report.report_type();
 }
 
 EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(
@@ -85,8 +87,31 @@ EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(uint32_t time,
   return &(*aggregate->mutable_hourly()->mutable_by_hour_id())[time];
 }
 
+bool AggregationProcedure::IsValidEventType(Event::TypeCase type) const {
+  switch (metric_type_) {
+    case MetricDefinition::OCCURRENCE:
+      return type == Event::TypeCase::kOccurrenceEvent;
+    case MetricDefinition::INTEGER:
+      return type == Event::TypeCase::kIntegerEvent;
+    case MetricDefinition::INTEGER_HISTOGRAM:
+      return type == Event::TypeCase::kIntegerHistogramEvent;
+    case MetricDefinition::STRING:
+      return type == Event::TypeCase::kStringEvent;
+    default:
+      LOG(ERROR) << DebugString() << ": Metric of type " << metric_type_
+                 << " does not appear to be a cobalt 1.1 metric";
+      return false;
+  }
+}
+
 void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_record,
                                            ReportAggregate *aggregate) {
+  if (!IsValidEventType(event_record.event()->type_case())) {
+    LOG(ERROR) << "Unable to log event of type " << event_record.event()->type_case()
+               << " with aggregation procedure of type " << DebugString() << ".";
+    return;
+  }
+
   EventCodeAggregate *event_code_aggregate;
   if (IsDaily()) {
     event_code_aggregate = GetEventCodeAggregate(event_record.event()->day_index(), aggregate);

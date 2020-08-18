@@ -10,8 +10,9 @@
 
 namespace cobalt::local_aggregation {
 
-AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const ReportDefinition &report)
-    : AggregationProcedure(report) {}
+AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const MetricDefinition &metric,
+                                                                 const ReportDefinition &report)
+    : AggregationProcedure(metric, report) {}
 
 void AtLeastOnceAggregationProcedure::UpdateEventCodeAggregate(
     const logger::EventRecord &event_record, EventCodeAggregate *aggregate) {

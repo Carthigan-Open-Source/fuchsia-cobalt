@@ -11,29 +11,31 @@
 #include "src/lib/statusor/status_macros.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/pb/observation.pb.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
 
-NumericStatAggregationProcedure::NumericStatAggregationProcedure(const ReportDefinition &report)
-    : AggregationProcedure(report) {}
+NumericStatAggregationProcedure::NumericStatAggregationProcedure(const MetricDefinition &metric,
+                                                                 const ReportDefinition &report)
+    : AggregationProcedure(metric, report) {}
 
 std::unique_ptr<NumericStatAggregationProcedure> NumericStatAggregationProcedure::New(
-    const ReportDefinition &report) {
+    const MetricDefinition &metric, const ReportDefinition &report) {
   switch (report.local_aggregation_procedure()) {
     case ReportDefinition::SUM_PROCEDURE:
-      return std::make_unique<SumNumericStatAggregationProcedure>(report);
+      return std::make_unique<SumNumericStatAggregationProcedure>(metric, report);
     case ReportDefinition::MIN_PROCEDURE:
-      return std::make_unique<MinNumericStatAggregationProcedure>(report);
+      return std::make_unique<MinNumericStatAggregationProcedure>(metric, report);
     case ReportDefinition::MAX_PROCEDURE:
-      return std::make_unique<MaxNumericStatAggregationProcedure>(report);
+      return std::make_unique<MaxNumericStatAggregationProcedure>(metric, report);
     case ReportDefinition::MEAN:
-      return std::make_unique<MeanNumericStatAggregationProcedure>(report);
+      return std::make_unique<MeanNumericStatAggregationProcedure>(metric, report);
     case ReportDefinition::MEDIAN:
-      return std::make_unique<MedianNumericStatAggregationProcedure>(report);
+      return std::make_unique<MedianNumericStatAggregationProcedure>(metric, report);
     case ReportDefinition::PERCENTILE_N:
-      return std::make_unique<PercentileNNumericStatAggregationProcedure>(report);
+      return std::make_unique<PercentileNNumericStatAggregationProcedure>(metric, report);
     default:
       LOG(ERROR) << "Unexpected aggregation procedure. Nothing will be collected";
       return nullptr;
