@@ -83,6 +83,10 @@ def _setup(args):
   subprocess.check_call(['./setup.sh'])
 
 
+def _deinit(args):
+  subprocess.check_call(['git', 'submodule', 'deinit', '--all', '-f'])
+
+
 def _update_config(args):
   savedDir = os.getcwd()
   try:
@@ -602,6 +606,15 @@ def main():
   sub_parser = subparsers.add_parser(
       'setup', parents=[parent_parser], help='Sets up the build environment.')
   sub_parser.set_defaults(func=_setup)
+
+  ########################################################
+  # deinit command
+  ########################################################
+  sub_parser = subparsers.add_parser(
+      'deinit', parents=[parent_parser],
+      help='Removes the submodules added by setup that '
+      'prevent jiri update from working.')
+  sub_parser.set_defaults(func=_deinit)
 
   ########################################################
   # update_config command
