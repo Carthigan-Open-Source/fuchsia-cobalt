@@ -11,6 +11,7 @@
 
 #include "src/algorithms/rappor/rappor_config_helper.h"
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/status.h"
 #include "src/logger/event_record.h"
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
@@ -29,6 +30,21 @@ using ::google::protobuf::RepeatedField;
 using ::google::protobuf::RepeatedPtrField;
 
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
+
+namespace {
+
+Status FromStatus(const cobalt::util::Status& status) {
+  switch (status.error_code()) {
+    case cobalt::util::StatusCode::OK:
+      return kOK;
+    case cobalt::util::StatusCode::INVALID_ARGUMENT:
+      return kInvalidArguments;
+    default:
+      return kOther;
+  }
+}
+
+}  // namespace
 
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder* encoder,
@@ -58,6 +74,22 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     }
     case MetricDefinition::INT_HISTOGRAM: {
       return std::make_unique<internal::IntHistogramEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+    }
+    case MetricDefinition::OCCURRENCE: {
+      return std::make_unique<internal::OccurrenceEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+    }
+    case MetricDefinition::INTEGER: {
+      return std::make_unique<internal::IntegerEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+    }
+    case MetricDefinition::INTEGER_HISTOGRAM: {
+      return std::make_unique<internal::IntegerHistogramEventLogger>(
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+    }
+    case MetricDefinition::STRING: {
+      return std::make_unique<internal::StringEventLogger>(
           encoder, event_aggregator, local_aggregation, observation_writer, system_data);
     }
     case MetricDefinition::CUSTOM: {
@@ -260,7 +292,8 @@ Status EventLogger::PrepareAndValidateEvent(uint32_t metric_id,
   if (event_record->metric()->metric_type() != expected_type) {
     LOG(ERROR) << "Metric "
                << event_record->project_context()->FullMetricName(*event_record->metric())
-               << " is not of type " << expected_type << ".";
+               << " is not of type " << expected_type << " instead it is of type "
+               << event_record->metric()->metric_type() << ".";
     return kInvalidArguments;
   }
   return ValidateEvent(*event_record);
@@ -733,6 +766,198 @@ Encoder::Result IntHistogramEventLogger::MaybeEncodeImmediateObservation(
 
     default:
       return BadReportType(event_record->project_context()->FullMetricName(metric), report);
+  }
+}
+
+///////////// OccurrenceEventLogger method implementations //////////////////////////
+
+Status OccurrenceEventLogger::ValidateEvent(const EventRecord& event_record) {
+  if (!event_record.event()->has_occurrence_event()) {
+    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
+                  "OccurrenceEvent, but instead found "
+               << event_record.event()->type_case();
+    return kInvalidArguments;
+  }
+  if (event_record.metric() == nullptr) {
+    LOG(ERROR) << "The provided event is missing a metric";
+    return kInvalidArguments;
+  }
+  const MetricDefinition& metric = *(event_record.metric());
+  return ValidateEventCodes(metric, event_record.event()->occurrence_event().event_code(),
+                            event_record.project_context()->FullMetricName(metric));
+}
+
+Status OccurrenceEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                          const EventRecord& event_record) {
+  switch (report.report_type()) {
+    case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
+    case ReportDefinition::UNIQUE_DEVICE_COUNTS:
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS: {
+      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
+      if (!status.ok()) {
+        LOG(ERROR) << "Error occurred while locally aggregating Occurrence event: "
+                   << status.error_message();
+      }
+      return FromStatus(status);
+    }
+    default:
+      return Status::kInvalidArguments;
+  }
+}
+
+///////////// IntegerEventLogger method implementations //////////////////////////
+
+Status IntegerEventLogger::ValidateEvent(const EventRecord& event_record) {
+  if (!event_record.event()->has_integer_event()) {
+    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
+                  "IntegerEvent, but instead found "
+               << event_record.event()->type_case();
+    return kInvalidArguments;
+  }
+  if (event_record.metric() == nullptr) {
+    LOG(ERROR) << "The provided event is missing a metric";
+    return kInvalidArguments;
+  }
+  const MetricDefinition& metric = *(event_record.metric());
+  return ValidateEventCodes(metric, event_record.event()->integer_event().event_code(),
+                            event_record.project_context()->FullMetricName(metric));
+}
+
+Status IntegerEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                       const EventRecord& event_record) {
+  switch (report.report_type()) {
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::FLEETWIDE_HISTOGRAMS:
+    case ReportDefinition::FLEETWIDE_MEANS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS: {
+      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
+      if (!status.ok()) {
+        LOG(ERROR) << "Error occurred while locally aggregating Integer event: "
+                   << status.error_message();
+      }
+      return FromStatus(status);
+    }
+    default:
+      return Status::kInvalidArguments;
+  }
+}
+
+///////////// IntegerHistogramEventLogger method implementations //////////////////////////
+
+Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
+  if (!event_record.event()->has_integer_histogram_event()) {
+    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
+                  "IntegerHistogramEvent, but instead found "
+               << event_record.event()->type_case();
+    return kInvalidArguments;
+  }
+  const IntegerHistogramEvent& integer_histogram_event =
+      event_record.event()->integer_histogram_event();
+  if (event_record.metric() == nullptr) {
+    LOG(ERROR) << "The provided event is missing a metric";
+    return kInvalidArguments;
+  }
+  const MetricDefinition& metric = *(event_record.metric());
+
+  auto status = ValidateEventCodes(metric, integer_histogram_event.event_code(),
+                                   event_record.project_context()->FullMetricName(metric));
+  if (status != kOK) {
+    return status;
+  }
+
+  if (!metric.has_int_buckets()) {
+    LOG(ERROR) << "Invalid Cobalt config: Metric "
+               << event_record.project_context()->FullMetricName(metric)
+               << " does not have an |int_buckets| field set.";
+    return kInvalidConfig;
+  }
+  const IntegerBuckets& int_buckets = metric.int_buckets();
+  uint32_t num_valid_buckets;
+  switch (int_buckets.buckets_case()) {
+    case IntegerBuckets::kExponential:
+      num_valid_buckets = int_buckets.exponential().num_buckets();
+      break;
+    case IntegerBuckets::kLinear:
+      num_valid_buckets = int_buckets.linear().num_buckets();
+      break;
+    case IntegerBuckets::BUCKETS_NOT_SET:
+      LOG(ERROR) << "Invalid Cobalt config: Metric "
+                 << event_record.project_context()->FullMetricName(metric)
+                 << " has an invalid |int_buckets| field. Either exponential "
+                    "or linear buckets must be specified.";
+      return kInvalidConfig;
+  }
+
+  // In addition to the specified num_buckets, there are the underflow and
+  // overflow buckets.
+  num_valid_buckets += 2;
+
+  size_t num_provided_buckets = integer_histogram_event.buckets_size();
+  for (auto i = 0u; i < num_provided_buckets; ++i) {
+    if (integer_histogram_event.buckets(i).index() >= num_valid_buckets) {
+      LOG(ERROR) << "The provided histogram is invalid. The index value of "
+                 << integer_histogram_event.buckets(i).index() << " in position " << i
+                 << " is out of bounds for Metric "
+                 << event_record.project_context()->FullMetricName(metric) << ".";
+      return kInvalidArguments;
+    }
+  }
+
+  return kOK;
+}
+
+Status IntegerHistogramEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                                const EventRecord& event_record) {
+  switch (report.report_type()) {
+    case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
+      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
+      if (!status.ok()) {
+        LOG(ERROR) << "Error occurred while locally aggregating IntegerHistogram event: "
+                   << status.error_message();
+      }
+      return FromStatus(status);
+    }
+    default:
+      return Status::kInvalidArguments;
+  }
+}
+
+///////////// StringEventLogger method implementations //////////////////////////
+
+Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
+  if (!event_record.event()->has_string_event()) {
+    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
+                  "StringEvent, but instead found "
+               << event_record.event()->type_case();
+    return kInvalidArguments;
+  }
+  if (event_record.metric() == nullptr) {
+    LOG(ERROR) << "The provided event is missing a metric";
+    return kInvalidArguments;
+  }
+  const MetricDefinition& metric = *(event_record.metric());
+  return ValidateEventCodes(metric, event_record.event()->string_event().event_code(),
+                            event_record.project_context()->FullMetricName(metric));
+}
+
+Status StringEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                      const EventRecord& event_record) {
+  switch (report.report_type()) {
+    case ReportDefinition::STRING_COUNTS: {
+      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
+      if (!status.ok()) {
+        LOG(ERROR) << "Error occurred while locally aggregating String event: "
+                   << status.error_message();
+      }
+      return FromStatus(status);
+    }
+    default:
+      return Status::kInvalidArguments;
   }
 }
 

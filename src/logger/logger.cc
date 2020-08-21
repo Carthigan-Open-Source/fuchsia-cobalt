@@ -30,6 +30,13 @@ void CopyEventCodesAndComponent(const std::vector<uint32_t>& event_codes,
   event->set_component(component);
 }
 
+template <class EventType>
+void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) {
+  for (auto event_code : event_codes) {
+    event->add_event_code(event_code);
+  }
+}
+
 }  // namespace
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
@@ -140,6 +147,47 @@ Status Logger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& 
   CopyEventCodesAndComponent(event_codes, component, int_histogram_event);
   int_histogram_event->mutable_buckets()->Swap(histogram.get());
   return Log(metric_id, MetricDefinition::INT_HISTOGRAM, std::move(event_record));
+}
+
+Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
+                             const std::vector<uint32_t>& event_codes) {
+  internal_metrics_->LoggerCalled(LoggerMethod::LogOccurrence, project_context_->project());
+  auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  OccurrenceEvent* occurrence_event = event_record->event()->mutable_occurrence_event();
+  CopyEventCodes(event_codes, occurrence_event);
+  occurrence_event->set_count(count);
+  return Log(metric_id, MetricDefinition::OCCURRENCE, std::move(event_record));
+}
+
+Status Logger::LogInteger(uint32_t metric_id, int64_t value,
+                          const std::vector<uint32_t>& event_codes) {
+  internal_metrics_->LoggerCalled(LoggerMethod::LogInteger, project_context_->project());
+  auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  IntegerEvent* integer_event = event_record->event()->mutable_integer_event();
+  CopyEventCodes(event_codes, integer_event);
+  integer_event->set_value(value);
+  return Log(metric_id, MetricDefinition::INTEGER, std::move(event_record));
+}
+
+Status Logger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
+                                   const std::vector<uint32_t>& event_codes) {
+  internal_metrics_->LoggerCalled(LoggerMethod::LogIntegerHistogram, project_context_->project());
+  auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  IntegerHistogramEvent* integer_histogram_event =
+      event_record->event()->mutable_integer_histogram_event();
+  CopyEventCodes(event_codes, integer_histogram_event);
+  integer_histogram_event->mutable_buckets()->Swap(histogram.get());
+  return Log(metric_id, MetricDefinition::INTEGER_HISTOGRAM, std::move(event_record));
+}
+
+Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
+                         const std::vector<uint32_t>& event_codes) {
+  internal_metrics_->LoggerCalled(LoggerMethod::LogString, project_context_->project());
+  auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  StringEvent* string_event = event_record->event()->mutable_string_event();
+  CopyEventCodes(event_codes, string_event);
+  string_event->set_string_value(string_value);
+  return Log(metric_id, MetricDefinition::STRING, std::move(event_record));
 }
 
 Status Logger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {

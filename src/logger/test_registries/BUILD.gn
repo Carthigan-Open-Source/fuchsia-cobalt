@@ -156,3 +156,18 @@ metrics_registry("empty_test_registry") {
 
   generate_binarypb = true
 }
+
+metrics_registry("cobalt1.1_test_registry") {
+  customer_id = 1
+  project_id = 1
+  skip_validation = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
+  source = "cobalt1.1_test_registry.yaml"
+  namespace = "cobalt.logger.testing.cobalt_new"
+  var_name = "cobalt_registry_base64"
+
+  generate_cc = true
+}

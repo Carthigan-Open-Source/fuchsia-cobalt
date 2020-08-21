@@ -243,6 +243,7 @@ source_set("testing_constants") {
 
   public_deps = [
     "test_registries:all_report_types_test_registry",
+    "test_registries:cobalt1.1_test_registry",
     "test_registries:mixed_time_zone_test_registry",
     "test_registries:per_device_histogram_test_registry",
     "test_registries:per_device_numeric_stats_test_registry",

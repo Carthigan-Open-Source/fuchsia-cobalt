@@ -71,6 +71,7 @@ class EventLogger {
  protected:
   const Encoder* encoder() { return encoder_; }
   local_aggregation::EventAggregator* event_aggregator() { return event_aggregator_; }
+  local_aggregation::LocalAggregation* local_aggregation() { return local_aggregation_; }
 
   static Encoder::Result BadReportType(const std::string& full_metric_name,
                                        const ReportDefinition& report);
@@ -83,6 +84,7 @@ class EventLogger {
 
  private:
   friend class EventLoggersAddEventTest;
+  friend class EventLoggersLocalAggregationTest;
 
   // Validate that the event is suitable for logging.
   //
@@ -254,6 +256,54 @@ class IntHistogramEventLogger : public EventLogger {
   Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
                                                   bool may_invalidate,
                                                   EventRecord* event_record) override;
+};
+
+// Implementation of EventLogger for metrics of type OCCURRENCE.
+class OccurrenceEventLogger : public EventLogger {
+ public:
+  using EventLogger::EventLogger;
+  ~OccurrenceEventLogger() override = default;
+
+ private:
+  Status ValidateEvent(const EventRecord& event_record) override;
+  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                     const EventRecord& event_record) override;
+};
+
+// Implementation of EventLogger for metrics of type INTEGER.
+class IntegerEventLogger : public EventLogger {
+ public:
+  using EventLogger::EventLogger;
+  ~IntegerEventLogger() override = default;
+
+ private:
+  Status ValidateEvent(const EventRecord& event_record) override;
+  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                     const EventRecord& event_record) override;
+};
+
+// Implementation of EventLogger for metrics of type INTEGER_HISTOGRAM.
+class IntegerHistogramEventLogger : public EventLogger {
+ public:
+  using EventLogger::EventLogger;
+  ~IntegerHistogramEventLogger() override = default;
+
+ private:
+  Status ValidateEvent(const EventRecord& event_record) override;
+  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                     const EventRecord& event_record) override;
+};
+
+// Implementation of EventLogger for metrics of type STRING.
+class StringEventLogger : public EventLogger {
+ public:
+  using EventLogger::EventLogger;
+  ~StringEventLogger() override = default;
+
+ private:
+  Status ValidateEvent(const EventRecord& event_record) override;
+  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                     const EventRecord& event_record) override;
 };
 
 // Implementation of EventLogger for metrics of type CUSTOM.

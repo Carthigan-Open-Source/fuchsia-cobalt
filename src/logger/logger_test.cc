@@ -91,6 +91,7 @@ class LoggerTest : public util::testing::TestWithFiles {
     cfg.local_aggregation_backfill_days = 0;
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
+    cfg.local_aggregate_store_dir = test_folder() + "/local_aggregation_store_dir";
 
     project_context_factory_ = GetTestProjectContextFactory(registry_base64);
 
@@ -397,6 +398,114 @@ TEST_F(LoggerTest, LogIntHistogram) {
     EXPECT_EQ(bucket.index(), indices[i]);
     EXPECT_EQ(bucket.count(), counts[i]);
   }
+}
+
+TEST_F(LoggerTest, LogOccurrence) {
+  // Use no event codes when the metric has one dimension. Expect kOk.
+  EXPECT_EQ(kOK, logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                                        std::vector<uint32_t>({})));
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
+      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
+      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
+  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
+  //                                           observation_store_.get(), update_recipient_.get()));
+  ResetObservationStore();
+
+  // Use two event codes when the metric has one dimension. Expect kInvalidArguments.
+  EXPECT_EQ(kInvalidArguments,
+            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                                   std::vector<uint32_t>({43, 44})));
+
+  // All good, expect OK.
+  EXPECT_EQ(kOK, logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                                        std::vector<uint32_t>({43})));
+
+  expected_report_ids = {
+      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
+      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
+      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
+  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
+  //                                           observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, LogInteger) {
+  std::vector<uint32_t> expected_report_ids = {
+      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateAggregatedReportId,
+      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateHistogramReportId,
+      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRatePerDeviceReportId};
+
+  // Use no event codes when the metric has one dimension. Expect kOK.
+  ASSERT_EQ(kOK, logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId,
+                                     5123, std::vector<uint32_t>({})));
+  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
+  //                                           observation_store_.get(), update_recipient_.get()));
+  ResetObservationStore();
+
+  // Use two event codes when the metric has one dimension. Expect kInvalidArguments.
+  ASSERT_EQ(kInvalidArguments,
+            logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
+                                std::vector<uint32_t>({45, 46})));
+
+  // All good
+  ASSERT_EQ(kOK, logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId,
+                                     5123, std::vector<uint32_t>({45})));
+  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
+  //                                          observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, LogIntegerHistogram) {
+  std::vector<uint32_t> indices = {0, 1, 2, 3};
+  std::vector<uint32_t> counts = {100, 101, 102, 103};
+  auto histogram = testing::NewHistogram(indices, counts);
+  ASSERT_EQ(
+      kOK, logger_->LogIntegerHistogram(testing::all_report_types::kNewFileSystemWriteTimesMetricId,
+                                        std::move(histogram), std::vector<uint32_t>({47})));
+  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // Observation observation;
+  // uint32_t expected_report_id =
+  //     testing::all_report_types::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
+  // ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  //                                    update_recipient_.get()));
+  // ASSERT_TRUE(observation.has_histogram());
+  // auto histogram_observation = observation.histogram();
+  // EXPECT_EQ(47u, histogram_observation.event_code());
+  // EXPECT_EQ(histogram_observation.component_name_hash().size(), 32u);
+  // EXPECT_EQ(static_cast<size_t>(histogram_observation.buckets_size()), indices.size());
+  // for (auto i = 0u; i < indices.size(); i++) {
+  //   const auto& bucket = histogram_observation.buckets(i);
+  //   EXPECT_EQ(bucket.index(), indices[i]);
+  //   EXPECT_EQ(bucket.count(), counts[i]);
+  // }
+}
+
+TEST_F(LoggerTest, LogString) {
+  std::vector<uint32_t> expected_report_ids = {
+      testing::all_report_types::kNewComponentNewComponentHistogramReportId};
+
+  // Use a non-zero event code even though the metric does not have any
+  // metric dimensions defined. Expect kInvalidArgument.
+  ASSERT_EQ(kInvalidArguments, logger_->LogString(testing::all_report_types::kNewComponentMetricId,
+                                                  "component4", std::vector<uint32_t>({44})));
+
+  // Use a vector of length two even though the metric does not have any
+  // metric dimensions defined. Expect kInvalidArgument.
+  ASSERT_EQ(kInvalidArguments, logger_->LogString(testing::all_report_types::kNewComponentMetricId,
+                                                  "component4", std::vector<uint32_t>({0, 0})));
+
+  // Use an empty vector of event codes when the metric does not have any metric
+  // dimensions set. This is good.
+  ASSERT_EQ(kOK, logger_->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
+                                    std::vector<uint32_t>({})));
+
+  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
+  //                                           observation_store_.get(), update_recipient_.get()));
 }
 
 // Tests the method LogCustomEvent().

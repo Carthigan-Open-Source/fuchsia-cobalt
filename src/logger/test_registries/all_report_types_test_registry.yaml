@@ -1,4 +1,4 @@
-# Copyright 2019 The Fuchsia Authors. All rights reserved.
+# Copyright 2020 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
@@ -6,9 +6,6 @@
 #  This file contains MetricDefinitions used in Logger tests.
 #  It is compiled into all_report_types_test_registry.h, which is included
 #  in testing_constants.h.
-#
-#  When editing this file, also update testing_constants.h with any
-#  changes to report IDs or to local aggregation parameters.
 ##########################################################################
 
 metric_definitions:
@@ -20,7 +17,6 @@ metric_definitions:
     - dimension: FirstDimension
       max_event_code: 100
   reports:
-    # Report ID: 3131160301
     - report_name: "ErrorCountsByCode"
       id: 1
       report_type: SIMPLE_OCCURRENCE_COUNT
@@ -34,7 +30,6 @@ metric_definitions:
     - dimension: FirstDimension
       max_event_code: 111
   reports:
-    # Report ID: 2845948340
     - report_name: "ReadCacheHitCounts"
       id: 2
       report_type: EVENT_COMPONENT_OCCURRENCE_COUNT
@@ -50,15 +45,12 @@ metric_definitions:
   metric_type: ELAPSED_TIME
   # No metric dimensions defined.
   reports:
-    # Report ID: 643534882
     - report_name: "ModuleLoadTime_Aggregated"
       id: 5
       report_type: NUMERIC_AGGREGATION
-    # Report ID: 1259152485
     - report_name: "ModuleLoadTime_Histogram"
       id: 6
       report_type: INT_RANGE_HISTOGRAM
-    # Report ID: 916724603
     - report_name: "ModuleLoadTime_RawDump"
       id: 7
       report_type: NUMERIC_PERF_RAW_DUMP
@@ -73,19 +65,15 @@ metric_definitions:
       event_codes:
         45: CODE
   reports:
-    # Report ID: 1444372300
     - report_name: "LoginModuleFrameRate_Aggregated"
       id: 8
       report_type: NUMERIC_AGGREGATION
-    # Report ID: 81821186
     - report_name: "LoginModuleFrameRate_Histogram"
       id: 9
       report_type: INT_RANGE_HISTOGRAM
-    # Report ID: 1067664280
     - report_name: "LoginModuleFrameRate_RawDump"
       id: 10
       report_type: NUMERIC_PERF_RAW_DUMP
-    # Report ID: 63534081
     - report_name: "LoginModuleFrameRate_PerDeviceMin"
       id: 11
       report_type: PER_DEVICE_NUMERIC_STATS
@@ -110,11 +98,9 @@ metric_definitions:
         46: CODE46
         47: CODE47
   reports:
-    # Report ID: 4291656504
     - report_name: "LedgerMemoryUsage_Aggregated"
       id: 12
       report_type: NUMERIC_AGGREGATION
-    # Report ID: 253462951
     - report_name: "LedgerMemoryUsage_Histogram"
       id: 13
       report_type: INT_RANGE_HISTOGRAM
@@ -138,7 +124,6 @@ metric_definitions:
        num_buckets: 10
        step_size: 1
   reports:
-    # Report ID: 1534862846
     - report_name: "FileSystemWriteTimes_Histogram"
       id: 15
       report_type: INT_RANGE_HISTOGRAM
@@ -147,7 +132,6 @@ metric_definitions:
   metric_name: "ModuleInstalls"
   metric_type: CUSTOM
   reports:
-    # Report ID: 1219786724
     - report_name: "ModuleInstalls_DetailedData"
       id: 18
       report_type: CUSTOM_RAW_DUMP
@@ -158,7 +142,6 @@ metric_definitions:
   metric_dimensions:
     - max_event_code: 1
   reports:
-    # Report ID: 131134909
     - report_name: "DeviceBoots_UniqueDevices"
       id: 19
       report_type: UNIQUE_N_DAY_ACTIVES
@@ -172,7 +155,6 @@ metric_definitions:
   metric_dimensions:
     - max_event_code: 4
   reports:
-    # Report ID: 635837989
     - report_name: "FeaturesActive_UniqueDevices"
       id: 20
       report_type: UNIQUE_N_DAY_ACTIVES
@@ -188,12 +170,10 @@ metric_definitions:
   metric_dimensions:
     - max_event_code: 4
   reports:
-    # Report ID: 1203991176
     - report_name: "EventsOccurred_GlobalCount"
       id: 21
       report_type: SIMPLE_OCCURRENCE_COUNT
       local_privacy_noise_level: SMALL
-    # Report ID: 1444372300
     - report_name: "EventsOccurred_UniqueDevices"
       id: 22
       report_type: UNIQUE_N_DAY_ACTIVES
@@ -211,7 +191,6 @@ metric_definitions:
         1: SettingB
         2: SettingC
   reports:
-    # Report ID: 2024497361
     - report_name: "SettingsChanged_PerDeviceCount"
       id: 23
       report_type: PER_DEVICE_NUMERIC_STATS
@@ -229,11 +208,9 @@ metric_definitions:
         1: ErrorCode1
         2: ErrorCode2
   reports:
-    # Report ID: 2973951499
     - report_name: "ConnectionFailures_GlobalCount"
       id: 24
       report_type: EVENT_COMPONENT_OCCURRENCE_COUNT
-    # Report ID: 1059892875
     - report_name: "ConnectionFailures_PerDeviceCount"
       id: 25
       report_type: PER_DEVICE_NUMERIC_STATS
@@ -250,7 +227,6 @@ metric_definitions:
         1: StreamTypeB
         2: StreamTypeC
   reports:
-    # Report ID: 2917574296
     - report_name: "StreamingTime_PerDeviceTotal"
       id: 26
       report_type: PER_DEVICE_NUMERIC_STATS
@@ -258,7 +234,6 @@ metric_definitions:
       window_size:
         - 1
         - 7
-    # Report ID: 1177128518
     - report_name: "StreamingTime_PerDeviceMin"
       id: 27
       report_type: PER_DEVICE_NUMERIC_STATS
@@ -266,7 +241,6 @@ metric_definitions:
       window_size:
         - 1
         - 7
-    # Report ID: 1042907624
     - report_name: "StreamingTime_PerDeviceMax"
       id: 28
       report_type: PER_DEVICE_NUMERIC_STATS
@@ -275,3 +249,96 @@ metric_definitions:
         - 1
         - 7
 
+- id: 15
+  metric_name: "NewReadCacheHits"
+  metric_type: OCCURRENCE
+  # One defined dimension with max_event_code set and no event_codes defined.
+  metric_dimensions:
+    - dimension: FirstDimension
+      max_event_code: 111
+  reports:
+    - report_name: "NewReadCacheHitCounts"
+      id: 1
+      report_type: FLEETWIDE_OCCURRENCE_COUNTS
+    - report_name: "NewReadCacheHitHistograms"
+      id: 2
+      report_type: HOURLY_VALUE_HISTOGRAMS
+    - report_name: "NewReadCacheHitStats"
+      id: 3
+      report_type: HOURLY_VALUE_NUMERIC_STATS
+
+- id: 16
+  metric_name: "NewStreamingTime"
+  metric_type: INTEGER
+  metric_semantics: [LATENCY]
+  metric_units: SECONDS
+  metric_dimensions:
+    - event_codes:
+        0: StreamTypeA
+        1: StreamTypeB
+        2: StreamTypeC
+  reports:
+    - report_name: "NewStreamingTime_PerDeviceTotal"
+      id: 1
+      report_type: UNIQUE_DEVICE_NUMERIC_STATS
+
+- id: 16
+  metric_name: "NewLoginModuleFrameRate"
+  metric_type: INTEGER
+  metric_semantics: [FRAME_RENDERING]
+  metric_units_other: "FPS"
+  # One defined dimension with max_event_code not set and one
+  # event_code defined.
+  metric_dimensions:
+    - dimension: FirstDimension
+      event_codes:
+        45: CODE
+  reports:
+    - report_name: "NewLoginModuleFrameRate_Aggregated"
+      id: 1
+      report_type: FLEETWIDE_MEANS
+    - report_name: "NewLoginModuleFrameRate_Histogram"
+      id: 2
+      report_type: FLEETWIDE_HISTOGRAMS
+      int_buckets:
+        linear:
+          floor: 0
+          num_buckets: 120
+          step_size: 1000
+    - report_name: "NewLoginModuleFrameRate_PerDevice"
+      id: 3
+      report_type: UNIQUE_DEVICE_NUMERIC_STATS
+
+- id: 17
+  metric_name: "NewFileSystemWriteTimes"
+  metric_type: INTEGER_HISTOGRAM
+  metric_semantics: [USAGE_COUNTING]
+  metric_dimensions:
+    - event_codes:
+        47: CODE
+  int_buckets:
+     linear:
+       floor: 0
+       num_buckets: 10
+       step_size: 1
+  reports:
+    - report_name: "NewFileSystemWriteTimes_Histogram"
+      id: 1
+      report_type: FLEETWIDE_HISTOGRAMS
+      int_buckets:
+        linear:
+          floor: 0
+          num_buckets: 120
+          step_size: 1000
+
+- id: 18
+  metric_name: "NewComponent"
+  metric_type: STRING
+  metric_semantics: [USAGE_COUNTING]
+  # No metric dimensions defined.
+  string_candidate_file: application_names.txt
+  string_buffer_max: 30
+  reports:
+    - report_name: "NewComponent_Histogram"
+      id: 1
+      report_type: STRING_COUNTS

@@ -25,6 +25,9 @@
 // Generated from unique_actives_test_registry.yaml
 // Namespace: cobalt::logger::testing::unique_actives
 #include "src/logger/test_registries/unique_actives_test_registry.cb.h"
+// Generated from cobalt1.1_test_registry.yaml
+// Namespace: cobalt::logger::testing::cobalt_new
+#include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
 
 namespace cobalt {
 namespace logger {
@@ -277,6 +280,22 @@ const ExpectedAggregationParams kExpectedAggregationParams = {
      {kEventsOccurredMetricReportId, {1, 7}}}};
 
 }  // namespace unique_actives_noise_free
+
+// Constants specific to the registry defined in
+// test_registries/cobalt1.1_test_registry.yaml
+namespace cobalt_new {
+
+// MetricReportIds of the locally aggregated reports in this registry
+constexpr MetricReportId kSettingsChangedMetricReportId = MetricReportId(
+    kSettingsChangedMetricId, kSettingsChangedSettingsChangedUniqueDeviceHistogramsReportId);
+constexpr MetricReportId kStreamingTimeMetricReportId =
+    MetricReportId(kStreamingTimeMetricId, kStreamingTimeStreamingTimeAggregationReportId);
+constexpr MetricReportId kFileSystemWriteTimesMetricReportId = MetricReportId(
+    kFileSystemWriteTimesMetricId, kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId);
+constexpr MetricReportId kComponentMetricReportId =
+    MetricReportId(kComponentMetricId, kComponentComponentHistogramReportId);
+
+}  // namespace cobalt_new
 
 }  // namespace testing
 }  // namespace logger
