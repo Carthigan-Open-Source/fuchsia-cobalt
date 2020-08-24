@@ -7,7 +7,10 @@ visibility = [ "$cobalt_root/*" ]
 group("tests") {
   testonly = true
 
-  deps = [ ":rappor_test" ]
+  deps = [
+    ":numeric_encoding_test",
+    ":rappor_test",
+  ]
 }
 
 source_set("rappor") {
@@ -31,6 +34,32 @@ source_set("rappor_test") {
   deps = [
     ":rappor",
     "$cobalt_root/src/algorithms/random:test_secure_random",
+    "//third_party/googletest:gmock",
+    "//third_party/googletest:gtest",
+  ]
+}
+
+source_set("numeric_encoding") {
+  sources = [
+    "numeric_encoding.cc",
+    "numeric_encoding.h",
+  ]
+
+  deps = [
+    "$cobalt_root/src/algorithms/random:distributions",
+    "$cobalt_root/src/algorithms/random:random",
+  ]
+
+  public_configs = [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("numeric_encoding_test") {
+  testonly = true
+  sources = [ "numeric_encoding_test.cc" ]
+
+  deps = [
+    ":numeric_encoding",
+    "$cobalt_root/src/algorithms/random",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]
