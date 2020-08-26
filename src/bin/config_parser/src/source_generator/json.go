@@ -40,7 +40,7 @@ type jsonMetric struct {
 	Semantics           []string     `json:"metric_semantics"`
 	Units               string       `json:"metric_units"`
 	UnitsOther          string       `json:"metric_units_other"`
-	EventCodeBufferMax  uint32       `json:"event_code_buffer_max"`
+	EventCodeBufferMax  uint64       `json:"event_code_buffer_max"`
 	StringCandidateFile string       `json:"string_candidate_file"`
 	StringBufferMax     uint32       `json:"string_buffer_max"`
 	ProtoName           string       `json:"proto_name"`

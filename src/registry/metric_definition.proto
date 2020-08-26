@@ -221,7 +221,7 @@ message MetricDefinition {
     //
     // MetricDefinition fields:
     // - metric_dimensions (0 or more)
-    // - event_code_buffer_max (optional, defaults to dimension size)
+    // - event_code_buffer_max (optional, defaults to total number of event vectors)
     // - metric_semantics (required)
     //
     // This metric type is part of Cobalt 1.1. Do not use it yet.
@@ -231,7 +231,7 @@ message MetricDefinition {
     //
     // MetricDefinition fields:
     // - metric_dimensions (0 or more)
-    // - event_code_buffer_max (optional, defaults to dimension size)
+    // - event_code_buffer_max (optional, defaults to total number of event vectors)
     // - metric_units (Either this field or metric_units_other is required.)
     // - metric_units_other (Either metric_units or this field is required.)
     // - metric_semantics (required)
@@ -243,7 +243,7 @@ message MetricDefinition {
     //
     // MetricDefinition fields:
     // - metric_dimensions (0 or more)
-    // - event_code_buffer_max (optional, defaults to dimension size)
+    // - event_code_buffer_max (optional, defaults to total number of event vectors)
     // - int_buckets
     // - metric_units (Either this field or metric_units other is required.)
     // - metric_units_other (Either metric_units or this field is required.)
@@ -256,7 +256,7 @@ message MetricDefinition {
     //
     // MetricDefinition fields:
     // - metric_dimensions (0 or more)
-    // - event_code_buffer_max (optional, defaults to dimension size)
+    // - event_code_buffer_max (optional, defaults to total number of event vectors)
     // - metric_semantics (required)
     // - string_candidate_file. (required)
     // - string_buffer_max (required)
@@ -349,19 +349,27 @@ message MetricDefinition {
   // This field is used in most Metric types.
   repeated MetricDimension metric_dimensions = 16;
 
-  // The maximum number of distinct event code combinations that Cobalt must
-  // keep in its in-memory buffer on any single device.
-  // During local aggregation, Cobalt will keep track of this many distinct
-  // combinations per aggregation period. The metric's project will be charged
-  // against a resource budget for this value so project owners are encouraged
-  // to set this as small as possible. For example, the metric may include a
-  // metric dimension with thousands of event codes, but it is expected
-  // that any one device will log only a few of these event_codes per day. We
-  // may set event_code_buffer_max to a relatively small number, say 20.
+  // The maximum number of distinct event vectors for which an instance
+  // of the Cobalt client should produce an observation, for a given
+  // local aggregation period. Event vectors are prioritized in order of
+  // first arrival during the aggregation period.
+  //
+  // For example, if a metric has an event_code_buffer_max of 10, and 12
+  // distinct event vectors are logged for this metric over an aggregation
+  // period, then Cobalt will send observations of the first 10 event vectors
+  // for that aggregation period and drop the last 2.
+  //
+  // The metric's project will be charged against a resource budget for this
+  // value so project owners are encouraged to set this as small as possible.
+  // For example, the metric may include a metric dimension with thousands of
+  // event codes, but it is expected that any one device will log only a few
+  // of these event_codes per day. We may set event_code_buffer_max to a
+  // relatively small number, say 20. For reports which use differential
+  // privacy, setting event_code_buffer_max to a smaller number will improve
+  // the signal for event vectors which are included in observations.
   //
   // This field is part of Cobalt 1.1. Do not use it yet.
-  // It is a required field for all standard metric types in Cobalt 1.1
-  uint32 event_code_buffer_max = 17;
+  uint64 event_code_buffer_max = 17;
 
   // For metrics of types INTEGER and INTEGER_HISTOGRAM, specifies the units of
   // the integer. Either metric_units or metric_units_other must be specified.
