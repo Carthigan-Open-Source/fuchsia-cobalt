@@ -24,7 +24,7 @@ namespace cobalt::local_aggregation {
 // aggregated observations.
 class LocalAggregation {
  public:
-  // Consntructor for LocalAggregation
+  // Constructor for LocalAggregation
   //
   // |cfg|: A reference to the CobaltConfig used to construct the CobaltService.
   // |global_project_context_factory|: The current global registry.
