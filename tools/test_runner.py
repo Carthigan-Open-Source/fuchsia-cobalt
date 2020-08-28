@@ -2,7 +2,6 @@
 # Copyright 2016 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
-
 """Runs all executables (tests) in a directory"""
 
 from __future__ import print_function
@@ -21,7 +20,7 @@ SYS_ROOT_DIR = os.path.join(SRC_ROOT_DIR, "sysroot")
 _logger = logging.getLogger()
 
 
-def run_all_tests(test_dir, verbose_count=0, vmodule=None, test_args=None):
+def run_all_tests(test_dir, verbose_count=0, test_args=None):
   """ Runs the tests in the given directory.
 
   Optionally also starts various processes that may be needed by the tests.
@@ -29,11 +28,6 @@ def run_all_tests(test_dir, verbose_count=0, vmodule=None, test_args=None):
   Args:
     test_dir {string}: Name of the directory under the "out" directory
       containing test executables to be run.
-    vmodule: If this is a non-empty string it will be passed as the value of the
-      -vmodule= flag to some of the processes. This flag is used to enable
-      per-module verbose logging. See the gLog documentation. Currently we
-      support this flag only for the AnalyzerService and the ReportMaster and so
-      this flag is ignored unles start_cobatl_processes is True.
     test_args {list of strings}: These will be passed to each test executable.
 
   Returns:
@@ -59,10 +53,6 @@ def run_all_tests(test_dir, verbose_count=0, vmodule=None, test_args=None):
   print("Test arguments: '%s'" % test_args)
   failure_list = []
   for test_executable in os.listdir(tdir):
-    bt_emulator_process = None
-    shuffler_process = None
-    analyzer_service_process = None
-    report_master_process = None
     path = os.path.abspath(os.path.join(tdir, test_executable))
     if os.path.isdir(path):
       continue

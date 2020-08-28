@@ -314,8 +314,6 @@ def _test(args):
   print('Will run tests in the following directories: %s.' %
         ', '.join(test_dirs))
 
-  bigtable_project_name = ''
-  bigtable_instance_id = ''
   for test_dir in test_dirs:
     test_args = None
     print('********************************************************')
@@ -324,7 +322,6 @@ def _test(args):
       this_failure_list = test_runner.run_all_tests(
           'tests/' + test_dir,
           verbose_count=_verbose_count,
-          vmodule=_vmodule,
           test_args=test_args)
       if this_failure_list and attempt < num_times_to_try - 1:
         print('')
@@ -390,130 +387,6 @@ def _clean(args):
 
 def _parse_bool(bool_string):
   return bool_string.lower() in ['true', 't', 'y', 'yes', '1']
-
-
-def _load_versions_file(args):
-  versions = {
-      'shuffler': 'latest',
-      'analyzer-service': 'latest',
-      'report-master': 'latest',
-  }
-
-  try:
-    with open(args.deployed_versions_file) as f:
-      read_versions_file = {}
-      try:
-        read_versions_file = json.load(f)
-      except ValueError:
-        print('%s could not be parsed.' % args.deployed_versions_file)
-    for key in read_versions_file:
-      if key in versions:
-        versions[key] = read_versions_file[key]
-  except IOError:
-    print('%s could not be found.' % args.deployed_versions_file)
-
-  return versions
-
-
-def _default_shuffler_config_file(cluster_settings):
-  if cluster_settings['shuffler_config_file']:
-    return os.path.join(THIS_DIR, cluster_settings['shuffler_config_file'])
-  return SHUFFLER_DEMO_CONFIG_FILE
-
-
-def _default_cobalt_config_dir(cluster_settings):
-  if cluster_settings['cobalt_config_dir']:
-    return os.path.join(THIS_DIR, cluster_settings['cobalt_config_dir'])
-  return DEMO_CONFIG_DIR
-
-
-def _default_report_master_enable_scheduling(cluster_settings):
-  if cluster_settings['report_master_enable_scheduling']:
-    return cluster_settings['report_master_enable_scheduling']
-  return 'false'
-
-
-def _default_shuffler_use_memstore(cluster_settings):
-  if cluster_settings['shuffler_use_memstore']:
-    return cluster_settings['shuffler_use_memstore']
-  return 'false'
-
-
-def _default_use_tls(cobalt_is_running_on_gke, cluster_settings):
-  if cobalt_is_running_on_gke:
-    return cluster_settings['use_tls'] or 'false'
-  return 'false'
-
-
-def _default_shuffler_root_certs(cobalt_is_running_on_gke, cluster_settings):
-  if cobalt_is_running_on_gke:
-    return cluster_settings['shuffler_root_certs']
-  return LOCALHOST_TLS_CERT_FILE
-
-
-def _default_report_master_root_certs(cobalt_is_running_on_gke,
-                                      cluster_settings):
-  if cobalt_is_running_on_gke:
-    return cluster_settings['report_master_root_certs']
-  return LOCALHOST_TLS_CERT_FILE
-
-
-def _default_shuffler_preferred_address(cobalt_is_running_on_gke,
-                                        cluster_settings):
-  if cobalt_is_running_on_gke:
-    return cluster_settings['shuffler_preferred_address']
-  return ''
-
-
-def _default_report_master_preferred_address(cobalt_is_running_on_gke,
-                                             cluster_settings):
-  if cobalt_is_running_on_gke:
-    return cluster_settings['report_master_preferred_address']
-  return ''
-
-
-def _cluster_settings_from_json(cluster_settings, json_file_path):
-  """ Reads cluster settings from a json file and adds them to a dictionary.
-
-  Args:
-    cluster_settings: A dictionary of cluster settings whose values will be
-      overwritten by any corresponding values in the json file. Any values in
-      the json file that do not correspond to a key in this dictionary will be
-      ignored.
-    json_file_path: The full path to a json file that must exist.
-  """
-  print('The GKE cluster settings file being used is: %s.' % json_file_path)
-  with open(json_file_path) as f:
-    try:
-      read_cluster_settings = json.load(f)
-    except ValueError:
-      print('%s could not be parsed.' % json_file_path)
-  for key in read_cluster_settings:
-    if key in cluster_settings:
-      cluster_settings[key] = read_cluster_settings[key]
-
-  cluster_settings['deployed_versions_file'] = os.path.join(
-      os.path.dirname(json_file_path),
-      cluster_settings['deployed_versions_file'])
-
-
-def _add_cloud_project_args(parser, cluster_settings):
-  parser.add_argument(
-      '--cloud_project_prefix',
-      help='The prefix part of name of the Cloud project with which you wish '
-      'to work. This is usually an organization domain name if your '
-      'Cloud project is associated with one. Pass the empty string for no '
-      'prefix. '
-      'Default=%s.' % cluster_settings['cloud_project_prefix'],
-      default=cluster_settings['cloud_project_prefix'])
-  parser.add_argument(
-      '--cloud_project_name',
-      help='The main part of the name of the Cloud project with which you wish '
-      'to work. This is the full project name if --cloud_project_prefix '
-      'is empty. Otherwise the full project name is '
-      '<cloud_project_prefix>:<cloud_project_name>. '
-      'Default=%s' % cluster_settings['cloud_project_name'],
-      default=cluster_settings['cloud_project_name'])
 
 
 def _is_config_up_to_date():
@@ -611,7 +484,8 @@ def main():
   # deinit command
   ########################################################
   sub_parser = subparsers.add_parser(
-      'deinit', parents=[parent_parser],
+      'deinit',
+      parents=[parent_parser],
       help='Removes the submodules added by setup that '
       'prevent jiri update from working.')
   sub_parser.set_defaults(func=_deinit)
