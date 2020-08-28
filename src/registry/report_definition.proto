@@ -9,7 +9,7 @@ import "src/registry/aggregation_window.proto";
 import "src/registry/annotations.proto";
 import "src/registry/window_size.proto";
 
-option go_package = "config";
+option go_package = "src/registry;config";
 
 // A Report analyzes Events that were logged to Cobalt and emits an aggregated
 // output that may then be queried or visualized by an analyst user of Cobalt.

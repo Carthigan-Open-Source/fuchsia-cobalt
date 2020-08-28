@@ -7,7 +7,7 @@ package cobalt;
 
 import "google/protobuf/descriptor.proto";
 
-option go_package = "config";
+option go_package = "src/registry;config";
 
 message CobaltOptions {
   bool hide_on_client = 1;

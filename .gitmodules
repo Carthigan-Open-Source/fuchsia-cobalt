@@ -66,3 +66,6 @@
 [submodule "third_party/github.com/google/farmhash"]
 	path = third_party/github.com/google/farmhash
 	url = https://fuchsia.googlesource.com/third_party/github.com/google/farmhash
+[submodule "third_party/go/src/github.com/protocolbuffers/protobuf-go"]
+	path = third_party/go/src/github.com/protocolbuffers/protobuf-go
+	url = https://fuchsia.googlesource.com/third_party/github.com/protocolbuffers/protobuf-go

@@ -7,7 +7,7 @@ syntax = "proto3";
 
 package yamlpb;
 
-option go_package = "yamlpb";
+option go_package = ".;yamlpb";
 
 enum TestEnum {
   VAL0 = 0;

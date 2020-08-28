@@ -8,7 +8,7 @@ package cobalt;
 import "src/registry/annotations.proto";
 import "src/registry/report_definition.proto";
 
-option go_package = "config";
+option go_package = "src/registry;config";
 
 // A Metric is a category of Events that a user logs to Cobalt.
 //

@@ -5,8 +5,6 @@ syntax = "proto3";
 
 package cobalt;
 
-option go_package = "cobalt";
-
 // A CobaltEncryptionKey carries a Cobalt encryption key (public key) along with
 // metadata about the key.
 message CobaltEncryptionKey {

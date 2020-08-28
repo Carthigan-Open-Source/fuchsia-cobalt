@@ -5,8 +5,6 @@ syntax = "proto3";
 
 package cobalt;
 
-option go_package = "cobalt";
-
 import "src/pb/observation_batch.proto";
 
 // An envelope contains multiple ObservationBatches. An encrypted Envelope

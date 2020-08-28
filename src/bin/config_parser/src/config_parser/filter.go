@@ -31,8 +31,8 @@ func filterPointer(rc reflect.Value) {
 	// get the value of the pointer.
 	msgValue := rc.Elem()
 
-	// Check if we can treat rc as a descriptor.Message
-	msgInterface, ok := rc.Interface().(descriptor.Message)
+	// Check if we can treat rc as a proto.Message
+	msgInterface, ok := rc.Interface().(proto.Message)
 
 	if !ok {
 		// This might be a oneof wrapper struct, so we treat it as a generic
@@ -53,7 +53,7 @@ func filterPointer(rc reflect.Value) {
 	}
 
 	// Get message's proto descriptor information
-	_, msgDescriptor := descriptor.ForMessage(msgInterface)
+	_, msgDescriptor := descriptor.MessageDescriptorProto(msgInterface)
 	for _, field := range msgDescriptor.GetField() {
 		filterMessageField(field, msgValue)
 	}

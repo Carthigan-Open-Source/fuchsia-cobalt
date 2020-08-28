@@ -19,6 +19,7 @@ golib("golang.org/x/net") {
 golib("github.com/golang/protobuf") {
   deps = [
     ":golang.org/x/net",
+    ":google.golang.org/protobuf"
   ]
 }
 
@@ -29,4 +30,10 @@ golib("github.com/golang/glog") {
 }
 
 golib("github.com/google/go-cmp") {
+}
+
+go_library("google.golang.org/protobuf") {
+  name = "google.golang.org/protobuf"
+  source_dir = "//third_party/golibs/github.com/protocolbuffers/protobuf-go"
+  no_sources = true
 }
