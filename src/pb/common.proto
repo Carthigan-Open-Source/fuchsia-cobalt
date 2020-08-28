@@ -2,10 +2,6 @@ syntax = "proto3";
 
 package cobalt;
 
-
-
-option go_package = "cobalt";
-
 ////////////////////////////////////////////////////////////////////////////////
 // NOTE: This file is used by the Cobalt client and the Cobalt servers.
 // The source-of-truth of this file is located in Google's internal code
