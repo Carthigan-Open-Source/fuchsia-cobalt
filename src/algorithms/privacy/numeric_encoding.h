@@ -45,6 +45,15 @@ uint64_t ValueAndEventVectorIndicesToIndex(uint64_t value_index, uint64_t event_
 void ValueAndEventVectorIndicesFromIndex(uint64_t index, uint64_t max_event_vector_index,
                                          uint64_t* value_index, uint64_t* event_vector_index);
 
+// SumAndCountIndicesToIndex uniquely maps a |sum_index|, |count_index| pair to a single index in
+// the range [0, (|num_index_points|-1)^2].
+uint64_t SumAndCountIndicesToIndex(uint64_t sum_index, uint64_t count_index,
+                                   uint64_t num_index_points);
+
+// SumAndCountIndicesFromIndex is the inverse of SumAndCountIndicesToIndex.
+void SumAndCountIndicesFromIndex(uint64_t index, uint64_t num_index_points, uint64_t* sum_index,
+                                 uint64_t* count_index);
+
 }  // namespace cobalt
 
 #endif  //  COBALT_SRC_ALGORITHMS_PRIVACY_NUMERIC_ENCODING_H_

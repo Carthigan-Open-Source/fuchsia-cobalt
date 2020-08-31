@@ -119,4 +119,24 @@ TEST(NumericEncodingTest, ValueAndEventVectorIndicesToIndex) {
   }
 }
 
+TEST(NumericEncodingTest, SumAndCountIndicesToIndex) {
+  uint64_t num_index_points = 5;
+  uint64_t expected_index = 0;
+
+  for (uint64_t sum_index = 0; sum_index < num_index_points; sum_index++) {
+    for (uint64_t count_index = 0; count_index < num_index_points; count_index++) {
+      uint64_t index = SumAndCountIndicesToIndex(sum_index, count_index, num_index_points);
+      EXPECT_EQ(index, expected_index);
+
+      uint64_t sum_index_out;
+      uint64_t count_index_out;
+      SumAndCountIndicesFromIndex(index, num_index_points, &sum_index_out, &count_index_out);
+      EXPECT_EQ(sum_index_out, sum_index);
+      EXPECT_EQ(count_index_out, count_index);
+
+      expected_index++;
+    }
+  }
+}
+
 }  // namespace cobalt

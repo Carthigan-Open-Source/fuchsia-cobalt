@@ -50,4 +50,15 @@ void ValueAndEventVectorIndicesFromIndex(uint64_t index, uint64_t max_event_vect
   *value_index = (index - *event_vector_index) / (max_event_vector_index + 1);
 }
 
+uint64_t SumAndCountIndicesToIndex(uint64_t sum_index, uint64_t count_index,
+                                   uint64_t num_index_points) {
+  return sum_index * num_index_points + count_index;
+}
+
+void SumAndCountIndicesFromIndex(uint64_t index, uint64_t num_index_points, uint64_t* sum_index,
+                                 uint64_t* count_index) {
+  *count_index = index % num_index_points;
+  *sum_index = (index - *count_index) / num_index_points;
+}
+
 }  // namespace cobalt
