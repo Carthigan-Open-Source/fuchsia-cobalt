@@ -53,7 +53,8 @@ std::unique_ptr<CobaltRegistry> GetRegistry() {
 class FakePrivacyEncoder : public logger::PrivacyEncoder {
  public:
   explicit FakePrivacyEncoder(bool return_private_observations, int num_private_observations = 0)
-      : PrivacyEncoder(std::make_unique<TestSecureRandomNumberGenerator>(0)),
+      : PrivacyEncoder(std::make_unique<TestSecureRandomNumberGenerator>(0),
+                       std::make_unique<RandomNumberGenerator>(0)),
         return_private_observations_(return_private_observations),
         num_private_observations_(num_private_observations) {}
 

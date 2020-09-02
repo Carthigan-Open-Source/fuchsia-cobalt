@@ -12,8 +12,9 @@ namespace cobalt::logger {
 class PrivacyEncoderTest : public testing::Test {
  protected:
   void SetUp() override {
-    auto gen = std::make_unique<TestSecureRandomNumberGenerator>(0);
-    privacy_encoder_ = std::make_unique<PrivacyEncoder>(std::move(gen));
+    auto secure_gen = std::make_unique<TestSecureRandomNumberGenerator>(0);
+    auto gen = std::make_unique<RandomNumberGenerator>(0);
+    privacy_encoder_ = std::make_unique<PrivacyEncoder>(std::move(secure_gen), std::move(gen));
   }
 
   [[nodiscard]] PrivacyEncoder *GetPrivacyEncoder() const { return privacy_encoder_.get(); }
@@ -21,6 +22,13 @@ class PrivacyEncoderTest : public testing::Test {
   static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForUniqueDeviceCount(
       const Observation &observation, const MetricDefinition &metric_def) {
     return PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
+  }
+
+  lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForPerDeviceIntegerReport(
+      const Observation &observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def) {
+    return privacy_encoder_->PrepareIndexVectorForPerDeviceIntegerReport(observation, metric_def,
+                                                                         report_def);
   }
 
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
@@ -123,6 +131,47 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
   EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
 }
 
+TEST_F(PrivacyEncoderTest, PerDeviceInteger) {
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
+  auto metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(10);
+
+  ReportDefinition report_def;
+  report_def.set_min_value(-4);
+  report_def.set_max_value(6);
+  report_def.set_num_index_points(6);
+
+  std::vector<uint64_t> expected_indices = {14, 40};
+  Observation observation;
+  auto integer_obs = observation.mutable_integer();
+
+  auto val = integer_obs->add_values();
+  val->add_event_codes(3u);
+  val->set_value(-2);
+
+  val = integer_obs->add_values();
+  val->add_event_codes(7u);
+  val->set_value(2);
+
+  auto status_or_indices =
+      PrepareIndexVectorForPerDeviceIntegerReport(observation, metric_def, report_def);
+  ASSERT_TRUE(status_or_indices.ok());
+  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+}
+
+TEST_F(PrivacyEncoderTest, PerDeviceIntegerInvalidObservationType) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  Observation observation;
+
+  auto status_or_indices =
+      PrepareIndexVectorForPerDeviceIntegerReport(observation, metric_def, report_def);
+  ASSERT_FALSE(status_or_indices.ok());
+  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+}
+
 TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {
   std::vector<uint64_t> indices;
   auto observations = ObservationsFromIndices(indices);
@@ -156,6 +205,38 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
 
   auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
   ASSERT_TRUE(status_or.ok());
+
+  uint64_t expected_max_index = max_event_code;
+  EXPECT_EQ(status_or.ValueOrDie(), expected_max_index);
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
+  MetricDefinition metric_def;
+  uint32_t max_event_code = 10;
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+
+  std::vector<ReportDefinition::ReportType> per_device_integer_report_types = {
+      ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS, ReportDefinition::HOURLY_VALUE_NUMERIC_STATS,
+      ReportDefinition::HOURLY_VALUE_HISTOGRAMS,     ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS,
+      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS,
+  };
+
+  ReportDefinition report_def;
+  uint32_t num_index_points = 5;
+  report_def.set_num_index_points(num_index_points);
+  // There are 11 event codes and 5 index points for a total of 55 possible indices.
+  uint64_t expected_max_index = 54;
+
+  for (auto report_type : per_device_integer_report_types) {
+    report_def.set_report_type(report_type);
+
+    auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
+    ASSERT_TRUE(status_or.ok());
+
+    EXPECT_EQ(expected_max_index, status_or.ValueOrDie());
+  }
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {

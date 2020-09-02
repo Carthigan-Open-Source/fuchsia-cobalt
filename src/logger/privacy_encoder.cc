@@ -1,5 +1,6 @@
 #include "src/logger/privacy_encoder.h"
 
+#include "src/algorithms/privacy/numeric_encoding.h"
 #include "src/algorithms/privacy/rappor.h"
 #include "src/algorithms/random/random.h"
 #include "src/lib/statusor/status_macros.h"
@@ -8,11 +9,13 @@
 
 namespace cobalt::logger {
 
-PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> gen)
-    : gen_(std::move(gen)) {}
+PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> secure_gen,
+                               std::unique_ptr<BitGeneratorInterface<uint32_t>> gen)
+    : secure_gen_(std::move(secure_gen)), gen_(std::move(gen)) {}
 
 std::unique_ptr<PrivacyEncoder> PrivacyEncoder::MakeSecurePrivacyEncoder() {
-  return std::make_unique<PrivacyEncoder>(std::make_unique<SecureRandomNumberGenerator>());
+  return std::make_unique<PrivacyEncoder>(std::make_unique<SecureRandomNumberGenerator>(),
+                                          std::make_unique<RandomNumberGenerator>());
 }
 
 lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
@@ -52,7 +55,13 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
   switch (report_def.report_type()) {
     case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
       return GetNumEventVectors(metric_def) - 1;
-      break;
+    }
+    case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+      return (GetNumEventVectors(metric_def) * report_def.num_index_points()) - 1;
     }
 
     default:
@@ -67,6 +76,15 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
   switch (report_def.report_type()) {
     case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
       CB_ASSIGN_OR_RETURN(indices, PrepareIndexVectorForUniqueDeviceCount(observation, metric_def));
+      break;
+    }
+    case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+      CB_ASSIGN_OR_RETURN(indices, PrepareIndexVectorForPerDeviceIntegerReport(
+                                       observation, metric_def, report_def));
       break;
     }
 
@@ -107,7 +125,7 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
     }
   }
 
-  return ApplyRapporNoise(indices, max_index, p, gen_.get());
+  return ApplyRapporNoise(indices, max_index, p, secure_gen_.get());
 }
 
 lib::statusor::StatusOr<std::vector<uint64_t>>
@@ -124,6 +142,28 @@ PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(const Observation &observ
       occurred_indices.push_back(index);
     }
   }
+  return occurred_indices;
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &observation,
+                                                            const MetricDefinition &metric_def,
+                                                            const ReportDefinition &report_def) {
+  if (!observation.has_integer()) {
+    return util::Status(util::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
+  }
+
+  std::vector<uint64_t> occurred_indices;
+  for (const auto &value : observation.integer().values()) {
+    std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
+    CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
+    uint64_t value_index =
+        IntegerToIndex(value.value(), report_def.min_value(), report_def.max_value(),
+                       report_def.num_index_points(), gen_.get());
+    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+        value_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
+  }
+
   return occurred_indices;
 }
 
