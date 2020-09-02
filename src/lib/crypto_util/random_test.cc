@@ -49,7 +49,7 @@ float AverageNumBitsSet(float p) {
 void DoChiSquaredTest(float p) {
   // Do the experiment and collect the counts.
   std::unique_ptr<Random> rand(new DeterministicRandom());
-  std::vector<int> counts(8, 0);
+  std::vector<unsigned int> counts(8, 0);
   std::size_t size = 10;
   static const int kNumTrials = 1000;
   auto random_bits = std::make_unique<byte[]>(size);
@@ -106,14 +106,14 @@ TEST(RandomTest, TestRandomBitsStatisticalTests) {
 
   // When p = i/8 then on average i of the bits should be set.
   for (int i = 1; i <= 7; i++) {
-    auto p = static_cast<double>(i / 8.0);
+    auto p = static_cast<float>(i / 8.0);
     EXPECT_NEAR(i, AverageNumBitsSet(p), 2 * p);
   }
 
   // Pick some other values for p and both test the average number of bits
   // set and also perform a Chi-squared test.
-  static const float ps[] = {0.01, 0.1, 0.2,  0.25, 0.3, 0.4,  0.5,
-                             0.6,  0.7, 0.75, 0.8,  0.9, 0.95, 0.99};
+  static const float ps[] = {0.01f, 0.1f, 0.2f,  0.25f, 0.3f, 0.4f,  0.5f,
+                             0.6f,  0.7f, 0.75f, 0.8f,  0.9f, 0.95f, 0.99f};
   for (auto p : ps) {
     EXPECT_NEAR(8.0 * p, AverageNumBitsSet(p), 2 * p);
 

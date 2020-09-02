@@ -4,7 +4,7 @@
 #include "third_party/googletest/googlemock/include/gmock/gmock.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
-using testing::FloatNear;
+using testing::DoubleNear;
 using testing::Pointwise;
 
 namespace cobalt {
@@ -70,9 +70,9 @@ TEST(FrequencyEstimatorTest, EstimateFrequenciesZeroP) {
   double p = 0.0;
   auto estimator = FrequencyEstimator(max_index, p);
   std::vector<uint32_t> indices = {0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4};
-  auto frequencies = estimator.GetFrequenciesFromIndices(indices);
+  std::vector<double> frequencies = estimator.GetFrequenciesFromIndices(indices);
   std::vector<double> expected_frequencies = {3.0, 3.0, 3.0, 3.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-  EXPECT_THAT(frequencies, Pointwise(FloatNear(0.0001), expected_frequencies));
+  EXPECT_THAT(frequencies, Pointwise(DoubleNear(0.0001), expected_frequencies));
 }
 
 // Compute the frequency of each index in a test vector when p != 0.
@@ -81,10 +81,10 @@ TEST(FrequencyEstimatorTest, EstimateFrequenciesNonzeroP) {
   double p = 0.1;
   auto estimator = FrequencyEstimator(max_index, p);
   std::vector<uint32_t> indices = {0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4};
-  auto frequencies = estimator.GetFrequenciesFromIndices(indices);
+  std::vector<double> frequencies = estimator.GetFrequenciesFromIndices(indices);
   std::vector<double> expected_frequencies = {3.1666,  3.1666,  3.1666,  3.1666,  3.1666,
                                               -0.1666, -0.1666, -0.1666, -0.1666, -0.1666};
-  EXPECT_THAT(frequencies, Pointwise(FloatNear(0.0001), expected_frequencies));
+  EXPECT_THAT(frequencies, Pointwise(DoubleNear(0.0001), expected_frequencies));
 }
 
 // Compute the frequency of each bucket in a sum of histograms.
@@ -95,11 +95,11 @@ TEST(FrequencyEstimatorTest, EstimateFrequenciesFromHistograms) {
   std::vector<uint64_t> histogram_1 = {1, 1, 0, 0, 0, 0, 0, 0, 0, 0};
   std::vector<uint64_t> histogram_2 = {1, 1, 1, 1, 1, 0, 0, 0, 0, 0};
   std::vector<uint64_t> histogram_3 = {0, 0, 0, 0, 0, 2, 2, 2, 2, 2};
-  auto frequencies =
+  std::vector<double> frequencies =
       estimator.GetFrequenciesFromHistograms({histogram_1, histogram_2, histogram_3});
   std::vector<double> expected_frequencies = {2.0333, 2.0333, 0.9222, 0.9222, 0.9222,
                                               2.0333, 2.0333, 2.0333, 2.0333, 2.0333};
-  EXPECT_THAT(frequencies, Pointwise(FloatNear(0.0001), expected_frequencies));
+  EXPECT_THAT(frequencies, Pointwise(DoubleNear(0.0001), expected_frequencies));
 }
 
 }  // namespace cobalt

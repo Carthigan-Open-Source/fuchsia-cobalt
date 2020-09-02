@@ -31,21 +31,21 @@ TEST_F(RapporNoiseTest, PIsOne) {
   std::vector<uint64_t> indices = {2, 3, 5, 8, 10};
   uint64_t max_index = 10;
   double p = 1.0;
-  auto noised = ApplyRapporNoise(indices, max_index, p, GetGenerator());
-  EXPECT_THAT(noised, UnorderedElementsAre(0, 1, 4, 6, 7, 9));
+  std::vector<uint64_t> noised = ApplyRapporNoise(indices, max_index, p, GetGenerator());
+  EXPECT_THAT(noised, UnorderedElementsAre(0ul, 1ul, 4ul, 6ul, 7ul, 9ul));
 }
 
 // Check that the total number of indices changed over 1000 trials is within 3
 // standard deviations of the expected number.
 TEST_F(RapporNoiseTest, NumIndicesChanged) {
   std::vector<uint64_t> indices;
-  int num_trials = 1000;
+  uint64_t num_trials = 1000;
   int total_indices_changed = 0;
 
   uint64_t max_index = 99;
   double p = 0.1;
 
-  for (int i = 0; i < num_trials; i++) {
+  for (uint64_t i = 0; i < num_trials; i++) {
     total_indices_changed += ApplyRapporNoise(indices, max_index, p, GetGenerator()).size();
   }
 

@@ -54,7 +54,8 @@ bool Random::RandomBits(float p, byte* buffer, std::size_t size) {
 
   // threshold is the integer n in the range [0, 2^32] such that
   // n/2^32 best approximates p.
-  uint64_t threshold = round(static_cast<double>(p) * (static_cast<double>(UINT32_MAX) + 1));
+  auto threshold =
+      static_cast<uint64_t>(round(static_cast<double>(p) * (static_cast<double>(UINT32_MAX) + 1)));
 
   // For every bit in the output, we need a 32 bit number.
   std::vector<uint32_t> random_bytes(kBitsPerByte * size);

@@ -227,14 +227,14 @@ std::vector<double> SinglePassTwoDimRapporHistogramSumEstimator::ComputeSum(
       // Randomized Aggregatable Privacy-Preserving Ordinal Response" section 4, taking f = 1.)
       double estimated_bit_count =
           (static_cast<double>(raw_bit_counts[{bucket_index, bucket_count}]) -
-           p_ * num_participants) /
+           p_ * static_cast<double>(num_participants)) /
           (1.0 - 2 * p_);
       // Clip the estimate into the range of possible true values.
       if (estimated_bit_count < 0.0) {
         estimated_bit_count = 0.0;
       }
-      if (estimated_bit_count > num_participants) {
-        estimated_bit_count = num_participants;
+      if (estimated_bit_count > static_cast<double>(num_participants)) {
+        estimated_bit_count = static_cast<double>(num_participants);
       }
       // Compute the contribution of the (estimated number of) bits with true ID (|bucket_index|,
       // |bucket_count|) to the total count for bucket |bucket_index|.
@@ -299,13 +299,13 @@ std::vector<double> TwoDimBinomialHistogramSumEstimator::ComputeSum(
       // Estimate the true number of occurrences of the bit with ID (|bucket_count|, |bucket_index|)
       double estimated_bit_count =
           (static_cast<double>(raw_bit_counts[{bucket_index, bucket_count}]) -
-           p_ * num_participants);
+           p_ * static_cast<double>(num_participants));
       // Clip the estimate into the range of possible true values.
       if (estimated_bit_count < 0.0) {
         estimated_bit_count = 0.0;
       }
-      if (estimated_bit_count > num_participants) {
-        estimated_bit_count = num_participants;
+      if (estimated_bit_count > static_cast<double>(num_participants)) {
+        estimated_bit_count = static_cast<double>(num_participants);
       }
       // Compute the contribution of the (estimated number of) bits with true ID (|bucket_index|,
       // |bucket_count|) to the total count for bucket |bucket_index|.

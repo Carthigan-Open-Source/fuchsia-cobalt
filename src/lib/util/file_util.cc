@@ -32,7 +32,7 @@ lib::statusor::StatusOr<std::string> ReadTextFile(const std::string& file_path) 
   if (!stream.good()) {
     return Status(INTERNAL, "Error reading file at " + file_path);
   }
-  auto file_size = stream.tellg();
+  int64_t file_size = stream.tellg();
   if (file_size == 0) {
     return std::string("");
   }
@@ -40,7 +40,7 @@ lib::statusor::StatusOr<std::string> ReadTextFile(const std::string& file_path) 
   if (!stream.good() || file_size < 0 || file_size > kMaxFileSize) {
     return Status(FAILED_PRECONDITION, "Invalid file length for " + file_path);
   }
-  file_contents.reserve(file_size);
+  file_contents.reserve(static_cast<uint64_t>(file_size));
 
   stream.seekg(0, std::ios::beg);
   if (!stream.good()) {

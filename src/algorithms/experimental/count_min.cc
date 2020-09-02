@@ -19,7 +19,7 @@ CountMin::CountMin(size_t num_cells, size_t num_hashes, std::vector<uint32_t> ce
   CHECK_EQ(cells_.size(), num_cells_ * num_hashes_);
 }
 
-void CountMin::Increment(const char* data, size_t len, int num) {
+void CountMin::Increment(const char* data, size_t len, uint32_t num) {
   for (size_t i = 0; i < num_hashes_; ++i) {
     cells_[GetSketchCell(data, len, i)] += num;
   }
@@ -27,7 +27,7 @@ void CountMin::Increment(const char* data, size_t len, int num) {
 
 void CountMin::Increment(const char* data, size_t len) { Increment(data, len, 1); }
 
-void CountMin::Increment(const std::string& data, int num) {
+void CountMin::Increment(const std::string& data, uint32_t num) {
   Increment(data.data(), data.size(), num);
 }
 

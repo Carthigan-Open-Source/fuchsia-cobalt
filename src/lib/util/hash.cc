@@ -15,7 +15,7 @@ const uint32_t kSingleByteMask = 0xFF;
 
 void AppendBytesLittleEndian(uint64_t value, std::string *bytes) {
   for (uint32_t i = 0; i < kBytesPerInt64; i++) {
-    bytes->push_back((value >> (kBytesPerInt64 * i)) & kSingleByteMask);
+    bytes->push_back(static_cast<char>((value >> (kBytesPerInt64 * i)) & kSingleByteMask));
   }
 }
 

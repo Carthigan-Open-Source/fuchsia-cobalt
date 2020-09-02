@@ -60,7 +60,7 @@ StatusOr<size_t> PosixFileSystem::FileSize(const std::string &file) {
     ss << "Unable to stat file [" << file << "]: " << std::strerror(errno) << "[" << errno << "]";
     return Status(StatusCode::INTERNAL, ss.str());
   }
-  return st.st_size;
+  return static_cast<size_t>(st.st_size);
 }
 
 bool PosixFileSystem::FileExists(const std::string &file) {

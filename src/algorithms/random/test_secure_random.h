@@ -15,7 +15,7 @@ class TestSecureRandomNumberGenerator : public SecureBitGeneratorInterface<uint3
  public:
   TestSecureRandomNumberGenerator() { engine_ = std::mt19937(rd_()); };
   explicit TestSecureRandomNumberGenerator(uint32_t seed) { engine_ = std::mt19937(seed); };
-  result_type operator()() override { return engine_(); }
+  result_type operator()() override { return static_cast<uint32_t>(engine_()); }
 
  private:
   std::random_device rd_;

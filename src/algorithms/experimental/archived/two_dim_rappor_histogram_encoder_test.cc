@@ -4,8 +4,8 @@
 #include "third_party/googletest/googlemock/include/gmock/gmock.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 
+using testing::DoubleNear;
 using testing::ElementsAre;
-using testing::FloatNear;
 using testing::Pair;
 using testing::Pointwise;
 
@@ -24,16 +24,16 @@ class ArchivedTwoDimRapporHistogramEncoderTest : public ::testing::Test {
 TEST_F(ArchivedTwoDimRapporHistogramEncoderTest, EncodeAllZero) {
   auto encoder = ArchivedTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
   std::vector<uint64_t> histogram(20, 0);
-  auto encoded = encoder.Encode(histogram);
-  EXPECT_THAT(encoded, ElementsAre(Pair(17, 39)));
+  std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(17u, 39ul)));
 }
 
 TEST_F(ArchivedTwoDimRapporHistogramEncoderTest, Encode) {
   auto encoder = ArchivedTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
   std::vector<uint64_t> histogram = {0, 0, 1, 0, 0, 10, 60, 1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0};
-  auto encoded = encoder.Encode(histogram);
-  EXPECT_THAT(encoded, ElementsAre(Pair(2, 1), Pair(5, 10), Pair(6, 50), Pair(7, 1), Pair(15, 3),
-                                   Pair(17, 34)));
+  std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
+  EXPECT_THAT(encoded, ElementsAre(Pair(2u, 1ul), Pair(5u, 10ul), Pair(6u, 50ul), Pair(7u, 1ul),
+                                   Pair(15u, 3ul), Pair(17u, 34ul)));
 }
 
 TEST_F(ArchivedTwoDimRapporHistogramEncoderTest, EstimateSum) {
@@ -45,7 +45,7 @@ TEST_F(ArchivedTwoDimRapporHistogramEncoderTest, EstimateSum) {
   std::vector<double> expected_sums = {0.988, 0.000, 4.953, 0.000,  0.000, 9.883, 49.419,
                                        0.988, 0.000, 0.000, 0.000,  0.000, 0.000, 0.000,
                                        0.000, 8.895, 0.000, 33.605, 0.000, 24.709};
-  EXPECT_THAT(estimate, Pointwise(FloatNear(0.001), expected_sums));
+  EXPECT_THAT(estimate, Pointwise(DoubleNear(0.001), expected_sums));
 }
 
 }  // namespace cobalt

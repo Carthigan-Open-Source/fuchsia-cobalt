@@ -12,8 +12,8 @@ void PopulateBoundaries(int64_t min_int, int64_t max_int, uint32_t partitions,
                         std::vector<int64_t>* boundaries) {
   boundaries->resize(partitions + 1);
   int64_t step_size = (max_int - min_int) / partitions;
-  for (int64_t i = 0; i <= partitions; i++) {
-    (*boundaries)[i] = min_int + i * step_size;
+  for (uint64_t i = 0; i <= partitions; i++) {
+    (*boundaries)[i] = min_int + static_cast<int64_t>(i) * step_size;
   }
 }
 
@@ -41,7 +41,7 @@ uint32_t ArchivedKrrIntegerEncoder::Encode(int64_t val) {
 
 uint32_t ArchivedKrrIntegerEncoder::GetLeftIndex(int64_t val) {
   uint32_t left = 0;
-  uint32_t right = boundaries_.size() - 1;
+  uint32_t right = static_cast<uint32_t>(boundaries_.size()) - 1;
   if (val <= boundaries_[left]) {
     return left;
   }
@@ -65,7 +65,7 @@ uint32_t ArchivedKrrIntegerEncoder::RandomRound(int64_t val, uint32_t left_index
   }
   int64_t lower_bound = boundaries_[left_index];
   int64_t width = (boundaries_[left_index + 1] - lower_bound);
-  double pos = static_cast<double>(val - lower_bound) / width;
+  double pos = static_cast<double>(val - lower_bound) / static_cast<double>(width);
   return left_index += BernoulliDistribution(gen_, pos).Sample();
 }
 
@@ -80,7 +80,7 @@ double ArchivedKrrIntegerSumEstimator::ComputeSum(const std::vector<uint32_t>& e
   std::vector<double> frequencies = frequency_estimator_->GetFrequenciesFromIndices(encoded_vals);
   double sum = 0.0;
   for (uint32_t index = 0; index < frequencies.size(); index++) {
-    sum += frequencies[index] * boundaries_[index];
+    sum += frequencies[index] * static_cast<double>(boundaries_[index]);
   }
   return sum;
 }

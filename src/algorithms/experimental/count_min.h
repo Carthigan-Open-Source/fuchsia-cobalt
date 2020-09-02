@@ -26,13 +26,13 @@ class CountMin {
   CountMin(size_t num_cells, size_t num_hashes, std::vector<uint32_t> cells);
 
   // Increment the number of observations of |data| which has length |len| by |num|.
-  void Increment(const char* data, size_t len, int num);
+  void Increment(const char* data, size_t len, uint32_t num);
 
   // Increment the number of observations of |data| which has length |len| by 1.
   void Increment(const char* data, size_t len);
 
   // Increment the number of observations of |data| by |num|.
-  void Increment(const std::string& data, int num);
+  void Increment(const std::string& data, uint32_t num);
 
   // Increment the number of observations of |data| by 1.
   void Increment(const std::string& data);
