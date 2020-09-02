@@ -34,7 +34,7 @@
 #   project_id = 2
 # }
 
-import("//build/config/clang/clang.gni")
+import("//build/compiled_action.gni")
 
 template("metrics_registry") {
   forward_variables_from(invoker, [ "visibility" ])
@@ -175,11 +175,9 @@ template("metrics_registry") {
   gen_target_name = "${target_name}_gen"
   group_deps = [ ":${gen_target_name}" ]
 
-  action(gen_target_name) {
-    config_parser_target =
-        "$cobalt_root/src/bin/config_parser/src:bin($host_toolchain)"
-    config_parser_bin =
-        get_label_info(config_parser_target, "root_out_dir") + "/config_parser"
+  compiled_action(gen_target_name) {
+    tool = "$cobalt_root/src/bin/config_parser/src:bin"
+    tool_output_name = "config_parser"
 
     depfile = "$target_gen_dir/$output_name.d"
     outputs = generated_files
@@ -188,10 +186,7 @@ template("metrics_registry") {
       inputs += [ "$config_dir/projects.yaml" ]
     }
 
-    script = "//build/gn_run_binary.sh"
     args = [
-      clang_prefix,
-      rebase_path(config_parser_bin, root_build_dir),
       "-out_format",
       "$out_format",
       "-out_filename",
@@ -273,8 +268,6 @@ template("metrics_registry") {
         go_package_name,
       ]
     }
-
-    deps = [ config_parser_target ]
   }
 
   if (generate_cc) {
