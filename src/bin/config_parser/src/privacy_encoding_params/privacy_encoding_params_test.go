@@ -84,7 +84,7 @@ func TestMapPrivacyEncodingParams(t *testing.T) {
 		t.Errorf("Expected 2 mapped population values, found %v", len(lists.populations))
 	}
 	if len(lists.sparsities) != 3 {
-		t.Errorf("Expected 2 mapped sparsity values, found %v", len(lists.sparsities))
+		t.Errorf("Expected 3 mapped sparsity values, found %v", len(lists.sparsities))
 	}
 }
 
