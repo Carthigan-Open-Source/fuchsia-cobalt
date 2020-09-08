@@ -16,14 +16,12 @@ import (
 // The parameters which the PrivacyEncoder needs in order to encode observations for a report.
 // The config parser will copy these values into the ReportDefinition for the corresponding report.
 type PrivacyEncodingParams struct {
-	probBitFlip    float64
-	numIndexPoints uint32
+	ProbBitFlip    float64
+	NumIndexPoints uint32
 }
 
 // Constants needed in order to map the PrivacyLevel of a report to a PrivacyEncodingParams.
-//
-// TODO(pesk, azani): decide how and where these values will be specified.
-type PrivacyConstants struct {
+type privacyConstants struct {
 	// The target shuffled epsilon corresponding to each Cobalt PrivacyLevel.
 	epsilonForPrivacyLevel map[config.ReportDefinition_PrivacyLevel]float64
 	// The estimated population size.
@@ -31,7 +29,7 @@ type PrivacyConstants struct {
 }
 
 // The key used to look up the PrivacyEncodingParams for a given report from a precomputed table.
-// These values are derived from the ReportDefinition and a PrivacyConstants.
+// These values are derived from the ReportDefinition and a privacyConstants.
 type paramsMapKey struct {
 	epsilon    float64
 	population uint64
@@ -49,7 +47,7 @@ type paramsKeyLists struct {
 // Maintains a lookup table |paramMap| mapping paramsMapKeys to PrivacyEncodingParams.
 // Given a ReportDefinition, finds the best-match key and returns the corresponding PrivacyEncodingParams.
 type PrivacyEncodingParamsCalculator struct {
-	constants PrivacyConstants
+	constants privacyConstants
 	// The lookup table.
 	paramMap map[paramsMapKey]PrivacyEncodingParams
 	// The epsilon values, population sizes, and sparsities which are mapped in |paramMap|.
@@ -57,18 +55,49 @@ type PrivacyEncodingParamsCalculator struct {
 	mapped paramsKeyLists
 }
 
-// Public factory method for creating a PrivacyEncodingParamsCalculator from records stored in a CSV file at |path|.
-func NewPrivacyEncodingParamsCalculator(pc PrivacyConstants, path string) (calc *PrivacyEncodingParamsCalculator, err error) {
-	records, err := readFromFile(path)
+// Public factory method for creating a PrivacyEncodingParamsCalculator from records stored in CSV files.
+//
+// The file at |epsilonPath| should contain records of form {privacyLevel,epsilon} where |privacyLevel| is the
+// enum value of a nontrivial privacy level.
+//
+// The file at |populationPath| should contain just one integer, the estimated population size.
+//
+// The file at |paramPath| should contain records of form {epsilon, population, sparsity, prob_bit_flip, num_index_points}.
+func NewPrivacyEncodingParamsCalculator(epsilonPath string, populationPath string, paramPath string) (calc *PrivacyEncodingParamsCalculator, err error) {
+	epsilonRecords, err := readFromCsvFile(epsilonPath)
 	if err != nil {
 		return calc, err
 	}
-	return newPrivacyEncodingParamsCalculatorFromRecords(pc, records)
+
+	populationRecords, err := readFromCsvFile(populationPath)
+	if err != nil {
+		return calc, err
+	}
+
+	paramRecords, err := readFromCsvFile(paramPath)
+	if err != nil {
+		return calc, err
+	}
+
+	return newPrivacyEncodingParamsCalculatorFromRecords(epsilonRecords, populationRecords, paramRecords)
 }
 
-// Private factory method for creating a PrivacyEncodingParamsCalculator from a string |records|.
-func newPrivacyEncodingParamsCalculatorFromRecords(pc PrivacyConstants, records [][]string) (calc *PrivacyEncodingParamsCalculator, err error) {
-	m, lists, err := mapPrivacyEncodingParams(records)
+// Private factory method for creating a PrivacyEncodingParamsCalculator.
+// See the public factory method for the expected format of each record.
+func newPrivacyEncodingParamsCalculatorFromRecords(epsilonRecords [][]string, populationRecords [][]string, paramRecords [][]string) (calc *PrivacyEncodingParamsCalculator, err error) {
+	epsilons, err := parseEpsilonsFromRecords(epsilonRecords)
+	if err != nil {
+		return calc, err
+	}
+
+	population, err := parsePopulationFromRecords(populationRecords)
+	if err != nil {
+		return calc, err
+	}
+
+	pc := privacyConstants{epsilonForPrivacyLevel: epsilons, population: population}
+
+	m, lists, err := mapPrivacyEncodingParams(paramRecords)
 	if err != nil {
 		return calc, err
 	}
@@ -76,10 +105,8 @@ func newPrivacyEncodingParamsCalculatorFromRecords(pc PrivacyConstants, records 
 	return &PrivacyEncodingParamsCalculator{constants: pc, paramMap: m, mapped: lists}, nil
 }
 
-// Reads in records from a csv file with the following column format:
-//
-// {epsilon, population, sparsity, prob_bit_flip, num_index_points}
-func readFromFile(path string) (records [][]string, err error) {
+// Reads in records from a csv file.
+func readFromCsvFile(path string) (records [][]string, err error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return records, err
@@ -101,6 +128,49 @@ func readFromFile(path string) (records [][]string, err error) {
 	}
 
 	return records, nil
+}
+
+// Parses each record into a key-value pair (privacyLevel, epsilon) and returns a map of the pairs.
+func parseEpsilonsFromRecords(records [][]string) (epsilons map[config.ReportDefinition_PrivacyLevel]float64, err error) {
+	epsilons = make(map[config.ReportDefinition_PrivacyLevel]float64)
+
+	for _, record := range records {
+		if len(record) != 2 {
+			return epsilons, fmt.Errorf("Wrong record size: %d. Expected 2", len(record))
+		}
+
+		privacyLevel, err := strconv.ParseInt(record[0], 10, 32)
+		if err != nil {
+			return epsilons, err
+		}
+
+		epsilon, err := strconv.ParseFloat(record[1], 64)
+		if err != nil {
+			return epsilons, err
+		}
+
+		epsilons[config.ReportDefinition_PrivacyLevel(privacyLevel)] = epsilon
+	}
+
+	return epsilons, nil
+}
+
+// Expects |records| to contain 1 element consisting of 1 integer, the estimated population size.
+func parsePopulationFromRecords(records [][]string) (population uint64, err error) {
+	if len(records) != 1 {
+		return population, fmt.Errorf("Wrong number of records: %d. Expected 1", len(records))
+	}
+
+	if len(records[0]) != 1 {
+		return population, fmt.Errorf("Wrong record size: %d. Expected 1", len(records[0]))
+	}
+
+	population, err = strconv.ParseUint(records[0][0], 10, 64)
+	if err != nil {
+		return population, err
+	}
+
+	return population, nil
 }
 
 // Parses |records| and returns a lookup table |m| mapping paramsMapKeys to PrivacyEncodingParams.
@@ -133,7 +203,8 @@ func mapPrivacyEncodingParams(records [][]string) (m map[paramsMapKey]PrivacyEnc
 	return m, lists, nil
 }
 
-// Parses a record into a paramsMapKey and a PrivacyEncodingParams.
+// Parses a record into a paramsMapKey and a PrivacyEncodingParams. The expected format of a record is:
+// {epsilon, population, sparsity, prob_bit_flip, num_index_points}
 func parsePrivacyEncodingRecord(record []string) (key paramsMapKey, params PrivacyEncodingParams, err error) {
 	if len(record) != 5 {
 		return key, params, fmt.Errorf("Wrong record size: %d", len(record))
@@ -150,11 +221,11 @@ func parsePrivacyEncodingRecord(record []string) (key paramsMapKey, params Priva
 	if err != nil {
 		return key, params, err
 	}
-	probBitFlip, err := strconv.ParseFloat(record[3], 64)
+	ProbBitFlip, err := strconv.ParseFloat(record[3], 64)
 	if err != nil {
 		return key, params, err
 	}
-	numIndexPoints, err := strconv.ParseUint(record[4], 10, 32)
+	NumIndexPoints, err := strconv.ParseUint(record[4], 10, 32)
 	if err != nil {
 		return key, params, err
 	}
@@ -162,8 +233,8 @@ func parsePrivacyEncodingRecord(record []string) (key paramsMapKey, params Priva
 	key.population = population
 	key.sparsity = sparsity
 
-	params.probBitFlip = probBitFlip
-	params.numIndexPoints = uint32(numIndexPoints)
+	params.ProbBitFlip = ProbBitFlip
+	params.NumIndexPoints = uint32(NumIndexPoints)
 
 	return key, params, nil
 }
