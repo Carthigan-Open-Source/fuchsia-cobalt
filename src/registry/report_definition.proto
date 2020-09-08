@@ -617,20 +617,19 @@ message ReportDefinition {
   LocalPrivacyNoiseLevel local_privacy_noise_level = 4;
 
   // The level of differential privacy applied to the report. Each level
-  // corresponds to an epsilon value in the shuffled model.
+  // corresponds to an epsilon value in the shuffled model. The mapping
+  // from enum values to epsilon values is read from the file
+  // //src/algorithms/privacy/data/epsilons.
   enum PrivacyLevel {
     PRIVACY_LEVEL_UNKNOWN = 0;
 
     // epsilon = infinity
     NO_ADDED_PRIVACY = 1;
 
-    // epsilon = 10
     LOW_PRIVACY = 2;
 
-    // epsilon = 5
     MEDIUM_PRIVACY = 3;
 
-    // epsilon = 1
     HIGH_PRIVACY = 4;
   }
 
