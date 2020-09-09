@@ -273,16 +273,16 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParamsForReport(m
 		return params, err
 	}
 
-	return calc.GetPrivacyEncodingParams(epsilon, sparsity)
+	return calc.GetPrivacyEncodingParams(epsilon, calc.constants.population, sparsity)
 }
 
-// Given an |epsilon| and |sparsity|, looks up the corresponding PrivacyEncodingParams from |calc|'s paramMap.
+// Given an |epsilon|, |population|, and |sparsity|, looks up the corresponding PrivacyEncodingParams from |calc|'s paramMap.
 //
-// If paramMap does not have a key which exactly matches the tuple (|epsilon|, |calc.constants.population|, |sparsity|),
+// If paramMap does not have a key which exactly matches the tuple (|epsilon|, |population|, |sparsity|),
 // then parameters are returned for the closest key which provides |epsilon|-differential privacy (in the shuffled model) or better.
 // See getBestMappedKey for more details.
-func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParams(epsilon float64, sparsity uint64) (params PrivacyEncodingParams, err error) {
-	key, err := getBestMappedKey(epsilon, calc.constants.population, sparsity, &calc.mapped)
+func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParams(epsilon float64, population uint64, sparsity uint64) (params PrivacyEncodingParams, err error) {
+	key, err := getBestMappedKey(epsilon, population, sparsity, &calc.mapped)
 	if err != nil {
 		return params, err
 	}

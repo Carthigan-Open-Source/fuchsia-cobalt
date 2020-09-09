@@ -372,8 +372,9 @@ func TestGetPrivacyEncodingParams(t *testing.T) {
 	}
 
 	type args struct {
-		epsilon  float64
-		sparsity uint64
+		epsilon    float64
+		population uint64
+		sparsity   uint64
 	}
 	var tests = []struct {
 		input    args
@@ -382,24 +383,26 @@ func TestGetPrivacyEncodingParams(t *testing.T) {
 	}{
 		// Valid input:
 		// The best-match key is {1.0, 10000, 10}.
-		{args{1.0, 5}, true, PrivacyEncodingParams{0.019537480548024178, 4}},
+		{args{1.0, 15000, 5}, true, PrivacyEncodingParams{0.019537480548024178, 4}},
 		// The best-match key is {5.0, 10000, 1}.
-		{args{10.0, 1}, true, PrivacyEncodingParams{0.000906200148165226, 12}},
+		{args{10.0, 15000, 1}, true, PrivacyEncodingParams{0.000906200148165226, 12}},
 
 		// Invalid input:
 		// The target epsilon is smaller than all mapped epsilons.
-		{args{0.5, 1}, false, PrivacyEncodingParams{}},
+		{args{0.5, 10000, 1}, false, PrivacyEncodingParams{}},
+		// The target population is smaller than all mapped populations.
+		{args{1.0, 5000, 1}, false, PrivacyEncodingParams{}},
 		// The target sparsity is larger than all mapped sparsities.
-		{args{1.0, 100}, false, PrivacyEncodingParams{}},
+		{args{1.0, 10000, 100}, false, PrivacyEncodingParams{}},
 	}
 	for _, test := range tests {
-		result, err := calc.GetPrivacyEncodingParams(test.input.epsilon, test.input.sparsity)
+		result, err := calc.GetPrivacyEncodingParams(test.input.epsilon, test.input.population, test.input.sparsity)
 		if test.valid && err != nil {
-			t.Errorf("GetPrivacyEncodingParams(%v, %v) failed: %v", test.input.epsilon, test.input.sparsity, err)
+			t.Errorf("GetPrivacyEncodingParams(%v, %v, %v) failed: %v", test.input.epsilon, test.input.population, test.input.sparsity, err)
 		} else if !test.valid && err == nil {
-			t.Errorf("GetPrivacyEncodingParams() accepted invalid input: (%v, %v)", test.input.epsilon, test.input.sparsity)
+			t.Errorf("GetPrivacyEncodingParams() accepted invalid input: (%v, %v, %v)", test.input.epsilon, test.input.population, test.input.sparsity)
 		} else if test.valid && result != test.expected {
-			t.Errorf("GetPrivacyEncodingParams(%v, %v): expected %v, got %v", test.input.epsilon, test.input.sparsity, test.expected, result)
+			t.Errorf("GetPrivacyEncodingParams(%v, %v, %v): expected %v, got %v", test.input.epsilon, test.input.population, test.input.sparsity, test.expected, result)
 		}
 	}
 }
