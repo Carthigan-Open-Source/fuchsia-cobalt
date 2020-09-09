@@ -109,6 +109,8 @@ class CobaltService : public CobaltServiceInterface {
     shipping_manager_->WaitUntilIdle(max_wait);
   }
 
+  void ShutDown() override { local_aggregation_.ShutDown(); }
+
   [[nodiscard]] size_t num_shipping_send_attempts() const override {
     return shipping_manager_->num_send_attempts();
   }

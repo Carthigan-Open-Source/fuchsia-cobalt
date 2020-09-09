@@ -92,6 +92,8 @@ class FakeCobaltService : public CobaltServiceInterface {
 
   void WaitUntilShippingIdle(std::chrono::seconds max_wait) override {}
 
+  void ShutDown() override {}
+
   [[nodiscard]] size_t num_shipping_send_attempts() const override { return 0; }
   [[nodiscard]] size_t num_shipping_failed_attempts() const override { return 0; }
 

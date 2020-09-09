@@ -102,6 +102,13 @@ class CobaltServiceInterface {
   // complete.
   virtual void WaitUntilShippingIdle(std::chrono::seconds max_wait) = 0;
 
+  // Courtesy signal for Cobalt to begin a graceful shutdown.
+  //
+  // Cobalt may be terminated before the shut down process is complete. The
+  // amount of time before this occurs depends on caller. No metrics should be
+  // logged after the shutdown signal is sent.
+  virtual void ShutDown() = 0;
+
   // These diagnostic stats are mostly useful in a testing environment but
   // may possibly prove useful in production also.
   [[nodiscard]] virtual size_t num_shipping_send_attempts() const = 0;
