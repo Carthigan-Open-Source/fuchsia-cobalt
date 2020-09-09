@@ -64,7 +64,7 @@ func (_ Go) writeStructBegin(so *sourceOutputter, name ...string) {
 }
 
 func (_ Go) writeStructField(so *sourceOutputter, name, typeName []string) {
-	so.writeLineFmt("  %s %s;", toPascalCase(typeName...), toSnakeCase(name...))
+	so.writeLineFmt("  %s %s", toCamelCase(name...), toPascalCase(typeName...))
 }
 
 func (_ Go) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
@@ -73,7 +73,7 @@ func (_ Go) writeToVectorMethod(so *sourceOutputter, structName []string, fields
 	so.writeLineFmt("func (s %s) ToArray() []uint32 {", toPascalCase(structName...))
 	so.writeLine("  return []uint32{")
 	for _, field := range fields {
-		so.writeLineFmt("    s.%s,", toSnakeCase(field...))
+		so.writeLineFmt("    s.%s,", toCamelCase(field...))
 	}
 	so.writeLine("  }")
 }

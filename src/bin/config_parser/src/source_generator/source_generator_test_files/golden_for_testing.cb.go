@@ -139,22 +139,22 @@ type MetricMetricDimensionSecond = TheProjectMetricDimensionSecond
 type SecondMetricMetricDimensionSecond = TheProjectMetricDimensionSecond
 
 type EventGroupsEventCodes struct {
-  EventGroupsMetricDimensionTheFirstGroup the_first_group;
-  EventGroupsMetricDimensionASecondGroup a_second_group;
-  EventGroupsMetricDimension2 dimension_2;
+  theFirstGroup EventGroupsMetricDimensionTheFirstGroup
+  aSecondGroup EventGroupsMetricDimensionASecondGroup
+  dimension2 EventGroupsMetricDimension2
 }
 
 func (s EventGroupsEventCodes) ToArray() []uint32 {
   return []uint32{
-    s.the_first_group,
-    s.a_second_group,
-    s.dimension_2,
+    s.theFirstGroup,
+    s.aSecondGroup,
+    s.dimension2,
   }
 }
 
 type MetricEventCodes struct {
-  MetricMetricDimensionFirst first;
-  MetricMetricDimensionSecond second;
+  first MetricMetricDimensionFirst
+  second MetricMetricDimensionSecond
 }
 
 func (s MetricEventCodes) ToArray() []uint32 {
@@ -165,8 +165,8 @@ func (s MetricEventCodes) ToArray() []uint32 {
 }
 
 type SecondMetricEventCodes struct {
-  SecondMetricMetricDimensionFirst first;
-  SecondMetricMetricDimensionSecond second;
+  first SecondMetricMetricDimensionFirst
+  second SecondMetricMetricDimensionSecond
 }
 
 func (s SecondMetricEventCodes) ToArray() []uint32 {
