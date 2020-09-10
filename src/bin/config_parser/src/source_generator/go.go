@@ -73,7 +73,7 @@ func (_ Go) writeToVectorMethod(so *sourceOutputter, structName []string, fields
 	so.writeLineFmt("func (s %s) ToArray() []uint32 {", toPascalCase(structName...))
 	so.writeLine("  return []uint32{")
 	for _, field := range fields {
-		so.writeLineFmt("    s.%s,", toCamelCase(field...))
+		so.writeLineFmt("    uint32(s.%s),", toCamelCase(field...))
 	}
 	so.writeLine("  }")
 }

@@ -146,9 +146,9 @@ type EventGroupsEventCodes struct {
 
 func (s EventGroupsEventCodes) ToArray() []uint32 {
   return []uint32{
-    s.theFirstGroup,
-    s.aSecondGroup,
-    s.dimension2,
+    uint32(s.theFirstGroup),
+    uint32(s.aSecondGroup),
+    uint32(s.dimension2),
   }
 }
 
@@ -159,8 +159,8 @@ type MetricEventCodes struct {
 
 func (s MetricEventCodes) ToArray() []uint32 {
   return []uint32{
-    s.first,
-    s.second,
+    uint32(s.first),
+    uint32(s.second),
   }
 }
 
@@ -171,8 +171,8 @@ type SecondMetricEventCodes struct {
 
 func (s SecondMetricEventCodes) ToArray() []uint32 {
   return []uint32{
-    s.first,
-    s.second,
+    uint32(s.first),
+    uint32(s.second),
   }
 }
 
