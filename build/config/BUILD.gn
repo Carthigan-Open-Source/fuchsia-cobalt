@@ -113,6 +113,11 @@ config("default_warnings") {
   ]
 }
 
+# TODO(fxb/58162): delete once nothing is referencing this.
+config("Wno-conversion") {
+  cflags = [ "-Wno-conversion" ]
+}
+
 config("werror") {
   # ccache, at least in some configurations, caches preprocessed content. This
   # means that by the time the compiler sees it, macros are unrolled. A number
