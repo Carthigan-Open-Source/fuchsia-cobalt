@@ -8,10 +8,11 @@
 #include <string>
 #include <utility>
 
+#include <gtest/gtest.h>
+
 #include "src/logger/test_registries/project_context_test_registry.cb.h"
 #include "src/registry/project_configs.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 using cobalt::config::ProjectConfigs;
 

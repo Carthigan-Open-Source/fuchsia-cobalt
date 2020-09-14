@@ -7,6 +7,9 @@
 #include <chrono>
 #include <memory>
 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
 #include "src/lib/statusor/statusor.h"
@@ -16,8 +19,6 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
 #include "src/registry/cobalt_registry.pb.h"
-#include "third_party/googletest/googlemock/include/gmock/gmock.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 using lib::statusor::StatusOr;

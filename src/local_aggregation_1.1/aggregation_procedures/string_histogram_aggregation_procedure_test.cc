@@ -2,6 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
@@ -9,8 +12,6 @@
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
-#include "third_party/googletest/googlemock/include/gmock/gmock.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 

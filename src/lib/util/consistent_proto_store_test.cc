@@ -6,9 +6,10 @@
 
 #include <fstream>
 
+#include <gtest/gtest.h>
+
 #include "src/lib/util/consistent_proto_store_test.pb.h"
 #include "src/lib/util/posix_file_system.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::util {
 

@@ -5,13 +5,14 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_TESTING_TEST_AGGREGATION_PROCEDURE_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_TESTING_TEST_AGGREGATION_PROCEDURE_H_
 
+#include <gtest/gtest.h>
+
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation::testing {
 

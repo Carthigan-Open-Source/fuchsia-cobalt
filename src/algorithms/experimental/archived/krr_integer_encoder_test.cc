@@ -1,9 +1,10 @@
 #include "src/algorithms/experimental/archived/krr_integer_encoder.h"
 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
 #include "src/algorithms/experimental/archived/response_randomizer.h"
 #include "src/algorithms/random/random.h"
-#include "third_party/googletest/googlemock/include/gmock/gmock.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 using ::testing::AnyOf;
 using ::testing::Eq;

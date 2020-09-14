@@ -1,8 +1,9 @@
 #include "src/algorithms/experimental/archived/two_dim_rappor_histogram_encoder.h"
 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
 #include "src/algorithms/random/random.h"
-#include "third_party/googletest/googlemock/include/gmock/gmock.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 using testing::DoubleNear;
 using testing::ElementsAre;

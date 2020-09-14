@@ -10,8 +10,9 @@
 #include <utility>
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "src/lib/crypto_util/random_test_utils.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::crypto {
 

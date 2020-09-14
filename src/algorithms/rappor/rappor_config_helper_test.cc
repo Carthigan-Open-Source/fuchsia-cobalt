@@ -4,10 +4,11 @@
 
 #include "src/algorithms/rappor/rappor_config_helper.h"
 
+#include <gtest/gtest.h>
+
 #include "src/logging.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::rappor {
 

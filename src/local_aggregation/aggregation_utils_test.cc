@@ -5,7 +5,7 @@
 
 #include <optional>
 
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include <gtest/gtest.h>
 
 namespace cobalt::local_aggregation {
 

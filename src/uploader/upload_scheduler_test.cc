@@ -4,7 +4,7 @@
 
 #include "src/uploader/upload_scheduler.h"
 
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include <gtest/gtest.h>
 
 namespace cobalt::uploader {
 

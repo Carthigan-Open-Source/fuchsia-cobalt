@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <google/protobuf/repeated_field.h>
+#include <gtest/gtest.h>
 
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/project_context.h"
@@ -24,7 +25,6 @@
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/fake_system_data.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt {
 

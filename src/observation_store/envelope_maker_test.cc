@@ -6,10 +6,11 @@
 
 #include <utility>
 
+#include <gtest/gtest.h>
+
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "third_party/gflags/include/gflags/gflags.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::observation_store {
 

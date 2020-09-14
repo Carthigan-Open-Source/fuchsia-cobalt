@@ -11,6 +11,7 @@
 #include <google/protobuf/repeated_field.h>
 #include <google/protobuf/text_format.h>
 #include <google/protobuf/util/message_differencer.h>
+#include <gtest/gtest.h>
 
 #include "src/algorithms/rappor/rappor_encoder.h"
 #include "src/lib/util/clock.h"
@@ -29,7 +30,6 @@
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 using ::google::protobuf::RepeatedField;
 #ifndef PROTO_LITE

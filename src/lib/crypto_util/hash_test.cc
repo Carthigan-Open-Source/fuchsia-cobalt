@@ -6,7 +6,7 @@
 
 #include <string>
 
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include <gtest/gtest.h>
 
 namespace cobalt::crypto::hash {
 

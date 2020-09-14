@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/logger/fake_logger.h"
@@ -20,7 +22,6 @@
 #include "src/pb/clearcut_extensions.pb.h"
 #include "src/system_data/fake_system_data.h"
 #include "third_party/gflags/include/gflags/gflags.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {

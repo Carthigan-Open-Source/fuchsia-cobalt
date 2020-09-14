@@ -4,9 +4,10 @@
 
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 
+#include <gtest/gtest.h>
+
 #include "src/local_aggregation_1.1/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 

@@ -6,8 +6,9 @@
 
 #include <chrono>
 
+#include <gtest/gtest.h>
+
 #include "src/lib/util/clock.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 using std::chrono::milliseconds;
 using std::chrono::steady_clock;

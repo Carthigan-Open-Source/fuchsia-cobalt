@@ -4,9 +4,10 @@
 
 #include "src/registry/buckets_config.h"
 
+#include <gtest/gtest.h>
+
 #include "gflags/gflags.h"
 #include "src/logging.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::config {
 

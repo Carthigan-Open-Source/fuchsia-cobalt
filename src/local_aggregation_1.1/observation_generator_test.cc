@@ -6,6 +6,8 @@
 
 #include <memory>
 
+#include <gtest/gtest.h>
+
 #include "absl/strings/escaping.h"
 #include "src/algorithms/random/test_secure_random.h"
 #include "src/lib/util/clock.h"
@@ -25,7 +27,6 @@
 #include "src/pb/observation_batch.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 

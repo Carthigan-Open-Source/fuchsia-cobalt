@@ -1,8 +1,9 @@
 #include "src/algorithms/privacy/rappor.h"
 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
 #include "src/algorithms/random/test_secure_random.h"
-#include "third_party/googletest/googlemock/include/gmock/gmock.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 using testing::DoubleNear;
 using testing::UnorderedElementsAre;

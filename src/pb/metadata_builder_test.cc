@@ -4,10 +4,11 @@
 
 #include "src/pb/metadata_builder.h"
 
+#include <gtest/gtest.h>
+
 #include "src/logger/project_context.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/system_data/fake_system_data.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt {
 

@@ -4,7 +4,7 @@
 
 #include "src/registry/packed_event_codes.h"
 
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include <gtest/gtest.h>
 
 namespace cobalt::config {
 

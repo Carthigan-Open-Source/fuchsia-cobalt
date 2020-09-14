@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <google/protobuf/text_format.h>
+#include <gtest/gtest.h>
 
 #include "gflags/gflags.h"
 #include "src/bin/test_app/test_registry/test_registry.cb.h"
@@ -18,7 +19,6 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt {
 

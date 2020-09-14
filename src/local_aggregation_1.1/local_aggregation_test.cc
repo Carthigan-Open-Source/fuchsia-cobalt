@@ -4,6 +4,9 @@
 
 #include "src/local_aggregation_1.1/local_aggregation.h"
 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
 #include "src/lib/util/clock.h"
@@ -19,8 +22,6 @@
 #include "src/registry/project.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
-#include "third_party//googletest/googletest/include/gtest/gtest.h"
-#include "third_party/googletest/googlemock/include/gmock/gmock.h"
 
 namespace cobalt::local_aggregation {
 using ::testing::Contains;

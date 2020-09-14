@@ -4,9 +4,10 @@
 
 #include "src/public/cobalt_service.h"
 
+#include <gtest/gtest.h>
+
 #include "src/lib/util/posix_file_system.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt {
 

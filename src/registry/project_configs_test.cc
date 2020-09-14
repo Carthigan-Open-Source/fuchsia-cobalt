@@ -6,9 +6,10 @@
 
 #include <sstream>
 
+#include <gtest/gtest.h>
+
 #include "src/logging.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::config {
 

@@ -5,8 +5,9 @@
 #ifndef COBALT_SRC_LIB_UTIL_TESTING_TEST_WITH_FILES_H_
 #define COBALT_SRC_LIB_UTIL_TESTING_TEST_WITH_FILES_H_
 
+#include <gtest/gtest.h>
+
 #include "src/lib/util/testing/test_posix_file_system.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::util::testing {
 

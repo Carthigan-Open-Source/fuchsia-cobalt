@@ -6,12 +6,13 @@
 
 #include <memory>
 
+#include <gtest/gtest.h>
+
 #include "src/logger/test_registries/project_context_factory_test_registry/a.cb.h"
 #include "src/logger/test_registries/project_context_factory_test_registry/b.cb.h"
 #include "src/logger/test_registries/project_context_factory_test_registry/c.cb.h"
 #include "src/logging.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::logger {
 

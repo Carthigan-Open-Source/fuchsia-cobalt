@@ -4,7 +4,7 @@
 
 #include "src/algorithms/rappor/rappor_test_utils.h"
 
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include <gtest/gtest.h>
 
 namespace cobalt::rappor {
 

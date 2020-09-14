@@ -1,11 +1,12 @@
 #include "src/logger/privacy_encoder.h"
 
+#include <gtest/gtest.h>
+
 #include "src/algorithms/random/test_secure_random.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::logger {
 

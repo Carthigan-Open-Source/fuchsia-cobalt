@@ -4,7 +4,7 @@
 
 #include "src/observation_store/memory_observation_store.h"
 
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include <gtest/gtest.h>
 
 namespace cobalt::observation_store {
 

@@ -7,12 +7,13 @@
 #include <chrono>
 #include <thread>
 
+#include <gtest/gtest.h>
+
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/sleeper.h"
 #include "src/logging.h"
 #include "third_party/gflags/include/gflags/gflags.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::lib::clearcut {
 

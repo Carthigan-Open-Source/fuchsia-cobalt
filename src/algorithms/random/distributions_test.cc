@@ -1,7 +1,8 @@
 #include "src/algorithms/random/distributions.h"
 
+#include <gtest/gtest.h>
+
 #include "src/algorithms/random/random.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt {
 
