@@ -3,6 +3,7 @@ metric_definitions:
     metric_name: "occurrence_metric"
     metric_type: OCCURRENCE
     metric_semantics: [NETWORK_COMMUNICATION]
+    event_code_buffer_max: 100
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
@@ -28,6 +29,7 @@ metric_definitions:
     metric_type: INTEGER
     metric_semantics: [LATENCY]
     metric_units: MICROSECONDS
+    event_code_buffer_max: 100
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
@@ -122,6 +124,7 @@ metric_definitions:
         step_size: 1
     metric_semantics: [LATENCY]
     metric_units: MICROSECONDS
+    event_code_buffer_max: 100
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
@@ -134,6 +137,7 @@ metric_definitions:
     metric_name: "string_metric"
     metric_type: STRING
     metric_semantics: [LATENCY]
+    event_code_buffer_max: 100
     string_candidate_file: "candidates.txt"
     string_buffer_max: 5
     meta_data:

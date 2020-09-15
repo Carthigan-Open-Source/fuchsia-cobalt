@@ -14,31 +14,23 @@ AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const MetricDef
                                                                  const ReportDefinition &report)
     : AggregationProcedure(metric, report) {}
 
-void AtLeastOnceAggregationProcedure::UpdateEventCodeAggregate(
-    const logger::EventRecord &event_record, EventCodeAggregate *aggregate) {
+void AtLeastOnceAggregationProcedure::UpdateAggregateData(
+    const logger::EventRecord & /*event_record*/, AggregateData *aggregate_data,
+    EventCodeAggregate * /*aggregate*/) {
   // TODO(fxbug.dev/53775): Handle the case where event_record is malformed.
-  (*aggregate->mutable_by_event_code())[config::PackEventCodes(
-                                            event_record.event()->occurrence_event().event_code())]
-      .set_at_least_once(true);
+  aggregate_data->set_at_least_once(true);
 }
 
 std::string AtLeastOnceAggregationProcedure::DebugString() const { return "AT_LEAST_ONCE"; }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 AtLeastOnceAggregationProcedure::GenerateSingleObservation(
-    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates) {
-  std::set<uint32_t> occurred_packed_event_vectors;
-  for (const auto *aggregate : aggregates) {
-    for (const auto &[packed_event_vector, aggregate] : aggregate->by_event_code()) {
-      if (aggregate.at_least_once()) {
-        occurred_packed_event_vectors.insert(packed_event_vector);
-      }
-    }
-  }
-
+    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> & /*aggregates*/,
+    const std::set<uint32_t> &event_vectors) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
+  data.reserve(event_vectors.size());
 
-  for (const auto &packed_event_vector : occurred_packed_event_vectors) {
+  for (const auto &packed_event_vector : event_vectors) {
     auto event_vector = config::UnpackEventCodes(packed_event_vector);
     data.emplace_back(std::make_tuple(event_vector, 1));
   }

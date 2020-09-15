@@ -16,25 +16,35 @@ namespace cobalt::local_aggregation {
 class CountAggregationProcedureTest : public testing::TestAggregationProcedure {};
 
 TEST_F(CountAggregationProcedureTest, UpdateAggregateWorks) {
-  auto procedure = GetProcedureFor(kOccurrenceMetricMetricId,
-                                   kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  uint32_t metric_id = kOccurrenceMetricMetricId;
+  auto procedure =
+      GetProcedureFor(metric_id, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
 
   ReportAggregate aggregate;
-  const uint32_t kNumEventCodes = 100;
   const uint32_t kHourId = 1;
-  AddOccurrenceEvents(kNumEventCodes, kHourId, procedure.get(), &aggregate);
+  const uint32_t kNumEventCodes = 100;
+  AddOccurrenceEventsForHour(kNumEventCodes, kHourId, procedure.get(), &aggregate);
+
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
+  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().count(i), 1u);
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).count(), i);
+  }
 }
 
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
-  auto procedure = GetProcedureFor(kOccurrenceMetricMetricId,
-                                   kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  uint32_t metric_id = kOccurrenceMetricMetricId;
+  auto procedure =
+      GetProcedureFor(metric_id, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const uint32_t kEndHourId = 11;
   for (auto hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    AddOccurrenceEvents(kNumEventCodes, hour_id, procedure.get(), &aggregate);
+    AddOccurrenceEventsForHour(kNumEventCodes, hour_id, procedure.get(), &aggregate);
   }
 
   AggregationProcedure::TimeInfo info;

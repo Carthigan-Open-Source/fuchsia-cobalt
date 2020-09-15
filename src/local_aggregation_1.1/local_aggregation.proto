@@ -55,6 +55,10 @@ message EventCodeAggregate {
   // used for metrics of type STRING only. This list should not exceed string_buffer_max entries per
   // aggregation period
   repeated bytes string_hashes = 2;
+
+  // The first |event_code_buffer_max| packed event vectors which were logged for the time
+  // window of this EventCodeAggregate, in order of first arrival.
+  repeated uint32 event_vectors = 3;
 }
 
 message AggregateData {

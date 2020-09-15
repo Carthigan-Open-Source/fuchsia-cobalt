@@ -28,6 +28,7 @@ source_set("aggregation_procedures") {
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/logger:event_record",
+    "$cobalt_root/src/logger:event_vector_index",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
@@ -40,26 +41,11 @@ source_set("aggregation_procedures") {
   public_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
-source_set("at_least_once_aggregation_procedure_test") {
-  testonly = true
-  sources = [ "at_least_once_aggregation_procedure_test.cc" ]
-  deps = [
-    ":aggregation_procedures",
-    "$cobalt_root/src/lib/util:datetime_util",
-    "$cobalt_root/src/local_aggregation_1.1/testing:test_registry",
-    "$cobalt_root/src/logger:event_record",
-    "$cobalt_root/src/logger:project_context_factory",
-    "$cobalt_root/src/registry:packed_event_codes",
-    "$cobalt_root/src/system_data",
-    "$cobalt_root/src/system_data:client_secret",
-    "//third_party/googletest:gtest",
-  ]
-}
-
 source_set("aggregation_procedure_test") {
   testonly = true
   sources = [
     "aggregation_procedure_test.cc",
+    "at_least_once_aggregation_procedure_test.cc",
     "count_aggregation_procedure_test.cc",
     "integer_histogram_aggregation_procedure_test.cc",
     "numeric_stat_aggregation_procedure_test.cc",
@@ -85,8 +71,5 @@ source_set("aggregation_procedure_test") {
 
 group("tests") {
   testonly = true
-  deps = [
-    ":aggregation_procedure_test",
-    ":at_least_once_aggregation_procedure_test",
-  ]
+  deps = [ ":aggregation_procedure_test" ]
 }

@@ -15,12 +15,10 @@
 
 namespace cobalt::local_aggregation {
 
-void StringHistogramAggregationProcedure::UpdateEventCodeAggregate(
-    const logger::EventRecord &event_record, EventCodeAggregate *aggregate) {
-  StringHistogram *histogram =
-      (*aggregate->mutable_by_event_code())[config::PackEventCodes(
-                                                event_record.event()->string_event().event_code())]
-          .mutable_string_histogram();
+void StringHistogramAggregationProcedure::UpdateAggregateData(
+    const logger::EventRecord &event_record, AggregateData *aggregate_data,
+    EventCodeAggregate *aggregate) {
+  StringHistogram *histogram = aggregate_data->mutable_string_histogram();
 
   std::string bytes =
       util::FarmhashFingerprint(event_record.event()->string_event().string_value());

@@ -8,7 +8,8 @@ namespace cobalt::local_aggregation {
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 HourlyAggregationProcedure::GenerateSingleObservation(
-    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates) {
+    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
+    const std::set<uint32_t> & /*event_vectors*/) {
   CHECK(aggregates.size() == 1) << "Hourly metrics only have 1 aggregate";
 
   return GenerateHourlyObservation(encoder, aggregates[0]);

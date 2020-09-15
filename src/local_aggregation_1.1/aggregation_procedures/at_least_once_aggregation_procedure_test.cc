@@ -10,6 +10,7 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
@@ -18,20 +19,8 @@
 
 namespace cobalt::local_aggregation {
 
-// TODO(fxbug.dev/53769): Merge with TestAggregationProcedure.
-class AtLeastOnceAggregationProcedureTest : public testing::Test {
+class AtLeastOnceAggregationProcedureTest : public testing::TestAggregationProcedure {
  protected:
-  void SetUp() override {
-    project_context_factory_ =
-        logger::ProjectContextFactory::CreateFromCobaltRegistryBase64(kCobaltRegistryBase64);
-
-    project_context_ = GetProjectContext();
-  }
-
-  std::unique_ptr<logger::ProjectContext> GetProjectContext() {
-    return project_context_factory_->NewProjectContext(kCustomerId, kProjectId);
-  }
-
   logger::EventRecord GetEventRecord(uint32_t metric_id) {
     return logger::EventRecord(GetProjectContext(), metric_id);
   }
@@ -41,25 +30,12 @@ class AtLeastOnceAggregationProcedureTest : public testing::Test {
                                                              GetReportDef(metric_id, report_index));
   }
 
-  MetricDefinition GetMetricDef(uint32_t metric_id) {
-    return *project_context_->GetMetric(metric_id);
-  }
-
-  ReportDefinition GetReportDef(uint32_t metric_id, uint32_t report_index) {
-    const auto *metric = project_context_->GetMetric(metric_id);
-    return metric->reports(report_index);
-  }
-
   static logger::Encoder GetEncoder() {
     auto secret = system_data::ClientSecret::GenerateNewSecret();
     system_data::SystemData system_data("", "", ReleaseStage::GA);
     MetadataBuilder metadata_builder(&system_data);
     return logger::Encoder(secret, &metadata_builder);
   }
-
- private:
-  std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
-  std::unique_ptr<logger::ProjectContext> project_context_;
 };
 
 TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
@@ -67,25 +43,19 @@ TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
   uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex;
 
   auto report = GetReportDef(metric_id, report_index);
-
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  auto record = GetEventRecord(metric_id);
-  record.event()->set_day_index(kDayIndex);
-  auto *event = record.event()->mutable_occurrence_event();
-  event->add_event_code(0);
+  uint32_t kNumEventCodes = 100;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
 
   ReportAggregate aggregate;
-  uint32_t kNumEventCodes = 100;
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
 
-  for (uint32_t i = 1; i <= kNumEventCodes; i++) {
-    event->set_event_code(0, i);
-    for (uint32_t j = 0; j < i; j++) {
-      procedure->UpdateAggregate(record, &aggregate);
-    }
+  ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).event_vectors_size(), kNumEventCodes);
+  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
     ASSERT_EQ(aggregate.daily().by_day_index().count(kDayIndex), 1u);
-    ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).by_event_code().count(i), 1u);
+    ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).event_vectors(i - 1), i);
     ASSERT_TRUE(
         aggregate.daily().by_day_index().at(kDayIndex).by_event_code().at(i).at_least_once());
   }
@@ -100,13 +70,11 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
   AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
-  ReportAggregate report_aggregate;
   const uint32_t kNumEventCodes = 100;
-  for (uint32_t i = 0; i < kNumEventCodes; i++) {
-    (*(*report_aggregate.mutable_daily()->mutable_by_day_index())[kDayIndex]
-          .mutable_by_event_code())[i]
-        .set_at_least_once(true);
-  }
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
+  ReportAggregate report_aggregate;
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
   auto encoder = GetEncoder();
   auto status_or_observation =
@@ -114,15 +82,14 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
-  auto *obs = observation.get();
-  ASSERT_TRUE(obs->has_integer());
-  const auto &integer_obs = obs->integer();
+  ASSERT_TRUE(observation->has_integer());
+  const auto &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), kNumEventCodes);
 
   std::set<uint32_t> obs_event_codes;
   for (const auto &val : integer_obs.values()) {
     uint32_t packed = config::PackEventCodes(val.event_codes());
-    ASSERT_LT(packed, kNumEventCodes);
+    ASSERT_LE(packed, kNumEventCodes);
     obs_event_codes.insert(packed);
     ASSERT_EQ(val.value(), 1);
   }
@@ -141,13 +108,11 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
-  ReportAggregate report_aggregate;
   const uint32_t kNumEventCodes = 7;
-  for (uint32_t i = 0; i < kNumEventCodes; i++) {
-    (*(*report_aggregate.mutable_daily()->mutable_by_day_index())[kDayIndex - i]
-          .mutable_by_event_code())[i]
-        .set_at_least_once(true);
-  }
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
+  ReportAggregate report_aggregate;
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
   logger::Encoder encoder = GetEncoder();
   auto status_or_observation =
@@ -155,15 +120,14 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
-  auto *obs = observation.get();
-  ASSERT_TRUE(obs->has_integer());
-  const auto &integer_obs = obs->integer();
+  ASSERT_TRUE(observation->has_integer());
+  const auto &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), kNumEventCodes);
 
   std::set<uint32_t> obs_event_codes;
   for (const auto &val : integer_obs.values()) {
     uint32_t packed = config::PackEventCodes(val.event_codes());
-    ASSERT_LT(packed, kNumEventCodes);
+    ASSERT_LE(packed, kNumEventCodes);
     obs_event_codes.insert(packed);
     ASSERT_EQ(val.value(), 1);
   }
@@ -185,12 +149,11 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   const uint32_t kDayIndex = 10000;
   AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
+  const uint32_t num_events = 1;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), num_events);
 
   ReportAggregate report_aggregate;
-
-  (*(*report_aggregate.mutable_daily()->mutable_by_day_index())[kDayIndex]
-        .mutable_by_event_code())[1]
-      .set_at_least_once(true);
+  AddOccurrenceEventsForDay(num_events, kDayIndex, procedure.get(), &report_aggregate);
 
   logger::Encoder encoder = GetEncoder();
   auto status_or_observation =
@@ -198,13 +161,12 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
-  auto *obs = observation.get();
-  ASSERT_TRUE(obs->has_integer());
-  const auto &integer_obs = obs->integer();
-  ASSERT_EQ(integer_obs.values_size(), 1u);
+  ASSERT_TRUE(observation->has_integer());
+  const auto &integer_obs = observation->integer();
+  ASSERT_EQ(integer_obs.values_size(), num_events);
 
-  EXPECT_EQ(integer_obs.values(0).value(), 1u);
-  EXPECT_EQ(config::PackEventCodes(integer_obs.values(0).event_codes()), 1u);
+  EXPECT_EQ(integer_obs.values(0).value(), num_events);
+  EXPECT_EQ(config::PackEventCodes(integer_obs.values(0).event_codes()), num_events);
 
   // Check that the aggregate for the latest day remains in the store.
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 1u);
@@ -228,9 +190,8 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationNoAggregates) {
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
-  auto *obs = observation.get();
-  ASSERT_TRUE(obs->has_integer());
-  const auto &integer_obs = obs->integer();
+  ASSERT_TRUE(observation->has_integer());
+  const auto &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 0u);
 }
 

@@ -14,23 +14,41 @@ namespace cobalt::local_aggregation {
 class SumAndCountAggregationProcedureTest : public testing::TestAggregationProcedure {};
 
 TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
+  uint32_t metric_id = kIntegerMetricMetricId;
   std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideMeansReportReportIndex);
+      GetProcedureFor(metric_id, kIntegerMetricFleetwideMeansReportReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const int64_t kValue = 42;
   const uint32_t kHourId = 1;
   AddIntegerEvents(kNumEventCodes, kValue, kHourId, procedure.get(), &aggregate);
+
+  ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
+
+  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
+    ASSERT_EQ(
+        aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).sum_and_count().count(),
+        i);
+    ASSERT_EQ(
+        aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).sum_and_count().sum(),
+        i * kValue);
+  }
 }
 
 TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
+  uint32_t metric_id = kIntegerMetricMetricId;
   std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideMeansReportReportIndex);
+      GetProcedureFor(metric_id, kIntegerMetricFleetwideMeansReportReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const int64_t kValue = 42;
   const uint32_t kEndHourId = 11;
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {

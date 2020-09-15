@@ -24,16 +24,15 @@ IntegerHistogramAggregationProcedure::IntegerHistogramAggregationProcedure(
       integer_buckets_(config::IntegerBucketConfig::CreateFromProto(
           (metric.has_int_buckets()) ? metric.int_buckets() : report.int_buckets())) {}
 
-void IntegerHistogramAggregationProcedure::UpdateEventCodeAggregate(
-    const logger::EventRecord &event_record, EventCodeAggregate *aggregate) {
+void IntegerHistogramAggregationProcedure::UpdateAggregateData(
+    const logger::EventRecord &event_record, AggregateData *aggregate_data,
+    EventCodeAggregate * /*aggregate*/) {
   switch (metric_type()) {
     case MetricDefinition::INTEGER: {
       const IntegerEvent &int_event = event_record.event()->integer_event();
-      auto &data =
-          (*aggregate->mutable_by_event_code())[config::PackEventCodes(int_event.event_code())];
 
       ::google::protobuf::Map<uint32_t, int64_t> *histogram =
-          data.mutable_integer_histogram()->mutable_histogram();
+          aggregate_data->mutable_integer_histogram()->mutable_histogram();
       uint32_t index = integer_buckets_->BucketIndex(int_event.value());
 
       (*histogram)[index] += 1;
@@ -41,11 +40,9 @@ void IntegerHistogramAggregationProcedure::UpdateEventCodeAggregate(
     case MetricDefinition::INTEGER_HISTOGRAM: {
       const IntegerHistogramEvent &int_histogram_event =
           event_record.event()->integer_histogram_event();
-      auto &data = (*aggregate->mutable_by_event_code())[config::PackEventCodes(
-          int_histogram_event.event_code())];
 
       ::google::protobuf::Map<uint32_t, int64_t> *histogram =
-          data.mutable_integer_histogram()->mutable_histogram();
+          aggregate_data->mutable_integer_histogram()->mutable_histogram();
       for (const HistogramBucket &bucket : int_histogram_event.buckets()) {
         (*histogram)[bucket.index()] += bucket.count();
       }

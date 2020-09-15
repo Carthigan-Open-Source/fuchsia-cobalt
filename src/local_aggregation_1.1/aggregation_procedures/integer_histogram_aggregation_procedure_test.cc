@@ -48,38 +48,47 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
 };
 
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
-  auto procedure =
-      GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideHistogramsReportIndex);
+  uint32_t metric_id = kIntegerMetricMetricId;
+  auto procedure = GetProcedureFor(metric_id, kIntegerMetricFleetwideHistogramsReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const uint32_t kHourId = 1;
   LogIntegerEvents(kHourId, kNumEventCodes, procedure.get(), &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
 }
 
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHistogram) {
-  auto procedure = GetProcedureFor(kIntegerHistogramMetricMetricId,
-                                   kIntegerHistogramMetricFleetwideHistogramsReportIndex);
+  uint32_t metric_id = kIntegerHistogramMetricMetricId;
+  auto procedure =
+      GetProcedureFor(metric_id, kIntegerHistogramMetricFleetwideHistogramsReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const uint32_t kHourId = 1;
   LogIntegerHistogramEvents(kHourId, kNumEventCodes, {{1, 10}, {2, 100}, {3, 50}}, procedure.get(),
                             &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
 }
 
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger) {
-  auto procedure =
-      GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideHistogramsReportIndex);
+  uint32_t metric_id = kIntegerMetricMetricId;
+  auto procedure = GetProcedureFor(metric_id, kIntegerMetricFleetwideHistogramsReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const uint32_t kEndHourId = 11;
   for (auto hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     LogIntegerEvents(hour_id, kNumEventCodes, procedure.get(), &aggregate);
@@ -103,11 +112,14 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
 }
 
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksIntegerHistogram) {
-  auto procedure = GetProcedureFor(kIntegerHistogramMetricMetricId,
-                                   kIntegerHistogramMetricFleetwideHistogramsReportIndex);
+  uint32_t metric_id = kIntegerHistogramMetricMetricId;
+  auto procedure =
+      GetProcedureFor(metric_id, kIntegerHistogramMetricFleetwideHistogramsReportIndex);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
+  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+
   const uint32_t kEndHourId = 11;
   const std::map<uint32_t, uint64_t> kLoggedHistogram = {{1, 10}, {2, 100}, {3, 50}};
   for (auto hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {

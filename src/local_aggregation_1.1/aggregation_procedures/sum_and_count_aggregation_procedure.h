@@ -17,8 +17,8 @@ class SumAndCountAggregationProcedure : public HourlyAggregationProcedure {
   SumAndCountAggregationProcedure(const MetricDefinition &metric, const ReportDefinition &report)
       : HourlyAggregationProcedure(metric, report) {}
 
-  void UpdateEventCodeAggregate(const logger::EventRecord &event_record,
-                                EventCodeAggregate *aggregate) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
+                           EventCodeAggregate *aggregate) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
       const logger::Encoder *encoder, EventCodeAggregate *aggregates) override;
