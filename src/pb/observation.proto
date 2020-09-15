@@ -187,20 +187,17 @@ message PrivateIndexObservation {
 //     Event is not used. It's purpose is to compute event *rates* which are not
 //     relevant to the EVENT_COMPONENT_OCCURRENCE_COUNT Report type.
 //
-// (b) A Metric of type ELAPSED_TIME and a Report of type
-//     NUMERIC_AGGREGATION , INT_RANGE_HISTOGRAM or
-//     NUMERIC_PERF_RAW_DUMP. In this case the Observation again is
-//     immediate. The |value| field contains the duration in microseconds.
+// (b) A Metric of type ELAPSED_TIME and a Report of type NUMERIC_AGGREGATION
+//     or INT_RANGE_HISTOGRAM. In this case the Observation again is immediate.
+//     The |value| field contains the duration in microseconds.
 //
 // (c) A Metric of type FrameRateMetric and a Report of type
-//     NUMERIC_AGGREGATION, INT_RANGE_HISTOGRAM or
-//     NUMERIC_PERF_RAW_DUMP. In this case the Observation again is
-//     immediate. The |value| field contains round(fps * 1000).
+//     NUMERIC_AGGREGATION or INT_RANGE_HISTOGRAM. In this case the Observation
+//     again is immediate. The |value| field contains round(fps * 1000).
 //
 // (d) A Metric of type MemoryUseMetric and a Report of type
-//     NUMERIC_AGGREGATION , INT_RANGE_HISTOGRAM or
-//     NUMERIC_PERF_RAW_DUMP. In this case the Observation again is
-//     immediate. The |value| field contains the number of bytes.
+//     NUMERIC_AGGREGATION or INT_RANGE_HISTOGRAM. In this case the Observation
+//     again is immediate. The |value| field contains the number of bytes.
 message IntegerEventObservation {
   // The event codes for each of the metric_dimensions of this observation.
   // Multiple event codes are packed together into the bits of this value.

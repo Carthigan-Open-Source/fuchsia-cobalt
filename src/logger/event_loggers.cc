@@ -555,7 +555,6 @@ Encoder::Result IntegerPerformanceEventLogger::MaybeEncodeImmediateObservation(
     // Each report type has its own logic for generating immediate
     // observations.
     case ReportDefinition::NUMERIC_AGGREGATION:
-    case ReportDefinition::NUMERIC_PERF_RAW_DUMP:
     case ReportDefinition::INT_RANGE_HISTOGRAM: {
       return encoder()->EncodeIntegerEventObservation(
           event_record->project_context()->RefMetric(&metric), &report, event.day_index(),

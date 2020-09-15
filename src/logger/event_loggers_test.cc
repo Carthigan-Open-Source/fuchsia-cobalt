@@ -410,8 +410,7 @@ TEST_F(EventCountEventLoggerTest, LogMultiDimension) {
 TEST_F(ElapsedTimeEventLoggerTest, Log) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kModuleLoadTimeModuleLoadTimeAggregatedReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeRawDumpReportId};
+      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId};
 
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
@@ -431,8 +430,7 @@ TEST_F(ElapsedTimeEventLoggerTest, Log) {
 TEST_F(ElapsedTimeEventLoggerTest, LogMultiDimension) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kModuleLoadTimeModuleLoadTimeAggregatedReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeRawDumpReportId};
+      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId};
 
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
@@ -457,8 +455,7 @@ TEST_F(ElapsedTimeEventLoggerTest, LogMultiDimension) {
 TEST_F(FrameRateEventLoggerTest, Log) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateRawDumpReportId};
+      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
 
   // There is no max_event_code set so only the specified code of 45 is allowed.
   ASSERT_EQ(kInvalidArguments,
@@ -476,8 +473,7 @@ TEST_F(FrameRateEventLoggerTest, Log) {
 TEST_F(FrameRateEventLoggerTest, LogMultiDimension) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateRawDumpReportId};
+      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
 
   // Use a metric ID for the wrong type of metric. Expect kInvalidArguments.
   ASSERT_EQ(kInvalidArguments,

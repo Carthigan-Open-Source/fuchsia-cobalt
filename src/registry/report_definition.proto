@@ -56,8 +56,9 @@ message ReportDefinition {
   // A Report has one of the following types.
   // Next standard report type ID: 21
   enum ReportType {
-    reserved 5, 6, 19;
-    reserved "HIGH_FREQUENCY_STRING_COUNTS", "STRING_COUNTS_WITH_THRESHOLD", "STRING_HISTOGRAMS";
+    reserved 5, 6, 7, 19;
+    reserved "HIGH_FREQUENCY_STRING_COUNTS", "NUMERIC_PERF_RAW_DUMP",
+        "STRING_COUNTS_WITH_THRESHOLD", "STRING_HISTOGRAMS";
 
     REPORT_TYPE_UNSET = 0;
 
@@ -142,41 +143,6 @@ message ReportDefinition {
     //
     // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
     INT_RANGE_HISTOGRAM = 4;
-
-    // Gives a raw dump of the Observations for a day of one of the numeric
-    // performance metrics.
-    //
-    // Supported Input Types:
-    //   - Metric types: ELAPSED_TIME, FRAME_RATE, MEMORY_USAGE
-    //     Encoding: component name is hashed
-    //     Observation type: IntegerEventObservation
-    //     Observation value field: Respectively, duration_microseconds
-    //                              round(fps * 100), bytes
-    //
-    // ReportDefinition fields particular to this type:
-    //   - candidate_list # All known component names
-    //   - candidate_file # File with all known component names
-    //
-    // Report fields:
-    //   - date
-    //   - system_profile # One or more fields from the SystemProfile message
-    //                      type (cobalt/observation.proto) describing the
-    //                      system on which the events occurred.
-    //   - event
-    //   - component
-    //   - value # The integer value from the Observation
-    //
-    // Example report:
-    //
-    // Date, SystemProfile, Component, Event, Value
-    // -------------------------------------------------------------------------
-    // 2018-7-25,<sys-prof 1>,"Component 1","Event 1",12345
-    // 2018-7-25,<sys-prof 2>,"Component 1","Event 2",34567
-    // 2018-7-25,<sys-prof 1>,"Component 2","Event 1",12345
-    // 2018-7-25,<sys-prof 2>,"Component 2","Event 3",78901
-    //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
-    NUMERIC_PERF_RAW_DUMP = 7;
 
     ////////////////////// Locally aggregated ReportTypes //////////////////////
     //

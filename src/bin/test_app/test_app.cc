@@ -1148,8 +1148,6 @@ std::string PrintReportType(ReportDefinition_ReportType type) {
       return "NUMERIC_AGGREGATION";
     case ReportDefinition::INT_RANGE_HISTOGRAM:
       return "INT_RANGE_HISTOGRAM";
-    case ReportDefinition::NUMERIC_PERF_RAW_DUMP:
-      return "NUMERIC_PERF_RAW_DUMP";
     case ReportDefinition::UNIQUE_N_DAY_ACTIVES:
       return "UNIQUE_N_DAY_ACTIVES";
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:

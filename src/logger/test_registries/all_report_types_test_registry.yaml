@@ -51,9 +51,6 @@ metric_definitions:
     - report_name: "ModuleLoadTime_Histogram"
       id: 6
       report_type: INT_RANGE_HISTOGRAM
-    - report_name: "ModuleLoadTime_RawDump"
-      id: 7
-      report_type: NUMERIC_PERF_RAW_DUMP
 
 - id: 4
   metric_name: "LoginModuleFrameRate"
@@ -71,9 +68,6 @@ metric_definitions:
     - report_name: "LoginModuleFrameRate_Histogram"
       id: 9
       report_type: INT_RANGE_HISTOGRAM
-    - report_name: "LoginModuleFrameRate_RawDump"
-      id: 10
-      report_type: NUMERIC_PERF_RAW_DUMP
     - report_name: "LoginModuleFrameRate_PerDeviceMin"
       id: 11
       report_type: PER_DEVICE_NUMERIC_STATS

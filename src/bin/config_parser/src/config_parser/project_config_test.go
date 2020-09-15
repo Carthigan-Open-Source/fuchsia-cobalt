@@ -31,7 +31,7 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 10
-    report_type: NUMERIC_PERF_RAW_DUMP
+    report_type: NUMERIC_AGGREGATION
 `
 	c := ProjectConfig{
 		CustomerId:    1,
@@ -80,7 +80,7 @@ metric_definitions:
 					&config.ReportDefinition{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_NUMERIC_PERF_RAW_DUMP,
+						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
 					},
 				},
 			},

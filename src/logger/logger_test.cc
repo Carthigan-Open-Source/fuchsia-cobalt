@@ -244,8 +244,7 @@ TEST_F(LoggerTest, LogEventCountMultiDimension) {
 TEST_F(LoggerTest, LogElapsedTime) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kModuleLoadTimeModuleLoadTimeAggregatedReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeRawDumpReportId};
+      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId};
 
   // Use a zero event code when the metric does not have any metric dimensions
   // set. This is OK by convention. The zero will be ignored.
@@ -261,8 +260,7 @@ TEST_F(LoggerTest, LogElapsedTime) {
 TEST_F(LoggerTest, LogElapsedTimeMultiDimension) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kModuleLoadTimeModuleLoadTimeAggregatedReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId,
-      testing::all_report_types::kModuleLoadTimeModuleLoadTimeRawDumpReportId};
+      testing::all_report_types::kModuleLoadTimeModuleLoadTimeHistogramReportId};
 
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
@@ -289,8 +287,7 @@ TEST_F(LoggerTest, LogElapsedTimeMultiDimension) {
 TEST_F(LoggerTest, LogFrameRate) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateRawDumpReportId};
+      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
   ASSERT_EQ(kOK, logger_->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, 45,
                                        "component5", 5.123));
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component5", 5123,
@@ -302,8 +299,7 @@ TEST_F(LoggerTest, LogFrameRate) {
 TEST_F(LoggerTest, LogFrameRateMultiDimension) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId,
-      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateRawDumpReportId};
+      testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
 
   // Use no event codes when the metric has one dimension. Expect kOK.
   ASSERT_EQ(kOK, logger_->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,

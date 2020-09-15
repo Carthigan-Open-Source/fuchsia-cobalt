@@ -80,8 +80,8 @@
                 {
                   "name": "the_report",
                   "id": 10,
-                  "report_type": "NUMERIC_PERF_RAW_DUMP",
-                  "report_type_id": 7,
+                  "report_type": "SIMPLE_OCCURRENCE_COUNT",
+                  "report_type_id": 1,
                   "local_privacy_noise_level": "NOISE_LEVEL_UNSET",
                   "candidate_file": "",
                   "candidate_list": null,
@@ -121,8 +121,8 @@
                 {
                   "name": "the_report",
                   "id": 30,
-                  "report_type": "NUMERIC_PERF_RAW_DUMP",
-                  "report_type_id": 7,
+                  "report_type": "SIMPLE_OCCURRENCE_COUNT",
+                  "report_type_id": 1,
                   "local_privacy_noise_level": "NOISE_LEVEL_UNSET",
                   "candidate_file": "",
                   "candidate_list": null,

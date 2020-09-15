@@ -77,7 +77,7 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 10
-    report_type: NUMERIC_PERF_RAW_DUMP
+    report_type: SIMPLE_OCCURRENCE_COUNT
 - id: 300
   metric_name: "event groups"
   time_zone_policy: LOCAL
@@ -104,7 +104,7 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 30
-    report_type: NUMERIC_PERF_RAW_DUMP
+    report_type: SIMPLE_OCCURRENCE_COUNT
 - id: 400
   metric_name: "linear buckets"
   int_buckets:
