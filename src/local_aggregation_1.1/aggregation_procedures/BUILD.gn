@@ -18,6 +18,8 @@ source_set("aggregation_procedures") {
     "integer_histogram_aggregation_procedure.h",
     "numeric_stat_aggregation_procedure.cc",
     "numeric_stat_aggregation_procedure.h",
+    "select_first_aggregation_procedure.cc",
+    "select_first_aggregation_procedure.h",
     "string_histogram_aggregation_procedure.cc",
     "string_histogram_aggregation_procedure.h",
     "sum_and_count_aggregation_procedure.cc",
@@ -49,6 +51,7 @@ source_set("aggregation_procedure_test") {
     "count_aggregation_procedure_test.cc",
     "integer_histogram_aggregation_procedure_test.cc",
     "numeric_stat_aggregation_procedure_test.cc",
+    "select_first_aggregation_procedure_test.cc",
     "string_histogram_aggregation_procedure_test.cc",
     "sum_and_count_aggregation_procedure_test.cc",
   ]

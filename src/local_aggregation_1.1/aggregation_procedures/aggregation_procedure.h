@@ -157,6 +157,10 @@ class AggregationProcedure {
   EventCodeAggregate *GetEventCodeAggregate(const logger::EventRecord &event_record,
                                             ReportAggregate *aggregate) const;
 
+  void SetEventCodeBufferMax(uint64_t event_code_buffer_max) {
+    event_code_buffer_max_ = event_code_buffer_max;
+  }
+
  private:
   // Returns a mutable reference to the EventCodeAggregate associated with the given time specifier.
   //

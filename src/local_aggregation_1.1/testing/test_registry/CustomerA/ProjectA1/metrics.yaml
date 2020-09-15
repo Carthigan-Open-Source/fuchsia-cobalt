@@ -24,6 +24,18 @@ metric_definitions:
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_7_DAYS
         privacy_level: NO_ADDED_PRIVACY
+      - id: 4
+        report_name: "unique_device_counts_select_first_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_level: NO_ADDED_PRIVACY
+      - id: 5
+        report_name: "unique_device_counts_select_first_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_level: NO_ADDED_PRIVACY
   - id: 2
     metric_name: "integer_metric"
     metric_type: INTEGER
