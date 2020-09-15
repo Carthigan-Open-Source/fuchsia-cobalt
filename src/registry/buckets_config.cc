@@ -22,7 +22,7 @@ uint32_t IntegerBucketConfig::BucketIndex(int64_t val) const {
   }
 
   // floors_.size() is the overflow bucket.
-  return floors_.size();
+  return static_cast<uint32_t>(floors_.size());
 }
 
 std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateFromProto(

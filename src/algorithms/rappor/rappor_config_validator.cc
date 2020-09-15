@@ -109,7 +109,7 @@ RapporConfigValidator::RapporConfigValidator(const BasicRapporConfig& config)
   if (!ExtractCategories(config, &categories_)) {
     return;
   }
-  num_bits_ = categories_.size();
+  num_bits_ = static_cast<uint32_t>(categories_.size());
 
   // Insert all of the categories into the map.
   size_t index = 0;
@@ -134,7 +134,7 @@ int RapporConfigValidator::bit_index(const ValuePart& category) {
   if (iterator == category_to_bit_index_.end()) {
     return -1;
   }
-  return iterator->second;
+  return static_cast<int>(iterator->second);
 }
 
 }  // namespace cobalt::rappor

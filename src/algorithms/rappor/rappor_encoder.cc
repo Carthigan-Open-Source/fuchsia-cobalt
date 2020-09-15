@@ -94,7 +94,7 @@ Status BasicRapporEncoder::Encode(const ValuePart& value, BasicRapporObservation
   uint32_t bit_in_byte_index = bit_index % kBitsPerByte;
 
   // Set the appropriate bit.
-  data[data.size() - (byte_index + 1)] = 1 << bit_in_byte_index;
+  data[data.size() - (byte_index + 1)] = static_cast<char>(1 << bit_in_byte_index);
 
   // TODO(rudominer) Consider supporting prr in future versions of Cobalt.
 

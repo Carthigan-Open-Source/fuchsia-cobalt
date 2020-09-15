@@ -13,10 +13,10 @@ namespace cobalt::rappor {
 // Sentinel value returned by ProbBitFlip() when the ReportDefinition
 // does not contain the necessary settings to determine a value
 // for the probability of flipping a bit.
-constexpr float RapporConfigHelper::kInvalidProbability = -1;
+constexpr float RapporConfigHelper::kInvalidProbability = -1.0f;
 
 // We do not support RAPPOR's PRR in Cobalt.
-constexpr float RapporConfigHelper::kProbRR = 0.0;
+constexpr float RapporConfigHelper::kProbRR = 0.0f;
 
 ////////////////////////////    p, q and f    //////////////////////////////////
 // This is relevant to Basic RAPPOR (via the SIMPLE_OCCURRENCE_COUNT
@@ -29,16 +29,16 @@ constexpr float RapporConfigHelper::kProbRR = 0.0;
 // set p = ProbBitFlip, q = 1 - ProbBitFlip.
 
 // NONE
-static const float kLocalPrivacyNoneProbBitFlip = 0.0;
+static const float kLocalPrivacyNoneProbBitFlip = 0.0f;
 
 // SMALL
-static const float kLocalPrivacySmallProbBitFlip = 0.01;
+static const float kLocalPrivacySmallProbBitFlip = 0.01f;
 
 // MEDIUM
-static const float kLocalPrivacyMediumProbBitFlip = 0.1;
+static const float kLocalPrivacyMediumProbBitFlip = 0.1f;
 
 // LARGE
-static const float kLocalPrivacyLargeProbBitFlip = 0.25;
+static const float kLocalPrivacyLargeProbBitFlip = 0.25f;
 
 float RapporConfigHelper::ProbBitFlip(const ReportDefinition& report_definition,
                                       const std::string& metric_debug_name) {
