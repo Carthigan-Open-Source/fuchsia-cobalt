@@ -179,21 +179,26 @@ void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy 
       LOG(INFO) << "CobaltService: Switch to DataCollectionPolicy COLLECT_AND_UPLOAD";
       observation_store_->Disable(false);
       event_aggregator_manager_.Disable(false);
+      local_aggregation_.Disable(false);
       shipping_manager_->Disable(false);
       break;
     case CobaltService::DataCollectionPolicy::DO_NOT_UPLOAD:
       LOG(INFO) << "CobaltService: Switch to DataCollectionPolicy DO_NOT_UPLOAD";
       observation_store_->Disable(false);
       event_aggregator_manager_.Disable(false);
+      local_aggregation_.Disable(false);
       shipping_manager_->Disable(true);
       break;
     case CobaltService::DataCollectionPolicy::DO_NOT_COLLECT:
       LOG(INFO) << "CobaltService: Switch to DataCollectionPolicy DO_NOT_COLLECT";
       observation_store_->Disable(true);
-      event_aggregator_manager_.Disable(true);
-
       observation_store_->DeleteData();
+
+      event_aggregator_manager_.Disable(true);
       event_aggregator_manager_.DeleteData();
+
+      local_aggregation_.Disable(true);
+      local_aggregation_.DeleteData();
 
       shipping_manager_->Disable(true);
       break;

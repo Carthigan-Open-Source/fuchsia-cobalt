@@ -62,10 +62,21 @@ class LocalAggregation {
   // AddEvent adds an EventRecord to local aggregation.
   util::Status AddEvent(const logger::EventRecord &event_record);
 
+  // Disable allows enabling/disabling LocalAggregation. When aggregation is disabled, AddEvent()
+  // will return kOk, but the event will not be stored.
+  void Disable(bool is_disabled);
+
+  // IsDisabled returns true if LocalAggregation is disabled and should ignore incoming events
+  // by returning kOk and not storing the data.
+  bool IsDisabled() const { return is_disabled_; }
+
+  void DeleteData() { aggregate_storage_->DeleteData(); }
+
  private:
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
   ObservationGenerator observation_generator_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
+  bool is_disabled_ = false;
 };
 
 }  // namespace cobalt::local_aggregation

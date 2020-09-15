@@ -26,6 +26,13 @@ ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
   InitializePersistentStore();
 }
 
+void ImmediateLocalAggregateStorage::DeleteData() {
+  for (const auto &customer_folder : fs_->ListFiles(base_directory_).ConsumeValueOr({})) {
+    fs_->DeleteRecursive(absl::StrCat(base_directory_, "/", customer_folder));
+  }
+  aggregates_.clear();
+}
+
 void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
   for (const auto &customer_folder : fs_->ListFiles(base_directory_).ConsumeValueOr({})) {
     auto customer_dir = absl::StrCat(base_directory_, "/", customer_folder);

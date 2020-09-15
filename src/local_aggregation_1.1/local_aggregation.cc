@@ -31,6 +31,10 @@ LocalAggregation::LocalAggregation(
                              logger::PrivacyEncoder::MakeSecurePrivacyEncoder()) {}
 
 util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
+  if (IsDisabled()) {
+    return util::Status::OK;
+  }
+
   CB_ASSIGN_OR_RETURN(
       LocalAggregateStorage::MetricAggregateRef aggregate,
       aggregate_storage_->GetMetricAggregate(
@@ -60,6 +64,12 @@ void LocalAggregation::ShutDown() { observation_generator_.ShutDown(); }
 util::Status LocalAggregation::GenerateAggregatedObservations(
     AggregationProcedure::TimeInfo utc, AggregationProcedure::TimeInfo local) {
   return observation_generator_.GenerateObservationsOnce(utc, local);
+}
+
+void LocalAggregation::Disable(bool is_disabled) {
+  LOG(INFO) << "LocalAggregation: " << (is_disabled ? "Disabling" : "Enabling")
+            << " local aggregation.";
+  is_disabled_ = is_disabled;
 }
 
 }  // namespace cobalt::local_aggregation

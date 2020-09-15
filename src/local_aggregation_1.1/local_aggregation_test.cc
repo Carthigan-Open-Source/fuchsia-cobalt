@@ -101,6 +101,29 @@ TEST_F(LocalAggregationTest, AddEventWorks) {
               Contains(absl::StrCat(kOccurrenceMetricMetricId)));
 }
 
+TEST_F(LocalAggregationTest, DisableWorks) {
+  logger::testing::FakeObservationStore test_writer;
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  auto aggregation = MakeLocalAggregation(&observation_writer);
+  aggregation->Disable(true);
+
+  // Check that the no data is present.
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
+                                           kProjectId))
+                  .ConsumeValueOrDie(),
+              Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
+
+  logger::EventRecord record(GetProjectContext(), kOccurrenceMetricMetricId);
+  record.event()->mutable_occurrence_event();
+  aggregation->AddEvent(record);
+
+  // Check that the data still isn't present.
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
+                                           kProjectId))
+                  .ConsumeValueOrDie(),
+              Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
+}
+
 TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   auto project_context = GetProjectContext();
   auto metric = project_context->GetMetric(kOccurrenceMetricMetricId);

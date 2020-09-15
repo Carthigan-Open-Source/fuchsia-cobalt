@@ -127,4 +127,20 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldProjects) {
   ASSERT_FALSE(storage_->GetMetricAggregate(123, 1, 1).ok());
 }
 
+TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    agg.aggregate()->set_version(100);
+    ASSERT_TRUE(agg.Save().ok());
+  }
+  storage_->WaitUntilSave(kMaxWait);
+
+  storage_->DeleteData();
+
+  ASSERT_FALSE(storage_->HasMetricAggregate(123, 1, 1));
+}
+
 }  // namespace cobalt::local_aggregation

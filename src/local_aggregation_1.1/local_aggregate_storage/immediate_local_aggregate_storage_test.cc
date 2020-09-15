@@ -139,6 +139,22 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
               Not(Contains("1")));
 }
 
+TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  ASSERT_TRUE(agg_or.ok());
+  agg_or.ConsumeValueOrDie().Save();
+
+  ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
+              Contains("1"));
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+              Contains("1"));
+
+  storage_->DeleteData();
+
+  ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Not(Contains("123")));
+}
+
 class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing::TestWithFiles {
  private:
   void SetUp() override {

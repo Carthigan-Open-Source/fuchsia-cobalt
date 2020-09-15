@@ -49,9 +49,12 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
   ~DelayedLocalAggregateStorage() override;
+  bool HasMetricAggregate(uint32_t customer_id, uint32_t project_id, uint32_t metric_id);
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(uint32_t customer_id,
                                                                  uint32_t project_id,
                                                                  uint32_t metric_id) override;
+
+  void DeleteData() override;
 
   // Blocks for |max_wait| milliseconds or until the writeback thread has written data to disk.
   void WaitUntilSave(std::chrono::milliseconds max_wait);
