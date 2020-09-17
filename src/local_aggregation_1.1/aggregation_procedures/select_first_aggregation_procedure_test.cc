@@ -5,6 +5,8 @@
 
 #include <memory>
 
+#include <gtest/gtest.h>
+
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/testing/test_aggregation_procedure.h"
@@ -13,7 +15,6 @@
 #include "src/logger/project_context_factory.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
-#include "third_party/googletest/googletest/include/gtest/gtest.h"
 
 namespace cobalt::local_aggregation {
 
