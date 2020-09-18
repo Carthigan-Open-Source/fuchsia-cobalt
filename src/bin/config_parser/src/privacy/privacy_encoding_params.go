@@ -295,25 +295,97 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParams(epsilon fl
 	return calc.paramMap[key], nil
 }
 
-// Compute the sparsity for a given |metric| and |report|.
-// TODO(pesk, azani) This is mostly a placeholder for now. Add cases for all Cobalt 1.1 report types.
+// Returns the sparsity for a given |metric| and |report|. This is the max number of elements in the index vector representation
+// of a contribution for |report|.
 func getSparsityForReport(metric *config.MetricDefinition, report *config.ReportDefinition) (sparsity uint64, err error) {
+	numEventVectors, err := getNumEventVectorsPerContribution(metric, report)
+	if err != nil {
+		return sparsity, err
+	}
+
+	numBuckets, err := getNumBucketsPerEventVector(metric, report)
+	if err != nil {
+		return sparsity, err
+	}
+
+	return numEventVectors * numBuckets, nil
+}
+
+// Returns the max number of event vectors which may be included in a contribution for |report|.
+func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *config.ReportDefinition) (numEventVectors uint64, err error) {
 	switch report.ReportType {
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
 		switch report.LocalAggregationProcedure {
-		case config.ReportDefinition_SELECT_FIRST:
-			sparsity = 1
-		case config.ReportDefinition_SELECT_MOST_COMMON:
-			sparsity = 1
+		case
+			config.ReportDefinition_SELECT_FIRST,
+			config.ReportDefinition_SELECT_MOST_COMMON:
+			numEventVectors, err = 1, nil
 		case config.ReportDefinition_AT_LEAST_ONCE:
-			sparsity = metric.EventCodeBufferMax
+			numEventVectors, err = metric.EventCodeBufferMax, nil
 		default:
-			return sparsity, fmt.Errorf("Unexpected LocalAggregationProcedure %v", report.LocalAggregationProcedure)
+			err = fmt.Errorf("Unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
 		}
+	case
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS:
+		numEventVectors, err = metric.EventCodeBufferMax, nil
+
 	default:
-		return sparsity, fmt.Errorf("Unsupported report type %v", report.ReportType)
+		err = fmt.Errorf("Unsupported ReportType: %v", report.ReportType)
 	}
-	return sparsity, nil
+	return numEventVectors, err
+}
+
+// Returns the max number of buckets which may be populated in a contribution for |report| for each event vector defined in |metric|.
+// Returns 1 for reports for which a contribution consists of a single integer per event vector.
+func getNumBucketsPerEventVector(metric *config.MetricDefinition, report *config.ReportDefinition) (numBuckets uint64, err error) {
+	switch metric.MetricType {
+	case config.MetricDefinition_OCCURRENCE:
+		numBuckets, err = 1, nil
+	case config.MetricDefinition_INTEGER:
+		switch report.ReportType {
+		case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
+			numBuckets, err = getNumHistogramBuckets(report.IntBuckets)
+		// An Observation for FLEETWIDE_MEANS is equivalent to a histogram with 2 buckets per event code:
+		// one representing the sum, the other representing the count.
+		case config.ReportDefinition_FLEETWIDE_MEANS:
+			numBuckets, err = 2, nil
+		case
+			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+			config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+			config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
+			numBuckets, err = 1, nil
+		}
+	case config.MetricDefinition_INTEGER_HISTOGRAM:
+		numBuckets, err = getNumHistogramBuckets(metric.IntBuckets)
+	case config.MetricDefinition_STRING:
+		numBuckets, err = numBuckets, fmt.Errorf("STRING metrics are not supported yet")
+	default:
+		err = fmt.Errorf("Unsupported metric type %v", metric.MetricType)
+	}
+	return numBuckets, err
+}
+
+// Returns the number of histogram buckets in an IntegerBuckets.
+func getNumHistogramBuckets(buckets *config.IntegerBuckets) (numBuckets uint64, err error) {
+	switch buckets.Buckets.(type) {
+	case *config.IntegerBuckets_Exponential:
+		numBuckets, err = uint64(buckets.GetExponential().GetNumBuckets()), nil
+	case *config.IntegerBuckets_Linear:
+		numBuckets, err = uint64(buckets.GetLinear().GetNumBuckets()), nil
+	case nil:
+		err = fmt.Errorf("IntegerBuckets type not set")
+	default:
+		err = fmt.Errorf("Unexpected IntegerBuckets type")
+	}
+	return numBuckets, err
 }
 
 // Returns the paramsMapKey{e, p, s} with the following properties:

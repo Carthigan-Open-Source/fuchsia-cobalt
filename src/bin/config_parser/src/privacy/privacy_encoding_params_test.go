@@ -157,11 +157,39 @@ func TestMapPrivacyEncodingParams(t *testing.T) {
 
 func TestGetSparsityForReport(t *testing.T) {
 	var eventCodeBufferMax uint64 = 5
+	var stringBufferMax uint32 = 3
+	var numLinearBuckets uint32 = 7
 
-	metric := config.MetricDefinition{
-		EventCodeBufferMax: eventCodeBufferMax,
+	linearBuckets := config.LinearIntegerBuckets{NumBuckets: numLinearBuckets}
+	buckets := config.IntegerBuckets{
+		Buckets: &config.IntegerBuckets_Linear{&linearBuckets},
 	}
 
+	// Metrics
+	occurrenceMetric := config.MetricDefinition{
+		MetricType:         config.MetricDefinition_OCCURRENCE,
+		EventCodeBufferMax: eventCodeBufferMax,
+	}
+	integerMetric := config.MetricDefinition{
+		MetricType:         config.MetricDefinition_INTEGER,
+		EventCodeBufferMax: eventCodeBufferMax,
+	}
+	integerHistogramMetric := config.MetricDefinition{
+		MetricType:         config.MetricDefinition_INTEGER_HISTOGRAM,
+		EventCodeBufferMax: eventCodeBufferMax,
+		IntBuckets:         &buckets,
+	}
+	stringMetric := config.MetricDefinition{
+		MetricType:         config.MetricDefinition_STRING,
+		EventCodeBufferMax: eventCodeBufferMax,
+		StringBufferMax:    stringBufferMax,
+	}
+
+	// Reports
+	fleetwideOccurrenceCountsReport := config.ReportDefinition{
+		ReportName: "FleetwideOccurrenceCounts",
+		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+	}
 	atLeastOnceUniqueDeviceCountsReport := config.ReportDefinition{
 		ReportName:                "AtLeastOnceUniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
@@ -177,10 +205,43 @@ func TestGetSparsityForReport(t *testing.T) {
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_MOST_COMMON,
 	}
-	unsupportedReport := config.ReportDefinition{
+	uniqueDeviceNumericStatsReport := config.ReportDefinition{
+		ReportName: "UniqueDeviceNumericStats",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+	}
+	hourlyValueNumericStatsReport := config.ReportDefinition{
+		ReportName: "HourlyValueNumericStats",
+		ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+	}
+	uniqueDeviceHistogramsReport := config.ReportDefinition{
+		ReportName: "UniqueDeviceHistograms",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+	}
+	hourlyValueHistogramsReport := config.ReportDefinition{
+		ReportName: "HourlyValueHistograms",
+		ReportType: config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+	}
+	fleetwideHistogramsForIntegerReport := config.ReportDefinition{
+		ReportName: "FleetwideHistogramsForInteger",
+		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets: &buckets,
+	}
+	fleetwideMeansReport := config.ReportDefinition{
 		ReportName: "FleetwideMeans",
 		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
 	}
+	fleetwideHistogramsForIntHistogramReport := config.ReportDefinition{
+		ReportName: "FleetwideHistogramsForIntHistogram",
+		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+	}
+	stringCountsReport := config.ReportDefinition{
+		ReportName: "StringCounts",
+		ReportType: config.ReportDefinition_STRING_COUNTS,
+	}
+	unsetReportTypeReport := config.ReportDefinition{
+		ReportName: "UnsetReportType",
+	}
+
 	type args struct {
 		metric *config.MetricDefinition
 		report *config.ReportDefinition
@@ -191,22 +252,38 @@ func TestGetSparsityForReport(t *testing.T) {
 		expected uint64
 	}{
 		// Valid input:
-		{args{&metric, &atLeastOnceUniqueDeviceCountsReport}, true, eventCodeBufferMax},
-		{args{&metric, &selectFirstUniqueDeviceCountsReport}, true, 1},
-		{args{&metric, &selectMostCommonUniqueDeviceCountsReport}, true, 1},
+		{args{&occurrenceMetric, &fleetwideOccurrenceCountsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &atLeastOnceUniqueDeviceCountsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &selectFirstUniqueDeviceCountsReport}, true, 1},
+		{args{&occurrenceMetric, &selectMostCommonUniqueDeviceCountsReport}, true, 1},
+		{args{&occurrenceMetric, &uniqueDeviceHistogramsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &hourlyValueHistogramsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &uniqueDeviceNumericStatsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &hourlyValueNumericStatsReport}, true, eventCodeBufferMax},
+
+		{args{&integerMetric, &uniqueDeviceHistogramsReport}, true, eventCodeBufferMax},
+		{args{&integerMetric, &hourlyValueHistogramsReport}, true, eventCodeBufferMax},
+		{args{&integerMetric, &fleetwideHistogramsForIntegerReport}, true, eventCodeBufferMax * uint64(numLinearBuckets)},
+		{args{&integerMetric, &fleetwideMeansReport}, true, eventCodeBufferMax * 2},
+		{args{&integerMetric, &uniqueDeviceNumericStatsReport}, true, eventCodeBufferMax},
+		{args{&integerMetric, &hourlyValueNumericStatsReport}, true, eventCodeBufferMax},
+
+		{args{&integerHistogramMetric, &fleetwideHistogramsForIntHistogramReport}, true, eventCodeBufferMax * uint64(numLinearBuckets)},
 
 		// Invalid input:
-		// This report type is not supported yet.
-		{args{&metric, &unsupportedReport}, false, 0},
+		// STRING metrics are not supported yet.
+		{args{&stringMetric, &stringCountsReport}, false, 0},
+		// This report does not have a report type set.
+		{args{&occurrenceMetric, &unsetReportTypeReport}, false, 0},
 	}
 	for _, test := range tests {
 		result, err := getSparsityForReport(test.input.metric, test.input.report)
 		if test.valid && err != nil {
-			t.Errorf("getSparsityForReport() failed for report %v: %v", test.input.report.ReportName, err)
+			t.Errorf("getSparsityForReport() failed for report %s: %v", test.input.report.ReportName, err)
 		} else if !test.valid && err == nil {
-			t.Errorf("getSparsityForReport() accepted invalid report: %v", test.input.report.ReportName)
+			t.Errorf("getSparsityForReport() accepted invalid report: %s", test.input.report.ReportName)
 		} else if test.valid && result != test.expected {
-			t.Errorf("getSparsityForReport() for report %v: expected %v, got %v", test.input.report.ReportName, test.expected, result)
+			t.Errorf("getSparsityForReport() for report %s: expected %d, got %d", test.input.report.ReportName, test.expected, result)
 		}
 	}
 }
@@ -414,6 +491,7 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 	}
 
 	metric := config.MetricDefinition{
+		MetricType:         config.MetricDefinition_OCCURRENCE,
 		EventCodeBufferMax: 5,
 	}
 
@@ -429,9 +507,8 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		PrivacyLevel:              config.ReportDefinition_LOW_PRIVACY,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 	}
-	unsupportedReport := config.ReportDefinition{
-		ReportName: "UnsupportedReport",
-		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
+	unsetReportTypeReport := config.ReportDefinition{
+		ReportName: "UnsetReportTypeReport",
 	}
 
 	type args struct {
@@ -450,8 +527,8 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		{args{&metric, &lowPrivacySelectFirstReport}, true, PrivacyEncodingParams{0.000906200148165226, 12}},
 
 		// Invalid input:
-		// This report type is not supported yet.
-		{args{&metric, &unsupportedReport}, false, PrivacyEncodingParams{}},
+		// This report does not have a report type set.
+		{args{&metric, &unsetReportTypeReport}, false, PrivacyEncodingParams{}},
 	}
 	for _, test := range tests {
 		result, err := calc.GetPrivacyEncodingParamsForReport(test.input.metric, test.input.report)

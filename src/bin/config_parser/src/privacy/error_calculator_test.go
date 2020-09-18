@@ -25,6 +25,10 @@ func TestEstimateWithEpsilon(t *testing.T) {
 	}
 	errorCalculator := NewErrorCalculator(*privacyParamsCalculator)
 
+	testMetric := config.MetricDefinition{
+		MetricName: "Occurrence",
+		MetricType: config.MetricDefinition_OCCURRENCE,
+	}
 	testReport := config.ReportDefinition{
 		ReportName:                "UniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
@@ -46,13 +50,13 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		valid    bool
 		expected float64
 	}{
-		{args{&metric, &testReport, 1, 10000}, true, 4.935511431266572},
-		{args{&metric, &testReport, 10, 10000}, true, 3.014414887122711},
-		{args{&metric, &testReport, 1, 20000}, true, 6.979867203344631},
+		{args{&testMetric, &testReport, 1, 10000}, true, 4.935511431266572},
+		{args{&testMetric, &testReport, 10, 10000}, true, 3.014414887122711},
+		{args{&testMetric, &testReport, 1, 20000}, true, 6.979867203344631},
 
 		// Invalid input:
 		// This report type is not currently supported.
-		{args{&metric, &unsupportedReport, 1, 10000}, false, 1.0},
+		{args{&testMetric, &unsupportedReport, 1, 10000}, false, 1.0},
 	}
 
 	for _, test := range tests {
