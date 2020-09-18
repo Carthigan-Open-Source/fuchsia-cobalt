@@ -14,16 +14,6 @@ import (
 // The try-bots expect glog to be imported, but we do not use it.
 var _ = glog.Info
 
-var testEpsilonRecords = [][]string{
-	{"2", "10.0"},
-	{"3", "5.0"},
-	{"4", "1.0"},
-}
-
-var testPopulationRecords = [][]string{
-	{"15000"},
-}
-
 var testParamRecords = [][]string{
 	{"1.0", "10000", "1", "0.0024182694032788277", "9"},
 	{"1.0", "20000", "1", "0.0013450710102915764", "10"},
@@ -37,69 +27,6 @@ var testParamRecords = [][]string{
 	{"5.0", "20000", "2", "0.0005256505683064461", "14"},
 	{"5.0", "10000", "10", "0.0014028092846274376", "10"},
 	{"5.0", "20000", "10", "0.0007524723187088966", "13"},
-}
-
-func TestParseEpsilonsFromRecords(t *testing.T) {
-	var expectedEpsilons = map[config.ReportDefinition_PrivacyLevel]float64{
-		config.ReportDefinition_LOW_PRIVACY:    10.0,
-		config.ReportDefinition_MEDIUM_PRIVACY: 5.0,
-		config.ReportDefinition_HIGH_PRIVACY:   1.0,
-	}
-	var tests = []struct {
-		input    [][]string
-		valid    bool
-		expected map[config.ReportDefinition_PrivacyLevel]float64
-	}{
-		// Valid record:
-		{testEpsilonRecords, true, expectedEpsilons},
-		// Invalid record (wrong format):
-		{[][]string{{"1"}, {"2"}}, false, map[config.ReportDefinition_PrivacyLevel]float64{}},
-	}
-	for _, test := range tests {
-		result, err := parseEpsilonsFromRecords(test.input)
-		if test.valid && err != nil {
-			t.Errorf("parseEpsilonsFromRecords(%v) failed: %v", test.input, err)
-		} else if !test.valid && err == nil {
-			t.Errorf("parseEpsilonsFromRecords accepted invalid input: %v", test.input)
-		} else if test.valid {
-			if len(result) != len(test.expected) {
-				t.Errorf("parseEpsilonsFromRecords(%v) has wrong size: expected %v, got %v", test.input, len(test.expected), len(result))
-			}
-			for privacyLevel, epsilon := range test.expected {
-				resultEpsilon, ok := result[privacyLevel]
-				if !ok {
-					t.Errorf("Missing key %v from result", epsilon)
-				}
-				if resultEpsilon != epsilon {
-					t.Errorf("Unexpected value %v at key %v: expected value %v", resultEpsilon, privacyLevel, epsilon)
-				}
-			}
-		}
-	}
-}
-
-func TestParsePopulationFromRecords(t *testing.T) {
-	var tests = []struct {
-		input    [][]string
-		valid    bool
-		expected uint64
-	}{
-		// Valid record:
-		{[][]string{{"15000"}}, true, 15000},
-		// Invalid records (wrong format):
-		{[][]string{{"1", "2"}}, false, 0},
-		{[][]string{{"1"}, {"2"}}, false, 0},
-	}
-	for _, test := range tests {
-		result, err := parsePopulationFromRecords(test.input)
-		if test.valid && err != nil {
-			t.Errorf("parsePopulationFromRecords(%v) failed: %v", test.input, err)
-		} else if !test.valid && err == nil {
-			t.Errorf("parsePopulationFromRecords accepted invalid input: %v", test.input)
-		} else if test.valid && result != test.expected {
-			t.Errorf("parsePopulationFromRecords(%v): expected %v, got %v", test.input, test.expected, result)
-		}
-	}
 }
 
 func TestParsePrivacyEncodingRecord(t *testing.T) {
@@ -443,9 +370,9 @@ func TestGetBestMappedKey(t *testing.T) {
 }
 
 func TestGetPrivacyEncodingParams(t *testing.T) {
-	calc, err := newPrivacyEncodingParamsCalculatorFromRecords(testEpsilonRecords, testPopulationRecords, testParamRecords)
+	calc, err := NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
-		t.Errorf("newPrivacyEncodingParamsCalculatorFromRecords failed with valid input. Error message: %v", err)
+		t.Errorf("NewPrivacyEncodingParamsCalculatorForTesting failed with valid input. Error message: %v", err)
 	}
 
 	type args struct {
@@ -485,9 +412,9 @@ func TestGetPrivacyEncodingParams(t *testing.T) {
 }
 
 func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
-	calc, err := newPrivacyEncodingParamsCalculatorFromRecords(testEpsilonRecords, testPopulationRecords, testParamRecords)
+	calc, err := NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
-		t.Errorf("newPrivacyEncodingParamsCalculatorFromRecords failed with valid input. Error message: %v", err)
+		t.Errorf("NewPrivacyEncodingParamsCalculatorForTesting failed with valid input. Error message: %v", err)
 	}
 
 	metric := config.MetricDefinition{

@@ -28,6 +28,9 @@ import tools.lint_visibility as lint_visibility
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 SYSROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, 'sysroot'))
 CONFIG_SUBMODULE_PATH = os.path.join(THIS_DIR, 'third_party', 'cobalt_config')
+PRIVACY_ENCODING_PARAMS_PATH = os.path.join(THIS_DIR, 'src', 'algorithms',
+                                            'privacy', 'data',
+                                            'privacy_encoding_params')
 
 _logger = logging.getLogger()
 _verbose_count = 0
@@ -178,7 +181,8 @@ def _check_config(args):
   if not _check_test_configs(args):
     return
   subprocess.check_call(
-      [config_parser_bin, '-config_dir', args.config_dir, '-check_only'])
+      [config_parser_bin, '-config_dir', args.config_dir, '-check_only',
+       '-privacy_encoding_params_file', args.privacy_encoding_params_file])
 
 
 def _check_test_configs(args):
@@ -530,6 +534,11 @@ def main():
       help='Path to the configuration directory to be checked. Default: %s' %
       CONFIG_SUBMODULE_PATH,
       default=CONFIG_SUBMODULE_PATH)
+  sub_parser.add_argument(
+      '--privacy_encoding_params_file',
+      help='Path to a file containing precomputed privacy encoding parameters. '
+      'Default: %s' % PRIVACY_ENCODING_PARAMS_PATH,
+      default=PRIVACY_ENCODING_PARAMS_PATH)
   sub_parser.set_defaults(func=_check_config)
 
   ########################################################

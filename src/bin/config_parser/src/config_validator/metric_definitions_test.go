@@ -2,6 +2,7 @@ package config_validator
 
 import (
 	"config"
+	"config_parser"
 	"fmt"
 	"testing"
 	"time"
@@ -631,7 +632,7 @@ func metricTypesExceptList(remove []config.MetricDefinition_MetricType) (s []con
 }
 
 func cobalt11MetricTypes() (s []config.MetricDefinition_MetricType) {
-	for mt, _ := range cobalt11MetricTypesSet {
+	for mt, _ := range config_parser.Cobalt11MetricTypesSet {
 		s = append(s, mt)
 	}
 	return

@@ -6,6 +6,7 @@ package config_validator
 
 import (
 	"config"
+	"config_parser"
 	"fmt"
 	"net/mail"
 	"regexp"
@@ -27,14 +28,6 @@ var validNameRegexp = regexp.MustCompile("^[a-zA-Z][_a-zA-Z0-9]{1,65}$")
 // requirements as a C variable name with the exceptions that they can include
 // '.' for package names and '$' for '$team_name'.
 var validProtoNameRegexp = regexp.MustCompile("^[$a-zA-Z][_.$a-zA-Z0-9]{1,64}[a-zA-Z0-9]$")
-
-// Metrics introduced in Cobalt 1.1.
-var cobalt11MetricTypesSet = map[config.MetricDefinition_MetricType]bool{
-	config.MetricDefinition_OCCURRENCE:        true,
-	config.MetricDefinition_INTEGER:           true,
-	config.MetricDefinition_INTEGER_HISTOGRAM: true,
-	config.MetricDefinition_STRING:            true,
-}
 
 // Validate a list of MetricDefinitions.
 func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (err error) {
@@ -98,7 +91,7 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 		return fmt.Errorf("Metric %s has proto_name set. proto_name can only be set for metrics for metric type CUSTOM.", m.MetricName)
 	}
 
-	if cobalt11MetricTypesSet[m.MetricType] {
+	if config_parser.Cobalt11MetricTypesSet[m.MetricType] {
 		if m.MetricSemantics == nil || len(m.MetricSemantics) == 0 {
 			return fmt.Errorf("Metric %s does not have metric_semantics. metric_semantics is required for this metric.", m.MetricName)
 		}
@@ -165,7 +158,7 @@ func validateMetricDimensions(m config.MetricDefinition) error {
 		return nil
 	}
 
-	cobalt10MetricType := !(cobalt11MetricTypesSet[m.MetricType])
+	cobalt10MetricType := !(config_parser.Cobalt11MetricTypesSet[m.MetricType])
 
 	if len(m.MetricDimensions) > 5 {
 		return fmt.Errorf("there can be at most 5 dimensions in metric_dimensions")

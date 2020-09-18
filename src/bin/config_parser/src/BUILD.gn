@@ -33,10 +33,12 @@ go_library("config_parser") {
   source_dir = target_name
 
   sources = [
+    "cobalt11_types.go",
     "config_parser.go",
     "config_reader.go",
     "filter.go",
     "git.go",
+    "populate_privacy_params.go",
     "project_config.go",
     "project_list.go",
   ]
@@ -45,11 +47,13 @@ go_library("config_parser") {
   sources += [
     "config_reader_test.go",
     "filter_test.go",
+    "populate_privacy_params_test.go",
     "project_config_test.go",
     "project_list_test.go",
   ]
 
   deps = [
+    ":privacy",
     ":yamlpb",
     "$cobalt_root/src/registry:cobalt_registry_proto_go",
     "//third_party/golibs:github.com/golang/glog",

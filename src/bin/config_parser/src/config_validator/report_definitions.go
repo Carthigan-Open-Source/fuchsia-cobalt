@@ -72,19 +72,6 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 	},
 }
 
-// Report types introduced in Cobalt 1.1.
-var cobalt11ReportTypesSet = map[config.ReportDefinition_ReportType]bool{
-	config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS: true,
-	config.ReportDefinition_UNIQUE_DEVICE_COUNTS:        true,
-	config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:    true,
-	config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:     true,
-	config.ReportDefinition_FLEETWIDE_HISTOGRAMS:        true,
-	config.ReportDefinition_FLEETWIDE_MEANS:             true,
-	config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS: true,
-	config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:  true,
-	config.ReportDefinition_STRING_COUNTS:               true,
-}
-
 func validateReportDefinitions(m config.MetricDefinition) error {
 	reportIds := map[uint32]int{}
 	reportNames := map[string]bool{}

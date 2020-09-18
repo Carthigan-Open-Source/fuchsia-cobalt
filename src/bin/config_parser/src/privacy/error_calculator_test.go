@@ -19,7 +19,7 @@ var metric = config.MetricDefinition{
 }
 
 func TestEstimateWithEpsilon(t *testing.T) {
-	privacyParamsCalculator, err := newPrivacyEncodingParamsCalculatorFromRecords(testEpsilonRecords, testPopulationRecords, testParamRecords)
+	privacyParamsCalculator, err := NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
 		t.Fatal("Failed to create PrivacyEncodingParamsCalculator")
 	}

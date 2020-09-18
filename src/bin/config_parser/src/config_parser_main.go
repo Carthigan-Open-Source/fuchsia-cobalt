@@ -52,6 +52,12 @@ func main() {
 		}
 	}
 
+	// Compute and write the |prob_bit_flip| and |num_index_points| fields for each Cobalt 1.1 ReportDefinition
+	// in |configs|.
+	if err := config_parser.PopulatePrivacyParams(configs); err != nil {
+		glog.Exit(err)
+	}
+
 	// Merge the list of project configs in a single config.CobaltRegistry.
 	c := config_parser.MergeConfigs(configs)
 	filtered := proto.Clone(&c).(*config.CobaltRegistry)

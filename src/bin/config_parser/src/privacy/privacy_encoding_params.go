@@ -55,47 +55,39 @@ type PrivacyEncodingParamsCalculator struct {
 	mapped paramsKeyLists
 }
 
+// Returns a privacyConstants struct with hard-coded values.
+// TODO(pesk, azani): Decide how these values should be configured.
+func makePrivacyConstants() (pc privacyConstants) {
+	pc.epsilonForPrivacyLevel = map[config.ReportDefinition_PrivacyLevel]float64{
+		config.ReportDefinition_LOW_PRIVACY:    10.0,
+		config.ReportDefinition_MEDIUM_PRIVACY: 5.0,
+		config.ReportDefinition_HIGH_PRIVACY:   1.0,
+	}
+	pc.population = 10000
+	return pc
+}
+
 // Public factory method for creating a PrivacyEncodingParamsCalculator from records stored in CSV files.
 //
-// The file at |epsilonPath| should contain records of form {privacyLevel,epsilon} where |privacyLevel| is the
-// enum value of a nontrivial privacy level.
-//
-// The file at |populationPath| should contain just one integer, the estimated population size.
-//
 // The file at |paramPath| should contain records of form {epsilon, population, sparsity, prob_bit_flip, num_index_points}.
-func NewPrivacyEncodingParamsCalculator(epsilonPath string, populationPath string, paramPath string) (calc *PrivacyEncodingParamsCalculator, err error) {
-	epsilonRecords, err := readFromCsvFile(epsilonPath)
-	if err != nil {
-		return calc, err
-	}
-
-	populationRecords, err := readFromCsvFile(populationPath)
-	if err != nil {
-		return calc, err
-	}
-
+func NewPrivacyEncodingParamsCalculator(paramPath string) (calc *PrivacyEncodingParamsCalculator, err error) {
 	paramRecords, err := readFromCsvFile(paramPath)
 	if err != nil {
 		return calc, err
 	}
 
-	return newPrivacyEncodingParamsCalculatorFromRecords(epsilonRecords, populationRecords, paramRecords)
+	return newPrivacyEncodingParamsCalculatorFromRecords(paramRecords)
 }
 
-// Private factory method for creating a PrivacyEncodingParamsCalculator.
-// See the public factory method for the expected format of each record.
-func newPrivacyEncodingParamsCalculatorFromRecords(epsilonRecords [][]string, populationRecords [][]string, paramRecords [][]string) (calc *PrivacyEncodingParamsCalculator, err error) {
-	epsilons, err := parseEpsilonsFromRecords(epsilonRecords)
-	if err != nil {
-		return calc, err
-	}
+// Alternative public factory method for creating a PrivacyEncodingParamsCalculator in unit tests.
+func NewPrivacyEncodingParamsCalculatorForTesting(paramRecords [][]string) (calc *PrivacyEncodingParamsCalculator, err error) {
+	return newPrivacyEncodingParamsCalculatorFromRecords(paramRecords)
+}
 
-	population, err := parsePopulationFromRecords(populationRecords)
-	if err != nil {
-		return calc, err
-	}
-
-	pc := privacyConstants{epsilonForPrivacyLevel: epsilons, population: population}
+// Private factory method for creating a PrivacyEncodingParamsCalculator from in-memory records.
+// See NewPrivacyEncodingParamsCalculator() for the expected format of the records.
+func newPrivacyEncodingParamsCalculatorFromRecords(paramRecords [][]string) (calc *PrivacyEncodingParamsCalculator, err error) {
+	pc := makePrivacyConstants()
 
 	m, lists, err := mapPrivacyEncodingParams(paramRecords)
 	if err != nil {
@@ -128,49 +120,6 @@ func readFromCsvFile(path string) (records [][]string, err error) {
 	}
 
 	return records, nil
-}
-
-// Parses each record into a key-value pair (privacyLevel, epsilon) and returns a map of the pairs.
-func parseEpsilonsFromRecords(records [][]string) (epsilons map[config.ReportDefinition_PrivacyLevel]float64, err error) {
-	epsilons = make(map[config.ReportDefinition_PrivacyLevel]float64)
-
-	for _, record := range records {
-		if len(record) != 2 {
-			return epsilons, fmt.Errorf("Wrong record size: %d. Expected 2", len(record))
-		}
-
-		privacyLevel, err := strconv.ParseInt(record[0], 10, 32)
-		if err != nil {
-			return epsilons, err
-		}
-
-		epsilon, err := strconv.ParseFloat(record[1], 64)
-		if err != nil {
-			return epsilons, err
-		}
-
-		epsilons[config.ReportDefinition_PrivacyLevel(privacyLevel)] = epsilon
-	}
-
-	return epsilons, nil
-}
-
-// Expects |records| to contain 1 element consisting of 1 integer, the estimated population size.
-func parsePopulationFromRecords(records [][]string) (population uint64, err error) {
-	if len(records) != 1 {
-		return population, fmt.Errorf("Wrong number of records: %d. Expected 1", len(records))
-	}
-
-	if len(records[0]) != 1 {
-		return population, fmt.Errorf("Wrong record size: %d. Expected 1", len(records[0]))
-	}
-
-	population, err = strconv.ParseUint(records[0][0], 10, 64)
-	if err != nil {
-		return population, err
-	}
-
-	return population, nil
 }
 
 // Parses |records| and returns a lookup table |m| mapping paramsMapKeys to PrivacyEncodingParams.
