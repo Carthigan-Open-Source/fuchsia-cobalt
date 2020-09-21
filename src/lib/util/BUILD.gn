@@ -47,6 +47,7 @@ source_set("encrypted_message_util") {
     "encrypted_message_util.cc",
     "encrypted_message_util.h",
   ]
+  configs += [ "//build/config:no_rtti" ]
   configs -= [ "//build/config:no_rtti" ]
 
   public_configs = [ "$cobalt_root:cobalt_config" ]
@@ -71,6 +72,7 @@ source_set("encrypted_message_util") {
 source_set("encrypted_message_util_test") {
   testonly = true
   sources = [ "encrypted_message_util_test.cc" ]
+  configs += [ "//build/config:no_rtti" ]
   configs -= [ "//build/config:no_rtti" ]
   configs += [ "$cobalt_root:cobalt_config" ]
   deps = [
