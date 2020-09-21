@@ -92,7 +92,7 @@ class FakeCobaltService : public CobaltServiceInterface {
 
   void WaitUntilShippingIdle(std::chrono::seconds max_wait) override {}
 
-  void ShutDown() override {}
+  void ShutDown() override { shut_down_ = true; }
 
   [[nodiscard]] size_t num_shipping_send_attempts() const override { return 0; }
   [[nodiscard]] size_t num_shipping_failed_attempts() const override { return 0; }
@@ -107,12 +107,15 @@ class FakeCobaltService : public CobaltServiceInterface {
 
   bool system_clock_is_accurate() { return system_clock_is_accurate_; }
 
+  bool is_shut_down() { return shut_down_; }
+
  private:
   cobalt::system_data::FakeSystemData system_data_;
   DataCollectionPolicy data_collection_policy_;
   cobalt::logger::testing::FakeLogger* last_logger_created_;
   bool system_clock_is_accurate_ = false;
   bool fail_next_new_logger_ = false;
+  bool shut_down_ = false;
 };
 
 }  // namespace cobalt::testing
