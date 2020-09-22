@@ -160,6 +160,17 @@ class StatusAdaptorForMacros {
 
 }  // namespace cobalt::lib::statusor::status_macros
 
+// Early-returns the status if it is an error, otherwise it proceeds.
+//
+// The argument expression is evaluated only once.
+#define CB_RETURN_IF_ERROR(__status) \
+  do {                               \
+    auto status = (__status);        \
+    if (!status.ok()) {              \
+      return status;                 \
+    }                                \
+  } while (false)
+
 #define CB_RET_CHECK(condition)                                                                \
   while (!(condition))                                                                         \
   return util::status_macros::MakeErrorStream(__FILE__, __LINE__, tensorflow::error::INTERNAL) \

@@ -26,9 +26,9 @@ StatusOr<std::unique_ptr<CurlHandle>> CurlHandle::Init() {
     return Status(util::StatusCode::INTERNAL, "curl_easy_init() returned nullptr");
   }
   std::unique_ptr<CurlHandle> handle(new CurlHandle(handle_ptr));
-  RETURN_IF_ERROR(handle->Setopt(CURLOPT_ERRORBUFFER, handle->errbuf_));
-  RETURN_IF_ERROR(handle->Setopt(CURLOPT_WRITEDATA, &handle->response_body_));
-  RETURN_IF_ERROR(handle->Setopt(CURLOPT_WRITEFUNCTION, CurlHandle::WriteResponseData));
+  CB_RETURN_IF_ERROR(handle->Setopt(CURLOPT_ERRORBUFFER, handle->errbuf_));
+  CB_RETURN_IF_ERROR(handle->Setopt(CURLOPT_WRITEDATA, &handle->response_body_));
+  CB_RETURN_IF_ERROR(handle->Setopt(CURLOPT_WRITEFUNCTION, CurlHandle::WriteResponseData));
   return handle;
 }
 
@@ -77,9 +77,9 @@ Status CurlHandle::CURLCodeToStatus(CURLcode code) {
 }
 
 StatusOr<HTTPResponse> CurlHandle::Post(const std::string &url, std::string body) {
-  RETURN_IF_ERROR(Setopt(CURLOPT_URL, url.c_str()));
-  RETURN_IF_ERROR(Setopt(CURLOPT_POSTFIELDSIZE, body.size()));
-  RETURN_IF_ERROR(Setopt(CURLOPT_POSTFIELDS, body.data()));
+  CB_RETURN_IF_ERROR(Setopt(CURLOPT_URL, url.c_str()));
+  CB_RETURN_IF_ERROR(Setopt(CURLOPT_POSTFIELDSIZE, body.size()));
+  CB_RETURN_IF_ERROR(Setopt(CURLOPT_POSTFIELDS, body.data()));
   auto result = curl_easy_perform(handle_);
 
   switch (result) {

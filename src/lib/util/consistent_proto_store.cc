@@ -75,10 +75,10 @@ Status ConsistentProtoStore::Write(const std::string &primary_filename, const Me
     }
   }
 
-  RETURN_IF_ERROR(WriteToTmp(tmp_filename, proto));
-  RETURN_IF_ERROR(MoveTmpToOverride(tmp_filename, override_filename));
-  RETURN_IF_ERROR(DeletePrimary(primary_filename));
-  RETURN_IF_ERROR(MoveOverrideToPrimary(override_filename, primary_filename));
+  CB_RETURN_IF_ERROR(WriteToTmp(tmp_filename, proto));
+  CB_RETURN_IF_ERROR(MoveTmpToOverride(tmp_filename, override_filename));
+  CB_RETURN_IF_ERROR(DeletePrimary(primary_filename));
+  CB_RETURN_IF_ERROR(MoveOverrideToPrimary(override_filename, primary_filename));
 
   return Status::OK;
 }
