@@ -34,7 +34,7 @@ message OccurrenceCountReportRow {
   // There will be one event_label for each metric dimension
   // that was included in the report, in the order the dimensions are declared
   // in the ReportDefinition. If the ReportDefinition specifies no metric
-  // dimensions should be included then this string will be empty.
+  // dimensions should be included then this repeated field will be empty.
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
@@ -71,7 +71,7 @@ message IntegerHistogramReportRow {
   // There will be one event_label for each metric dimension
   // that was included in the report, in the order the dimensions are declared
   // in the ReportDefinition. If the ReportDefinition specifies no metric
-  // dimensions should be included then this string will be empty.
+  // dimensions should be included then this repeated field will be empty.
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
@@ -120,7 +120,7 @@ message SumAndCountReportRow {
   // There will be one event_label for each metric dimension
   // that was included in the report, in the order the dimensions are declared
   // in the ReportDefinition. If the ReportDefinition specifies no metric
-  // dimensions should be included then this string will be empty.
+  // dimensions should be included then this repeated field will be empty.
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
@@ -167,7 +167,7 @@ message NumericStatsReportRow {
   // There will be one event_label for each metric dimension
   // that was included in the report, in the order the dimensions are declared
   // in the ReportDefinition. If the ReportDefinition specifies no metric
-  // dimensions should be included then this string will be empty.
+  // dimensions should be included then this repeated field will be empty.
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
@@ -243,7 +243,7 @@ message StringCountReportRow {
   // There will be one event_label for each metric dimension
   // that was included in the report, in the order the dimensions are declared
   // in the ReportDefinition. If the ReportDefinition specifies no metric
-  // dimensions should be included then this string will be empty.
+  // dimensions should be included then this repeated field will be empty.
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
