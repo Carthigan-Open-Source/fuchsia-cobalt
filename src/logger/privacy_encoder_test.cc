@@ -32,6 +32,13 @@ class PrivacyEncoderTest : public testing::Test {
                                                                          report_def);
   }
 
+  lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForFleetwideMeansReport(
+      const Observation &observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def) {
+    return privacy_encoder_->PrepareIndexVectorForFleetwideMeansReport(observation, metric_def,
+                                                                       report_def);
+  }
+
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices) {
     return PrivacyEncoder::ObservationsFromIndices(indices);
@@ -173,6 +180,45 @@ TEST_F(PrivacyEncoderTest, PerDeviceIntegerInvalidObservationType) {
   EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
 }
 
+TEST_F(PrivacyEncoderTest, FleetwideMeans) {
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
+  auto metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(10);
+
+  ReportDefinition report_def;
+  report_def.set_min_value(-4);
+  report_def.set_max_value(6);
+  report_def.set_num_index_points(6);
+  report_def.set_max_count(10);
+
+  std::vector<uint64_t> expected_indices = {14, 91};
+  Observation observation;
+  auto sum_and_count_obs = observation.mutable_sum_and_count();
+
+  auto val = sum_and_count_obs->add_sums_and_counts();
+  val->add_event_codes(3u);
+  val->set_sum(-2);
+  val->set_count(4);
+
+  auto status_or_indices =
+      PrepareIndexVectorForFleetwideMeansReport(observation, metric_def, report_def);
+  ASSERT_TRUE(status_or_indices.ok());
+  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+}
+
+TEST_F(PrivacyEncoderTest, FleetwideMeansInvalidObservationType) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  Observation observation;
+
+  auto status_or_indices =
+      PrepareIndexVectorForFleetwideMeansReport(observation, metric_def, report_def);
+  ASSERT_FALSE(status_or_indices.ok());
+  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+}
+
 TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {
   std::vector<uint64_t> indices;
   auto observations = ObservationsFromIndices(indices);
@@ -238,6 +284,25 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
 
     EXPECT_EQ(expected_max_index, status_or.ValueOrDie());
   }
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideMeans) {
+  MetricDefinition metric_def;
+  uint32_t max_event_code = 10;
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::FLEETWIDE_MEANS);
+  uint32_t num_index_points = 5;
+  report_def.set_num_index_points(num_index_points);
+
+  auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
+  ASSERT_TRUE(status_or.ok());
+
+  uint64_t expected_max_index = (max_event_code + 1) * num_index_points * 2 - 1;
+  EXPECT_EQ(status_or.ValueOrDie(), expected_max_index);
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {

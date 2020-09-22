@@ -74,6 +74,17 @@ TEST(NumericEncodingTest, IntegerToIndexBetweenTwoIndicesNoSeed) {
   }
 }
 
+TEST(NumericEncodingTest, CountToIndex) {
+  uint64_t max_count = 10u;
+  uint64_t num_index_points = 6u;
+  uint64_t count = 4u;
+  RandomNumberGenerator gen;
+
+  uint64_t expected = 8u;
+
+  EXPECT_EQ(CountToIndex(count, max_count, num_index_points, &gen), expected);
+}
+
 TEST(NumericEncodingTest, DoubleFromIndex) {
   double min_value = -4.0;
   double max_value = 6.0;
@@ -94,6 +105,18 @@ TEST(NumericEncodingTest, IntegerFromIndex) {
   int64_t expected = min_value;
   for (uint64_t index = 0u; index <= num_index_points; index++) {
     EXPECT_EQ(IntegerFromIndex(index, min_value, max_value, num_index_points), expected);
+    expected += 2;
+  }
+}
+
+TEST(NumericEncodingTest, CountFromIndex) {
+  uint64_t max_count = 10u;
+  uint64_t num_index_points = 6u;
+
+  uint64_t expected = 0u;
+
+  for (uint64_t index = num_index_points; index < 2 * num_index_points; index++) {
+    EXPECT_EQ(CountFromIndex(index, max_count, num_index_points), expected);
     expected += 2;
   }
 }
@@ -120,24 +143,10 @@ TEST(NumericEncodingTest, ValueAndEventVectorIndicesToIndex) {
   }
 }
 
-TEST(NumericEncodingTest, SumAndCountIndicesToIndex) {
+TEST(NumericEncodingTest, IsCountIndex) {
   uint64_t num_index_points = 5;
-  uint64_t expected_index = 0;
-
-  for (uint64_t sum_index = 0; sum_index < num_index_points; sum_index++) {
-    for (uint64_t count_index = 0; count_index < num_index_points; count_index++) {
-      uint64_t index = SumAndCountIndicesToIndex(sum_index, count_index, num_index_points);
-      EXPECT_EQ(index, expected_index);
-
-      uint64_t sum_index_out;
-      uint64_t count_index_out;
-      SumAndCountIndicesFromIndex(index, num_index_points, &sum_index_out, &count_index_out);
-      EXPECT_EQ(sum_index_out, sum_index);
-      EXPECT_EQ(count_index_out, count_index);
-
-      expected_index++;
-    }
-  }
+  EXPECT_TRUE(IsCountIndex(7u, num_index_points));
+  EXPECT_FALSE(IsCountIndex(3u, num_index_points));
 }
 
 }  // namespace cobalt

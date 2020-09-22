@@ -25,6 +25,11 @@ uint64_t DoubleToIndex(double value, double min_value, double max_value, uint64_
 uint64_t IntegerToIndex(int64_t value, int64_t min_value, int64_t max_value,
                         uint64_t num_index_points, BitGeneratorInterface<uint32_t>* gen);
 
+// Encodes a |count| to the range [|num_index_points|, 2 * |num_index_points| - 1]. See
+// DoubleToIndex for a description of the encoding scheme.
+uint64_t CountToIndex(uint64_t count, uint64_t max_count, uint64_t num_index_points,
+                      BitGeneratorInterface<uint32_t>* gen);
+
 // DoubleFromIndex maps |index| to the numeric value corresponding to the boundary point with index
 // |index|.
 double DoubleFromIndex(uint64_t index, double min_value, double max_value,
@@ -33,6 +38,9 @@ double DoubleFromIndex(uint64_t index, double min_value, double max_value,
 // See DoubleFromIndex.
 int64_t IntegerFromIndex(uint64_t index, int64_t min_value, int64_t max_value,
                          uint64_t num_index_points);
+
+// Decodes an |index| that was encoded with CountToIndex.
+uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
 
 // ValueAndEventVectorIndicesToIndex uniquely maps a |value_index|, |event_vector_index| pair to a
 // single index in the range [0, |max_event_vector_index + 1| * |num_index_points| - 1].
@@ -45,15 +53,8 @@ uint64_t ValueAndEventVectorIndicesToIndex(uint64_t value_index, uint64_t event_
 void ValueAndEventVectorIndicesFromIndex(uint64_t index, uint64_t max_event_vector_index,
                                          uint64_t* value_index, uint64_t* event_vector_index);
 
-// SumAndCountIndicesToIndex uniquely maps a |sum_index|, |count_index| pair to a single index in
-// the range [0, (|num_index_points|-1)^2].
-uint64_t SumAndCountIndicesToIndex(uint64_t sum_index, uint64_t count_index,
-                                   uint64_t num_index_points);
-
-// SumAndCountIndicesFromIndex is the inverse of SumAndCountIndicesToIndex.
-void SumAndCountIndicesFromIndex(uint64_t index, uint64_t num_index_points, uint64_t* sum_index,
-                                 uint64_t* count_index);
-
+// Returns true if |index| was encoded using CountToIndex.
+bool IsCountIndex(uint64_t index, uint64_t num_index_points);
 }  // namespace cobalt
 
 #endif  //  COBALT_SRC_ALGORITHMS_PRIVACY_NUMERIC_ENCODING_H_

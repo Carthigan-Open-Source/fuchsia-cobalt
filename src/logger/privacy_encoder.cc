@@ -63,6 +63,9 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
       return (GetNumEventVectors(metric_def) * report_def.num_index_points()) - 1;
     }
+    case ReportDefinition::FLEETWIDE_MEANS: {
+      return 2 * (GetNumEventVectors(metric_def) * report_def.num_index_points()) - 1;
+    }
 
     default:
       return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
@@ -162,6 +165,32 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &o
                        report_def.num_index_points(), gen_.get());
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
         value_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
+  }
+
+  return occurred_indices;
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &observation,
+                                                          const MetricDefinition &metric_def,
+                                                          const ReportDefinition &report_def) {
+  std::vector<uint64_t> occurred_indices;
+  if (!observation.has_sum_and_count()) {
+    return util::Status(util::INVALID_ARGUMENT, "observation type is not SumAndCountObservation.");
+  }
+
+  for (const auto &value : observation.sum_and_count().sums_and_counts()) {
+    std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
+    CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
+
+    uint64_t sum_index = IntegerToIndex(value.sum(), report_def.min_value(), report_def.max_value(),
+                                        report_def.num_index_points(), gen_.get());
+    uint64_t count_index = CountToIndex(value.count(), report_def.max_count(),
+                                        report_def.num_index_points(), gen_.get());
+    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+        sum_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
+    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+        count_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
   }
 
   return occurred_indices;

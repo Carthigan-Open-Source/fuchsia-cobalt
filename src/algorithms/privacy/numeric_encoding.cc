@@ -27,6 +27,13 @@ uint64_t IntegerToIndex(int64_t value, int64_t min_value, int64_t max_value,
                        static_cast<double>(max_value), num_index_points, gen);
 }
 
+uint64_t CountToIndex(uint64_t count, uint64_t max_count, uint64_t num_index_points,
+                      BitGeneratorInterface<uint32_t>* gen) {
+  return IntegerToIndex(static_cast<int64_t>(count), 0, static_cast<int64_t>(max_count),
+                        num_index_points, gen) +
+         num_index_points;
+}
+
 double DoubleFromIndex(uint64_t index, double min_value, double max_value,
                        uint64_t num_index_points) {
   double interval_size = (max_value - min_value) / static_cast<double>(num_index_points - 1);
@@ -37,6 +44,11 @@ int64_t IntegerFromIndex(uint64_t index, int64_t min_value, int64_t max_value,
                          uint64_t num_index_points) {
   return static_cast<int64_t>(DoubleFromIndex(index, static_cast<double>(min_value),
                                               static_cast<double>(max_value), num_index_points));
+}
+
+uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points) {
+  return static_cast<uint64_t>(IntegerFromIndex(index - num_index_points, 0,
+                                                static_cast<int64_t>(max_count), num_index_points));
 }
 
 uint64_t ValueAndEventVectorIndicesToIndex(uint64_t value_index, uint64_t event_vector_index,
@@ -50,15 +62,6 @@ void ValueAndEventVectorIndicesFromIndex(uint64_t index, uint64_t max_event_vect
   *value_index = (index - *event_vector_index) / (max_event_vector_index + 1);
 }
 
-uint64_t SumAndCountIndicesToIndex(uint64_t sum_index, uint64_t count_index,
-                                   uint64_t num_index_points) {
-  return sum_index * num_index_points + count_index;
-}
-
-void SumAndCountIndicesFromIndex(uint64_t index, uint64_t num_index_points, uint64_t* sum_index,
-                                 uint64_t* count_index) {
-  *count_index = index % num_index_points;
-  *sum_index = (index - *count_index) / num_index_points;
-}
+bool IsCountIndex(uint64_t index, uint64_t num_index_points) { return index >= num_index_points; }
 
 }  // namespace cobalt
