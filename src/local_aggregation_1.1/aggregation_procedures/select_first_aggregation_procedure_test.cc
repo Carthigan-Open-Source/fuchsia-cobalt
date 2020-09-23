@@ -29,10 +29,10 @@ class SelectFirstAggregationProcedureTest : public testing::TestAggregationProce
                                                              GetReportDef(metric_id, report_index));
   }
 
-  static logger::Encoder GetEncoder() {
+  logger::Encoder GetEncoder() {
     auto secret = system_data::ClientSecret::GenerateNewSecret();
     system_data::SystemData system_data("", "", ReleaseStage::GA);
-    MetadataBuilder metadata_builder(&system_data);
+    MetadataBuilder metadata_builder(&system_data, system_data_cache_path(), fs());
     return logger::Encoder(secret, &metadata_builder);
   }
 };

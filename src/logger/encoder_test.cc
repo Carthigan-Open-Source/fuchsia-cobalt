@@ -12,6 +12,7 @@
 #include <google/protobuf/repeated_field.h>
 #include <gtest/gtest.h>
 
+#include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
@@ -103,16 +104,19 @@ void CheckResult(const Encoder::Result& result, uint32_t expected_metric_id,
 
 }  // namespace
 
-class EncoderTest : public ::testing::Test {
+class EncoderTest : public util::testing::TestWithFiles {
  protected:
   void SetUp() override {
+    MakeTestFolder();
+
     auto cobalt_registry = std::make_unique<CobaltRegistry>();
     ASSERT_TRUE(PopulateCobaltRegistry(cobalt_registry.get()));
     ProjectContextFactory project_context_factory(std::move(cobalt_registry));
     ASSERT_TRUE(project_context_factory.is_single_project());
     project_context_ = project_context_factory.TakeSingleProjectContext();
     system_data_ = std::make_unique<FakeSystemData>();
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_.get());
+    metadata_builder_ =
+        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
   }

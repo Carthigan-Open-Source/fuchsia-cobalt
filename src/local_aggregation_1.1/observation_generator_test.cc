@@ -88,7 +88,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
  public:
   void SetUp() override {
     MakeTestFolder();
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_);
+    metadata_builder_ =
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<logger::Encoder>(system_data::ClientSecret::GenerateNewSecret(),
                                                  metadata_builder_.get());
     project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(GetRegistry());

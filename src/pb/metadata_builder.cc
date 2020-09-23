@@ -4,7 +4,23 @@
 
 #include "src/pb/metadata_builder.h"
 
+#include "src/lib/util/clock.h"
+#include "src/system_data/system_data.h"
+
 namespace cobalt {
+
+MetadataBuilder::MetadataBuilder(system_data::SystemDataInterface* system_data,
+                                 util::ValidatedClockInterface* validated_clock,
+                                 std::string system_profile_cache_dir, util::FileSystem* fs)
+    : system_data_(system_data),
+      validated_clock_(validated_clock),
+      history_store_(std::move(system_profile_cache_dir), fs) {
+  if (!validated_clock_) {
+    owned_clock_ =
+        std::make_unique<util::AlwaysAccurateClock>(std::make_unique<util::SystemClock>());
+    validated_clock_ = owned_clock_.get();
+  }
+}
 
 std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::MetricRef& metric,
                                                             const ReportDefinition& report,

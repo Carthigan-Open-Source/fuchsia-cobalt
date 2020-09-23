@@ -27,6 +27,7 @@ CobaltConfig MinConfigForTesting() {
   cfg.local_aggregate_proto_store_path = "/tmp/b";
   cfg.obs_history_proto_store_path = "/tmp/c";
   cfg.local_aggregate_store_dir = "/tmp/d";
+  cfg.system_data_cache_path = "/tmp/e";
 
   return cfg;
 }

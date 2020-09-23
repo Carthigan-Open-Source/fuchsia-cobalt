@@ -9,6 +9,7 @@ source_set("test_aggregation_procedure") {
   sources = [ "test_aggregation_procedure.h" ]
   deps = [
     "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1.1/aggregation_procedures",
     "$cobalt_root/src/local_aggregation_1.1/testing:test_registry",
     "$cobalt_root/src/logger:event_record",

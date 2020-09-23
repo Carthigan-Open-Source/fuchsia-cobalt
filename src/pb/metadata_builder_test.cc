@@ -4,17 +4,29 @@
 
 #include "src/pb/metadata_builder.h"
 
+#include <chrono>
+
 #include <gtest/gtest.h>
 
+#include "absl/strings/str_cat.h"
+#include "src/lib/util/clock.h"
+#include "src/lib/util/datetime_util.h"
+#include "src/lib/util/posix_file_system.h"
+#include "src/lib/util/testing/test_with_files.h"
 #include "src/logger/project_context.h"
+#include "src/logging.h"
 #include "src/registry/metric_definition.pb.h"
+#include "src/registry/report_definition.pb.h"
 #include "src/system_data/fake_system_data.h"
 
 namespace cobalt {
 
-TEST(MetadataBuilder, FiltersAsExpected) {
+class MetadataBuilderTest : public util::testing::TestWithFiles {};
+
+TEST_F(MetadataBuilderTest, FiltersAsExpected) {
+  util::PosixFileSystem fs;
   system_data::FakeSystemData system_data;
-  MetadataBuilder builder(&system_data);
+  MetadataBuilder builder(&system_data, system_data_cache_path(), &fs);
 
   const auto kCustomerId = 12;
   const auto kProjectId = 34;

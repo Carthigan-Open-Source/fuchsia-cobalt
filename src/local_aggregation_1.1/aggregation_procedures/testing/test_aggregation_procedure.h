@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
@@ -16,7 +17,7 @@
 
 namespace cobalt::local_aggregation::testing {
 
-class TestAggregationProcedure : public ::testing::Test {
+class TestAggregationProcedure : public util::testing::TestWithFiles {
  public:
   TestAggregationProcedure() {
     global_project_context_factory_ =
@@ -104,12 +105,12 @@ class TestAggregationProcedure : public ::testing::Test {
     }
   }
 
-  static lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
       AggregationProcedure::TimeInfo info, AggregationProcedure* procedure,
       ReportAggregate* aggregate) {
     auto secret = system_data::ClientSecret::GenerateNewSecret();
     system_data::SystemData system_data("", "", ReleaseStage::GA);
-    MetadataBuilder metadata_builder(&system_data);
+    MetadataBuilder metadata_builder(&system_data, system_data_cache_path(), fs());
     logger::Encoder encoder(secret, &metadata_builder);
 
     return procedure->GenerateObservation(info, &encoder, aggregate);

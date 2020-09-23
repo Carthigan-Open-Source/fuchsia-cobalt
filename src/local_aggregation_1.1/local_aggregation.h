@@ -74,6 +74,7 @@ class LocalAggregation {
 
  private:
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
+  MetadataBuilder *metadata_builder_;
   ObservationGenerator observation_generator_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool is_disabled_ = false;

@@ -95,7 +95,7 @@ CobaltService::CobaltService(CobaltConfig cfg)
       encrypt_to_shuffler_(GetEncryptToShuffler(cfg.target_pipeline.get())),
       shipping_manager_(NewShippingManager(&cfg, fs_.get(), observation_store_.get(),
                                            encrypt_to_analyzer_.get(), encrypt_to_shuffler_)),
-      metadata_builder_(&system_data_),
+      metadata_builder_(&system_data_, cfg.validated_clock, cfg.system_data_cache_path, fs_.get()),
       logger_encoder_(cfg.client_secret, &metadata_builder_),
       observation_writer_(observation_store_.get(), shipping_manager_.get(),
                           encrypt_to_analyzer_.get()),
