@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # Copyright 2016 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
@@ -180,9 +180,10 @@ def _check_config(args):
     return
   if not _check_test_configs(args):
     return
-  subprocess.check_call(
-      [config_parser_bin, '-config_dir', args.config_dir, '-check_only',
-       '-privacy_encoding_params_file', args.privacy_encoding_params_file])
+  subprocess.check_call([
+      config_parser_bin, '-config_dir', args.config_dir, '-check_only',
+      '-privacy_encoding_params_file', args.privacy_encoding_params_file
+  ])
 
 
 def _check_test_configs(args):

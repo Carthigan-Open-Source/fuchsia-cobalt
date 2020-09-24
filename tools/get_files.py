@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # Copyright 2019 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
@@ -13,7 +13,7 @@ import sys
 import re
 
 try:
-  from subprocess import DEVNULL # py3k
+  from subprocess import DEVNULL  # py3k
 except ImportError:
   DEVNULL = open(os.devnull, 'wb')
 
@@ -32,11 +32,12 @@ SKIP_LINT_DIRS = [
                  'source_generator', 'source_generator_test_files'),
 ]
 
+
 # In version 3.6 and newer, the subprocess.check_output() function needs to be
 # passed an encoding type to return a string, otherwise it returns a bytes type.
 def _run_command(*command):
   if sys.version_info >= (3, 6):
-    return subprocess.check_output(command, stderr=DEVNULL, encoding="UTF-8")
+    return subprocess.check_output(command, stderr=DEVNULL, encoding='UTF-8')
   else:
     return subprocess.check_output(command, stderr=DEVNULL)
 
@@ -57,12 +58,12 @@ def _should_skip_dir(parent_path, name):
 # commit is found).
 def _get_diff_base():
   try:
-    upstream = _run_command(
-        'git', 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '"@{u}"').strip()
+    upstream = _run_command('git', 'rev-parse', '--abbrev-ref',
+                            '--symbolic-full-name', '"@{u}"').strip()
   except subprocess.CalledProcessError:
     upstream = 'origin/master'
-  local_commit = _run_command(
-      'git', 'rev-list', 'HEAD', '^' + upstream).strip().split('\n')[-1]
+  local_commit = _run_command('git', 'rev-list', 'HEAD',
+                              '^' + upstream).strip().split('\n')[-1]
   if not local_commit:
     return 'HEAD'
   return _run_command('git', 'rev-parse', local_commit + '^').strip()
@@ -73,7 +74,8 @@ def _get_diff_base():
 # against HEAD if no such commit is found).
 def _get_git_files():
   diff_base = _get_diff_base()
-  return _run_command('git', 'diff', '--name-only', diff_base).strip().split('\n')
+  return _run_command('git', 'diff', '--name-only',
+                      diff_base).strip().split('\n')
 
 
 def files_to_lint(extensions, only_directories=[], all_files=False):

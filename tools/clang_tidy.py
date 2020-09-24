@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # Copyright 2016 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
@@ -11,7 +11,7 @@ import os
 import subprocess
 import re
 
-import get_files
+from tools import get_files
 
 THIS_DIR = os.path.dirname(__file__)
 SRC_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir))
@@ -34,8 +34,9 @@ def main(only_directories=[], all_files=False):
   clang_tidy_files = []
   clang_tidy_test_files = []
 
-  files_to_lint = get_files.files_to_lint(
-      ('.h', '.cc'), only_directories=only_directories, all_files=all_files)
+  files_to_lint = get_files.files_to_lint(('.h', '.cc'),
+                                          only_directories=only_directories,
+                                          all_files=all_files)
 
   for full_path in files_to_lint:
     if TEST_FILE_REGEX.match(full_path):
@@ -43,8 +44,9 @@ def main(only_directories=[], all_files=False):
     else:
       clang_tidy_files.append(full_path)
 
-  header_files = [f for f in files_to_lint
-                  if f.endswith('.h') and not os.path.islink(f)]
+  header_files = [
+      f for f in files_to_lint if f.endswith('.h') and not os.path.islink(f)
+  ]
   print('Running check-header-guards.py on %d files' % len(header_files))
   if len(header_files) > 0:
     try:

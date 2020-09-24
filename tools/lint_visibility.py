@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # Copyright 2020 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
@@ -91,7 +91,7 @@ def main():
     for vis in visibility:
       visibility_path = vis
 
-      if out_of_tree_visibility_whitelist.has_key(vis):
+      if vis in out_of_tree_visibility_whitelist:
         if target in out_of_tree_visibility_whitelist[vis]:
           continue
 
