@@ -47,9 +47,9 @@ constexpr uint32_t kMaxCalendarYear = 10000;
 
 CalendarDate TimeInfoToCalendarDate(const TimeInfo& time_info) {
   CalendarDate calendar_date;
-  calendar_date.day_of_month = time_info.tm_mday;
-  calendar_date.month = time_info.tm_mon + 1;
-  calendar_date.year = time_info.tm_year + kTimeInfoYearZero;
+  calendar_date.day_of_month = static_cast<uint32_t>(time_info.tm_mday);
+  calendar_date.month = static_cast<uint32_t>(time_info.tm_mon) + 1;
+  calendar_date.year = static_cast<uint32_t>(time_info.tm_year) + kTimeInfoYearZero;
   return calendar_date;
 }
 
@@ -69,7 +69,7 @@ inline uint32_t TimeToHourId(time_t time, typename T::TimeZonePolicy time_zone) 
       return UINT32_MAX;
   }
   return (kHourIdsPerDay * CalendarDateToDayIndex(TimeInfoToCalendarDate(time_info))) +
-         (time_info.tm_hour * 2) + (time_info.tm_isdst ? 0 : 1);
+         static_cast<uint32_t>(time_info.tm_hour * 2) + (time_info.tm_isdst ? 0 : 1);
 }
 
 uint32_t TimeToHourId(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
@@ -138,8 +138,9 @@ uint32_t CalendarDateToDayIndex(const CalendarDate& calendar_date) {
   // n=5 (July)   -> 30*5 + 3
   // n=6 (August) -> 30*6 + 4
   // etc.
-  const uint32_t doy = (153 * (calendar_date.month + (calendar_date.month > 2 ? -3 : 9)) + 2) / 5 +
-                       calendar_date.day_of_month - 1;
+  const auto n = static_cast<uint32_t>(static_cast<int>(calendar_date.month) +
+                                       (calendar_date.month > 2 ? -3 : 9));
+  const uint32_t doy = (153 * n + 2) / 5 + calendar_date.day_of_month - 1;
 
   // Now we compute the day of the era. This is relatively easy using
   // the formula for leap years described at the top of this file.
