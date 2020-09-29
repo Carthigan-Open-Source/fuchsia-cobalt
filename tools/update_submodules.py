@@ -21,6 +21,7 @@ import tempfile
 import xml.etree.ElementTree as ElementTree
 import subprocess
 import os
+import re
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, '..'))
@@ -40,7 +41,7 @@ def hash_distance(start, end):
                               ]).decode('utf-8').strip().split('\n'))
 
 
-def update_from_project(project, update_report):
+def update_from_project(project, update_report, commit_message):
   """Attempts to update the submodule for the supplied project.
 
   The project is of the following format:
@@ -76,6 +77,13 @@ def update_from_project(project, update_report):
         commit_count = ''
         if num_commits == 1:
           commit_count = ' (1 commit)'
+          raw_msg = subprocess.check_output([
+              'git', 'log', '--format=%B', '-n', '1', project.attrib['revision']
+          ]).decode('utf-8').strip()
+          # Replace commit labels (like: Change-Id: ... with Original-Change-Id: ...)
+          filtered_msg = re.sub(
+              r'^([a-zA-Z-_]*: .*$)', r'Original-\1', raw_msg, flags=re.MULTILINE)
+          commit_message.append('[roll] Roll %s' % filtered_msg)
         elif num_commits > 1:
           commit_count = ' (%d commits)' % num_commits
         update_report.append(
@@ -86,7 +94,7 @@ def update_from_project(project, update_report):
       os.chdir(savedDir)
 
 
-def update_from_manifest(manifest_path):
+def update_from_manifest(manifest_path, commit_message):
   """Iterates through each project in a manifest calling update_from_project for each one.
 
   The top level XML format is:
@@ -106,7 +114,7 @@ def update_from_manifest(manifest_path):
 
   print('Checking through projects...')
   for project in root.findall('./projects/project'):
-    update_from_project(project, update_report)
+    update_from_project(project, update_report, commit_message)
 
   return update_report
 
@@ -124,9 +132,11 @@ def update_submodules(integration_repo, manifest_files, make_commit=False):
     print()
 
     update_report = []
+    commit_message = []
     for manifest_file in manifest_files:
       update_report.extend(
-          update_from_manifest(os.path.join(integration_dir, manifest_file)))
+          update_from_manifest(
+              os.path.join(integration_dir, manifest_file), commit_message))
 
     commit_msg = ''
     if len(update_report) > 1:
@@ -134,7 +144,7 @@ def update_submodules(integration_repo, manifest_files, make_commit=False):
 
 %s""" % (len(update_report), '\n'.join(sorted(update_report)))
     elif len(update_report) == 1:
-      commit_msg = '[roll] Roll %s' % update_report[0]
+      commit_msg = commit_message[0]
 
     if commit_msg != '':
       if make_commit:
