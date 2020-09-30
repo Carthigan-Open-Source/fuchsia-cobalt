@@ -50,7 +50,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     return AggregationProcedure::Get(metric, report);
   }
 
-  logger::EventRecord MakeEventRecord(AggregationProcedure::TimeInfo time_info) {
+  logger::EventRecord MakeEventRecord(util::TimeInfo time_info) {
     logger::EventRecord record(
         global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId),
         current_metric_id_);
@@ -63,7 +63,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForDay(uint32_t num_events, uint32_t day_index,
                                  AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    auto record = MakeEventRecord(AggregationProcedure::TimeInfo::FromDayIndex(day_index));
+    auto record = MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
 
@@ -77,7 +77,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForHour(uint32_t num_events, uint32_t hour_id,
                                   AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    auto record = MakeEventRecord(AggregationProcedure::TimeInfo::FromHourId(hour_id));
+    auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
 
@@ -91,8 +91,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddIntegerEvents(uint32_t num_events, int64_t value, uint32_t hour_id,
                         AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    logger::EventRecord record =
-        MakeEventRecord(AggregationProcedure::TimeInfo::FromHourId(hour_id));
+    logger::EventRecord record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     IntegerEvent* event = record.event()->mutable_integer_event();
     event->add_event_code(0);
     event->set_value(value);
@@ -106,8 +105,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
   }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
-      AggregationProcedure::TimeInfo info, AggregationProcedure* procedure,
-      ReportAggregate* aggregate) {
+      util::TimeInfo info, AggregationProcedure* procedure, ReportAggregate* aggregate) {
     auto secret = system_data::ClientSecret::GenerateNewSecret();
     system_data::SystemData system_data("", "", ReleaseStage::GA);
     MetadataBuilder metadata_builder(&system_data, system_data_cache_path(), fs());

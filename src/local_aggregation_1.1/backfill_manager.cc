@@ -14,7 +14,7 @@
 
 namespace cobalt::local_aggregation {
 
-using TimeInfo = AggregationProcedure::TimeInfo;
+using TimeInfo = util::TimeInfo;
 
 BackfillManager::BackfillManager(uint32_t total_backfill_window)
     : backstop_days_(total_backfill_window > 0 ? total_backfill_window - 1 : 0) {}

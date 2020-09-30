@@ -22,16 +22,15 @@
 
 namespace cobalt::local_aggregation {
 
-using TimeInfo = AggregationProcedure::TimeInfo;
+using TimeInfo = util::TimeInfo;
 
 class NumericStatAggregationProcedureTest
     : public testing::TestAggregationProcedure,
       public ::testing::WithParamInterface<
           std::tuple<std::string, int64_t, int64_t, std::vector<int64_t>, int64_t>> {
  public:
-  void LogIntegerSequence(const std::vector<int64_t> &values,
-                          AggregationProcedure::TimeInfo time_info, AggregationProcedure *procedure,
-                          ReportAggregate *aggregate) {
+  void LogIntegerSequence(const std::vector<int64_t> &values, util::TimeInfo time_info,
+                          AggregationProcedure *procedure, ReportAggregate *aggregate) {
     logger::EventRecord record = MakeEventRecord(time_info);
     IntegerEvent *event = record.event()->mutable_integer_event();
     for (int64_t value : values) {
@@ -171,8 +170,8 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
     LogIntegerSequence(window, TimeInfo::FromDayIndex(day + 1), procedure.get(), &report_aggregate);
   }
 
-  auto status_or_observation = GenerateObservation(
-      AggregationProcedure::TimeInfo::FromDayIndex(kDayIndex), procedure.get(), &report_aggregate);
+  auto status_or_observation = GenerateObservation(util::TimeInfo::FromDayIndex(kDayIndex),
+                                                   procedure.get(), &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
@@ -204,8 +203,8 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
                        &report_aggregate);
   }
 
-  auto status_or_observation = GenerateObservation(
-      AggregationProcedure::TimeInfo::FromHourId(kHourId), procedure.get(), &report_aggregate);
+  auto status_or_observation =
+      GenerateObservation(util::TimeInfo::FromHourId(kHourId), procedure.get(), &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 

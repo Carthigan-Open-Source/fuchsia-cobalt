@@ -105,9 +105,15 @@ SystemData::SystemData(const std::string& product_name, const std::string& board
   PopulateSystemProfile();
 }
 
-void SystemData::SetChannel(const std::string& channel) { system_profile_.set_channel(channel); }
+void SystemData::SetChannel(const std::string& channel) {
+  system_profile_.set_channel(channel);
+  NotifyChange();
+}
 
-void SystemData::SetRealm(const std::string& realm) { system_profile_.set_realm(realm); }
+void SystemData::SetRealm(const std::string& realm) {
+  system_profile_.set_realm(realm);
+  NotifyChange();
+}
 
 void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
   using EventCode = logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel;
@@ -152,13 +158,27 @@ void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
   }
 
   internal_metrics_->SetSoftwareDistributionInfoCalled(event_codes);
+  NotifyChange();
 }
 
-void SystemData::OverrideSystemProfile(const SystemProfile& profile) { system_profile_ = profile; }
+void SystemData::OverrideSystemProfile(const SystemProfile& profile) {
+  system_profile_ = profile;
+  NotifyChange();
+}
 
 void SystemData::ResetInternalMetrics(logger::LoggerInterface* internal_logger) {
   internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
 };
+
+void SystemData::OnChange(std::function<void()> callback) {
+  change_callbacks_.push_back(std::move(callback));
+}
+
+void SystemData::NotifyChange() {
+  for (const auto& callback : change_callbacks_) {
+    callback();
+  }
+}
 
 void SystemData::PopulateSystemProfile() {
 #if defined(__linux__)

@@ -30,13 +30,25 @@ class FakeSystemData : public SystemDataInterface {
 
   void SetExperimentState(std::vector<Experiment> experiments) override {
     experiments_ = std::move(experiments);
+    NotifyChange();
   }
 
   const std::vector<Experiment>& experiments() const override { return experiments_; }
 
-  void SetChannel(const std::string& channel) override { system_profile_.set_channel(channel); };
+  void SetVersion(const std::string& version) {
+    system_profile_.set_system_version(version);
+    NotifyChange();
+  }
 
-  void SetRealm(const std::string& realm) override { system_profile_.set_realm(realm); };
+  void SetRealm(const std::string& realm) override {
+    system_profile_.set_realm(realm);
+    NotifyChange();
+  }
+
+  void SetChannel(const std::string& channel) override {
+    system_profile_.set_channel(channel);
+    NotifyChange();
+  }
 
   void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override {
     if (info.realm) {
@@ -45,6 +57,7 @@ class FakeSystemData : public SystemDataInterface {
     if (info.channel) {
       system_profile_.set_channel(info.channel.value());
     }
+    NotifyChange();
   }
 
   const std::string& channel() const override { return system_profile_.channel(); }
@@ -55,10 +68,21 @@ class FakeSystemData : public SystemDataInterface {
 
   void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override{};
 
+  void OnChange(std::function<void()> callback) override {
+    change_callbacks_.push_back(std::move(callback));
+  }
+
+  void NotifyChange() {
+    for (const auto& callback : change_callbacks_) {
+      callback();
+    }
+  }
+
  private:
   SystemProfile system_profile_;
   std::vector<Experiment> experiments_;
   ReleaseStage release_stage_ = ReleaseStage::GA;
+  std::vector<std::function<void()>> change_callbacks_;
 };
 
 }  // namespace cobalt::system_data

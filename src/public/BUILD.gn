@@ -59,6 +59,7 @@ source_set("cobalt_service") {
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/logger:undated_event_manager",
     "$cobalt_root/src/observation_store",
+    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/system_data",
     "$cobalt_root/src/system_data:client_secret",
     "$cobalt_root/src/system_data:configuration_data",

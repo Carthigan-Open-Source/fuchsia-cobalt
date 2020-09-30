@@ -819,6 +819,22 @@ message ReportDefinition {
   // This field is implementation-specific. If omitted Cobalt will use its
   // default settings to determine the location of the exported report.
   string export_location_override = 102;
+
+  // If the system profile value changed during the aggregation window specified for this report,
+  // system_profile_selection specifies which system profile to report for each device.
+  SystemProfileSelectionPolicy system_profile_selection = 103;
+}
+
+// A specification for SystemProfile selection policy.
+enum SystemProfileSelectionPolicy {
+  // The default implementation. May change without notice.
+  SELECT_DEFAULT = 0;
+
+  // Always report the last SystemProfile seen in the aggregation_window.
+  SELECT_LAST = 1;
+
+  // Always report the first SystemProfile seen in the aggregation_window.
+  SELECT_FIRST = 2;
 }
 
 message DifferentialPrivacyConfig {

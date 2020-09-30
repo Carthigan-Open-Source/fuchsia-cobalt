@@ -59,6 +59,7 @@ source_set("aggregation_procedure_test") {
     ":aggregation_procedures",
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util:hash",
+    "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1.1/testing:test_registry",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/logger:project_context_factory",

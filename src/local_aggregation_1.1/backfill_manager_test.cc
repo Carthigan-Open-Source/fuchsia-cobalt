@@ -13,7 +13,7 @@
 
 namespace cobalt::local_aggregation {
 
-using TimeInfo = AggregationProcedure::TimeInfo;
+using TimeInfo = util::TimeInfo;
 
 std::vector<uint32_t> ToHourIds(std::vector<TimeInfo> times) {
   std::vector<uint32_t> output;
