@@ -27,8 +27,8 @@ class BackfillManager {
   // |end_time|   The most recent time to consider (inclusive).
   // |time_zone|  The time zone to use for calculating hour_ids.
   // |is_daily|   If true, we should generate daily TimeInfos, otherwise generate hourly.
-  [[nodiscard]] std::vector<util::TimeInfo> CalculateBackfill(
-      util::TimeInfo start_time, util::TimeInfo end_time,
+  [[nodiscard]] std::vector<AggregationProcedure::TimeInfo> CalculateBackfill(
+      AggregationProcedure::TimeInfo start_time, AggregationProcedure::TimeInfo end_time,
       MetricDefinition::TimeZonePolicy time_zone, bool is_daily) const;
 
  private:

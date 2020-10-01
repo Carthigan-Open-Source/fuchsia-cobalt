@@ -15,7 +15,6 @@
 #include "src/logger/event_record.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
 #include "src/system_data/system_data.h"
 
@@ -57,7 +56,8 @@ class LocalAggregation {
   // |local| A TimeInfo for LOCAL based metrics. Can be created from a day_index using
   //         `TimeInfo::FromDayIndex(day_index)`. (This may be set to the same value as utc in
   //         testing)
-  util::Status GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local);
+  util::Status GenerateAggregatedObservations(AggregationProcedure::TimeInfo utc,
+                                              AggregationProcedure::TimeInfo local);
 
   // AddEvent adds an EventRecord to local aggregation.
   util::Status AddEvent(const logger::EventRecord &event_record);

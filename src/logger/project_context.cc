@@ -7,7 +7,6 @@
 #include <sstream>
 
 #include "src/logging.h"
-#include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::logger {
 
@@ -37,8 +36,6 @@ std::string MetricRef::ProjectDebugString() const {
 }
 
 uint32_t MetricRef::metric_id() const { return metric_definition_->id(); }
-
-const MetricDefinition* MetricRef::metric_definition() const { return metric_definition_; }
 
 const std::string& MetricRef::metric_name() const { return metric_definition_->metric_name(); }
 

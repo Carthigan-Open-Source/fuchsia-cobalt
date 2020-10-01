@@ -171,8 +171,6 @@ void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInter
     local_aggregation_.Start(std::make_unique<util::SystemClockRef>(system_clock.get()));
     event_aggregator_manager_.Start(std::move(system_clock));
   }
-
-  metadata_builder_.SnapshotSystemData();
 }
 
 void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy policy) {
@@ -214,8 +212,8 @@ logger::Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_
   }
 
   util::Status ustatus = local_aggregation_.GenerateAggregatedObservations(
-      util::TimeInfo::FromDayIndex(final_day_index_utc),
-      util::TimeInfo::FromDayIndex(final_day_index_utc));
+      local_aggregation::AggregationProcedure::TimeInfo::FromDayIndex(final_day_index_utc),
+      local_aggregation::AggregationProcedure::TimeInfo::FromDayIndex(final_day_index_utc));
 
   if (!ustatus.ok()) {
     LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: "

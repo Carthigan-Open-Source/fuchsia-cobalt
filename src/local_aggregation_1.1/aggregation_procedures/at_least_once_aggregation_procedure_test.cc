@@ -9,7 +9,6 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
-#include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/testing/test_registry.cb.h"
@@ -68,7 +67,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  util::TimeInfo time_info;
+  AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 100;
@@ -106,7 +105,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  util::TimeInfo time_info;
+  AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 7;
@@ -148,7 +147,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  util::TimeInfo time_info;
+  AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
   const uint32_t num_events = 1;
   ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), num_events);
@@ -180,7 +179,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationNoAggregates) {
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  util::TimeInfo time_info;
+  AggregationProcedure::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
   ReportAggregate report_aggregate;

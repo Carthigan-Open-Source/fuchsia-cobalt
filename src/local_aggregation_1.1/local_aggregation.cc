@@ -62,8 +62,8 @@ void LocalAggregation::Start(std::unique_ptr<util::SystemClockInterface> clock) 
 
 void LocalAggregation::ShutDown() { observation_generator_.ShutDown(); }
 
-util::Status LocalAggregation::GenerateAggregatedObservations(util::TimeInfo utc,
-                                                              util::TimeInfo local) {
+util::Status LocalAggregation::GenerateAggregatedObservations(
+    AggregationProcedure::TimeInfo utc, AggregationProcedure::TimeInfo local) {
   return observation_generator_.GenerateObservationsOnce(utc, local);
 }
 

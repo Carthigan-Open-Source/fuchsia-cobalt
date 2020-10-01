@@ -10,7 +10,6 @@
 #include "src/algorithms/rappor/rappor_config_helper.h"
 #include "src/algorithms/rappor/rappor_encoder.h"
 #include "src/lib/crypto_util/hash.h"
-#include "src/lib/util/datetime_util.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
 #include "src/pb/metadata_builder.h"
@@ -338,8 +337,7 @@ Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinitio
   Result result;
   result.status = kOK;
   result.observation = NewObservation();
-  result.metadata =
-      metadata_builder_->Build(metric, *report, day_index, util::DayIndexToHourId(day_index));
+  result.metadata = metadata_builder_->Build(metric, *report, day_index);
 
   return result;
 }

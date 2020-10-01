@@ -21,7 +21,6 @@ namespace cobalt::local_aggregation {
 
 const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
 const uint32_t kBackfillManagerDays = 3;
-const std::chrono::hours kOneDay = std::chrono::hours(24);
 
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage* aggregate_storage, const logger::Encoder* encoder,
@@ -87,8 +86,8 @@ util::Status ObservationGenerator::GenerateObservations(
     std::chrono::system_clock::time_point system_time,
     std::chrono::steady_clock::time_point steady_time) {
   auto current_time_t = std::chrono::system_clock::to_time_t(system_time);
-  util::TimeInfo utc;
-  util::TimeInfo local;
+  AggregationProcedure::TimeInfo utc;
+  AggregationProcedure::TimeInfo local;
   utc.day_index = util::TimeToDayIndex(current_time_t, MetricDefinition::UTC) - 1;
   local.day_index = util::TimeToDayIndex(current_time_t, MetricDefinition::LOCAL) - 1;
 
@@ -107,8 +106,8 @@ util::Status ObservationGenerator::GenerateObservations(
   return util::Status::OK;
 }
 
-util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
-                                                            util::TimeInfo local) {
+util::Status ObservationGenerator::GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
+                                                            AggregationProcedure::TimeInfo local) {
   for (auto& [customer_id, project_id] : global_project_context_factory_->ListProjects()) {
     auto project = global_project_context_factory_->NewProjectContext(customer_id, project_id);
 
@@ -120,7 +119,7 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
                                                  project->project().project_id(), metric->id()));
       auto metric_ref = project->RefMetric(metric);
 
-      util::TimeInfo end_time_info = utc;
+      AggregationProcedure::TimeInfo end_time_info = utc;
       if (metric->time_zone_policy() == MetricDefinition::LOCAL) {
         end_time_info = local;
       }
@@ -141,8 +140,7 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
 
             for (const auto& observation : observations) {
               auto status = observation_writer_->WriteObservation(
-                  *observation, metadata_builder_->Build(metric_ref, report, time_info.day_index,
-                                                         time_info.hour_id));
+                  *observation, metadata_builder_->Build(metric_ref, report, time_info.day_index));
               if (status != logger::kOK) {
                 return util::Status(util::StatusCode::INTERNAL,
                                     absl::StrCat("Unable to write observation: ", status));
@@ -157,9 +155,6 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
       aggregate.Save();
     }
   }
-
-  metadata_builder_->CleanupBefore(kOneDay * kBackfillManagerDays + kOneDay * WindowSize_MAX +
-                                   kOneDay);
 
   return util::Status::OK;
 }

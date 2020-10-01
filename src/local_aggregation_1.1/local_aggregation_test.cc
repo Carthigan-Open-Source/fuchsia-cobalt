@@ -26,7 +26,7 @@
 namespace cobalt::local_aggregation {
 using ::testing::Contains;
 using ::testing::Not;
-using TimeInfo = util::TimeInfo;
+using TimeInfo = AggregationProcedure::TimeInfo;
 
 namespace {
 

@@ -36,20 +36,20 @@ constexpr uint32_t kNumDaysPerEra = 146097;
 // The number of days from 1970-1-1 to 1970-3-1 is 59.
 constexpr uint32_t kEpochOffset = kNumDaysPerEra * 5L - 30L * 365L - 8L - 59L;
 
-using TimeStruct = struct tm;
+using TimeInfo = struct tm;
 
 constexpr uint32_t kEpochYearZero = 1970;
-constexpr uint32_t kTimeStructYearZero = 1900;
+constexpr uint32_t kTimeInfoYearZero = 1900;
 constexpr uint32_t kMonthsPerYear = 12;
 constexpr uint32_t kDaysPerWeek = 7;
 constexpr uint32_t kMaxDaysPerMonth = 31;
 constexpr uint32_t kMaxCalendarYear = 10000;
 
-CalendarDate TimeStructToCalendarDate(const TimeStruct& time_struct) {
+CalendarDate TimeInfoToCalendarDate(const TimeInfo& time_info) {
   CalendarDate calendar_date;
-  calendar_date.day_of_month = static_cast<uint32_t>(time_struct.tm_mday);
-  calendar_date.month = static_cast<uint32_t>(time_struct.tm_mon) + 1;
-  calendar_date.year = static_cast<uint32_t>(time_struct.tm_year) + kTimeStructYearZero;
+  calendar_date.day_of_month = static_cast<uint32_t>(time_info.tm_mday);
+  calendar_date.month = static_cast<uint32_t>(time_info.tm_mon) + 1;
+  calendar_date.year = static_cast<uint32_t>(time_info.tm_year) + kTimeInfoYearZero;
   return calendar_date;
 }
 
@@ -57,19 +57,19 @@ CalendarDate TimeStructToCalendarDate(const TimeStruct& time_struct) {
 
 template <typename T>
 inline uint32_t TimeToHourId(time_t time, typename T::TimeZonePolicy time_zone) {
-  TimeStruct time_struct;
+  TimeInfo time_info;
   switch (time_zone) {
     case T::LOCAL:
-      localtime_r(&time, &time_struct);
+      localtime_r(&time, &time_info);
       break;
     case T::UTC:
-      gmtime_r(&time, &time_struct);
+      gmtime_r(&time, &time_info);
       break;
     default:
       return UINT32_MAX;
   }
-  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct))) +
-         static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
+  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeInfoToCalendarDate(time_info))) +
+         static_cast<uint32_t>(time_info.tm_hour * 2) + (time_info.tm_isdst ? 0 : 1);
 }
 
 uint32_t TimeToHourId(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
@@ -78,18 +78,18 @@ uint32_t TimeToHourId(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
 
 template <typename T>
 inline uint32_t TimeToDayIndex(time_t time, typename T::TimeZonePolicy time_zone) {
-  TimeStruct time_struct;
+  TimeInfo time_info;
   switch (time_zone) {
     case T::LOCAL:
-      localtime_r(&time, &time_struct);
+      localtime_r(&time, &time_info);
       break;
     case T::UTC:
-      gmtime_r(&time, &time_struct);
+      gmtime_r(&time, &time_info);
       break;
     default:
       return UINT32_MAX;
   }
-  return CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+  return CalendarDateToDayIndex(TimeInfoToCalendarDate(time_info));
 }
 
 uint32_t TimeToDayIndex(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
@@ -157,9 +157,9 @@ CalendarDate DayIndexToCalendarDate(uint32_t day_index) {
   // But because gmtime_r is a standard function unlike timegm, we
   // use the more straightforward implementation in this direction.
   time_t unix_time = day_index * kNumUnixSecondsPerDay;
-  TimeStruct time_struct;
-  gmtime_r(&unix_time, &time_struct);
-  return TimeStructToCalendarDate(time_struct);
+  TimeInfo time_info;
+  gmtime_r(&unix_time, &time_info);
+  return TimeInfoToCalendarDate(time_info);
 }
 
 uint32_t DayIndexToWeekIndex(uint32_t day_index) {
@@ -210,29 +210,6 @@ int64_t DayIndexToUnixSeconds(uint32_t day_index) { return day_index * kNumUnixS
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds) {
   return std::chrono::system_clock::time_point(
       std::chrono::system_clock::duration(std::chrono::seconds(seconds)));
-}
-
-TimeInfo TimeInfo::FromHourId(uint32_t hour_id) {
-  TimeInfo data;
-  data.hour_id = hour_id;
-  data.day_index = util::HourIdToDayIndex(data.hour_id);
-  return data;
-}
-
-TimeInfo TimeInfo::FromDayIndex(uint32_t day_index) {
-  TimeInfo data;
-  data.day_index = day_index;
-  data.hour_id = util::DayIndexToHourId(data.day_index);
-  return data;
-}
-
-TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
-                                 MetricDefinition::TimeZonePolicy time_zone) {
-  time_t current_time_t = std::chrono::system_clock::to_time_t(time);
-  TimeInfo data;
-  data.day_index = TimeToDayIndex(current_time_t, time_zone);
-  data.hour_id = TimeToHourId(current_time_t, time_zone);
-  return data;
 }
 
 }  // namespace cobalt::util

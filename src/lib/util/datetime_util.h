@@ -157,17 +157,6 @@ int64_t DayIndexToUnixSeconds(uint32_t day_index);
 // Returns the given number of seconds since the Unix epoch as a time_point.
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds);
 
-// A struct for passing time information to methods
-struct TimeInfo {
-  uint32_t day_index;
-  uint32_t hour_id;
-
-  static TimeInfo FromHourId(uint32_t hour_id);
-  static TimeInfo FromDayIndex(uint32_t day_index);
-  static TimeInfo FromTimePoint(std::chrono::system_clock::time_point time,
-                                MetricDefinition::TimeZonePolicy time_zone);
-};
-
 }  // namespace util
 }  // namespace cobalt
 

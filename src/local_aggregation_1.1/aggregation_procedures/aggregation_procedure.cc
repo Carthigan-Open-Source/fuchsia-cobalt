@@ -175,7 +175,7 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
-    const util::TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) {
+    const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate) {
   std::vector<EventCodeAggregate *> aggregates;
 
   uint32_t delete_before;

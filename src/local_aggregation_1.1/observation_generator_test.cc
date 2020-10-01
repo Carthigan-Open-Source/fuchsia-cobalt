@@ -30,7 +30,7 @@
 
 namespace cobalt::local_aggregation {
 
-using TimeInfo = util::TimeInfo;
+using TimeInfo = AggregationProcedure::TimeInfo;
 using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
 
 namespace {
@@ -115,7 +115,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
 
   void TearDown() override { observation_generator_->ShutDown(); }
 
-  util::Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local) {
+  util::Status GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
+                                        AggregationProcedure::TimeInfo local) {
     return observation_generator_->GenerateObservationsOnce(utc, local);
   }
 

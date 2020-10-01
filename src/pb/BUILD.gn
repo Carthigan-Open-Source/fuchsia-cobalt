@@ -32,14 +32,6 @@ proto_library("pb") {
   extra_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
-proto_library("system_data_history") {
-  proto_in_dir = "$cobalt_root"
-  cc_generator_options = "lite"
-  sources = [ "system_data_history.proto" ]
-  extra_configs = [ "$cobalt_root:cobalt_config" ]
-  deps = [ ":pb" ]
-}
-
 source_set("metadata_builder") {
   sources = [
     "metadata_builder.cc",
@@ -48,11 +40,8 @@ source_set("metadata_builder") {
   public_deps = [ ":pb" ]
 
   deps = [
-    ":system_data_history",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:consistent_proto_store",
-    "$cobalt_root/src/lib/util:datetime_util",
-    "$cobalt_root/src/lib/util:file_system",
     "$cobalt_root/src/logger:project_context",
     "$cobalt_root/src/system_data",
   ]
@@ -63,15 +52,12 @@ source_set("tests") {
   sources = [ "metadata_builder_test.cc" ]
   deps = [
     ":metadata_builder",
-    ":pb",
-    "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util:posix_file_system",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/logger:project_context",
     "$cobalt_root/src/system_data:fake_system_data",
-    "//third_party/abseil-cpp/absl/strings",
     "//third_party/googletest:gtest",
   ]
 }

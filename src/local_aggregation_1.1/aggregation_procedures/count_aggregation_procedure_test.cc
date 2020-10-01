@@ -47,7 +47,7 @@ TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
     AddOccurrenceEventsForHour(kNumEventCodes, hour_id, procedure.get(), &aggregate);
   }
 
-  util::TimeInfo info;
+  AggregationProcedure::TimeInfo info;
   info.hour_id = kEndHourId;
   auto observation_or = GenerateObservation(info, procedure.get(), &aggregate);
   ASSERT_TRUE(observation_or.ok());
