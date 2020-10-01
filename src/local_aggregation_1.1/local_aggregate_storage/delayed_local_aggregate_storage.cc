@@ -175,7 +175,7 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
   }
 
   std::unique_ptr<logger::ProjectContext> ctx =
-      global_project_context_factory_->NewProjectContext(customer_id, metric_id);
+      global_project_context_factory_->NewProjectContext(customer_id, project_id);
   if (ctx) {
     CustomerAggregates &customer = (*aggregates_.mutable_by_customer_id())[customer_id];
     ProjectAggregates &project = (*customer.mutable_by_project_id())[project_id];

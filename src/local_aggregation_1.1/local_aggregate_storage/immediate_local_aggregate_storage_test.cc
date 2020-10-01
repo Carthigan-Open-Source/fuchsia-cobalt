@@ -69,26 +69,26 @@ TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
   // Root directory should contain expected customer_id: 123
   ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
 
-  // Customer 123 directory should contain expected project: 1
+  // Customer 123 directory should contain expected project: 100
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
-              Contains("1"));
+              Contains("100"));
 
-  // Customer 123 Project 1 directory should *not* contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+  // Customer 123 Project 100 directory should *not* contain the metric file: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
-  // Customer 123 Project 1 directory should contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+  // Customer 123 Project 100 directory should contain the metric file: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
     ASSERT_TRUE(agg_or.ok());
 
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
@@ -98,17 +98,17 @@ TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
 
   ReplaceRegistry();
 
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
   ASSERT_TRUE(agg_or.ok());
   ASSERT_TRUE(agg_or.ConsumeValueOrDie().Save().ok());
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   auto registry = GetRegistry();
@@ -117,18 +117,18 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
   metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
   ReplaceRegistry(std::move(registry));
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
-              Contains("1"));
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+              Contains("100"));
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   auto registry = GetRegistry();
@@ -136,18 +136,18 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
   ReplaceRegistry(std::move(registry));
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
-              Not(Contains("1")));
+              Not(Contains("100")));
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
   ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
-              Contains("1"));
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/1")).ConsumeValueOrDie(),
+              Contains("100"));
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   storage_->DeleteData();
@@ -181,20 +181,20 @@ TEST_F(ImmediateLocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryEx
   // Root directory should contain expected customer_id: 123
   ASSERT_THAT(fs()->ListFiles(test_subfolder()).ConsumeValueOrDie(), Contains("123"));
 
-  // Customer 123 directory should contain expected project: 1
+  // Customer 123 directory should contain expected project: 100
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123")).ConsumeValueOrDie(),
-              Contains("1"));
+              Contains("100"));
 
-  // Customer 123 Project 1 directory should *not* contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/1")).ConsumeValueOrDie(),
+  // Customer 123 Project 100 directory should *not* contain the metric file: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 1, 1);
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
-  // Customer 123 Project 1 directory should contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/1")).ConsumeValueOrDie(),
+  // Customer 123 Project 100 directory should contain the metric file: 1
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 }
 
