@@ -144,7 +144,10 @@ def update_submodules(integration_repo, manifest_files, make_commit=False):
 
 %s""" % (len(update_report), '\n'.join(sorted(update_report)))
     elif len(update_report) == 1:
-      commit_msg = commit_message[0]
+      if len(commit_message) == 1:
+        commit_msg = commit_message[0]
+      else:
+        commit_msg = "[roll] Roll %s" % update_report[0]
 
     if commit_msg != '':
       if make_commit:
