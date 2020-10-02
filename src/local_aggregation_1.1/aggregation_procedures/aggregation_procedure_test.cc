@@ -77,9 +77,8 @@ TEST_F(AggregationProcedureTest, GenerateObservation) {
   AddOccurrenceEventsForDay(kSecondDayNumEvents, kFirstDayIndex + 1,
                             at_least_once_aggregation_procedure.get(), &aggregate);
 
-  auto observation_or =
-      GenerateObservation(AggregationProcedure::TimeInfo::FromDayIndex(kFinalDayIndex),
-                          at_least_once_aggregation_procedure.get(), &aggregate);
+  auto observation_or = GenerateObservation(util::TimeInfo::FromDayIndex(kFinalDayIndex),
+                                            at_least_once_aggregation_procedure.get(), &aggregate);
 
   ASSERT_TRUE(observation_or.ok());
   auto observation = observation_or.ConsumeValueOrDie();

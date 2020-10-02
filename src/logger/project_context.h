@@ -41,6 +41,8 @@ class MetricRef {
 
   [[nodiscard]] uint32_t metric_id() const;
 
+  [[nodiscard]] const MetricDefinition* metric_definition() const;
+
   [[nodiscard]] const std::string& metric_name() const;
 
   // Returns the string <customer_name>.<project_name>.<metric_name>

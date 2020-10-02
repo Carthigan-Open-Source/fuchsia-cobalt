@@ -60,8 +60,7 @@ class ObservationGenerator {
   //
   // This method is called automatically in the background thread by 'GenerateObservations()', but
   // can be called manually while testing to avoid having to wait.
-  util::Status GenerateObservationsOnce(AggregationProcedure::TimeInfo utc,
-                                        AggregationProcedure::TimeInfo local);
+  util::Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local);
 
  private:
   void Run(util::SystemClockInterface* clock);

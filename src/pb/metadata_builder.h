@@ -9,6 +9,8 @@
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/logger/project_context.h"
 #include "src/pb/observation_batch.pb.h"
+#include "src/pb/system_data_history.pb.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 #include "src/system_data/system_data.h"
 
@@ -26,13 +28,26 @@ class MetadataBuilder {
 
   [[nodiscard]] std::unique_ptr<ObservationMetadata> Build(const logger::MetricRef &metric,
                                                            const ReportDefinition &report,
-                                                           uint32_t day_index) const;
+                                                           uint32_t day_index,
+                                                           uint32_t hour_id) const;
+
+  void SnapshotSystemData();
+  void CleanupBefore(std::chrono::hours hours_ago);
 
  private:
+  void FilteredSystemProfile(const ReportDefinition &report, SystemProfile *profile_out) const;
+
+  static void FilteredSystemProfile(const ReportDefinition &report, const SystemProfile &profile_in,
+                                    SystemProfile *profile_out);
+
+  void WriteHistory();
+
+  SystemProfileHistory system_profile_history_;
+
   system_data::SystemDataInterface *system_data_;
   std::unique_ptr<util::AlwaysAccurateClock> owned_clock_;
   util::ValidatedClockInterface *validated_clock_;
-  util::ConsistentProtoStore history_store_;
+  std::unique_ptr<util::ConsistentProtoStore> history_store_;
 };
 
 }  // namespace cobalt

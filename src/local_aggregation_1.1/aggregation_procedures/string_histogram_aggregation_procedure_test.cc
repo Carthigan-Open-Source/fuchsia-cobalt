@@ -22,8 +22,7 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
   void LogStringEvents(uint32_t hour_id, uint32_t num_event_codes,
                        const std::vector<std::string>& strings, AggregationProcedure* procedure,
                        ReportAggregate* aggregate) {
-    logger::EventRecord record =
-        MakeEventRecord(AggregationProcedure::TimeInfo::FromHourId(hour_id));
+    logger::EventRecord record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     StringEvent* event = record.event()->mutable_string_event();
     event->add_event_code(0);
     for (int i = 0; i < num_event_codes; i++) {
@@ -72,8 +71,8 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
     LogStringEvents(hour_id, kNumEventCodes, kTestStrings, procedure.get(), &aggregate);
   }
 
-  auto observation_or = GenerateObservation(AggregationProcedure::TimeInfo::FromHourId(kEndHourId),
-                                            procedure.get(), &aggregate);
+  auto observation_or =
+      GenerateObservation(util::TimeInfo::FromHourId(kEndHourId), procedure.get(), &aggregate);
   ASSERT_TRUE(observation_or.ok());
 
   auto observation = observation_or.ConsumeValueOrDie();
@@ -124,8 +123,8 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
     LogStringEvents(hour_id, kNumEventCodes, kTestStrings, procedure.get(), &aggregate);
   }
 
-  auto observation_or = GenerateObservation(AggregationProcedure::TimeInfo::FromHourId(kEndHourId),
-                                            procedure.get(), &aggregate);
+  auto observation_or =
+      GenerateObservation(util::TimeInfo::FromHourId(kEndHourId), procedure.get(), &aggregate);
   ASSERT_TRUE(observation_or.ok());
 
   auto observation = observation_or.ConsumeValueOrDie();

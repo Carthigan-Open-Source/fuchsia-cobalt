@@ -40,26 +40,6 @@ namespace cobalt::local_aggregation {
 //   instead.
 class AggregationProcedure {
  public:
-  // A struct for passing time information to MaybeGenerateObservation()
-  struct TimeInfo {
-    uint32_t day_index;
-    uint32_t hour_id;
-
-    static TimeInfo FromHourId(uint32_t hour_id) {
-      TimeInfo data;
-      data.hour_id = hour_id;
-      data.day_index = util::HourIdToDayIndex(data.hour_id);
-      return data;
-    }
-
-    static TimeInfo FromDayIndex(uint32_t day_index) {
-      TimeInfo data;
-      data.day_index = day_index;
-      data.hour_id = util::DayIndexToHourId(data.day_index);
-      return data;
-    }
-  };
-
   // Construct an AggregationProcedure
   //
   // |metric| Used to extract MetricType for validating EventRecords.
@@ -90,7 +70,7 @@ class AggregationProcedure {
   // |encoder|: An instance of logger::Encoder that should be used to encode the observations.
   // |aggregate|: A mutable reference to a ReportAggregate object.
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
-      const TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate);
+      const util::TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate);
 
   [[nodiscard]] virtual std::string DebugString() const = 0;
 
@@ -101,14 +81,14 @@ class AggregationProcedure {
   // AggregationProcedure.
   bool IsValidEventType(Event::TypeCase type) const;
 
-  TimeInfo GetLastTimeInfo(const ReportAggregate &aggregate) const {
+  util::TimeInfo GetLastTimeInfo(const ReportAggregate &aggregate) const {
     if (IsDaily()) {
-      return TimeInfo::FromDayIndex(aggregate.daily().last_day_index());
+      return util::TimeInfo::FromDayIndex(aggregate.daily().last_day_index());
     }
-    return TimeInfo::FromHourId(aggregate.hourly().last_hour_id());
+    return util::TimeInfo::FromHourId(aggregate.hourly().last_hour_id());
   }
 
-  void SetLastTimeInfo(ReportAggregate *aggregate, TimeInfo info) const {
+  void SetLastTimeInfo(ReportAggregate *aggregate, util::TimeInfo info) const {
     if (IsDaily()) {
       aggregate->mutable_daily()->set_last_day_index(info.day_index);
     }

@@ -55,7 +55,7 @@ TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
     AddIntegerEvents(kNumEventCodes, kValue, hour_id, procedure.get(), &aggregate);
   }
 
-  AggregationProcedure::TimeInfo info;
+  util::TimeInfo info;
   info.hour_id = kEndHourId;
   lib::statusor::StatusOr<std::unique_ptr<Observation>> observation_or =
       GenerateObservation(info, procedure.get(), &aggregate);

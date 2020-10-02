@@ -66,7 +66,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  AggregationProcedure::TimeInfo time_info;
+  util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 2;
@@ -97,7 +97,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  AggregationProcedure::TimeInfo time_info;
+  util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 2;

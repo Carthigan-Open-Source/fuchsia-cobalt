@@ -59,6 +59,8 @@ class SystemDataInterface {
 
   // Resets the internal metrics to use the provided logger.
   virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
+
+  virtual void OnChange(std::function<void()> callback) = 0;
 };
 
 // The embedding client creates a singleton instance of SystemData at start-up
@@ -119,11 +121,14 @@ class SystemData : public SystemDataInterface {
 
   void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override;
 
+  void OnChange(std::function<void()> callback) override;
+
   // Overrides the stored SystemProfile. Useful for testing.
   void OverrideSystemProfile(const SystemProfile& profile);
 
  private:
   void PopulateSystemProfile();
+  void NotifyChange();
 
   SystemProfile system_profile_;
   std::unique_ptr<logger::InternalMetrics> internal_metrics_;
@@ -132,6 +137,7 @@ class SystemData : public SystemDataInterface {
   };
   util::RWProtectedFields<UnprotectedExperiments> protected_experiments_;
   ReleaseStage release_stage_;
+  std::vector<std::function<void()>> change_callbacks_;
 };
 
 }  // namespace cobalt::system_data

@@ -25,6 +25,7 @@
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/testing_constants.h"
 #include "src/pb/event.pb.h"
+#include "src/pb/metadata_builder.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/registry/project_configs.h"
 

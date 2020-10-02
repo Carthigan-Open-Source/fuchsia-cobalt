@@ -22,6 +22,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logger/undated_event_manager.h"
 #include "src/observation_store/observation_store.h"
+#include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
 #include "src/system_data/client_secret.h"
