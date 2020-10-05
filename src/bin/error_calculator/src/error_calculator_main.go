@@ -1,0 +1,149 @@
+// Copyright 2020 The Fuchsia Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// This file reads a Cobalt Configuration in YAML format and uses the
+// error_estimation package to output an error estimate for each relevant
+// privacy level and corresponding epsilon value.
+
+package main
+
+import (
+	"config"
+	"flag"
+	"fmt"
+	"os"
+	"privacy"
+	"registry_util"
+	"strconv"
+	"text/tabwriter"
+
+	"github.com/golang/glog"
+)
+
+var (
+	registryProto  = flag.String("registry_proto", "", "File path of the serialized Cobalt registry.")
+	privacyParams  = flag.String("privacy_params", "", "File containing privacy param records.")
+	epsilonFlag    = flag.Float64("epsilon", 0, "If set, estimates the error for the specified epsilon value.")
+	populationFlag = flag.Int("population", 10000, "If set, estimates the error given the specified population estimate.")
+)
+
+var (
+	privacyLevels = []config.ReportDefinition_PrivacyLevel{
+		config.ReportDefinition_LOW_PRIVACY,
+		config.ReportDefinition_MEDIUM_PRIVACY,
+		config.ReportDefinition_HIGH_PRIVACY,
+	}
+)
+
+// Input for each error estimation row.
+type errorEstimationConfig struct {
+	label   string
+	epsilon float64
+}
+
+// Data for a single error estimate row.
+type errorEstimate struct {
+	config     errorEstimationConfig
+	errorValue float64
+}
+
+// Prints a list of estimates to the console structured as a table.
+func prettyPrint(estimates []errorEstimate, report *config.ReportDefinition) {
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 1, ' ', tabwriter.TabIndent)
+	fmt.Printf("Report: %v\n", report.ReportName)
+	fmt.Printf("Current Privacy Level: %v\n\n", report.PrivacyLevel)
+	fmt.Fprintln(w, "Privacy Level\t| Epsilon\t| Estimated Error*\t|")
+	fmt.Fprintln(w, "-------------\t+ -------\t+ ----------------\t+")
+	for _, e := range estimates {
+		fmt.Fprintf(w, "%v\t| %v\t| %.5v\t|\n", e.config.label, e.config.epsilon, e.errorValue)
+	}
+	fmt.Fprintln(w, "\n* Mean Squared Error for the 'active_count' field for each report row.")
+	w.Flush()
+}
+
+// Confirms that required flags are provided and all flag values are valid.
+func validateFlags() (err error) {
+	flag.Parse()
+	if *registryProto == "" {
+		return fmt.Errorf("--registry_proto flag is required.")
+	}
+	if *privacyParams == "" {
+		return fmt.Errorf("--privacy_params flag is required.")
+	}
+	if flag.NArg() != 4 {
+		return fmt.Errorf("You must specify customer, project, metric, and report id.")
+	}
+	if *epsilonFlag < 0 {
+		return fmt.Errorf("--epsilon must be positive.")
+	}
+	if *populationFlag < 0 {
+		return fmt.Errorf("--population must be positive.")
+	}
+	return nil
+}
+
+func main() {
+	err := validateFlags()
+	if err != nil {
+		glog.Exit(err)
+	}
+
+	ids := []uint64{}
+	for i := 0; i < 4; i++ {
+		id, err := strconv.ParseUint(flag.Arg(i), 10, 64)
+		if err != nil {
+			glog.Exitf("Failure converting id '%v' to integer.", flag.Arg(i))
+		}
+		ids = append(ids, id)
+	}
+	customerId := uint32(ids[0])
+	projectId := uint32(ids[1])
+	metricId := uint32(ids[2])
+	reportId := uint32(ids[3])
+
+	registryUtil, err := registry_util.NewRegistryUtil(*registryProto)
+	if err != nil {
+		glog.Exit(err)
+	}
+	metric, err := registryUtil.FindMetric(customerId, projectId, metricId)
+	if err != nil {
+		glog.Exit(err)
+	}
+	report, err := registryUtil.FindReport(customerId, projectId, metricId, reportId)
+	if err != nil {
+		glog.Exit(err)
+	}
+
+	paramsCalc, err := privacy.NewPrivacyEncodingParamsCalculator(*privacyParams)
+	errorCalc := privacy.NewErrorCalculator(*paramsCalc)
+	if err != nil {
+		glog.Exitf("Failed to create PrivacyEncodingParamsCalculator: %v", err)
+	}
+
+	configs := []errorEstimationConfig{}
+	for _, l := range privacyLevels {
+		configs = append(configs, errorEstimationConfig{
+			label:   l.String(),
+			epsilon: paramsCalc.Constants.EpsilonForPrivacyLevel[l],
+		})
+	}
+	if *epsilonFlag != 0 {
+		configs = append(configs, errorEstimationConfig{
+			label:   "CUSTOM",
+			epsilon: *epsilonFlag,
+		})
+	}
+
+	values := []errorEstimate{}
+	for _, c := range configs {
+		errorValue, err := errorCalc.Estimate(metric, report, c.epsilon, uint64(*populationFlag))
+		if err != nil {
+			glog.Exit(err)
+		}
+		values = append(values, errorEstimate{config: c, errorValue: errorValue})
+	}
+
+	prettyPrint(values, report)
+	os.Exit(0)
+}

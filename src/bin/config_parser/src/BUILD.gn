@@ -128,6 +128,31 @@ go_test("privacy_test") {
   ]
 }
 
+go_library("registry_util") {
+  name = target_name
+  source_dir = target_name
+
+  sources = [ "registry_util.go" ]
+
+  # Add test files
+  sources += [ "registry_util_test.go" ]
+
+  deps = [
+    "$cobalt_root/src/registry:cobalt_registry_proto_go",
+    "//third_party/golibs:github.com/golang/glog",
+  ]
+}
+
+go_test("registry_util_test") {
+  gopackages = [ "registry_util" ]
+
+  deps = [
+    ":registry_util",
+    "$cobalt_root/src/registry:cobalt_registry_proto_go",
+    "//third_party/golibs:github.com/golang/glog",
+  ]
+}
+
 go_library("source_generator") {
   name = target_name
   source_dir = target_name
@@ -228,6 +253,7 @@ group("tests") {
     ":config_parser_test",
     ":config_validator_test",
     ":privacy_test",
+    ":registry_util_test",
     ":source_generator_test",
     ":yamlpb_test",
   ]

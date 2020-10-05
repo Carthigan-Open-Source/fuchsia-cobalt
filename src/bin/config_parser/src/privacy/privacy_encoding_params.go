@@ -23,7 +23,7 @@ type PrivacyEncodingParams struct {
 // Constants needed in order to map the PrivacyLevel of a report to a PrivacyEncodingParams.
 type privacyConstants struct {
 	// The target shuffled epsilon corresponding to each Cobalt PrivacyLevel.
-	epsilonForPrivacyLevel map[config.ReportDefinition_PrivacyLevel]float64
+	EpsilonForPrivacyLevel map[config.ReportDefinition_PrivacyLevel]float64
 	// The estimated population size.
 	population uint64
 }
@@ -47,7 +47,7 @@ type paramsKeyLists struct {
 // Maintains a lookup table |paramMap| mapping paramsMapKeys to PrivacyEncodingParams.
 // Given a ReportDefinition, finds the best-match key and returns the corresponding PrivacyEncodingParams.
 type PrivacyEncodingParamsCalculator struct {
-	constants privacyConstants
+	Constants privacyConstants
 	// The lookup table.
 	paramMap map[paramsMapKey]PrivacyEncodingParams
 	// The epsilon values, population sizes, and sparsities which are mapped in |paramMap|.
@@ -58,7 +58,7 @@ type PrivacyEncodingParamsCalculator struct {
 // Returns a privacyConstants struct with hard-coded values.
 // TODO(pesk, azani): Decide how these values should be configured.
 func makePrivacyConstants() (pc privacyConstants) {
-	pc.epsilonForPrivacyLevel = map[config.ReportDefinition_PrivacyLevel]float64{
+	pc.EpsilonForPrivacyLevel = map[config.ReportDefinition_PrivacyLevel]float64{
 		config.ReportDefinition_LOW_PRIVACY:    10.0,
 		config.ReportDefinition_MEDIUM_PRIVACY: 5.0,
 		config.ReportDefinition_HIGH_PRIVACY:   1.0,
@@ -94,7 +94,7 @@ func newPrivacyEncodingParamsCalculatorFromRecords(paramRecords [][]string) (cal
 		return calc, err
 	}
 
-	return &PrivacyEncodingParamsCalculator{constants: pc, paramMap: m, mapped: lists}, nil
+	return &PrivacyEncodingParamsCalculator{Constants: pc, paramMap: m, mapped: lists}, nil
 }
 
 // Reads in records from a csv file.
@@ -212,7 +212,7 @@ func sortAndStoreKeysUint64(m map[uint64]bool, vals *[]uint64) {
 // then parameters are returned for the closest key which provides at least as much privacy as is required by
 // |report|'s PrivacyLevel. See getBestMappedKey for more details.
 func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParamsForReport(metric *config.MetricDefinition, report *config.ReportDefinition) (params PrivacyEncodingParams, err error) {
-	epsilon, ok := calc.constants.epsilonForPrivacyLevel[report.PrivacyLevel]
+	epsilon, ok := calc.Constants.EpsilonForPrivacyLevel[report.PrivacyLevel]
 	if !ok {
 		return params, fmt.Errorf("No epsilon found for privacy level: %v", report.PrivacyLevel)
 	}
@@ -222,7 +222,7 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParamsForReport(m
 		return params, err
 	}
 
-	return calc.GetPrivacyEncodingParams(epsilon, calc.constants.population, sparsity)
+	return calc.GetPrivacyEncodingParams(epsilon, calc.Constants.population, sparsity)
 }
 
 // Given an |epsilon|, |population|, and |sparsity|, looks up the corresponding PrivacyEncodingParams from |calc|'s paramMap.
