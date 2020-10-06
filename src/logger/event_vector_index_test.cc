@@ -57,24 +57,25 @@ TEST(GetNumEventCodesTest, MaxEventCode) {
   EXPECT_EQ(GetNumEventCodes(dimension), 11u);
 }
 
-// Test GetNumEventVectors when a metric definition has dimensions with
+// Test GetNumEventVectors with MetricDimensions which have
 // consecutive and non-consecutive event codes and max_event_code.
 TEST(GetNumEventVectorsTest, AllDimensionTypes) {
-  MetricDefinition metric_def;
-  auto dimension = metric_def.add_metric_dimensions();
+  google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> metric_dimensions;
+
+  auto dimension = metric_dimensions.Add();
   dimension->set_dimension("dimension_consecutive");
   (*dimension->mutable_event_codes())[0] = "dim_0";
   (*dimension->mutable_event_codes())[1] = "dim_1";
   (*dimension->mutable_event_codes())[2] = "dim_2";
 
-  dimension = metric_def.add_metric_dimensions();
+  dimension = metric_dimensions.Add();
   dimension->set_dimension("dimension_non_consecutive");
   (*dimension->mutable_event_codes())[0] = "dim_0";
   (*dimension->mutable_event_codes())[100] = "dim_1";
   (*dimension->mutable_event_codes())[200] = "dim_2";
   (*dimension->mutable_event_codes())[300] = "dim_3";
 
-  dimension = metric_def.add_metric_dimensions();
+  dimension = metric_dimensions.Add();
   dimension->set_dimension("dimension_max_event_code");
   dimension->set_max_event_code(10);
   (*dimension->mutable_event_codes())[1] = "dim_0";
@@ -82,7 +83,7 @@ TEST(GetNumEventVectorsTest, AllDimensionTypes) {
 
   uint64_t expected = 132;
 
-  EXPECT_EQ(GetNumEventVectors(metric_def), expected);
+  EXPECT_EQ(GetNumEventVectors(metric_dimensions), expected);
 }
 
 // Test EventCodeToIndexForDimension() when the metric dimension has no
@@ -251,7 +252,7 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
         EXPECT_EQ(index, expected) << EventVectorAsString(event_vector);
 
         auto status_or_event_code_event_vector =
-            EventVectorFromIndex(index, {*dim_0, *dim_1, *dim_2});
+            EventVectorFromIndex(index, metric_def.metric_dimensions());
         ASSERT_TRUE(status_or_event_code_event_vector.ok());
         EXPECT_EQ(status_or_event_code_event_vector.ValueOrDie(), event_vector);
         expected++;
@@ -314,7 +315,7 @@ TEST(EventVectorFromIndexTest, InvalidEventVectorIndex) {
   // There are 132 distinct event vectors. So, 134 cannot refer to an event
   // vector.
   uint64_t invalid_index = 134;
-  EXPECT_FALSE(EventVectorFromIndex(invalid_index, {*dimension}).ok());
+  EXPECT_FALSE(EventVectorFromIndex(invalid_index, metric_def.metric_dimensions()).ok());
 }
 
 }  // namespace cobalt::logger

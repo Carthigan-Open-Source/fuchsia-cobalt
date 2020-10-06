@@ -79,7 +79,7 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
   if (metric.event_code_buffer_max() > 0) {
     event_code_buffer_max_ = metric.event_code_buffer_max();
   } else {
-    event_code_buffer_max_ = logger::GetNumEventVectors(metric);
+    event_code_buffer_max_ = logger::GetNumEventVectors(metric.metric_dimensions());
   }
   // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been switched to
   // OnDeviceAggregationWindow.

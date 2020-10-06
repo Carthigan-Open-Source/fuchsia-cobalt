@@ -54,17 +54,20 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     const MetricDefinition &metric_def, const ReportDefinition &report_def) {
   switch (report_def.report_type()) {
     case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
-      return GetNumEventVectors(metric_def) - 1;
+      return GetNumEventVectors(metric_def.metric_dimensions()) - 1;
     }
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
     case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
     case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
     case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
-      return (GetNumEventVectors(metric_def) * report_def.num_index_points()) - 1;
+      return (GetNumEventVectors(metric_def.metric_dimensions()) * report_def.num_index_points()) -
+             1;
     }
     case ReportDefinition::FLEETWIDE_MEANS: {
-      return 2 * (GetNumEventVectors(metric_def) * report_def.num_index_points()) - 1;
+      return 2 * (GetNumEventVectors(metric_def.metric_dimensions()) *
+                  report_def.num_index_points()) -
+             1;
     }
 
     default:
@@ -164,7 +167,7 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &o
         IntegerToIndex(value.value(), report_def.min_value(), report_def.max_value(),
                        report_def.num_index_points(), gen_.get());
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        value_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
+        value_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
   }
 
   return occurred_indices;
@@ -188,9 +191,9 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &obs
     uint64_t count_index = CountToIndex(value.count(), report_def.max_count(),
                                         report_def.num_index_points(), gen_.get());
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        sum_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
+        sum_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        count_index, event_vector_index, GetNumEventVectors(metric_def) - 1));
+        count_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
   }
 
   return occurred_indices;

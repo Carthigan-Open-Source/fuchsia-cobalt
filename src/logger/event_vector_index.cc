@@ -33,9 +33,11 @@ uint64_t GetNumEventCodes(const MetricDefinition::MetricDimension &metric_dim) {
   return metric_dim.event_codes_size();
 }
 
-uint64_t GetNumEventVectors(const MetricDefinition &metric_def) {
+uint64_t GetNumEventVectors(
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>
+        &metric_dimensions) {
   uint64_t num_event_vectors = 1;
-  for (const auto &metric_dim : metric_def.metric_dimensions()) {
+  for (const auto &metric_dim : metric_dimensions) {
     num_event_vectors *= GetNumEventCodes(metric_dim);
   }
   return num_event_vectors;
@@ -98,7 +100,8 @@ lib::statusor::StatusOr<uint64_t> EventVectorToIndex(std::vector<uint32_t> event
 }
 
 lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
-    uint64_t index, const std::vector<MetricDefinition::MetricDimension> &metric_dimensions) {
+    uint64_t index, const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>
+                        &metric_dimensions) {
   std::vector<uint32_t> result;
   uint64_t divisor = 1;
   for (const auto &dim : metric_dimensions) {

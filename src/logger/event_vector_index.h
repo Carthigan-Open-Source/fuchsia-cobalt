@@ -5,6 +5,8 @@
 #ifndef COBALT_SRC_LOGGER_EVENT_VECTOR_INDEX_H_
 #define COBALT_SRC_LOGGER_EVENT_VECTOR_INDEX_H_
 
+#include <google/protobuf/repeated_field.h>
+
 #include "src/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
@@ -27,7 +29,8 @@ lib::statusor::StatusOr<uint64_t> EventVectorToIndex(std::vector<uint32_t> event
 // of the MetricDefinition passed to EventVectorToIndex(). With N as defined in the comment on
 // EventVectorToIndex(), any |index| in the range [0, N-1] should result in an OK status.
 lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
-    uint64_t index, const std::vector<MetricDefinition::MetricDimension> &metric_dimensions);
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> &metric_dimensions);
 
 // A helper function which returns the number of valid event codes associated to |metric_dim|.
 // There are 2 cases:
@@ -38,8 +41,10 @@ lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
 // - Otherwise, an event code is valid if and only if it is enumerated in |metric_dim|.
 uint64_t GetNumEventCodes(const MetricDefinition::MetricDimension &metric_dim);
 
-// A helper function which returns the number of valid event vectors associated to |metric_def|.
-uint64_t GetNumEventVectors(const MetricDefinition &metric_def);
+// A helper function which returns the number of valid event vectors associated to
+// |metric_dimensions|.
+uint64_t GetNumEventVectors(
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> &metric_dimensions);
 
 // A helper function which returns the index of |event_code| in an enumeration of the valid event
 // codes for |metric_dim|, or else returns an error if |event_code| is not a valid event code for
