@@ -13,6 +13,7 @@
 #include "src/local_aggregation_1.1/aggregation_procedures/integer_histogram_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/numeric_stat_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/select_first_aggregation_procedure.h"
+#include "src/local_aggregation_1.1/aggregation_procedures/select_most_common_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/string_histogram_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/sum_and_count_aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
@@ -38,7 +39,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
         case ReportDefinition::SELECT_FIRST:
           return std::make_unique<SelectFirstAggregationProcedure>(metric, report);
         case ReportDefinition::SELECT_MOST_COMMON:
-          return std::make_unique<UnimplementedAggregationProcedure>("SELECT_MOST_COMMON");
+          return std::make_unique<SelectMostCommonAggregationProcedure>(metric, report);
         default:
           LOG(ERROR) << "Report of type UNIQUE_DEVICE_COUNTS does not support selected aggregation "
                         "procedure: "

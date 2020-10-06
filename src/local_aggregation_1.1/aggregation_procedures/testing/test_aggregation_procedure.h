@@ -66,6 +66,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     auto record = MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
+    event->set_count(1);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
@@ -80,6 +81,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
+    event->set_count(1);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
