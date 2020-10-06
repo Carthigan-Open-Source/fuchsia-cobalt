@@ -48,6 +48,15 @@ metric_definitions:
         local_aggregation_procedure: SELECT_MOST_COMMON
         local_aggregation_period: WINDOW_7_DAYS
         privacy_level: NO_ADDED_PRIVACY
+      - id: 8
+        report_name: "hourly_device_histograms"
+        report_type: HOURLY_VALUE_HISTOGRAMS
+        privacy_level: NO_ADDED_PRIVACY
+        int_buckets:
+          linear:
+            floor: 1
+            num_buckets: 100
+            step_size: 1
   - id: 2
     metric_name: "integer_metric"
     metric_type: INTEGER

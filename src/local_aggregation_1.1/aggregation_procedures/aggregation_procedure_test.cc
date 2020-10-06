@@ -20,6 +20,13 @@ TEST_F(AggregationProcedureTest, GetWorks) {
   EXPECT_EQ(count_aggregation_procedure->DebugString(), "COUNT");
   EXPECT_TRUE(count_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
 
+  count_aggregation_procedure = nullptr;
+  count_aggregation_procedure = GetProcedureFor(kOccurrenceMetricMetricId,
+                                                kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  ASSERT_NE(count_aggregation_procedure, nullptr);
+  EXPECT_EQ(count_aggregation_procedure->DebugString(), "COUNT");
+  EXPECT_TRUE(count_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
+
   auto sum_and_count_aggregation_procedure =
       GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideMeansReportReportIndex);
   ASSERT_NE(sum_and_count_aggregation_procedure, nullptr);

@@ -53,7 +53,7 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
       switch (metric.metric_type()) {
         case MetricDefinition::OCCURRENCE:
-          return std::make_unique<UnimplementedAggregationProcedure>("COUNT_AS_INTEGER");
+          return std::make_unique<CountAggregationProcedure>(metric, report);
         case MetricDefinition::INTEGER:
           return NumericStatAggregationProcedure::New(metric, report);
         default:
