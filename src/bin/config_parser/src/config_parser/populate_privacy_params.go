@@ -3,12 +3,17 @@ package config_parser
 import (
 	"config"
 	"flag"
+	"fmt"
 	"privacy"
 )
 
 var privacyEncodingParamsFile = flag.String("privacy_encoding_params_file", "", "File containing precomputed privacy encoding parameters.")
 
 func PopulatePrivacyParams(configs []ProjectConfig) error {
+	if *privacyEncodingParamsFile == "" {
+		return fmt.Errorf("Missing required flag --privacy_encoding_params_file.")
+	}
+
 	calc, err := privacy.NewPrivacyEncodingParamsCalculator(*privacyEncodingParamsFile)
 	if err != nil {
 		return err
