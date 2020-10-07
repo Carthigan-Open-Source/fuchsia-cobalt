@@ -32,6 +32,8 @@ CONFIG_SUBMODULE_PATH = os.path.join(THIS_DIR, 'third_party', 'cobalt_config')
 PRIVACY_ENCODING_PARAMS_PATH = os.path.join(THIS_DIR, 'src', 'algorithms',
                                             'privacy', 'data',
                                             'privacy_encoding_params')
+REGISTRY_PROTO_PATH = os.path.join(THIS_DIR, 'out', 'registry.proto')
+POPULATION_DEFAULT = 10000
 
 _logger = logging.getLogger()
 _verbose_count = 0
@@ -100,6 +102,30 @@ def _update_config(args):
 def _update_submodules(args):
   update_submodules.update_submodules(args.integration_repo, args.manifest,
                                       args.make_commit)
+
+
+def _calculate_error(args):
+  error_calculator_bin = os.path.join(out_dir(args), 'error_calculator')
+  if not os.path.exists(args.registry_proto):
+    print('No serialized proto found at %s.' % args.registry_proto)
+    print('Try running \'config_parser --out_filename %s\' and try again.' %
+          args.registry_proto)
+    return
+
+  error_args = [
+      '-registry_proto', args.registry_proto, '--privacy_params',
+      args.privacy_params, '--population',
+      str(args.population)
+  ]
+  if args.epsilon:
+    error_args = error_args + ['--epsilon', str(args.epsilon)]
+  error_args = error_args + [
+      str(args.customer_id),
+      str(args.project_id),
+      str(args.metric_id),
+      str(args.report_id)
+  ]
+  subprocess.check_call([error_calculator_bin] + error_args)
 
 
 def _compdb(args):
@@ -673,6 +699,41 @@ def main():
       help=('Generate a compilation database for the current build '
             'configuration.'))
   sub_parser.set_defaults(func=_compdb)
+
+  ########################################################
+  # privacy command
+  ########################################################
+  sub_parser = subparsers.add_parser(
+      'calculate_error',
+      parents=[parent_parser],
+      help='Estimates the error for a Cobalt report with privacy')
+  sub_parser.add_argument(
+      '--registry_proto',
+      help='Path to the configuration directory to be checked. Default: %s' %
+      REGISTRY_PROTO_PATH,
+      default=REGISTRY_PROTO_PATH)
+  sub_parser.add_argument(
+      '--privacy_params',
+      help='Path to the configuration directory to be checked. Default: %s' %
+      PRIVACY_ENCODING_PARAMS_PATH,
+      default=PRIVACY_ENCODING_PARAMS_PATH)
+  sub_parser.add_argument(
+      '--population',
+      help='Expected number of devices contributing to the report. Default: %s'
+      % POPULATION_DEFAULT,
+      default=POPULATION_DEFAULT)
+  sub_parser.add_argument(
+      '--epsilon',
+      help='If set, estimates the error using the specified epsilon value.')
+  sub_parser.add_argument(
+      'customer_id', help='a report\'s parent customer id', type=int)
+  sub_parser.add_argument(
+      'project_id', help='a report\'s parent project id.', type=int)
+  sub_parser.add_argument(
+      'metric_id', help='a report\'s parent metric id.', type=int)
+  sub_parser.add_argument(
+      'report_id', help='a report\'s parent report id.', type=int)
+  sub_parser.set_defaults(func=_calculate_error)
 
   args = parser.parse_args()
   global _verbose_count
