@@ -56,9 +56,9 @@ func prettyPrint(estimates []errorEstimate, report *config.ReportDefinition) {
 	fmt.Fprintln(w, "Privacy Level\t| Epsilon\t| Estimated Error*\t|")
 	fmt.Fprintln(w, "-------------\t+ -------\t+ ----------------\t+")
 	for _, e := range estimates {
-		fmt.Fprintf(w, "%v\t| %v\t| %.5v\t|\n", e.config.label, e.config.epsilon, e.errorValue)
+		fmt.Fprintf(w, "%v\t| %v\t| ±%.5v\t|\n", e.config.label, e.config.epsilon, e.errorValue)
 	}
-	fmt.Fprintln(w, "\n* Mean Squared Error for the 'active_count' field for each report row.")
+	fmt.Fprintln(w, "\n* Absolute root mean square error for the 'active_count' field for each report row.")
 	w.Flush()
 }
 
