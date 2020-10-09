@@ -10,6 +10,7 @@ group("tests") {
     "clearcut:tests",
     "client:tests",
     "crypto_util:tests",
+    "privacy:tests",
     "util:tests",
   ]
 }
