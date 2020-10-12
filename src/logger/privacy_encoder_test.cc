@@ -74,6 +74,18 @@ TEST_F(PrivacyEncoderTest, MaybeMakePrivateObservationsNoAddedPrivacyReport) {
   EXPECT_EQ(observations[0].get(), expected);
 }
 
+TEST_F(PrivacyEncoderTest, MaybeMakePrivateObservationsNoAddedPrivacyReportNoAggregateData) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  report_def.set_privacy_level(ReportDefinition::NO_ADDED_PRIVACY);
+  lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>> status_or =
+      GetPrivacyEncoder()->MaybeMakePrivateObservations(nullptr, metric_def, report_def);
+  ASSERT_TRUE(status_or.ok());
+  std::vector<std::unique_ptr<Observation>> observations = status_or.ConsumeValueOrDie();
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].get(), nullptr);
+}
+
 TEST_F(PrivacyEncoderTest, MakePrivateObservationsNoAddedPrivacyReport) {
   MetricDefinition metric_def;
   ReportDefinition report_def;
