@@ -79,6 +79,10 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
         std::make_tuple(config::UnpackEventCodes(packed_event_vector), CollectValue(aggregates)));
   }
 
+  if (data.empty()) {
+    return {nullptr};
+  }
+
   return encoder->EncodeIntegerObservation(data);
 }
 

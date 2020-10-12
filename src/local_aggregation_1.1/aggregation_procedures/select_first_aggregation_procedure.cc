@@ -37,6 +37,10 @@ SelectFirstAggregationProcedure::GenerateSingleObservation(
     data.emplace_back(std::make_tuple(event_vector, 1));
   }
 
+  if (data.empty()) {
+    return {nullptr};
+  }
+
   return encoder->EncodeIntegerObservation(data);
 }
 

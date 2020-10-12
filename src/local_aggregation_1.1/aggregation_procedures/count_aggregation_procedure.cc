@@ -31,6 +31,10 @@ CountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *enco
         std::make_tuple(config::UnpackEventCodes(event_code.first), event_code.second.count()));
   }
 
+  if (data.empty()) {
+    return {nullptr};
+  }
+
   return encoder->EncodeIntegerObservation(data);
 }
 

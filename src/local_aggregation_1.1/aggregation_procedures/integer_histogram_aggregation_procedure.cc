@@ -67,6 +67,10 @@ IntegerHistogramAggregationProcedure::GenerateHourlyObservation(const logger::En
     data.emplace_back(std::make_tuple(config::UnpackEventCodes(packed_event_codes), histogram));
   }
 
+  if (data.empty()) {
+    return {nullptr};
+  }
+
   return encoder->EncodeIndexHistogramObservation(data);
 }
 

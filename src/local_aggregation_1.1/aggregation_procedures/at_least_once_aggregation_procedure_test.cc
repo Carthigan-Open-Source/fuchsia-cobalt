@@ -186,14 +186,12 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationNoAggregates) {
   ReportAggregate report_aggregate;
 
   logger::Encoder encoder = GetEncoder();
-  auto status_or_observation =
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
       procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = status_or_observation.ConsumeValueOrDie();
 
-  ASSERT_TRUE(observation->has_integer());
-  const auto &integer_obs = observation->integer();
-  ASSERT_EQ(integer_obs.values_size(), 0u);
+  EXPECT_EQ(observation, nullptr);
 }
 
 }  // namespace cobalt::local_aggregation

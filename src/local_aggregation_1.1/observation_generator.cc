@@ -86,6 +86,7 @@ void ObservationGenerator::Run(util::SystemClockInterface* clock) {
 util::Status ObservationGenerator::GenerateObservations(
     std::chrono::system_clock::time_point system_time,
     std::chrono::steady_clock::time_point steady_time) {
+  VLOG(5) << "ObservationGenerator::GenerateObservations";
   auto current_time_t = std::chrono::system_clock::to_time_t(system_time);
   util::TimeInfo utc;
   util::TimeInfo local;
@@ -109,38 +110,46 @@ util::Status ObservationGenerator::GenerateObservations(
 
 util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
                                                             util::TimeInfo local) {
+  VLOG(5) << "ObservationGenerator::GenerateObservationsOnce utc:" << utc << " local:" << local;
   for (auto& [customer_id, project_id] : global_project_context_factory_->ListProjects()) {
-    auto project = global_project_context_factory_->NewProjectContext(customer_id, project_id);
+    std::unique_ptr<logger::ProjectContext> project =
+        global_project_context_factory_->NewProjectContext(customer_id, project_id);
 
-    for (auto& metric_id : project->ListMetrics()) {
-      const auto* metric = project->GetMetric(metric_id);
+    for (uint32_t metric_id : project->ListMetrics()) {
+      const MetricDefinition* metric = project->GetMetric(metric_id);
       CB_ASSIGN_OR_RETURN(
           LocalAggregateStorage::MetricAggregateRef aggregate,
-          aggregate_storage_->GetMetricAggregate(project->project().customer_id(),
-                                                 project->project().project_id(), metric->id()));
-      auto metric_ref = project->RefMetric(metric);
+          aggregate_storage_->GetMetricAggregate(customer_id, project_id, metric_id));
+      logger::MetricRef metric_ref = project->RefMetric(metric);
 
       util::TimeInfo end_time_info = utc;
       if (metric->time_zone_policy() == MetricDefinition::LOCAL) {
         end_time_info = local;
       }
 
-      for (const auto& report : metric->reports()) {
-        auto procedure = AggregationProcedure::Get(*metric, report);
+      for (const ReportDefinition& report : metric->reports()) {
+        std::unique_ptr<AggregationProcedure> procedure =
+            AggregationProcedure::Get(*metric, report);
 
         if (procedure && aggregate.aggregate()->mutable_by_report_id()->count(report.id())) {
-          auto* report_aggregate = &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
-          for (auto time_info : backfill_manager_.CalculateBackfill(
+          ReportAggregate* report_aggregate =
+              &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
+          for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
                    procedure->GetLastTimeInfo(*report_aggregate), end_time_info,
                    metric->time_zone_policy(), procedure->IsDaily())) {
-            CB_ASSIGN_OR_RETURN(auto observation, procedure->GenerateObservation(
-                                                      time_info, encoder_, report_aggregate));
+            CB_ASSIGN_OR_RETURN(
+                std::unique_ptr<Observation> observation,
+                procedure->GenerateObservation(time_info, encoder_, report_aggregate));
 
-            CB_ASSIGN_OR_RETURN(auto observations, privacy_encoder_->MaybeMakePrivateObservations(
-                                                       std::move(observation), *metric, report));
+            CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> observations,
+                                privacy_encoder_->MaybeMakePrivateObservations(
+                                    std::move(observation), *metric, report));
 
-            for (const auto& observation : observations) {
-              auto status = observation_writer_->WriteObservation(
+            for (const std::unique_ptr<Observation>& observation : observations) {
+              if (observation == nullptr) {
+                continue;
+              }
+              logger::Status status = observation_writer_->WriteObservation(
                   *observation, metadata_builder_->Build(metric_ref, report, time_info.day_index,
                                                          time_info.hour_id));
               if (status != logger::kOK) {

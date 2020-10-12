@@ -29,6 +29,7 @@ using cobalt::config::PackEventCodes;
 
 std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefinition &metric,
                                                                 const ReportDefinition &report) {
+  VLOG(5) << "Getting aggregation procedure for report type " << report.report_type();
   switch (report.report_type()) {
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
       return std::make_unique<CountAggregationProcedure>(metric, report);

@@ -54,6 +54,10 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(const logger::Enc
     data.emplace_back(event_codes, event_code_histogram);
   }
 
+  if (data.empty()) {
+    return {nullptr};
+  }
+
   std::vector<std::string> hashes;
   for (const auto &hash : aggregate->string_hashes()) {
     hashes.push_back(hash);

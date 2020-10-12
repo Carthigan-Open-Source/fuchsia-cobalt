@@ -8,6 +8,7 @@
 
 #include "src/lib/statusor/status_macros.h"
 #include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
+#include "src/logging.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 
@@ -33,6 +34,9 @@ SumAndCountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder
                                       event_code_data.sum_and_count().count()));
   }
 
+  if (data.empty()) {
+    return {nullptr};
+  }
   return encoder->EncodeSumAndCountObservation(data);
 }
 
