@@ -162,6 +162,40 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
     for (const auto& bucket : e.buckets()) {
       ss << "| " << bucket.index() << " = " << bucket.count() << std::endl;
     }
+  } else if (event->has_occurrence_event()) {
+    const OccurrenceEvent& e = event->occurrence_event();
+    ss << "OccurrenceEvent:" << std::endl;
+    ss << "EventCodes:";
+    for (uint32_t code : e.event_code()) {
+      ss << " " << code;
+    }
+    ss << ", Count: " << e.count() << std::endl;
+  } else if (event->has_integer_event()) {
+    const IntegerEvent& e = event->integer_event();
+    ss << "IntegerEvent:" << std::endl;
+    ss << "EventCodes:";
+    for (uint32_t code : e.event_code()) {
+      ss << " " << code;
+    }
+    ss << ", Value: " << e.value() << std::endl;
+  } else if (event->has_integer_histogram_event()) {
+    const IntegerHistogramEvent& e = event->integer_histogram_event();
+    ss << "IntegerHistogramEvent:" << std::endl;
+    ss << "EventCodes:";
+    for (uint32_t code : e.event_code()) {
+      ss << " " << code;
+    }
+    for (const HistogramBucket& bucket : e.buckets()) {
+      ss << "| " << bucket.index() << " = " << bucket.count() << std::endl;
+    }
+  } else if (event->has_string_event()) {
+    const StringEvent& e = event->string_event();
+    ss << "StringEvent:" << std::endl;
+    ss << "EventCodes:";
+    for (uint32_t code : e.event_code()) {
+      ss << " " << code;
+    }
+    ss << ", String: " << e.string_value() << std::endl;
   } else if (event->has_custom_event()) {
     const auto& e = event->custom_event();
     ss << "CustomEvent:";
