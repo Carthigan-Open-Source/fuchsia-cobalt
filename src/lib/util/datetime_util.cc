@@ -5,6 +5,7 @@
 #include "src/lib/util/datetime_util.h"
 
 #include <ctime>
+#include <iostream>
 
 #include "src/registry/metric_definition.pb.h"
 
@@ -233,6 +234,11 @@ TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
   data.day_index = TimeToDayIndex(current_time_t, time_zone);
   data.hour_id = TimeToHourId(current_time_t, time_zone);
   return data;
+}
+
+std::ostream& operator<<(std::ostream& o, const TimeInfo& a) {
+  o << "TimeInfo(" << a.day_index << "," << a.hour_id << ")";
+  return o;
 }
 
 }  // namespace cobalt::util

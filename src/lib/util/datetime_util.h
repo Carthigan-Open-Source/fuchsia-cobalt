@@ -157,16 +157,29 @@ int64_t DayIndexToUnixSeconds(uint32_t day_index);
 // Returns the given number of seconds since the Unix epoch as a time_point.
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds);
 
-// A struct for passing time information to methods
+// A struct for passing time information to methods.
 struct TimeInfo {
+  // The day index from the epoch. May not correspond to the same day as the hour in hour_id.
   uint32_t day_index;
+  // The hour ID.
+  // See https://fuchsia.googlesource.com/cobalt/+/master/docs/hour_id.md
+  // May not correspond to the same day as the day_index.
   uint32_t hour_id;
 
+  // Create a TimeInfo corresponding to the given hour_id. Both the day_index and the hour_id are
+  // set to correspond to the given hour_id
   static TimeInfo FromHourId(uint32_t hour_id);
+  // Create a TimeInfo corresponding to the given day_index. Both the day_index and the hour_id are
+  // set to correspond to the given day_index (hour_id is set to the start of that day).
   static TimeInfo FromDayIndex(uint32_t day_index);
+  // Create a TimeInfo corresponding to the given time. Both the day_index and the hour_id are set
+  // to correspond to the start of the given time's period.
   static TimeInfo FromTimePoint(std::chrono::system_clock::time_point time,
                                 MetricDefinition::TimeZonePolicy time_zone);
 };
+
+// Stream operator useful for logging TimeInfo objects.
+std::ostream& operator<<(std::ostream& o, const TimeInfo& a);
 
 }  // namespace util
 }  // namespace cobalt

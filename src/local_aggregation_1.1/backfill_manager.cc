@@ -5,10 +5,8 @@
 #include "src/local_aggregation_1.1/backfill_manager.h"
 
 #include <chrono>
-#include <cstdlib>
 
 #include "src/lib/util/datetime_util.h"
-#include "src/local_aggregation_1.1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1.1/local_aggregation.pb.h"
 #include "src/registry/metric_definition.pb.h"
 
@@ -22,25 +20,25 @@ BackfillManager::BackfillManager(uint32_t total_backfill_window)
 std::vector<TimeInfo> BackfillManager::CalculateBackfill(TimeInfo start_time, TimeInfo end_time,
                                                          MetricDefinition::TimeZonePolicy time_zone,
                                                          bool is_daily) const {
-  auto backstop_day = end_time.day_index - backstop_days_;
+  uint32_t backstop_day = end_time.day_index - backstop_days_;
   if (end_time.day_index < backstop_days_) {
     backstop_day = 0;
   }
-  auto backstop_hour = util::DayIndexToHourId(backstop_day);
+  uint32_t backstop_hour = util::DayIndexToHourId(backstop_day);
 
   std::vector<TimeInfo> backfill;
   if (is_daily) {
-    auto start_day_index = std::max(start_time.day_index + 1, backstop_day);
+    uint32_t start_day_index = std::max(start_time.day_index + 1, backstop_day);
 
-    for (auto day_index = start_day_index; day_index <= end_time.day_index; day_index++) {
+    for (uint32_t day_index = start_day_index; day_index <= end_time.day_index; day_index++) {
       backfill.push_back(TimeInfo::FromDayIndex(day_index));
     }
   } else {
-    auto start_hour_id = std::max(start_time.hour_id + 1, backstop_hour);
-    auto start_epoch = util::DayIndexToUnixSeconds(backstop_day);
-    auto end_epoch = util::DayIndexToUnixSeconds(end_time.day_index + 1);
-    for (auto epoch = start_epoch; epoch < end_epoch; epoch += util::kNumUnixSecondsPerHour) {
-      auto current_hour_id = util::TimeToHourId(
+    uint32_t start_hour_id = std::max(start_time.hour_id + 1, backstop_hour);
+    int64_t start_epoch = util::DayIndexToUnixSeconds(backstop_day);
+    int64_t end_epoch = util::DayIndexToUnixSeconds(end_time.day_index + 1);
+    for (int64_t epoch = start_epoch; epoch < end_epoch; epoch += util::kNumUnixSecondsPerHour) {
+      uint32_t current_hour_id = util::TimeToHourId(
           std::chrono::system_clock::to_time_t(util::FromUnixSeconds(epoch)), time_zone);
 
       if (current_hour_id >= start_hour_id && current_hour_id <= end_time.hour_id) {
