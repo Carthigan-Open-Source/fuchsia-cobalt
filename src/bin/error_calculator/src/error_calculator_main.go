@@ -25,7 +25,7 @@ var (
 	registryProto  = flag.String("registry_proto", "", "File path of the serialized Cobalt registry.")
 	privacyParams  = flag.String("privacy_params", "", "File containing privacy param records.")
 	epsilonFlag    = flag.Float64("epsilon", 0, "If set, estimates the error for the specified epsilon value.")
-	populationFlag = flag.Int("population", 10000, "If set, estimates the error given the specified population estimate.")
+	populationFlag = flag.Int("population", 0, "If set, estimates the error given the specified population estimate.")
 )
 
 var (
@@ -38,8 +38,9 @@ var (
 
 // Input for each error estimation row.
 type errorEstimationConfig struct {
-	label   string
-	epsilon float64
+	label      string
+	epsilon    float64
+	population uint64
 }
 
 // Data for a single error estimate row.
@@ -52,6 +53,7 @@ type errorEstimate struct {
 func prettyPrint(estimates []errorEstimate, report *config.ReportDefinition) {
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 1, ' ', tabwriter.TabIndent)
 	fmt.Printf("Report: %v\n", report.ReportName)
+	fmt.Printf("Population Estimate: %v\n", estimates[0].config.population)
 	fmt.Printf("Current Privacy Level: %v\n\n", report.PrivacyLevel)
 	fmt.Fprintln(w, "Privacy Level\t| Epsilon\t| Estimated Error*\t|")
 	fmt.Fprintln(w, "-------------\t+ -------\t+ ----------------\t+")
@@ -70,6 +72,9 @@ func validateFlags() (err error) {
 	}
 	if *privacyParams == "" {
 		return fmt.Errorf("--privacy_params flag is required.")
+	}
+	if *populationFlag == 0 {
+		return fmt.Errorf("--population flag is required.")
 	}
 	if flag.NArg() != 4 {
 		return fmt.Errorf("You must specify customer, project, metric, and report id.")
@@ -124,8 +129,9 @@ func main() {
 	configs := []errorEstimationConfig{}
 	for _, l := range privacyLevels {
 		configs = append(configs, errorEstimationConfig{
-			label:   l.String(),
-			epsilon: paramsCalc.Constants.EpsilonForPrivacyLevel[l],
+			label:      l.String(),
+			epsilon:    paramsCalc.Constants.EpsilonForPrivacyLevel[l],
+			population: uint64(*populationFlag),
 		})
 	}
 	if *epsilonFlag != 0 {
@@ -137,7 +143,7 @@ func main() {
 
 	values := []errorEstimate{}
 	for _, c := range configs {
-		errorValue, err := errorCalc.Estimate(metric, report, c.epsilon, uint64(*populationFlag))
+		errorValue, err := errorCalc.Estimate(metric, report, c.epsilon, c.population)
 		if err != nil {
 			glog.Exit(err)
 		}
