@@ -35,7 +35,7 @@ MetadataBuilder::MetadataBuilder(system_data::SystemDataInterface* system_data,
   if (!system_profile_cache_dir.empty()) {
     history_store_ =
         std::make_unique<util::ConsistentProtoStore>(std::move(system_profile_cache_dir), fs);
-    history_store_->Read(&system_profile_history_);
+    history_store_->Read(&*system_profile_history_.lock());
   } else {
     LOG(WARNING) << "No system_profile_cache_dir provided to MetadataBuilder. The system profile "
                     "cache will not be persisted to disk";
@@ -151,17 +151,17 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::Metric
           selected_day_index -= report.local_aggregation_period() - 1;
           break;
       }
-      profile = FindProfileForSelectFirst(system_profile_history_, report.report_type(),
-                                          metric.metric_definition()->time_zone_policy(),
-                                          selected_day_index, hour_id);
+      profile = FindProfileForSelectFirst(
+          *system_profile_history_.const_lock(), report.report_type(),
+          metric.metric_definition()->time_zone_policy(), selected_day_index, hour_id);
 
     } break;
     case SystemProfileSelectionPolicy::SELECT_LAST:
     case SystemProfileSelectionPolicy::SELECT_DEFAULT:
     default:
-      profile = FindProfileForSelectLast(system_profile_history_, report.report_type(),
-                                         metric.metric_definition()->time_zone_policy(), day_index,
-                                         hour_id);
+      profile = FindProfileForSelectLast(
+          *system_profile_history_.const_lock(), report.report_type(),
+          metric.metric_definition()->time_zone_policy(), day_index, hour_id);
       break;
   }
 
@@ -225,15 +225,15 @@ void MetadataBuilder::SnapshotSystemData() {
     return;
   }
 
-  if (system_profile_history_.snapshots_size() > 0 &&
-      system_profile_history_.snapshots().rbegin()->SerializeAsString() ==
-          system_data_->system_profile().SerializeAsString()) {
+  auto history = system_profile_history_.lock();
+  if (history->snapshots_size() > 0 && history->snapshots().rbegin()->SerializeAsString() ==
+                                           system_data_->system_profile().SerializeAsString()) {
     // The most recent snapshot is the same as the current system_profile. No need to snapshot
     // again.
     return;
   }
 
-  SystemProfileSnapshot* snapshot = system_profile_history_.add_snapshots();
+  SystemProfileSnapshot* snapshot = history->add_snapshots();
   snapshot->mutable_system_profile()->CopyFrom(system_data_->system_profile());
 
   util::TimeInfo utc = util::TimeInfo::FromTimePoint(*now, MetricDefinition::UTC);
@@ -247,12 +247,13 @@ void MetadataBuilder::SnapshotSystemData() {
 
   snapshot->set_timestamp(util::ToUnixSeconds(*now));
 
-  WriteHistory();
+  WriteHistory(std::move(history));
 }
 
-void MetadataBuilder::WriteHistory() {
+void MetadataBuilder::WriteHistory(
+    util::ProtectedFields<SystemProfileHistory>::LockedFieldsPtr history) {
   if (history_store_) {
-    history_store_->Write(system_profile_history_);
+    history_store_->Write(*history);
   }
 }
 
@@ -267,15 +268,16 @@ void MetadataBuilder::CleanupBefore(std::chrono::hours hours_ago) {
   uint32_t delete_before_timestamp = util::ToUnixSeconds(delete_before);
 
   google::protobuf::RepeatedPtrField<SystemProfileSnapshot> kept_snapshots;
-  for (auto& snapshot : *system_profile_history_.mutable_snapshots()) {
+  auto history = system_profile_history_.lock();
+  for (auto& snapshot : *history->mutable_snapshots()) {
     if (snapshot.timestamp() >= delete_before_timestamp) {
       kept_snapshots.Add()->Swap(&snapshot);
     }
   }
 
-  system_profile_history_.mutable_snapshots()->Swap(&kept_snapshots);
+  history->mutable_snapshots()->Swap(&kept_snapshots);
 
-  WriteHistory();
+  WriteHistory(std::move(history));
 }
 
 }  // namespace cobalt

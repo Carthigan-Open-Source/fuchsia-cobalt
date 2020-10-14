@@ -7,6 +7,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/lib/util/consistent_proto_store.h"
+#include "src/lib/util/protected_fields.h"
 #include "src/logger/project_context.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/pb/system_data_history.pb.h"
@@ -40,9 +41,9 @@ class MetadataBuilder {
   static void FilteredSystemProfile(const ReportDefinition &report, const SystemProfile &profile_in,
                                     SystemProfile *profile_out);
 
-  void WriteHistory();
+  void WriteHistory(util::ProtectedFields<SystemProfileHistory>::LockedFieldsPtr history);
 
-  SystemProfileHistory system_profile_history_;
+  util::ProtectedFields<SystemProfileHistory> system_profile_history_;
 
   system_data::SystemDataInterface *system_data_;
   std::unique_ptr<util::AlwaysAccurateClock> owned_clock_;
