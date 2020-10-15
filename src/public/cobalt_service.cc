@@ -217,7 +217,7 @@ logger::Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_
   time_info.day_index = final_day_index_utc;
   // For hourly aggregations, use the latest hour in the requested day to generate aggregations for.
   // This will cover all the hours of the day index's day due to backfill.
-  time_info.hour_id = util::DayIndexToHourId(final_day_index_utc) - 1;
+  time_info.hour_id = util::DayIndexToHourId(final_day_index_utc + 1) - 1;
   util::Status ustatus = local_aggregation_.GenerateAggregatedObservations(time_info, time_info);
 
   if (!ustatus.ok()) {
