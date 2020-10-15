@@ -8,10 +8,13 @@
 #include "src/lib/util/clock.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
+#include "src/observation_store/observation_store.h"
 #include "src/public/activity_listener_interface.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt {
+
+using ReportSpec = observation_store::ReportSpec;
 
 // CobaltService is the primary public interface for Cobalt on client platforms.
 class CobaltServiceInterface {
@@ -84,6 +87,11 @@ class CobaltServiceInterface {
   // to the ObservationStore for each specified report ID.
   [[nodiscard]] virtual std::vector<uint64_t> num_observations_added_for_reports(
       const std::vector<uint32_t>& report_ids) const = 0;
+
+  // Returns a vector containing the number of Observations that have been added
+  // to the ObservationStore for each specified report.
+  [[nodiscard]] virtual std::vector<uint64_t> num_observations_added_for_reports(
+      const std::vector<ReportSpec>& report_specs) const = 0;
 
   using SendCallback = std::function<void(bool)>;
 

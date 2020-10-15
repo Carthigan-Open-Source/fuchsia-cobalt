@@ -45,7 +45,7 @@ ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
     return kStoreFull;
   }
 
-  auto status_peek = current_envelope_->CanAddObservation(*observation);
+  ObservationStore::StoreStatus status_peek = current_envelope_->CanAddObservation(*observation);
 
   if (status_peek == kStoreFull) {
     VLOG(4) << "MemoryObservationStore::StoreObservation(): Current "
@@ -57,11 +57,17 @@ ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
 
   uint32_t customer_id = metadata->customer_id();
   uint32_t project_id = metadata->project_id();
-  auto report_id = metadata->report_id();
+  uint32_t metric_id = metadata->metric_id();
+  uint32_t report_id = metadata->report_id();
 
-  auto status = current_envelope_->StoreObservation(std::move(observation), std::move(metadata));
+  ObservationStore::StoreStatus status =
+      current_envelope_->StoreObservation(std::move(observation), std::move(metadata));
   if (status == kOk) {
-    num_obs_per_report_[report_id]++;
+    num_obs_per_report_id_[report_id]++;
+    num_obs_per_report_[{.customer_id = customer_id,
+                         .project_id = project_id,
+                         .metric_id = metric_id,
+                         .report_id = report_id}]++;
     internal_metrics_->BytesStored(logger::PerProjectBytesStoredMetricDimensionStatus::Succeeded,
                                    SizeLocked(), customer_id, project_id);
   }

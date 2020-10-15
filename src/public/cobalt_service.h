@@ -102,6 +102,11 @@ class CobaltService : public CobaltServiceInterface {
     return observation_store_->num_observations_added_for_reports(report_ids);
   }
 
+  [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
+      const std::vector<ReportSpec> &report_specs) const override {
+    return observation_store_->num_observations_added_for_reports(report_specs);
+  }
+
   void ShippingRequestSendSoon(const SendCallback &send_callback) override {
     shipping_manager_->RequestSendSoon(send_callback);
   }

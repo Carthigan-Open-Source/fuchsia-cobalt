@@ -21,6 +21,19 @@
 namespace cobalt {
 namespace observation_store {
 
+// A specification to identify a single Cobalt report.
+struct ReportSpec {
+  uint32_t customer_id;
+  uint32_t project_id;
+  uint32_t metric_id;
+  uint32_t report_id;
+
+  bool operator<(const ReportSpec& o) const {
+    return std::tie(customer_id, project_id, metric_id, report_id) <
+           std::tie(o.customer_id, o.project_id, o.metric_id, o.report_id);
+  }
+};
+
 // ObservationStoreWriterInterface is an abstract interface to a store
 // of Observations, to be used by code that writes to this store. This is
 // isolated into an abstract interface that can be mocked out in tests.
@@ -190,6 +203,11 @@ class ObservationStore : public ObservationStoreWriterInterface {
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
       const std::vector<uint32_t>& report_ids) const;
 
+  // Returns a vector containing the number of Observations that have been added
+  // to the ObservationStore for each specified report.
+  [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
+      const std::vector<ReportSpec>& report_specs) const;
+
   // Resets the count of Observations that have been added to the
   // ObservationStore.
   void ResetObservationCounter();
@@ -216,7 +234,9 @@ class ObservationStore : public ObservationStoreWriterInterface {
   // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
   const size_t almost_full_threshold_;
   // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
-  std::map<uint32_t, uint64_t> num_obs_per_report_;
+  std::map<uint32_t, uint64_t> num_obs_per_report_id_;
+  // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
+  std::map<ReportSpec, uint64_t> num_obs_per_report_;
 
  private:
   bool is_disabled_ = false;

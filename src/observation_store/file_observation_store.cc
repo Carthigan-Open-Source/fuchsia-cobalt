@@ -152,7 +152,11 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
     }
   }
 
-  num_obs_per_report_[report_id]++;
+  num_obs_per_report_id_[report_id]++;
+  num_obs_per_report_[{.customer_id = metadata->customer_id(),
+                       .project_id = metadata->project_id(),
+                       .metric_id = metadata->metric_id(),
+                       .report_id = report_id}]++;
   internal_metrics_->BytesStored(logger::PerProjectBytesStoredMetricDimensionStatus::Succeeded,
                                  obs_size, metadata->customer_id(), metadata->project_id());
   return kOk;

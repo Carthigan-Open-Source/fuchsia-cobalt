@@ -88,6 +88,11 @@ class FakeCobaltService : public CobaltServiceInterface {
     return {};
   }
 
+  [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
+      const std::vector<ReportSpec>& report_specs) const override {
+    return {};
+  }
+
   void ShippingRequestSendSoon(const SendCallback& send_callback) override {}
 
   void WaitUntilShippingIdle(std::chrono::seconds max_wait) override {}
