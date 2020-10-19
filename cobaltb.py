@@ -104,7 +104,14 @@ def _update_submodules(args):
 
 
 def _calculate_error(args):
-  error_calculator_bin = os.path.join(out_dir(args), 'error_calculator')
+  bin_dir = args.bin_dir
+  if not bin_dir:
+    bin_dir = out_dir(args)
+  error_calculator_bin = os.path.join(bin_dir, 'error_calculator')
+  config_parser_bin = os.path.join(bin_dir, 'config_parser')
+
+  error_calculator.generate_registry(args.registry_proto, CONFIG_SUBMODULE_PATH,
+                                     config_parser_bin)
   error_calculator.estimate_from_args(error_calculator_bin, args)
 
 
