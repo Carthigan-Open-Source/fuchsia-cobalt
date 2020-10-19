@@ -85,6 +85,19 @@ TEST(NumericEncodingTest, CountToIndex) {
   EXPECT_EQ(CountToIndex(count, max_count, num_index_points, &gen), expected);
 }
 
+TEST(NumericEncodingTest, HistogramBucketToIndex) {
+  uint64_t max_count = 10u;
+  uint64_t num_index_points = 6u;
+  uint64_t bucket_count = 4u;
+  uint32_t bucket_index = 7u;
+  RandomNumberGenerator gen;
+
+  uint64_t expected = 44u;
+
+  EXPECT_EQ(HistogramBucketToIndex(bucket_count, bucket_index, max_count, num_index_points, &gen),
+            expected);
+}
+
 TEST(NumericEncodingTest, DoubleFromIndex) {
   double min_value = -4.0;
   double max_value = 6.0;
@@ -118,6 +131,30 @@ TEST(NumericEncodingTest, CountFromIndex) {
   for (uint64_t index = num_index_points; index < 2 * num_index_points; index++) {
     EXPECT_EQ(CountFromIndex(index, max_count, num_index_points), expected);
     expected += 2;
+  }
+}
+
+TEST(NumericEncodingTest, HistogramBucketFromIndex) {
+  uint64_t max_count = 10u;
+  uint64_t num_index_points = 6u;
+  uint64_t num_buckets = 10u;
+
+  uint64_t expected_bucket_count = 0u;
+  uint64_t expected_bucket_index = 0u;
+
+  for (uint64_t index = 0u; index < num_index_points * num_buckets; ++index) {
+    uint64_t bucket_count;
+    uint32_t bucket_index;
+
+    HistogramBucketFromIndex(index, max_count, num_index_points, &bucket_count, &bucket_index);
+    EXPECT_EQ(bucket_count, expected_bucket_count);
+    EXPECT_EQ(bucket_index, expected_bucket_index);
+
+    expected_bucket_count += 2;
+    if (expected_bucket_count > max_count) {
+      expected_bucket_count = 0;
+      ++expected_bucket_index;
+    }
   }
 }
 

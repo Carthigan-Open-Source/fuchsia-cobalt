@@ -34,6 +34,13 @@ uint64_t CountToIndex(uint64_t count, uint64_t max_count, uint64_t num_index_poi
          num_index_points;
 }
 
+uint64_t HistogramBucketToIndex(uint64_t bucket_count, uint32_t bucket_index, uint64_t max_count,
+                                uint64_t num_index_points, BitGeneratorInterface<uint32_t>* gen) {
+  return IntegerToIndex(static_cast<int64_t>(bucket_count), 0, static_cast<int64_t>(max_count),
+                        num_index_points, gen) +
+         num_index_points * static_cast<uint64_t>(bucket_index);
+}
+
 double DoubleFromIndex(uint64_t index, double min_value, double max_value,
                        uint64_t num_index_points) {
   double interval_size = (max_value - min_value) / static_cast<double>(num_index_points - 1);
@@ -49,6 +56,14 @@ int64_t IntegerFromIndex(uint64_t index, int64_t min_value, int64_t max_value,
 uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points) {
   return static_cast<uint64_t>(IntegerFromIndex(index - num_index_points, 0,
                                                 static_cast<int64_t>(max_count), num_index_points));
+}
+
+void HistogramBucketFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
+                              uint64_t* bucket_count, uint32_t* bucket_index) {
+  *bucket_index = static_cast<uint32_t>(index / num_index_points);
+  uint64_t numeric_index = index - (*bucket_index * num_index_points);
+  *bucket_count = static_cast<uint64_t>(
+      IntegerFromIndex(numeric_index, 0, static_cast<int64_t>(max_count), num_index_points));
 }
 
 uint64_t ValueAndEventVectorIndicesToIndex(uint64_t value_index, uint64_t event_vector_index,
