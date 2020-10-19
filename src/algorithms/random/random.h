@@ -46,13 +46,6 @@ class SecureRandomNumberGenerator : public SecureBitGeneratorInterface<uint32_t>
  public:
   SecureRandomNumberGenerator();
   result_type operator()() override;
-
- private:
-  // We maintain a buffer of 256 bytes of randomness.
-  static const size_t buffer_bytes_size_ = 256;
-  static const size_t buffer_size_ = buffer_bytes_size_ / sizeof(uint32_t);
-  size_t next_number_;
-  uint32_t buffer_[buffer_size_];
 };
 
 // A placeholder implementation of BitGeneratorInterface.
