@@ -84,11 +84,6 @@ class CobaltServiceInterface {
   [[nodiscard]] virtual uint64_t num_observations_added() const = 0;
 
   // Returns a vector containing the number of Observations that have been added
-  // to the ObservationStore for each specified report ID.
-  [[nodiscard]] virtual std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<uint32_t>& report_ids) const = 0;
-
-  // Returns a vector containing the number of Observations that have been added
   // to the ObservationStore for each specified report.
   [[nodiscard]] virtual std::vector<uint64_t> num_observations_added_for_reports(
       const std::vector<ReportSpec>& report_specs) const = 0;

@@ -199,11 +199,6 @@ class ObservationStore : public ObservationStoreWriterInterface {
   [[nodiscard]] uint64_t num_observations_added() const;
 
   // Returns a vector containing the number of Observations that have been added
-  // to the ObservationStore for each specified report ID.
-  [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<uint32_t>& report_ids) const;
-
-  // Returns a vector containing the number of Observations that have been added
   // to the ObservationStore for each specified report.
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
       const std::vector<ReportSpec>& report_specs) const;
@@ -233,8 +228,6 @@ class ObservationStore : public ObservationStoreWriterInterface {
   const size_t max_bytes_total_;
   // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
   const size_t almost_full_threshold_;
-  // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
-  std::map<uint32_t, uint64_t> num_obs_per_report_id_;
   // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
   std::map<ReportSpec, uint64_t> num_obs_per_report_;
 

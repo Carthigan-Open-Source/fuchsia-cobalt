@@ -63,7 +63,6 @@ ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
   ObservationStore::StoreStatus status =
       current_envelope_->StoreObservation(std::move(observation), std::move(metadata));
   if (status == kOk) {
-    num_obs_per_report_id_[report_id]++;
     num_obs_per_report_[{.customer_id = customer_id,
                          .project_id = project_id,
                          .metric_id = metric_id,

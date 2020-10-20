@@ -98,11 +98,6 @@ class CobaltService : public CobaltServiceInterface {
   }
 
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<uint32_t> &report_ids) const override {
-    return observation_store_->num_observations_added_for_reports(report_ids);
-  }
-
-  [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
       const std::vector<ReportSpec> &report_specs) const override {
     return observation_store_->num_observations_added_for_reports(report_specs);
   }

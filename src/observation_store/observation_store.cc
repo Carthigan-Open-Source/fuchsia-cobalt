@@ -54,20 +54,6 @@ uint64_t ObservationStore::num_observations_added() const {
 }
 
 std::vector<uint64_t> ObservationStore::num_observations_added_for_reports(
-    const std::vector<uint32_t> &report_ids) const {
-  std::vector<uint64_t> num_obs;
-  for (const auto &id : report_ids) {
-    const auto &count = num_obs_per_report_id_.find(id);
-    if (count != num_obs_per_report_id_.end()) {
-      num_obs.push_back(count->second);
-    } else {
-      num_obs.push_back(0);
-    }
-  }
-  return num_obs;
-}
-
-std::vector<uint64_t> ObservationStore::num_observations_added_for_reports(
     const std::vector<ReportSpec> &report_specs) const {
   std::vector<uint64_t> num_obs;
   for (const ReportSpec &report_spec : report_specs) {

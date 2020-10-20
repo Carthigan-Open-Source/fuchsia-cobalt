@@ -152,7 +152,6 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
     }
   }
 
-  num_obs_per_report_id_[report_id]++;
   num_obs_per_report_[{.customer_id = metadata->customer_id(),
                        .project_id = metadata->project_id(),
                        .metric_id = metadata->metric_id(),
