@@ -322,7 +322,9 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure (only when the metric type is INTEGER)
     //   - local_aggregation_period
-    //   - int_buckets (This is used only on the server.)
+    //   - int_buckets (this is used only on the server for reports without
+    //     added privacy, but is used on the client for reports with added
+    //     privacy)
     //
     // This report type is part of Cobalt 1.1. Do not use it yet.
     UNIQUE_DEVICE_HISTOGRAMS = 13;
@@ -365,7 +367,9 @@ message ReportDefinition {
     //
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure (only when the metric type is INTEGER)
-    //   - int_buckets (This is used only on the server.)
+    //   - int_buckets (this is used only on the server for reports without
+    //     added privacy, but is used on the client for reports with added
+    //     privacy)
     //
     // This report type is part of Cobalt 1.1. Do not use it yet.
     HOURLY_VALUE_HISTOGRAMS = 14;

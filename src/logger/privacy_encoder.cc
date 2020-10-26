@@ -6,8 +6,29 @@
 #include "src/lib/statusor/status_macros.h"
 #include "src/logger/event_vector_index.h"
 #include "src/pb/observation.pb.h"
+#include "src/registry/buckets_config.h"
 
 namespace cobalt::logger {
+namespace {
+
+// Returns the number of histogram buckets associated to an IntegerBuckets, including the underflow
+// and overflow buckets.
+lib::statusor::StatusOr<uint32_t> GetNumIntegerBuckets(const IntegerBuckets &int_buckets) {
+  uint32_t num_buckets = 2;
+  switch (int_buckets.buckets_case()) {
+    case IntegerBuckets::kExponential:
+      num_buckets += int_buckets.exponential().num_buckets();
+      break;
+    case IntegerBuckets::kLinear:
+      num_buckets += int_buckets.linear().num_buckets();
+      break;
+    default:
+      return util::Status(util::INVALID_ARGUMENT, "invalid IntegerBuckets type.");
+  }
+  return num_buckets;
+}
+
+}  // namespace
 
 PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> secure_gen,
                                std::unique_ptr<BitGeneratorInterface<uint32_t>> gen)
@@ -58,9 +79,7 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     }
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
-    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
-    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS: {
       return (GetNumEventVectors(metric_def.metric_dimensions()) * report_def.num_index_points()) -
              1;
     }
@@ -68,6 +87,15 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
       return 2 * (GetNumEventVectors(metric_def.metric_dimensions()) *
                   report_def.num_index_points()) -
              1;
+    }
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+      lib::statusor::StatusOr<uint32_t> num_buckets =
+          GetNumIntegerBuckets(report_def.int_buckets());
+      if (!num_buckets.ok()) {
+        return num_buckets;
+      }
+      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.ValueOrDie()) - 1;
     }
 
     default:
@@ -86,9 +114,7 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
     }
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
-    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
-    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS: {
       CB_ASSIGN_OR_RETURN(indices, PrepareIndexVectorForPerDeviceIntegerReport(
                                        observation, metric_def, report_def));
       break;
@@ -96,6 +122,12 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
     case ReportDefinition::FLEETWIDE_MEANS: {
       CB_ASSIGN_OR_RETURN(
           indices, PrepareIndexVectorForFleetwideMeansReport(observation, metric_def, report_def));
+      break;
+    }
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+      CB_ASSIGN_OR_RETURN(indices, PrepareIndexVectorForPerDeviceHistogramsReport(
+                                       observation, metric_def, report_def));
       break;
     }
 
@@ -199,6 +231,30 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &obs
         sum_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
         count_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+  }
+
+  return occurred_indices;
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::PrepareIndexVectorForPerDeviceHistogramsReport(const Observation &observation,
+                                                               const MetricDefinition &metric_def,
+                                                               const ReportDefinition &report_def) {
+  std::vector<uint64_t> occurred_indices;
+  if (!observation.has_integer()) {
+    return util::Status(util::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
+  }
+
+  std::unique_ptr<config::IntegerBucketConfig> integer_buckets =
+      config::IntegerBucketConfig::CreateFromProto(report_def.int_buckets());
+
+  for (const auto &value : observation.integer().values()) {
+    std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
+    CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
+
+    uint32_t bucket_index = integer_buckets->BucketIndex(value.value());
+    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+        bucket_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
   }
 
   return occurred_indices;

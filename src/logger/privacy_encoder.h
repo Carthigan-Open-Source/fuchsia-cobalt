@@ -63,8 +63,6 @@ class PrivacyEncoder {
   static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForUniqueDeviceCount(
       const Observation &observation, const MetricDefinition &metric_def);
 
-  // Prepare the indices for reports where the contribution per device is an integer per event
-  // vector.
   lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForPerDeviceIntegerReport(
       const Observation &observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def);
@@ -72,6 +70,11 @@ class PrivacyEncoder {
   lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForFleetwideMeansReport(
       const Observation &observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def);
+
+  static lib::statusor::StatusOr<std::vector<uint64_t>>
+  PrepareIndexVectorForPerDeviceHistogramsReport(const Observation &observation,
+                                                 const MetricDefinition &metric_def,
+                                                 const ReportDefinition &report_def);
 
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices);

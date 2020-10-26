@@ -85,7 +85,7 @@ TEST(NumericEncodingTest, CountToIndex) {
   EXPECT_EQ(CountToIndex(count, max_count, num_index_points, &gen), expected);
 }
 
-TEST(NumericEncodingTest, HistogramBucketToIndex) {
+TEST(NumericEncodingTest, HistogramBucketAndCountToIndex) {
   uint64_t max_count = 10u;
   uint64_t num_index_points = 6u;
   uint64_t bucket_count = 4u;
@@ -94,8 +94,9 @@ TEST(NumericEncodingTest, HistogramBucketToIndex) {
 
   uint64_t expected = 44u;
 
-  EXPECT_EQ(HistogramBucketToIndex(bucket_count, bucket_index, max_count, num_index_points, &gen),
-            expected);
+  EXPECT_EQ(
+      HistogramBucketAndCountToIndex(bucket_count, bucket_index, max_count, num_index_points, &gen),
+      expected);
 }
 
 TEST(NumericEncodingTest, DoubleFromIndex) {
@@ -134,7 +135,7 @@ TEST(NumericEncodingTest, CountFromIndex) {
   }
 }
 
-TEST(NumericEncodingTest, HistogramBucketFromIndex) {
+TEST(NumericEncodingTest, HistogramBucketAndCountFromIndex) {
   uint64_t max_count = 10u;
   uint64_t num_index_points = 6u;
   uint64_t num_buckets = 10u;
@@ -146,7 +147,8 @@ TEST(NumericEncodingTest, HistogramBucketFromIndex) {
     uint64_t bucket_count;
     uint32_t bucket_index;
 
-    HistogramBucketFromIndex(index, max_count, num_index_points, &bucket_count, &bucket_index);
+    HistogramBucketAndCountFromIndex(index, max_count, num_index_points, &bucket_count,
+                                     &bucket_index);
     EXPECT_EQ(bucket_count, expected_bucket_count);
     EXPECT_EQ(bucket_index, expected_bucket_index);
 

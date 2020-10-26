@@ -39,6 +39,13 @@ class PrivacyEncoderTest : public testing::Test {
                                                                        report_def);
   }
 
+  lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForPerDeviceHistogramsReport(
+      const Observation &observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def) {
+    return privacy_encoder_->PrepareIndexVectorForPerDeviceHistogramsReport(observation, metric_def,
+                                                                            report_def);
+  }
+
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices) {
     return PrivacyEncoder::ObservationsFromIndices(indices);
@@ -260,6 +267,58 @@ TEST_F(PrivacyEncoderTest, FleetwideMeansInvalidObservationType) {
   EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
 }
 
+TEST_F(PrivacyEncoderTest, PerDeviceHistograms) {
+  // |metric_def| has 11 valid event vectors.
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
+  auto metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(10);
+
+  // Counting the underflow and overflow buckets, |int_buckets| has 8 + 2 = 10 valid bucket indices.
+  LinearIntegerBuckets int_buckets;
+  int_buckets.set_floor(0);
+  int_buckets.set_num_buckets(8);
+  int_buckets.set_step_size(2);
+
+  ReportDefinition report_def;
+  *report_def.mutable_int_buckets()->mutable_linear() = int_buckets;
+
+  std::vector<uint64_t> expected_indices = {14, 40};
+  Observation observation;
+  auto integer_obs = observation.mutable_integer();
+
+  // Add a value for event code 3 and bucket index 1.
+  // The expected index is:
+  // num_event_vectors * bucket_index + event_code = 11 * 1 + 3 = 14.
+  auto val = integer_obs->add_values();
+  val->add_event_codes(3u);
+  val->set_value(0);
+
+  // Add a value for event code 7 and bucket index 3.
+  // The expected index is:
+  // num_event_vectors * bucket_index + event_code = 11 * 3 + 7 = 40.
+  val = integer_obs->add_values();
+  val->add_event_codes(7u);
+  val->set_value(5);
+
+  auto status_or_indices =
+      PrepareIndexVectorForPerDeviceHistogramsReport(observation, metric_def, report_def);
+  ASSERT_TRUE(status_or_indices.ok());
+  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+}
+
+TEST_F(PrivacyEncoderTest, PerDeviceHistogramsInvalidObservationType) {
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+  Observation observation;
+
+  auto status_or_indices =
+      PrepareIndexVectorForPerDeviceHistogramsReport(observation, metric_def, report_def);
+  ASSERT_FALSE(status_or_indices.ok());
+  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+}
+
 TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {
   std::vector<uint64_t> indices;
   auto observations = ObservationsFromIndices(indices);
@@ -307,9 +366,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
 
   std::vector<ReportDefinition::ReportType> per_device_integer_report_types = {
       ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS, ReportDefinition::HOURLY_VALUE_NUMERIC_STATS,
-      ReportDefinition::HOURLY_VALUE_HISTOGRAMS,     ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS,
-      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS,
-  };
+      ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS};
 
   ReportDefinition report_def;
   uint32_t num_index_points = 5;
@@ -344,6 +401,47 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideMeans) {
 
   uint64_t expected_max_index = (max_event_code + 1) * num_index_points * 2 - 1;
   EXPECT_EQ(status_or.ValueOrDie(), expected_max_index);
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceHistogram) {
+  MetricDefinition metric_def;
+  uint32_t max_event_code = 10;
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+
+  std::vector<ReportDefinition::ReportType> per_device_histogram_report_types = {
+      ReportDefinition::HOURLY_VALUE_HISTOGRAMS, ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS};
+
+  IntegerBuckets linear_buckets;
+  linear_buckets.mutable_linear()->set_floor(0);
+  linear_buckets.mutable_linear()->set_num_buckets(3);
+
+  IntegerBuckets exp_buckets;
+  exp_buckets.mutable_exponential()->set_floor(0);
+  exp_buckets.mutable_exponential()->set_num_buckets(3);
+
+  std::vector<IntegerBuckets> bucket_variants = {linear_buckets, exp_buckets};
+
+  ReportDefinition report_def;
+
+  // There are 11 event codes and 5 histogram buckets (3 registered + 1 underflow + 1 overflow) for
+  // a total of 55 possible indices.
+  uint64_t expected_max_index = 54;
+
+  for (const auto report_type : per_device_histogram_report_types) {
+    for (const auto &int_buckets : bucket_variants) {
+      report_def.set_report_type(report_type);
+      *report_def.mutable_int_buckets() = int_buckets;
+
+      auto max_index = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
+      ASSERT_TRUE(max_index.ok()) << "Failed to get max index with status "
+                                  << max_index.status().error_code() << ", "
+                                  << max_index.status().error_message();
+
+      EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
+    }
+  }
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {
