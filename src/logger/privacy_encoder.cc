@@ -93,6 +93,11 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
                                        observation, metric_def, report_def));
       break;
     }
+    case ReportDefinition::FLEETWIDE_MEANS: {
+      CB_ASSIGN_OR_RETURN(
+          indices, PrepareIndexVectorForFleetwideMeansReport(observation, metric_def, report_def));
+      break;
+    }
 
     default:
       return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
