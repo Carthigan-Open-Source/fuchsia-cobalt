@@ -14,11 +14,6 @@ proto_library("yamlpb_test_proto") {
   generate_go = true
   generate_python = false
   sources = [ "yamlpb/yamlpb_test.proto" ]
-
-  extra_configs = [
-    "$cobalt_root:cobalt_config",
-    "$cobalt_root/src/registry:proto_config",
-  ]
 }
 
 go_library("yamlpb_test_lib") {
