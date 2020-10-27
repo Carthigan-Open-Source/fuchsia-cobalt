@@ -46,6 +46,13 @@ class PrivacyEncoderTest : public testing::Test {
                                                                             report_def);
   }
 
+  lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForFleetwideHistogramsReport(
+      const Observation &observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def) {
+    return privacy_encoder_->PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def,
+                                                                            report_def);
+  }
+
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices) {
     return PrivacyEncoder::ObservationsFromIndices(indices);
@@ -111,7 +118,8 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsImplemented) {
       ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS,
       ReportDefinition::FLEETWIDE_MEANS,
       ReportDefinition::HOURLY_VALUE_HISTOGRAMS,
-      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS};
+      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS,
+      ReportDefinition::FLEETWIDE_HISTOGRAMS};
 
   MetricDefinition metric_def;
   ReportDefinition report_def;
@@ -129,7 +137,7 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsImplemented) {
 // MakePrivateObservationsImplemented test as they are implemented.
 TEST_F(PrivacyEncoderTest, MakePrivateObservationsUnimplemented) {
   std::vector<ReportDefinition::ReportType> unimplemented_report_types = {
-      ReportDefinition::FLEETWIDE_HISTOGRAMS, ReportDefinition::STRING_COUNTS};
+      ReportDefinition::STRING_COUNTS};
 
   MetricDefinition metric_def;
   ReportDefinition report_def;
@@ -319,6 +327,111 @@ TEST_F(PrivacyEncoderTest, PerDeviceHistogramsInvalidObservationType) {
   EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
 }
 
+TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerMetric) {
+  // |metric_def| has 11 valid event vectors.
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::INTEGER);
+  auto metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(10);
+
+  // Counting the underflow and overflow buckets, |int_buckets| has 8 + 2 = 10 valid bucket indices.
+  LinearIntegerBuckets int_buckets;
+  int_buckets.set_floor(0);
+  int_buckets.set_num_buckets(8);
+  int_buckets.set_step_size(2);
+
+  ReportDefinition report_def;
+  *report_def.mutable_int_buckets()->mutable_linear() = int_buckets;
+  // The numeric index cutoffs are {0, 2, 4, 6, 8, 10}.
+  report_def.set_max_count(10);
+  report_def.set_num_index_points(6);
+
+  // The general formula for the expected index is:
+  // (numeric_index(count) + num_index_points * bucket_index) * (num_event_vectors) +
+  // event_vector_index.
+  std::vector<uint64_t> expected_indices = {12, 89, 222, 365};
+  Observation observation;
+  IndexHistogramObservation *histogram_obs = observation.mutable_index_histogram();
+
+  // A histogram with event vector {1}, and (bucket_index, bucket_count) pairs (0, 2) and (1, 3).
+  //
+  // The numeric index of a count of 2 is 1, so the expected index for ({1}, (0, 2)) is 12.
+  // The numeric index of a count of 4 is 2, so the expected index for ({1}, (1, 4)) is 89.
+  IndexHistogram *histogram_no_indices = histogram_obs->add_index_histograms();
+  histogram_no_indices->add_event_codes(1u);
+  histogram_no_indices->add_bucket_counts(2u);
+  histogram_no_indices->add_bucket_counts(4u);
+
+  // A histogram with event vector {2}, and (bucket_index, bucket_count) pairs (3, 4) and (5, 6).
+  //
+  // The numeric index for a count of 4 is 2, so the expected index for ({2}, (3, 4)) is 222.
+  // The numeric index for a count of 6 is 3, so the expected index for ({2}, (5, 6)) is 365.
+  IndexHistogram *histogram_with_indices = histogram_obs->add_index_histograms();
+  histogram_with_indices->add_event_codes(2u);
+  histogram_with_indices->add_bucket_indices(3u);
+  histogram_with_indices->add_bucket_counts(4u);
+  histogram_with_indices->add_bucket_indices(5u);
+  histogram_with_indices->add_bucket_counts(6u);
+
+  lib::statusor::StatusOr<std::vector<uint64_t>> indices =
+      PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def, report_def);
+  ASSERT_TRUE(indices.ok());
+  EXPECT_EQ(indices.ValueOrDie(), expected_indices);
+}
+
+TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerHistogramMetric) {
+  // |metric_def| has 11 valid event vectors.
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
+  auto metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(10);
+
+  // Counting the underflow and overflow buckets, |int_buckets| has 8 + 2 = 10 valid bucket indices.
+  LinearIntegerBuckets int_buckets;
+  int_buckets.set_floor(0);
+  int_buckets.set_num_buckets(8);
+  int_buckets.set_step_size(2);
+  *metric_def.mutable_int_buckets()->mutable_linear() = int_buckets;
+
+  ReportDefinition report_def;
+  report_def.set_max_count(10);
+  report_def.set_num_index_points(6);
+
+  // The general formula for the expected index is:
+  // (numeric_index(count) + num_index_points * bucket_index) * (num_event_vectors) +
+  // event_vector_index.
+  std::vector<uint64_t> expected_indices = {12, 89, 222, 365};
+  Observation observation;
+  IndexHistogramObservation *histogram_obs = observation.mutable_index_histogram();
+
+  // A histogram with event vector {1}, and (bucket_index, bucket_count) pairs (0, 2) and (1, 3).
+  //
+  // The numeric index of a count of 2 is 1, so the expected index for ({1}, (0, 2)) is 12.
+  // The numeric index of a count of 4 is 2, so the expected index for ({1}, (1, 4)) is 89.
+  IndexHistogram *histogram_no_indices = histogram_obs->add_index_histograms();
+  histogram_no_indices->add_event_codes(1u);
+  histogram_no_indices->add_bucket_counts(2u);
+  histogram_no_indices->add_bucket_counts(4u);
+
+  // A histogram with event vector {2}, and (bucket_index, bucket_count) pairs (3, 4) and (5, 6).
+  //
+  // The numeric index for a count of 4 is 2, so the expected index for ({2}, (3, 4)) is 222.
+  // The numeric index for a count of 6 is 3, so the expected index for ({2}, (5, 6)) is 365.
+  IndexHistogram *histogram_with_indices = histogram_obs->add_index_histograms();
+  histogram_with_indices->add_event_codes(2u);
+  histogram_with_indices->add_bucket_indices(3u);
+  histogram_with_indices->add_bucket_counts(4u);
+  histogram_with_indices->add_bucket_indices(5u);
+  histogram_with_indices->add_bucket_counts(6u);
+
+  lib::statusor::StatusOr<std::vector<uint64_t>> indices =
+      PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def, report_def);
+  ASSERT_TRUE(indices.ok());
+  EXPECT_EQ(indices.ValueOrDie(), expected_indices);
+}
+
 TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {
   std::vector<uint64_t> indices;
   auto observations = ObservationsFromIndices(indices);
@@ -441,6 +554,84 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceHistogram) {
 
       EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
     }
+  }
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerMetric) {
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::INTEGER);
+
+  uint32_t max_event_code = 10;
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+
+  IntegerBuckets linear_buckets;
+  linear_buckets.mutable_linear()->set_floor(0);
+  linear_buckets.mutable_linear()->set_num_buckets(3);
+
+  IntegerBuckets exp_buckets;
+  exp_buckets.mutable_exponential()->set_floor(0);
+  exp_buckets.mutable_exponential()->set_num_buckets(3);
+
+  std::vector<IntegerBuckets> bucket_variants = {linear_buckets, exp_buckets};
+
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::FLEETWIDE_HISTOGRAMS);
+  report_def.set_num_index_points(6);
+
+  // There are 11 event codes, 5 histogram buckets (3 registered + 1 underflow + 1 overflow), and 6
+  // numeric index points, for a total of 330 possible indices.
+  uint64_t expected_max_index = 329;
+
+  for (const auto &int_buckets : bucket_variants) {
+    *report_def.mutable_int_buckets() = int_buckets;
+
+    auto max_index = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
+    ASSERT_TRUE(max_index.ok()) << "Failed to get max index with status "
+                                << max_index.status().error_code() << ", "
+                                << max_index.status().error_message();
+
+    EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
+  }
+}
+
+TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerHistogramMetric) {
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
+
+  uint32_t max_event_code = 10;
+  auto dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension 1");
+  dim->set_max_event_code(max_event_code);
+
+  IntegerBuckets linear_buckets;
+  linear_buckets.mutable_linear()->set_floor(0);
+  linear_buckets.mutable_linear()->set_num_buckets(3);
+
+  IntegerBuckets exp_buckets;
+  exp_buckets.mutable_exponential()->set_floor(0);
+  exp_buckets.mutable_exponential()->set_num_buckets(3);
+
+  std::vector<IntegerBuckets> bucket_variants = {linear_buckets, exp_buckets};
+
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::FLEETWIDE_HISTOGRAMS);
+  report_def.set_num_index_points(6);
+
+  // There are 11 event codes, 5 histogram buckets (3 registered + 1 underflow + 1 overflow), and 6
+  // numeric index points, for a total of 330 possible indices.
+  uint64_t expected_max_index = 329;
+
+  for (const auto &int_buckets : bucket_variants) {
+    *metric_def.mutable_int_buckets() = int_buckets;
+
+    auto max_index = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
+    ASSERT_TRUE(max_index.ok()) << "Failed to get max index with status "
+                                << max_index.status().error_code() << ", "
+                                << max_index.status().error_message();
+
+    EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
   }
 }
 

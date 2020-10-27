@@ -97,6 +97,26 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
       }
       return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.ValueOrDie()) - 1;
     }
+    case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
+      lib::statusor::StatusOr<uint32_t> num_buckets =
+          GetNumIntegerBuckets(report_def.int_buckets());
+      switch (metric_def.metric_type()) {
+        case MetricDefinition::INTEGER: {
+          num_buckets = GetNumIntegerBuckets(report_def.int_buckets());
+          break;
+        }
+        case MetricDefinition::INTEGER_HISTOGRAM: {
+          num_buckets = GetNumIntegerBuckets(metric_def.int_buckets());
+          break;
+        }
+        default:
+          return util::Status(util::INVALID_ARGUMENT,
+                              "invalid metric type with FLEETWIDE_HISTOGRAMS report.");
+      }
+      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.ValueOrDie() *
+              report_def.num_index_points()) -
+             1;
+    }
 
     default:
       return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
@@ -127,6 +147,11 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
     case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
     case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
       CB_ASSIGN_OR_RETURN(indices, PrepareIndexVectorForPerDeviceHistogramsReport(
+                                       observation, metric_def, report_def));
+      break;
+    }
+    case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
+      CB_ASSIGN_OR_RETURN(indices, PrepareIndexVectorForFleetwideHistogramsReport(
                                        observation, metric_def, report_def));
       break;
     }
@@ -257,6 +282,49 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceHistogramsReport(const Observation
         bucket_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
   }
 
+  return occurred_indices;
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation &observation,
+                                                               const MetricDefinition &metric_def,
+                                                               const ReportDefinition &report_def) {
+  std::vector<uint64_t> occurred_indices;
+  if (!observation.has_index_histogram()) {
+    return util::Status(util::INVALID_ARGUMENT,
+                        "observation type is not IndexHistogramObservation.");
+  }
+
+  for (const auto &histogram : observation.index_histogram().index_histograms()) {
+    std::vector<uint32_t> event_codes(histogram.event_codes().begin(),
+                                      histogram.event_codes().end());
+    CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
+
+    // If histogram.bucket_indices() is empty, histogram.bucket_counts(i) is the count for the
+    // i-th index in the histogram.
+    if (histogram.bucket_indices_size() == 0) {
+      for (int64_t bucket_index = 0; bucket_index < histogram.bucket_counts_size();
+           ++bucket_index) {
+        uint64_t histogram_index = HistogramBucketAndCountToIndex(
+            histogram.bucket_counts(bucket_index), bucket_index, report_def.max_count(),
+            report_def.num_index_points(), gen_.get());
+        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+            histogram_index, event_vector_index,
+            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+      }
+    } else {
+      // If histogram.bucket_indices() is not empty, histogram.bucket_counts(i) is the count for
+      // the histogram.bucket_indices(i)-th index in the histogram.
+      for (int i = 0; i < histogram.bucket_indices_size(); ++i) {
+        uint64_t histogram_index = HistogramBucketAndCountToIndex(
+            histogram.bucket_counts(i), histogram.bucket_indices(i), report_def.max_count(),
+            report_def.num_index_points(), gen_.get());
+        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+            histogram_index, event_vector_index,
+            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+      }
+    }
+  }
   return occurred_indices;
 }
 
