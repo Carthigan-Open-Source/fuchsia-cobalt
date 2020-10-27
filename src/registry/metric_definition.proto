@@ -505,7 +505,7 @@ enum MetricSemantics {
   // The metric measures the latency of an operation.
   LATENCY = 4;
 
-  // The metric measures the amount of  memory being used.
+  // The metric measures the amount of memory being used.
   MEMORY_USAGE = 5;
 
   // The metric measures something about the devices network communication.
