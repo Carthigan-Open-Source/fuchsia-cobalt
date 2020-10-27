@@ -10,6 +10,7 @@ namespace {
 
 const int64_t kMinValue = -10;
 const int64_t kMaxValue = 50;
+const uint64_t kMaxCount = 100;
 const uint64_t kNumIndexPoints = 5;
 
 }  // namespace
@@ -41,9 +42,13 @@ class PrivateIndexDecodingTest : public testing::Test {
 
   uint64_t MaxEventVectorIndex() { return logger::GetNumEventVectors(metric_dimensions_) - 1; }
 
-  uint64_t MaxIntegerValueIndex() {
+  uint64_t MaxIndexForIntegerValue() {
     return logger::GetNumEventVectors(metric_dimensions_) * kNumIndexPoints - 1;
   }
+
+  uint64_t MinIndexForCount() { return MaxIndexForIntegerValue() + 1; }
+
+  uint64_t MaxIndexForCount() { return 2 * MinIndexForCount() - 1; }
 
   google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> metric_dimensions_;
 };
@@ -80,7 +85,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsIntegerValid) {
   EXPECT_EQ(integer_value, kMinValue);
 
   // Check that the maximum private index is decoded correctly.
-  status = DecodePrivateIndexAsInteger(MaxIntegerValueIndex(), metric_dimensions_, kMinValue,
+  status = DecodePrivateIndexAsInteger(MaxIndexForIntegerValue(), metric_dimensions_, kMinValue,
                                        kMaxValue, kNumIndexPoints, &event_vector, &integer_value);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
@@ -91,8 +96,62 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsIntegerInvalid) {
   std::vector<uint32_t> event_vector;
   int64_t integer_value;
   util::Status status =
-      DecodePrivateIndexAsInteger(MaxIntegerValueIndex() + 1, metric_dimensions_, kMinValue,
+      DecodePrivateIndexAsInteger(MaxIndexForIntegerValue() + 1, metric_dimensions_, kMinValue,
                                   kMaxValue, kNumIndexPoints, &event_vector, &integer_value);
+  EXPECT_FALSE(status.ok());
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidSum) {
+  std::vector<uint32_t> event_vector;
+  SumOrCount sum_or_count;
+  // Check that the minimum private index that corresponds to sum is decoded correctly.
+  util::Status status =
+      DecodePrivateIndexAsSumOrCount(0, metric_dimensions_, kMinValue, kMaxValue, kMaxCount,
+                                     kNumIndexPoints, &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(sum_or_count.type, SumOrCount::SUM);
+  EXPECT_EQ(sum_or_count.sum, kMinValue);
+
+  // Check that the maximum private index that corresponds to a sum is decoded correctly.
+  status = DecodePrivateIndexAsSumOrCount(MaxIndexForIntegerValue(), metric_dimensions_, kMinValue,
+                                          kMaxValue, kMaxCount, kNumIndexPoints, &event_vector,
+                                          &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(sum_or_count.type, SumOrCount::SUM);
+  EXPECT_EQ(sum_or_count.sum, kMaxValue);
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidCount) {
+  std::vector<uint32_t> event_vector;
+  SumOrCount sum_or_count;
+  // Check that the minimum private index that corresponds to a count is decoded correctly.
+  util::Status status =
+      DecodePrivateIndexAsSumOrCount(MinIndexForCount(), metric_dimensions_, kMinValue, kMaxValue,
+                                     kMaxCount, kNumIndexPoints, &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(sum_or_count.type, SumOrCount::COUNT);
+  EXPECT_EQ(sum_or_count.count, 0u);
+
+  // Check that the maximum private index that corresponds to a count is decoded correctly.
+  status =
+      DecodePrivateIndexAsSumOrCount(MaxIndexForCount(), metric_dimensions_, kMinValue, kMaxValue,
+                                     kMaxCount, kNumIndexPoints, &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(sum_or_count.type, SumOrCount::COUNT);
+  EXPECT_EQ(sum_or_count.count, kMaxCount);
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountInvalid) {
+  std::vector<uint32_t> event_vector;
+  SumOrCount sum_or_count;
+
+  util::Status status = DecodePrivateIndexAsSumOrCount(
+      MaxIndexForCount() + 1, metric_dimensions_, kMinValue, kMaxValue, kMaxCount, kNumIndexPoints,
+      &event_vector, &sum_or_count);
   EXPECT_FALSE(status.ok());
 }
 

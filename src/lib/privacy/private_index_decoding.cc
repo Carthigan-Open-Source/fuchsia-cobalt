@@ -6,6 +6,7 @@
 
 namespace cobalt {
 namespace {
+
 util::Status ValidateIndexAsInteger(uint64_t index, uint64_t num_index_points) {
   if (index >= num_index_points) {
     return util::Status(util::INVALID_ARGUMENT,
@@ -13,6 +14,18 @@ util::Status ValidateIndexAsInteger(uint64_t index, uint64_t num_index_points) {
   }
   return util::Status::OK;
 }
+
+util::Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
+  if (index < num_index_points) {
+    return util::Status(util::INVALID_ARGUMENT, "index is less than num_index_points.");
+  }
+  if (index >= 2 * num_index_points) {
+    return util::Status(util::INVALID_ARGUMENT,
+                        "index is greater than or equal to 2 * num_index_points.");
+  }
+  return util::Status::OK;
+}
+
 }  // namespace
 
 util::Status DecodePrivateIndexAsEventVector(
@@ -47,6 +60,40 @@ util::Status DecodePrivateIndexAsInteger(
     return validate_value_index;
   }
   *integer_value = IntegerFromIndex(value_index, min_value, max_value, num_index_points);
+  return util::Status::OK;
+}
+
+cobalt::util::Status DecodePrivateIndexAsSumOrCount(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count) {
+  uint64_t event_vector_index;
+  uint64_t value_index;
+  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
+                                      &value_index, &event_vector_index);
+  if (util::Status decode_event_vector_index =
+          DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
+      !decode_event_vector_index.ok()) {
+    return decode_event_vector_index;
+  }
+
+  if (IsCountIndex(value_index, num_index_points)) {
+    if (util::Status validate_value_index = ValidateIndexAsCount(value_index, num_index_points);
+        !validate_value_index.ok()) {
+      return validate_value_index;
+    }
+    (*sum_or_count).type = SumOrCount::COUNT;
+    (*sum_or_count).count = CountFromIndex(value_index, max_count, num_index_points);
+    return util::Status::OK;
+  }
+
+  if (util::Status validate_value_index = ValidateIndexAsInteger(value_index, num_index_points);
+      !validate_value_index.ok()) {
+    return validate_value_index;
+  }
+  (*sum_or_count).type = SumOrCount::SUM;
+  (*sum_or_count).sum = IntegerFromIndex(value_index, min_value, max_value, num_index_points);
   return util::Status::OK;
 }
 
