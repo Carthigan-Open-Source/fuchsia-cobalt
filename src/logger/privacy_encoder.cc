@@ -306,7 +306,7 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
       for (int64_t bucket_index = 0; bucket_index < histogram.bucket_counts_size();
            ++bucket_index) {
         uint64_t histogram_index = HistogramBucketAndCountToIndex(
-            histogram.bucket_counts(bucket_index), bucket_index, report_def.max_count(),
+            bucket_index, histogram.bucket_counts(bucket_index), report_def.max_count(),
             report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
             histogram_index, event_vector_index,
@@ -317,7 +317,7 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
       // the histogram.bucket_indices(i)-th index in the histogram.
       for (int i = 0; i < histogram.bucket_indices_size(); ++i) {
         uint64_t histogram_index = HistogramBucketAndCountToIndex(
-            histogram.bucket_counts(i), histogram.bucket_indices(i), report_def.max_count(),
+            histogram.bucket_indices(i), histogram.bucket_counts(i), report_def.max_count(),
             report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
             histogram_index, event_vector_index,

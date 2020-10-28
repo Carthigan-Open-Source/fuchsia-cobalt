@@ -34,7 +34,7 @@ uint64_t CountToIndex(uint64_t count, uint64_t max_count, uint64_t num_index_poi
          num_index_points;
 }
 
-uint64_t HistogramBucketAndCountToIndex(uint64_t bucket_count, uint32_t bucket_index,
+uint64_t HistogramBucketAndCountToIndex(uint32_t bucket_index, uint64_t bucket_count,
                                         uint64_t max_count, uint64_t num_index_points,
                                         BitGeneratorInterface<uint32_t>* gen) {
   return IntegerToIndex(static_cast<int64_t>(bucket_count), 0, static_cast<int64_t>(max_count),
@@ -60,7 +60,7 @@ uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_p
 }
 
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
-                                      uint64_t* bucket_count, uint32_t* bucket_index) {
+                                      uint32_t* bucket_index, uint64_t* bucket_count) {
   *bucket_index = static_cast<uint32_t>(index / num_index_points);
   uint64_t numeric_index = index - (*bucket_index * num_index_points);
   *bucket_count = static_cast<uint64_t>(

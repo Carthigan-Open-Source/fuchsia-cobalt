@@ -30,9 +30,9 @@ uint64_t IntegerToIndex(int64_t value, int64_t min_value, int64_t max_value,
 uint64_t CountToIndex(uint64_t count, uint64_t max_count, uint64_t num_index_points,
                       BitGeneratorInterface<uint32_t>* gen);
 
-// Encodes a |bucket_count|, |bucket_index| pair by encoding the |bucket_count| as per the
+// Encodes a |bucket_index|, |bucket_count| pair by encoding the |bucket_count| as per the
 // DoubleToIndex encoding scheme plus an offset equal to |bucket_index| * |num_index_points|.
-uint64_t HistogramBucketAndCountToIndex(uint64_t bucket_count, uint32_t bucket_index,
+uint64_t HistogramBucketAndCountToIndex(uint32_t bucket_index, uint64_t bucket_count,
                                         uint64_t max_count, uint64_t num_index_points,
                                         BitGeneratorInterface<uint32_t>* gen);
 
@@ -50,7 +50,7 @@ uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_p
 
 // Decodes an |index| that was encoded with HistogramBucketAndCountToIndex.
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
-                                      uint64_t* bucket_count, uint32_t* bucket_index);
+                                      uint32_t* bucket_index, uint64_t* bucket_count);
 
 // ValueAndEventVectorIndicesToIndex uniquely maps a |value_index|, |event_vector_index| pair to a
 // single index.

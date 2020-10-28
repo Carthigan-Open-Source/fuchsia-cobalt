@@ -12,6 +12,7 @@ const int64_t kMinValue = -10;
 const int64_t kMaxValue = 50;
 const uint64_t kMaxCount = 100;
 const uint64_t kNumIndexPoints = 5;
+const uint64_t kMaxBucketIndex = 10;
 
 }  // namespace
 
@@ -49,6 +50,16 @@ class PrivateIndexDecodingTest : public testing::Test {
   uint64_t MinIndexForCount() { return MaxIndexForIntegerValue() + 1; }
 
   uint64_t MaxIndexForCount() { return 2 * MinIndexForCount() - 1; }
+
+  uint64_t MaxIndexForHistogramBucket() {
+    return logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1) - 1;
+  }
+
+  uint64_t MaxIndexForHistogramBucketAndCount() {
+    return logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1) *
+               kNumIndexPoints -
+           1;
+  }
 
   google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> metric_dimensions_;
 };
@@ -153,6 +164,69 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountInvalid) {
       MaxIndexForCount() + 1, metric_dimensions_, kMinValue, kMaxValue, kMaxCount, kNumIndexPoints,
       &event_vector, &sum_or_count);
   EXPECT_FALSE(status.ok());
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexValid) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+  // Check that the minimum private index is decoded correctly.
+  util::Status status = DecodePrivateIndexAsHistogramBucketIndex(
+      0, metric_dimensions_, kMaxBucketIndex, &event_vector, &bucket_index);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(bucket_index, 0u);
+
+  // Check that the maximum private index is decoded correctly.
+  status =
+      DecodePrivateIndexAsHistogramBucketIndex(MaxIndexForHistogramBucket(), metric_dimensions_,
+                                               kMaxBucketIndex, &event_vector, &bucket_index);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(bucket_index, kMaxBucketIndex);
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexInvalid) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+
+  util::Status status =
+      DecodePrivateIndexAsHistogramBucketIndex(MaxIndexForHistogramBucket() + 1, metric_dimensions_,
+                                               kMaxBucketIndex, &event_vector, &bucket_index);
+  EXPECT_FALSE(status.ok());
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountValid) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+  uint64_t bucket_count;
+  // Check that the minimum private index is decoded correctly.
+  util::Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
+      0, metric_dimensions_, kMaxBucketIndex, kMaxCount, kNumIndexPoints, &event_vector,
+      &bucket_index, &bucket_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(bucket_index, 0u);
+  EXPECT_EQ(bucket_count, 0u);
+
+  // Check that the maximum private index is decoded correctly.
+  status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
+      MaxIndexForHistogramBucketAndCount(), metric_dimensions_, kMaxBucketIndex, kMaxCount,
+      kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(bucket_index, kMaxBucketIndex);
+  EXPECT_EQ(bucket_count, kMaxCount);
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountInvalid) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+  uint64_t bucket_count;
+
+  util::Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
+      MaxIndexForHistogramBucketAndCount() + 1, metric_dimensions_, kMaxBucketIndex, kMaxCount,
+      kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
+  ASSERT_FALSE(status.ok());
 }
 
 }  // namespace cobalt

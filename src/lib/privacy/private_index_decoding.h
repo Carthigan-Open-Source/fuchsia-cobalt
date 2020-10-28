@@ -55,6 +55,24 @@ util::Status DecodePrivateIndexAsSumOrCount(
     int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count);
 
+// Populates |event_vector| and |bucket_index| with the event vector and histogram bucket index
+// which correspond to |index| according to |metric_dimensions| and |max_bucket_index|, or returns
+// an error status if |index| does not represent a valid (event_vector, bucket_index) pair.
+util::Status DecodePrivateIndexAsHistogramBucketIndex(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    uint32_t max_bucket_index, std::vector<uint32_t>* event_vector, uint32_t* bucket_index);
+
+// Populates |event_vector|, |bucket_index|, and |bucket_count| with the event vector, histogram
+// bucket index, and bucket count which correspond to |index| according to |metric_dimensions|,
+// |max_bucket_index|, |max_count|, and |num_index_points|, or else returns an error status if
+// |index| does not represent a valid (event_vector, bucket_index, bucket_count) tuple.
+util::Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, uint32_t* bucket_index, uint64_t* bucket_count);
+
 }  // namespace cobalt
 
 #endif  // COBALT_SRC_LIB_PRIVACY_PRIVATE_INDEX_DECODING_H_

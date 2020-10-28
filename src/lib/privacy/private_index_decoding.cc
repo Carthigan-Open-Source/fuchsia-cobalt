@@ -26,6 +26,13 @@ util::Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
   return util::Status::OK;
 }
 
+util::Status ValidateIndexAsHistogramBucketIndex(uint32_t index, uint32_t max_bucket_index) {
+  if (index > max_bucket_index) {
+    return util::Status(util::INVALID_ARGUMENT, "index is greater than the maximum bucket index.");
+  }
+  return util::Status::OK;
+}
+
 }  // namespace
 
 util::Status DecodePrivateIndexAsEventVector(
@@ -94,6 +101,56 @@ cobalt::util::Status DecodePrivateIndexAsSumOrCount(
   }
   (*sum_or_count).type = SumOrCount::SUM;
   (*sum_or_count).sum = IntegerFromIndex(value_index, min_value, max_value, num_index_points);
+  return util::Status::OK;
+}
+
+util::Status DecodePrivateIndexAsHistogramBucketIndex(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    uint32_t max_bucket_index, std::vector<uint32_t>* event_vector, uint32_t* bucket_index) {
+  uint64_t event_vector_index;
+  uint64_t value_index;
+  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
+                                      &value_index, &event_vector_index);
+  if (util::Status decode_event_vector_index =
+          DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
+      !decode_event_vector_index.ok()) {
+    return decode_event_vector_index;
+  }
+
+  *bucket_index = static_cast<uint32_t>(value_index);
+  if (util::Status validate_bucket_index =
+          ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
+      !validate_bucket_index.ok()) {
+    return validate_bucket_index;
+  }
+
+  return util::Status::OK;
+}
+
+util::Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, uint32_t* bucket_index, uint64_t* bucket_count) {
+  uint64_t event_vector_index;
+  uint64_t value_index;
+  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
+                                      &value_index, &event_vector_index);
+  if (util::Status decode_event_vector_index =
+          DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
+      !decode_event_vector_index.ok()) {
+    return decode_event_vector_index;
+  }
+
+  HistogramBucketAndCountFromIndex(value_index, max_count, num_index_points, bucket_index,
+                                   bucket_count);
+  if (util::Status validate_bucket_index =
+          ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
+      !validate_bucket_index.ok()) {
+    return validate_bucket_index;
+  }
+
   return util::Status::OK;
 }
 
