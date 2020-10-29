@@ -471,25 +471,7 @@ func TestStringMetrics(t *testing.T) {
 // Tests concerning CUSTOM metrics.
 ////////////////////////////////////////////////////////////////////////////////
 
-// Test that parts can only be set if the metric type is CUSTOM.
-func TestValidatePartsSetOnlyForCustom(t *testing.T) {
-	m := makeValidCustomMetric()
-	m.Parts = map[string]*config.MetricPart{"hello": nil}
-	m.MetricDimensions = nil
-	if err := validateMetricDefinition(m); err != nil {
-		t.Errorf("Rejected valid CUSTOM metric definition: %v", err)
-	}
-
-	for _, mt := range metricTypesExcept(config.MetricDefinition_CUSTOM) {
-		m := makeValidMetric(mt)
-		m.Parts = map[string]*config.MetricPart{"hello": nil}
-		if err := validateMetricDefinition(m); err == nil {
-			t.Errorf("Accepted metric definition with type %s with parts set.", mt)
-		}
-	}
-}
-
-// Test that parts can only be set if the metric type is CUSTOM.
+// Test that proto_name can only be set if the metric type is CUSTOM.
 func TestValidateProtoSetOnlyForCustom(t *testing.T) {
 	m := makeValidCustomMetric()
 
@@ -523,50 +505,19 @@ func TestValidateIntHistogramNoBuckets(t *testing.T) {
 	}
 }
 
-func TestValidateCustomEventCodesSetOld(t *testing.T) {
-	m := makeValidCustomMetric()
-	m.ProtoName = ""
-	m.Parts = map[string]*config.MetricPart{"hello": nil}
-	addDimensions(&m, 1)
-	m.MetricDimensions[0].EventCodes = map[uint32]string{1: "hello"}
-	if err := validateCustom(m); err == nil {
-		t.Error("Accepted CUSTOM metric with event_codes set.")
-	}
-}
-
 func TestValidateCustomEventCodesSet(t *testing.T) {
 	m := makeValidCustomMetric()
-	m.ProtoName = "test.ProtoName"
 	addDimensions(&m, 1)
 	m.MetricDimensions[0].EventCodes = map[uint32]string{1: "hello"}
 
 	if err := validateCustom(m); err == nil {
 		t.Error("Accepted CUSTOM metric with event_codes set.")
-	}
-}
-
-func TestValidateCustomNoParts(t *testing.T) {
-	m := makeValidCustomMetric()
-	m.ProtoName = ""
-	m.Parts = map[string]*config.MetricPart{}
-	if err := validateCustom(m); err == nil {
-		t.Error("Accepted CUSTOM metric with no parts.")
-	}
-}
-
-func TestValidateCustomInvalidPartName(t *testing.T) {
-	m := makeValidCustomMetric()
-	m.ProtoName = ""
-	m.Parts = map[string]*config.MetricPart{"_invalid_name": nil}
-	if err := validateCustom(m); err == nil {
-		t.Error("Accepted CUSTOM metric with invalid part name.")
 	}
 }
 
 func TestValidateCustomNoProtoName(t *testing.T) {
 	m := makeValidCustomMetric()
 	m.ProtoName = ""
-	m.Parts = map[string]*config.MetricPart{}
 
 	if err := validateCustom(m); err == nil {
 		t.Error("Accepted CUSTOM metric with no proto_name.")

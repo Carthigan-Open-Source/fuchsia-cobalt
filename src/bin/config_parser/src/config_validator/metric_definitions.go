@@ -82,11 +82,6 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 		return fmt.Errorf("Metric %s has int_buckets set. int_buckets can only be set for metrics for metric type INT_HISTOGRAM and INTEGER_HISTOGRAM.", m.MetricName)
 	}
 
-	// TODO(ninai): Remove when we have migrated metrics from using parts.
-	if len(m.Parts) > 0 && m.MetricType != config.MetricDefinition_CUSTOM {
-		return fmt.Errorf("Metric %s has parts set. parts can only be set for metrics for metric type CUSTOM.", m.MetricName)
-	}
-
 	if m.ProtoName != "" && m.MetricType != config.MetricDefinition_CUSTOM {
 		return fmt.Errorf("Metric %s has proto_name set. proto_name can only be set for metrics for metric type CUSTOM.", m.MetricName)
 	}
@@ -322,28 +317,7 @@ func validateString(m config.MetricDefinition) error {
 	return nil
 }
 
-// TODO(ninai): remove this function when Cobalt 1.0 is done.
-func validateCustomOld(m config.MetricDefinition) error {
-	if len(m.MetricDimensions) > 0 {
-		return fmt.Errorf("metric_dimensions must not be set for metrics of type CUSTOM")
-	}
-	if len(m.Parts) == 0 {
-		return fmt.Errorf("No parts specified for metric of type CUSTOM.")
-	}
-	for n := range m.Parts {
-		if !validNameRegexp.MatchString(n) {
-			return fmt.Errorf("Invalid part name '%s'. Part names must match the regular expression '%v'", n, validNameRegexp)
-		}
-		// TODO(azani): Validate the MetricPart itself.
-	}
-	return nil
-}
-
 func validateCustom(m config.MetricDefinition) error {
-	if err := validateCustomOld(m); err == nil {
-		return nil
-	}
-
 	if len(m.MetricDimensions) > 0 {
 		return fmt.Errorf("metric_dimensions must not be set for metrics of type CUSTOM")
 	}
