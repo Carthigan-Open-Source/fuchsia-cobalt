@@ -36,6 +36,7 @@ std::string DebugString(const ValuePart& value) {
       break;
     case ValuePart::kBlobValue:
       stream << "[blob value]";
+      break;
     default:
       stream << "unexpected value type";
   }

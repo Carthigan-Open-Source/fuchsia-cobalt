@@ -15,6 +15,7 @@
 #include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/observation_writer.h"
 #include "src/pb/metadata_builder.h"
+#include "src/registry/window_size.pb.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {

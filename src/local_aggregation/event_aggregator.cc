@@ -39,7 +39,7 @@ Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_c
               if (status != kOK) {
                 return status;
               }
-            }
+            } break;
             default:
               continue;
           }
@@ -57,12 +57,12 @@ Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_c
               if (status != kOK) {
                 return status;
               }
-            }
+            } break;
             default:
               continue;
           }
         }
-      }
+      } break;
       default:
         continue;
     }

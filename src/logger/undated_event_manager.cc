@@ -8,8 +8,8 @@
 #include <string>
 
 #include <google/protobuf/stubs/map_util.h>
-#include <src/lib/util/clock.h>
 
+#include "src/lib/util/clock.h"
 #include "src/logger/event_loggers.h"
 #include "src/logger/event_record.h"
 #include "src/registry/metric_definition.pb.h"

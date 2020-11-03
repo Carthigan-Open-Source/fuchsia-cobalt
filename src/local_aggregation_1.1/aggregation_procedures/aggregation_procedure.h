@@ -18,6 +18,7 @@
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
+#include "src/registry/aggregation_window.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
