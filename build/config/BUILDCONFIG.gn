@@ -67,6 +67,7 @@ _shared_binary_target_configs = [
   "//build/config:cobalt_standalone",
   "//build/config:default_warnings",
   "//build/config:shared_library_config",
+  "//build/config:warn_implicit_fallthrough",
   "//build/config:werror",
 ]
 

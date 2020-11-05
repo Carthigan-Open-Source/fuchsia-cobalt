@@ -44,7 +44,7 @@ Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_c
               continue;
           }
         }
-      }
+      } break;
       case MetricDefinition::EVENT_COUNT:
       case MetricDefinition::ELAPSED_TIME:
       case MetricDefinition::FRAME_RATE:
