@@ -165,7 +165,7 @@ Encoder::Result Encoder::EncodeUniqueActivesObservation(
     return result;
   }
   auto* activity_observation = result.observation->mutable_unique_actives();
-  *activity_observation->mutable_aggregation_window() = aggregation_window;
+  activity_observation->mutable_aggregation_window()->CopyFrom(aggregation_window);
   activity_observation->set_event_code(event_code);
   activity_observation->mutable_basic_rappor_obs()->mutable_data()->swap(
       *(basic_rappor_result.observation->mutable_basic_rappor()->mutable_data()));
@@ -182,7 +182,7 @@ Encoder::Result Encoder::EncodePerDeviceNumericObservation(
   auto* integer_event_observation = result.observation->release_numeric_event();
   auto* per_device_observation = result.observation->mutable_per_device_numeric();
   per_device_observation->set_allocated_integer_event_obs(integer_event_observation);
-  *per_device_observation->mutable_aggregation_window() = aggregation_window;
+  per_device_observation->mutable_aggregation_window()->CopyFrom(aggregation_window);
   return result;
 }
 
@@ -192,7 +192,7 @@ Encoder::Result Encoder::EncodePerDeviceHistogramObservation(
     const OnDeviceAggregationWindow& aggregation_window) const {
   auto result = MakeObservation(metric, report, day_index);
   auto* per_device_histogram_obs = result.observation->mutable_per_device_histogram();
-  *per_device_histogram_obs->mutable_aggregation_window() = aggregation_window;
+  per_device_histogram_obs->mutable_aggregation_window()->CopyFrom(aggregation_window);
   auto* histogram_observation = per_device_histogram_obs->mutable_histogram();
   histogram_observation->set_event_code(config::PackEventCodes(event_codes));
   if (!HashComponentNameIfNotEmpty(component,

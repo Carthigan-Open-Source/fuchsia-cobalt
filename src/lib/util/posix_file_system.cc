@@ -83,7 +83,7 @@ lib::statusor::StatusOr<FileSystem::ProtoInputStreamPtr> PosixFileSystem::NewPro
   }
   auto stream = std::make_unique<google::protobuf::io::FileInputStream>(fs, block_size);
   stream->SetCloseOnDelete(true);
-  return StatusOr(std::move(stream));
+  return {std::move(stream)};
 }
 
 lib::statusor::StatusOr<FileSystem::ProtoOutputStreamPtr> PosixFileSystem::NewProtoOutputStream(
@@ -101,7 +101,7 @@ lib::statusor::StatusOr<FileSystem::ProtoOutputStreamPtr> PosixFileSystem::NewPr
   }
   auto stream = std::make_unique<google::protobuf::io::FileOutputStream>(fs, block_size);
   stream->SetCloseOnDelete(true);
-  return StatusOr(std::move(stream));
+  return {std::move(stream)};
 }
 
 }  // namespace cobalt::util
