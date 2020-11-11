@@ -92,8 +92,9 @@ class AggregationProcedure {
   void SetLastTimeInfo(ReportAggregate *aggregate, util::TimeInfo info) const {
     if (IsDaily()) {
       aggregate->mutable_daily()->set_last_day_index(info.day_index);
+    } else {
+      aggregate->mutable_hourly()->set_last_hour_id(info.hour_id);
     }
-    aggregate->mutable_hourly()->set_last_hour_id(info.hour_id);
   }
 
  protected:

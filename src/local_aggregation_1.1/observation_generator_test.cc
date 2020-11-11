@@ -149,12 +149,12 @@ class TestObservationStoreWriter : public observation_store::ObservationStoreWri
       watcher_;
 };
 
-TEST_F(ObservationGeneratorTest, GeneratesObservationsAsExpected) {
+TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsAsExpected) {
   const uint32_t kMaxHourId = 101;
 
   {
     MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
-    auto* report =
+    ReportAggregate* report =
         &(*aggregate.aggregate()
                ->mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
     for (uint32_t i = 1; i <= kMaxHourId; i += 2) {
@@ -185,11 +185,57 @@ TEST_F(ObservationGeneratorTest, GeneratesObservationsAsExpected) {
   for (uint32_t i = 1; i <= kMaxHourId; i += 4) {
     GenerateObservationsOnce(TimeInfo::FromHourId(i), TimeInfo::FromHourId(i));
 
-    ASSERT_EQ(last_metadata->customer_id(), kCustomerId);
+    EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
+    EXPECT_EQ(last_metadata->day_index(), util::HourIdToDayIndex(i)) << "Error for i: " << i;
     ASSERT_TRUE(last_observation);
     ASSERT_TRUE(last_observation->has_integer());
     ASSERT_GT(last_observation->integer().values_size(), 0);
-    ASSERT_EQ(last_observation->integer().values(0).value(), i * 100);
+    EXPECT_EQ(last_observation->integer().values(0).value(), i * 100);
+  }
+}
+
+TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpected) {
+  const uint32_t kMaxDayIndex = 5;
+
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()
+               ->mutable_by_report_id())[kOccurrenceMetricUniqueDeviceCountsReport1DayReportId];
+    for (uint32_t i = 1; i <= kMaxDayIndex; i += 1) {
+      (*(*report->mutable_daily()->mutable_by_day_index())[i].mutable_by_event_code())[0]
+          .set_at_least_once(true);
+      (*report->mutable_daily()->mutable_by_day_index())[i].add_event_vectors(0);
+    }
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::unique_ptr<ObservationMetadata> last_metadata;
+  std::unique_ptr<Observation> last_observation;
+  TestObservationStoreWriter test_writer(
+      [&last_metadata, &last_observation](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
+          last_metadata = std::move(metadata);
+          if (observation->has_unencrypted()) {
+            last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  ConstructObservationGenerator(&observation_writer, std::make_unique<FakePrivacyEncoder>(false));
+
+  for (uint32_t i = 1; i <= kMaxDayIndex; i += 1) {
+    GenerateObservationsOnce(TimeInfo::FromDayIndex(i), TimeInfo::FromDayIndex(i));
+
+    EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
+    EXPECT_EQ(last_metadata->day_index(), i);
+    ASSERT_TRUE(last_observation);
+    ASSERT_TRUE(last_observation->has_integer());
+    ASSERT_EQ(last_observation->integer().values_size(), 1);
+    EXPECT_EQ(last_observation->integer().values(0).value(), 1);
   }
 }
 
