@@ -20,7 +20,7 @@
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation/test_utils/test_event_aggregator_mgr.h"
-#include "src/local_aggregation_1.1/local_aggregation.h"
+#include "src/local_aggregation_1_1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
@@ -1694,7 +1694,7 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistograms) {
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
   EXPECT_EQ(kOK, status);
-  // TODO(camrdale): once local_aggregation_1.1 supports testing like the event aggregator does,
+  // TODO(camrdale): once local_aggregation_1_1 supports testing like the event aggregator does,
   // add something like this check for the new local aggregation:
   // EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
@@ -1728,7 +1728,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeans) {
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
   EXPECT_EQ(kOK, status);
-  // TODO(camrdale): once local_aggregation_1.1 supports testing like the event aggregator does,
+  // TODO(camrdale): once local_aggregation_1_1 supports testing like the event aggregator does,
   // add something like this check for the new local aggregation:
   // EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
@@ -1777,7 +1777,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
   EXPECT_EQ(kOK, status);
-  // TODO(camrdale): once local_aggregation_1.1 supports testing like the event aggregator does,
+  // TODO(camrdale): once local_aggregation_1_1 supports testing like the event aggregator does,
   // add something like this check for the new local aggregation:
   // EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
@@ -1810,7 +1810,7 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistograms) {
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
   EXPECT_EQ(kOK, status);
-  // TODO(camrdale): once local_aggregation_1.1 supports testing like the event aggregator does,
+  // TODO(camrdale): once local_aggregation_1_1 supports testing like the event aggregator does,
   // add something like this check for the new local aggregation:
   // EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }

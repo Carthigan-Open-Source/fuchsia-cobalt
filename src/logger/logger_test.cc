@@ -18,7 +18,7 @@
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation/test_utils/test_event_aggregator_mgr.h"
-#include "src/local_aggregation_1.1/local_aggregation.h"
+#include "src/local_aggregation_1_1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
@@ -406,7 +406,7 @@ TEST_F(LoggerTest, LogOccurrence) {
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
-  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // TODO(camrdale): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
   //                                           observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
@@ -424,7 +424,7 @@ TEST_F(LoggerTest, LogOccurrence) {
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
-  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // TODO(camrdale): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
   //                                           observation_store_.get(), update_recipient_.get()));
 }
@@ -438,7 +438,7 @@ TEST_F(LoggerTest, LogInteger) {
   // Use no event codes when the metric has one dimension. Expect kOK.
   ASSERT_EQ(kOK, logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId,
                                      5123, std::vector<uint32_t>({})));
-  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // TODO(camrdale): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
   //                                           observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
@@ -451,7 +451,7 @@ TEST_F(LoggerTest, LogInteger) {
   // All good
   ASSERT_EQ(kOK, logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId,
                                      5123, std::vector<uint32_t>({45})));
-  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // TODO(camrdale): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
   //                                          observation_store_.get(), update_recipient_.get()));
 }
@@ -463,7 +463,7 @@ TEST_F(LoggerTest, LogIntegerHistogram) {
   ASSERT_EQ(
       kOK, logger_->LogIntegerHistogram(testing::all_report_types::kNewFileSystemWriteTimesMetricId,
                                         std::move(histogram), std::vector<uint32_t>({47})));
-  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // TODO(camrdale): once local_aggregation_1_1 supports testing, enable this.
   // Observation observation;
   // uint32_t expected_report_id =
   //     testing::all_report_types::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
@@ -500,7 +500,7 @@ TEST_F(LoggerTest, LogString) {
   ASSERT_EQ(kOK, logger_->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
                                     std::vector<uint32_t>({})));
 
-  // TODO(camrdale): once local_aggregation_1.1 supports testing, enable this.
+  // TODO(camrdale): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
   //                                           observation_store_.get(), update_recipient_.get()));
 }

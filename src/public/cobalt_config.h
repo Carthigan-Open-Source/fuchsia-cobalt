@@ -10,7 +10,7 @@
 #include "src/lib/clearcut/http_client.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
-#include "src/local_aggregation_1.1/local_aggregate_storage/local_aggregate_storage.h"
+#include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context.h"
 #include "src/public/activity_listener_interface.h"
 #include "src/registry/metric_definition.pb.h"

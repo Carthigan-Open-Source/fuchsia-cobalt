@@ -10,7 +10,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/local_aggregation/event_aggregator.h"
-#include "src/local_aggregation_1.1/local_aggregation.h"
+#include "src/local_aggregation_1_1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
