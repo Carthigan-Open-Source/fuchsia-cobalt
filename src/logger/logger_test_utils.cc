@@ -305,25 +305,49 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
     return false;
   }
   for (auto i = 0u; i < expected_num_observations; i++) {
-    const auto& numeric_event = observations[i].numeric_event();
-    EXPECT_EQ(expected_event_code, numeric_event.event_code());
-    if (expected_event_code != numeric_event.event_code()) {
-      return false;
-    }
-    if (expected_component_name.empty()) {
-      EXPECT_TRUE(numeric_event.component_name_hash().empty());
-      if (!numeric_event.component_name_hash().empty()) {
+    switch (observations[i].observation_type_case()) {
+      case Observation::ObservationTypeCase::kNumericEvent: {
+        const auto& numeric_event = observations[i].numeric_event();
+        EXPECT_EQ(expected_event_code, numeric_event.event_code());
+        if (expected_event_code != numeric_event.event_code()) {
+          return false;
+        }
+        if (expected_component_name.empty()) {
+          EXPECT_TRUE(numeric_event.component_name_hash().empty());
+          if (!numeric_event.component_name_hash().empty()) {
+            return false;
+          }
+        } else {
+          EXPECT_EQ(numeric_event.component_name_hash().size(), kComponentNameHashSize);
+          if (numeric_event.component_name_hash().size() != kComponentNameHashSize) {
+            return false;
+          }
+        }
+        EXPECT_EQ(expected_int_value, numeric_event.value());
+        if (expected_int_value != numeric_event.value()) {
+          return false;
+        }
+      } break;
+      case Observation::ObservationTypeCase::kInteger: {
+        const auto& integer = observations[i].integer();
+        EXPECT_EQ(integer.values_size(), 1);
+        if (integer.values_size() < 1) {
+          return false;
+        }
+        const auto& integer_value = integer.values(0);
+        EXPECT_EQ(expected_event_code, integer_value.event_codes(0));
+        if (expected_event_code != integer_value.event_codes(0)) {
+          return false;
+        }
+        EXPECT_EQ(expected_int_value, integer_value.value());
+        if (expected_int_value != integer_value.value()) {
+          return false;
+        }
+      } break;
+      default:
+        LOG(ERROR) << "Saw unexpected observation_type_case: "
+                   << observations[i].observation_type_case();
         return false;
-      }
-    } else {
-      EXPECT_EQ(numeric_event.component_name_hash().size(), kComponentNameHashSize);
-      if (numeric_event.component_name_hash().size() != kComponentNameHashSize) {
-        return false;
-      }
-    }
-    EXPECT_EQ(expected_int_value, numeric_event.value());
-    if (expected_int_value != numeric_event.value()) {
-      return false;
     }
   }
   return true;

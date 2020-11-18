@@ -244,6 +244,7 @@ source_set("testing_constants") {
 
   public_deps = [
     "test_registries:all_report_types_test_registry",
+    "test_registries:cobalt1.1_migration_registry",
     "test_registries:cobalt1.1_test_registry",
     "test_registries:mixed_time_zone_test_registry",
     "test_registries:per_device_histogram_test_registry",
@@ -327,6 +328,7 @@ source_set("logger_test") {
   sources = [ "logger_test.cc" ]
 
   deps = [
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/system_data:client_secret",
   ]

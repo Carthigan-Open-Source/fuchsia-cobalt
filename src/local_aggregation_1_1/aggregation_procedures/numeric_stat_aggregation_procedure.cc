@@ -37,7 +37,8 @@ std::unique_ptr<NumericStatAggregationProcedure> NumericStatAggregationProcedure
     case ReportDefinition::PERCENTILE_N:
       return std::make_unique<PercentileNNumericStatAggregationProcedure>(metric, report);
     default:
-      LOG(ERROR) << "Unexpected aggregation procedure. Nothing will be collected";
+      LOG(ERROR) << "Unexpected aggregation procedure " << report.local_aggregation_procedure()
+                 << ". Nothing will be collected " << report.report_name();
       return nullptr;
   }
 }

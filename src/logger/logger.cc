@@ -7,8 +7,10 @@
 #include <memory>
 #include <string>
 
+#include "google/protobuf/repeated_field.h"
 #include "src/logger/event_loggers.h"
 #include "src/logger/event_record.h"
+#include "src/logger/status.h"
 #include "src/logging.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
@@ -90,10 +92,36 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
 
 Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  Status replacement_status = kOK;
+  if (event_record->metric()->replacement_metric_id() != 0) {
+    auto replacement_event_record = std::make_unique<EventRecord>(
+        project_context_, event_record->metric()->replacement_metric_id());
+    switch (replacement_event_record->metric()->metric_type()) {
+      case MetricDefinition::OCCURRENCE: {
+        replacement_status =
+            LogOccurrence(replacement_event_record->metric()->id(), 1, {event_code});
+        if (replacement_status != kOK) {
+          LOG(WARNING) << "Failed to log replacement metric "
+                       << replacement_event_record->FullMetricName() << " for metric "
+                       << event_record->FullMetricName() << ": " << replacement_status;
+        }
+      } break;
+      default:
+        replacement_status = kInvalidConfig;
+        LOG(WARNING) << "Unable to log replacement metric "
+                     << replacement_event_record->FullMetricName() << " for metric "
+                     << event_record->FullMetricName() << ": " << replacement_status;
+        break;
+    }
+  }
   internal_metrics_->LoggerCalled(LoggerMethod::LogEvent, project_context_->project());
   auto* event_occurred_event = event_record->event()->mutable_event_occurred_event();
   event_occurred_event->set_event_code(event_code);
-  return Log(metric_id, MetricDefinition::EVENT_OCCURRED, std::move(event_record));
+  Status status = Log(metric_id, MetricDefinition::EVENT_OCCURRED, std::move(event_record));
+  if (replacement_status != kOK) {
+    return replacement_status;
+  }
+  return status;
 }
 
 Status Logger::LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
@@ -101,52 +129,239 @@ Status Logger::LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& ev
                              uint32_t count) {
   internal_metrics_->LoggerCalled(LoggerMethod::LogEventCount, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  Status replacement_status = kOK;
+  if (event_record->metric()->replacement_metric_id() != 0) {
+    PauseInternalLogging();
+    auto replacement_event_record = std::make_unique<EventRecord>(
+        project_context_, event_record->metric()->replacement_metric_id());
+    switch (replacement_event_record->metric()->metric_type()) {
+      case MetricDefinition::OCCURRENCE: {
+        replacement_status =
+            LogOccurrence(replacement_event_record->metric()->id(), count, event_codes);
+        if (replacement_status != kOK) {
+          LOG(WARNING) << "Failed to log replacement metric "
+                       << replacement_event_record->FullMetricName() << " for metric "
+                       << event_record->FullMetricName() << ": " << replacement_status;
+        }
+      } break;
+      case MetricDefinition::STRING: {
+        for (int i = 0; i < count; i++) {
+          replacement_status =
+              LogString(replacement_event_record->metric()->id(), component, event_codes);
+          if (replacement_status != kOK) {
+            LOG(WARNING) << "Failed to log replacement metric "
+                         << replacement_event_record->FullMetricName() << " for metric "
+                         << event_record->FullMetricName() << ": " << replacement_status;
+            break;
+          }
+        }
+
+      } break;
+      default:
+        replacement_status = kInvalidConfig;
+        LOG(WARNING) << "Unable to log replacement metric "
+                     << replacement_event_record->FullMetricName() << " for metric "
+                     << event_record->FullMetricName() << ": " << replacement_status;
+        break;
+    }
+    ResumeInternalLogging();
+  }
   auto* event_count_event = event_record->event()->mutable_event_count_event();
   CopyEventCodesAndComponent(event_codes, component, event_count_event);
   event_count_event->set_period_duration_micros(period_duration_micros);
   event_count_event->set_count(count);
-  return Log(metric_id, MetricDefinition::EVENT_COUNT, std::move(event_record));
+  Status status = Log(metric_id, MetricDefinition::EVENT_COUNT, std::move(event_record));
+  if (replacement_status != kOK) {
+    return replacement_status;
+  }
+  return status;
 }
 
+const int64_t kNanosecondsPerMicrosecond = 1000;
+const int64_t kMicrosecondsPerMillisecond = 1000;
+const int64_t kMicrosecondsPerSecond = kMicrosecondsPerMillisecond * 1000;
+const int64_t kMicrosecondsPerMinute = kMicrosecondsPerSecond * 60;
 Status Logger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                               const std::string& component, int64_t elapsed_micros) {
   internal_metrics_->LoggerCalled(LoggerMethod::LogElapsedTime, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  Status replacement_status = kOK;
+  if (event_record->metric()->replacement_metric_id() != 0) {
+    PauseInternalLogging();
+    auto replacement_event_record = std::make_unique<EventRecord>(
+        project_context_, event_record->metric()->replacement_metric_id());
+    switch (replacement_event_record->metric()->metric_type()) {
+      case MetricDefinition::INTEGER: {
+        int64_t converted_value = 0;
+        switch (replacement_event_record->metric()->metric_units()) {
+          case cobalt::MetricUnits::NANOSECONDS:
+            converted_value = elapsed_micros * kNanosecondsPerMicrosecond;
+            break;
+          case cobalt::MetricUnits::MICROSECONDS:
+            converted_value = elapsed_micros;
+            break;
+          case cobalt::MetricUnits::MILLISECONDS:
+            converted_value = elapsed_micros / kMicrosecondsPerMillisecond;
+            break;
+          case cobalt::MetricUnits::SECONDS:
+            converted_value = elapsed_micros / kMicrosecondsPerSecond;
+            break;
+          case cobalt::MetricUnits::MINUTES:
+            converted_value = elapsed_micros / kMicrosecondsPerMinute;
+            break;
+          default:
+            // We can't reasonably convert this value, so we use the original value.
+            converted_value = elapsed_micros;
+            break;
+        }
+        replacement_status =
+            LogInteger(replacement_event_record->metric()->id(), converted_value, event_codes);
+        if (replacement_status != kOK) {
+          LOG(WARNING) << "Failed to log replacement metric "
+                       << replacement_event_record->FullMetricName() << " for metric "
+                       << event_record->FullMetricName() << ": " << replacement_status;
+        }
+      } break;
+      default:
+        replacement_status = kInvalidConfig;
+        LOG(WARNING) << "Unable to log replacement metric "
+                     << replacement_event_record->FullMetricName() << " for metric "
+                     << event_record->FullMetricName() << ": " << replacement_status;
+        break;
+    }
+    ResumeInternalLogging();
+  }
   auto* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
   CopyEventCodesAndComponent(event_codes, component, elapsed_time_event);
   elapsed_time_event->set_elapsed_micros(elapsed_micros);
-  return Log(metric_id, MetricDefinition::ELAPSED_TIME, std::move(event_record));
+  Status status = Log(metric_id, MetricDefinition::ELAPSED_TIME, std::move(event_record));
+  if (replacement_status != kOK) {
+    return replacement_status;
+  }
+  return status;
 }
 
 Status Logger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                             const std::string& component, float fps) {
   internal_metrics_->LoggerCalled(LoggerMethod::LogFrameRate, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  Status replacement_status = kOK;
+  if (event_record->metric()->replacement_metric_id() != 0) {
+    PauseInternalLogging();
+    auto replacement_event_record = std::make_unique<EventRecord>(
+        project_context_, event_record->metric()->replacement_metric_id());
+    switch (replacement_event_record->metric()->metric_type()) {
+      case MetricDefinition::INTEGER: {
+        replacement_status =
+            // NOLINTNEXTLINE readability-magic-numbers
+            LogInteger(replacement_event_record->metric()->id(), std::round(fps * 1000.0),
+                       event_codes);
+        if (replacement_status != kOK) {
+          LOG(WARNING) << "Failed to log replacement metric "
+                       << replacement_event_record->FullMetricName() << " for metric "
+                       << event_record->FullMetricName() << ": " << replacement_status;
+        }
+        break;
+      }
+      default:
+        replacement_status = kInvalidConfig;
+        LOG(WARNING) << "Unable to log replacement metric "
+                     << replacement_event_record->FullMetricName() << " for metric "
+                     << event_record->FullMetricName() << ": " << replacement_status;
+        break;
+    }
+    ResumeInternalLogging();
+  }
   auto* frame_rate_event = event_record->event()->mutable_frame_rate_event();
   CopyEventCodesAndComponent(event_codes, component, frame_rate_event);
   // NOLINTNEXTLINE readability-magic-numbers
   frame_rate_event->set_frames_per_1000_seconds(std::round(fps * 1000.0));
-  return Log(metric_id, MetricDefinition::FRAME_RATE, std::move(event_record));
+  Status status = Log(metric_id, MetricDefinition::FRAME_RATE, std::move(event_record));
+  if (replacement_status != kOK) {
+    return replacement_status;
+  }
+  return status;
 }
 
 Status Logger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                               const std::string& component, int64_t bytes) {
   internal_metrics_->LoggerCalled(LoggerMethod::LogMemoryUsage, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  Status replacement_status = kOK;
+  if (event_record->metric()->replacement_metric_id() != 0) {
+    PauseInternalLogging();
+    auto replacement_event_record = std::make_unique<EventRecord>(
+        project_context_, event_record->metric()->replacement_metric_id());
+    switch (replacement_event_record->metric()->metric_type()) {
+      case MetricDefinition::INTEGER: {
+        replacement_status =
+            LogInteger(replacement_event_record->metric()->id(), bytes, event_codes);
+        if (replacement_status != kOK) {
+          LOG(WARNING) << "Failed to log replacement metric "
+                       << replacement_event_record->FullMetricName() << " for metric "
+                       << event_record->FullMetricName() << ": " << replacement_status;
+        }
+        break;
+      }
+      default:
+        replacement_status = kInvalidConfig;
+        LOG(WARNING) << "Unable to log replacement metric "
+                     << replacement_event_record->FullMetricName() << " for metric "
+                     << event_record->FullMetricName() << ": " << replacement_status;
+        break;
+    }
+    ResumeInternalLogging();
+  }
   auto* memory_usage_event = event_record->event()->mutable_memory_usage_event();
   CopyEventCodesAndComponent(event_codes, component, memory_usage_event);
   memory_usage_event->set_bytes(bytes);
-  return Log(metric_id, MetricDefinition::MEMORY_USAGE, std::move(event_record));
+  Status status = Log(metric_id, MetricDefinition::MEMORY_USAGE, std::move(event_record));
+  if (replacement_status != kOK) {
+    return replacement_status;
+  }
+  return status;
 }
 
 Status Logger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                                const std::string& component, HistogramPtr histogram) {
   internal_metrics_->LoggerCalled(LoggerMethod::LogIntHistogram, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  Status replacement_status = kOK;
+  if (event_record->metric()->replacement_metric_id() != 0) {
+    PauseInternalLogging();
+    auto replacement_event_record = std::make_unique<EventRecord>(
+        project_context_, event_record->metric()->replacement_metric_id());
+    switch (replacement_event_record->metric()->metric_type()) {
+      case MetricDefinition::INTEGER_HISTOGRAM: {
+        auto histogram_copy =
+            std::make_unique<google::protobuf::RepeatedPtrField<cobalt::HistogramBucket>>();
+        histogram_copy->CopyFrom(*histogram.get());
+        replacement_status = LogIntegerHistogram(replacement_event_record->metric()->id(),
+                                                 std::move(histogram_copy), event_codes);
+        if (replacement_status != kOK) {
+          LOG(WARNING) << "Failed to log replacement metric "
+                       << replacement_event_record->FullMetricName() << " for metric "
+                       << event_record->FullMetricName() << ": " << replacement_status;
+        }
+        break;
+      }
+      default:
+        replacement_status = kInvalidConfig;
+        LOG(WARNING) << "Unable to log replacement metric "
+                     << replacement_event_record->FullMetricName() << " for metric "
+                     << event_record->FullMetricName() << ": " << replacement_status;
+        break;
+    }
+    ResumeInternalLogging();
+  }
   auto* int_histogram_event = event_record->event()->mutable_int_histogram_event();
   CopyEventCodesAndComponent(event_codes, component, int_histogram_event);
   int_histogram_event->mutable_buckets()->Swap(histogram.get());
-  return Log(metric_id, MetricDefinition::INT_HISTOGRAM, std::move(event_record));
+  Status status = Log(metric_id, MetricDefinition::INT_HISTOGRAM, std::move(event_record));
+  if (replacement_status != kOK) {
+    return replacement_status;
+  }
+  return status;
 }
 
 Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,

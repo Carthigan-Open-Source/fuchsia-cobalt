@@ -15,6 +15,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/lib/util/hash.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation/test_utils/test_event_aggregator_mgr.h"
@@ -24,6 +25,7 @@
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/status.h"
+#include "src/logger/test_registries/cobalt1.1_migration_registry.cb.h"
 #include "src/logger/testing_constants.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
@@ -140,6 +142,12 @@ class LoggerTest : public util::testing::TestWithFiles {
     observation_store_->metadata_received.clear();
     observation_store_->ResetObservationCounter();
     update_recipient_->invocation_count = 0;
+  }
+
+  void GenerateAggregatedObservations(uint32_t day_delta) {
+    local_aggregation_->GenerateAggregatedObservations(
+        util::TimeInfo::FromDayIndex(CurrentDayIndex(MetricDefinition::UTC) + day_delta),
+        util::TimeInfo::FromDayIndex(CurrentDayIndex(MetricDefinition::LOCAL) + day_delta));
   }
 
   std::unique_ptr<Logger> logger_;
@@ -528,6 +536,227 @@ TEST_F(LoggerTest, LogCustomEvent) {
 #else
     EXPECT_TRUE(MessageDifferencer::Equals(obs_dimension, values[i]));
 #endif
+  }
+}
+
+TEST_F(LoggerTest, MirrorEventFromEventOccurred) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  // Use no event codes when the metric has one dimension. Expect kOk.
+  EXPECT_EQ(kOK, logger_->LogEvent(
+                     testing::cobalt_1_1_migration::kEventOccurredOldMetricId,
+                     testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+
+  ResetObservationStore();
+
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kEventOccuredNewEventOccurredNew7DayActivesReportId,
+  };
+  EXPECT_TRUE(CheckNumericEventObservations(
+      expected_report_ids,
+      testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 1,
+      observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, MirrorEventFromEventCount) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  // Use no event codes when the metric has one dimension. Expect kOk.
+  EXPECT_EQ(kOK,
+            logger_->LogEventCount(
+                testing::cobalt_1_1_migration::kEventCountMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "", 0, 303));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kEventCountNewEventCountNewNumericStatsReportId,
+  };
+
+  EXPECT_TRUE(CheckNumericEventObservations(
+      expected_report_ids,
+      testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 303,
+      observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, MirrorEventFromEventCountWithComponent) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  // Use no event codes when the metric has one dimension. Expect kOk.
+  EXPECT_EQ(kOK,
+            logger_->LogEventCount(
+                testing::cobalt_1_1_migration::kEventComponentCountMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "string_component", 0, 303));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kEventComponentCountNewStringCounstReportId};
+
+  // Check that no immediate Observations were generated.
+  std::vector<Observation> observations(1);
+  ASSERT_TRUE(FetchObservations(&observations, expected_report_ids, observation_store_.get(),
+                                update_recipient_.get()));
+
+  ASSERT_EQ(observations.at(0).observation_type_case(),
+            Observation::ObservationTypeCase::kStringHistogram);
+  const StringHistogramObservation& obs = observations.at(0).string_histogram();
+  ASSERT_EQ(obs.string_hashes_size(), 1);
+  EXPECT_EQ(obs.string_hashes(0), util::FarmhashFingerprint("string_component"));
+  ASSERT_EQ(obs.string_histograms_size(), 1);
+
+  const IndexHistogram& hist = obs.string_histograms(0);
+  EXPECT_EQ(hist.event_codes(0),
+            testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green);
+  ASSERT_EQ(hist.bucket_indices_size(), 1);
+  ASSERT_EQ(hist.bucket_counts_size(), 1);
+  EXPECT_EQ(hist.bucket_indices(0), 0);
+  EXPECT_EQ(hist.bucket_counts(0), 303);
+}
+
+TEST_F(LoggerTest, MirrorEventFromElapsedTime) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  EXPECT_EQ(kOK,
+            logger_->LogElapsedTime(
+                testing::cobalt_1_1_migration::kElapsedTimeMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "", 1023));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kNewElapsedTimeNumericStatsReportId,
+  };
+
+  EXPECT_TRUE(CheckNumericEventObservations(
+      expected_report_ids,
+      testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 1023,
+      observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, MirrorEventFromFrameRate) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  EXPECT_EQ(kOK,
+            logger_->LogFrameRate(
+                testing::cobalt_1_1_migration::kFrameRateMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "", 59));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kNewFrameRateNumericStatsReportId,
+  };
+
+  EXPECT_TRUE(CheckNumericEventObservations(
+      expected_report_ids,
+      testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 59000,
+      observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, MirrorEventFromMemoryUsage) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  EXPECT_EQ(kOK,
+            logger_->LogMemoryUsage(
+                testing::cobalt_1_1_migration::kMemoryUsageMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "", 59));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kNewMemoryUsageNumericStatsReportId,
+  };
+
+  EXPECT_TRUE(CheckNumericEventObservations(
+      expected_report_ids,
+      testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 59,
+      observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, MirrorEventFromIntHistogram) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  std::vector<uint32_t> indices = {0, 1, 2, 3};
+  std::vector<uint32_t> counts = {100, 101, 102, 103};
+  auto histogram = testing::NewHistogram(indices, counts);
+  EXPECT_EQ(kOK,
+            logger_->LogIntHistogram(
+                testing::cobalt_1_1_migration::kIntHistogramMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "", std::move(histogram)));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kIntegerHistogramFleetwideReportId,
+  };
+
+  // Check that no immediate Observations were generated.
+  std::vector<Observation> observations(1);
+  ASSERT_TRUE(FetchObservations(&observations, expected_report_ids, observation_store_.get(),
+                                update_recipient_.get()));
+
+  ASSERT_EQ(observations.at(0).observation_type_case(),
+            Observation::ObservationTypeCase::kIndexHistogram);
+  const IndexHistogramObservation& obs = observations.at(0).index_histogram();
+  ASSERT_EQ(obs.index_histograms_size(), 1);
+
+  const IndexHistogram& hist = obs.index_histograms(0);
+  EXPECT_EQ(hist.event_codes(0),
+            testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green);
+  ASSERT_EQ(hist.bucket_indices_size(), 4);
+  ASSERT_EQ(hist.bucket_counts_size(), 4);
+  for (int i = 0; i < indices.size(); i++) {
+    EXPECT_EQ(hist.bucket_counts(i), counts[hist.bucket_indices(i)]);
   }
 }
 
