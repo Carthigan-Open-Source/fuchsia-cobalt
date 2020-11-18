@@ -555,6 +555,232 @@ func TestValidateMetricDefinitionSemanticsForCobalt11MetricTypesOnly(t *testing.
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Tests concerning replacement_metric_id metrics.
+////////////////////////////////////////////////////////////////////////////////
+func TestValidateReplacementMetricIdForEventOccurredAndEventCount(t *testing.T) {
+	sourceTypes := []config.MetricDefinition_MetricType{
+		config.MetricDefinition_EVENT_OCCURRED,
+		config.MetricDefinition_EVENT_COUNT,
+	}
+	for _, source := range sourceTypes {
+		for _, replacement := range cobalt11MetricTypes() {
+			m1 := makeValidMetric(source)
+			m1.MetricName = "Event1"
+			m1.Id = 1
+			m1.ReplacementMetricId = 2
+
+			m2 := makeValidMetric(replacement)
+			m2.MetricName = "Event2"
+			m2.Id = 2
+			m2.MetricDimensions = m1.MetricDimensions
+
+			metrics := []*config.MetricDefinition{&m1, &m2}
+
+			if replacement == config.MetricDefinition_OCCURRENCE || replacement == config.MetricDefinition_STRING {
+				if err := validateConfiguredMetricDefinitions(metrics); err != nil {
+					t.Errorf("Rejected Cobalt 1.1 metric with valid replacement_metric_id field %v", err)
+				}
+			} else {
+				if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+					t.Errorf("Accepted Cobalt 1.1 metric with invalid replacement_metric_id")
+				}
+			}
+		}
+	}
+}
+
+func TestValidateReplacementMetricIdForEventCountToOccurrenceWithComponent(t *testing.T) {
+	m1 := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	m1.MetricName = "Event1"
+	m1.Id = 1
+	m1.ReplacementMetricId = 2
+
+	r1 := makeValidReport()
+	m1.Reports = []*config.ReportDefinition{&r1}
+
+	m2 := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	m2.MetricName = "Event2"
+	m2.Id = 2
+	m2.MetricDimensions = m1.MetricDimensions
+
+	metrics := []*config.MetricDefinition{&m1, &m2}
+
+	r1.CandidateList = []string{""}
+	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+		t.Errorf("Accepted report with candidates")
+	}
+
+	r1.CandidateList = nil
+	r1.CandidateFile = "file"
+	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+		t.Errorf("Accepted report with candidates")
+	}
+}
+
+func TestValidateReplacementMetricIdForEventCountToStringWithComponent(t *testing.T) {
+	m1 := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	m1.MetricName = "Event1"
+	m1.Id = 1
+	m1.ReplacementMetricId = 2
+
+	r1 := makeValidReport()
+	m1.Reports = []*config.ReportDefinition{&r1}
+
+	m2 := makeValidMetric(config.MetricDefinition_STRING)
+	m2.MetricName = "Event2"
+	m2.Id = 2
+	m2.MetricDimensions = m1.MetricDimensions
+
+	metrics := []*config.MetricDefinition{&m1, &m2}
+
+	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+		t.Errorf("Accepted Cobalt 1.1 metric with missing candidate declaration")
+	}
+
+	r1.CandidateList = []string{""}
+	if err := validateConfiguredMetricDefinitions(metrics); err != nil {
+		t.Errorf("Rejected Cobalt 1.1 metric with valid replacement_metric_id field %v", err)
+	}
+
+	r1.CandidateList = nil
+	r1.CandidateFile = "file"
+	if err := validateConfiguredMetricDefinitions(metrics); err != nil {
+		t.Errorf("Rejected Cobalt 1.1 metric with valid replacement_metric_id field %v", err)
+	}
+}
+
+func TestValidateReplacementMetricIdForIntHistogramWithComponent(t *testing.T) {
+	m1 := makeValidMetric(config.MetricDefinition_INT_HISTOGRAM)
+	m1.MetricName = "Event1"
+	m1.Id = 1
+	m1.IntBuckets = &config.IntegerBuckets{}
+	m1.IntBuckets.Buckets = &config.IntegerBuckets_Linear{
+		Linear: &config.LinearIntegerBuckets{Floor: 0, NumBuckets: 10, StepSize: 10},
+	}
+	m1.ReplacementMetricId = 2
+
+	r1 := makeValidReportWithType(config.ReportDefinition_INT_RANGE_HISTOGRAM)
+	r1.IntBuckets = nil
+	m1.Reports = []*config.ReportDefinition{&r1}
+
+	m2 := makeValidMetric(config.MetricDefinition_INTEGER_HISTOGRAM)
+	m2.MetricName = "Event2"
+	m2.Id = 2
+	m2.MetricDimensions = m1.MetricDimensions
+	m2.IntBuckets = m1.IntBuckets
+
+	metrics := []*config.MetricDefinition{&m1, &m2}
+
+	if err := validateConfiguredMetricDefinitions(metrics); err != nil {
+		t.Errorf("Rejected Cobalt 1.1 metric with missing candidate declaration: %v", err)
+	}
+
+	r1.CandidateList = []string{""}
+	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+		t.Errorf("Accepted Cobalt 1.1 replacement with candidate declaration")
+	}
+
+	r1.CandidateList = nil
+	r1.CandidateFile = "file"
+	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+		t.Errorf("Accepted Cobalt 1.1 replacement with candidate declaration")
+	}
+}
+
+func TestValidateReplacementMetricIdForIntHistogram(t *testing.T) {
+	for _, replacement := range cobalt11MetricTypes() {
+		m1 := makeValidMetric(config.MetricDefinition_INT_HISTOGRAM)
+		m1.MetricName = "Event1"
+		m1.Id = 1
+		m1.ReplacementMetricId = 2
+
+		m2 := makeValidMetric(replacement)
+		m2.MetricName = "Event2"
+		m2.Id = 2
+
+		metrics := []*config.MetricDefinition{&m1, &m2}
+
+		if replacement == config.MetricDefinition_INTEGER_HISTOGRAM {
+			if err := validateConfiguredMetricDefinitions(metrics); err != nil {
+				t.Errorf("Rejected Cobalt 1.1 metric with valid replacement_metric_id field %v", err)
+			}
+		} else {
+			if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+				t.Errorf("Accepted Cobalt 1.1 metric with invalid replacement_metric_id")
+			}
+		}
+	}
+}
+
+func TestValidateReplacementMetricIdForFrameRateMemoryUsageElapsedTime(t *testing.T) {
+	sourceTypes := []config.MetricDefinition_MetricType{
+		config.MetricDefinition_FRAME_RATE,
+		config.MetricDefinition_MEMORY_USAGE,
+		config.MetricDefinition_ELAPSED_TIME,
+	}
+	for _, source := range sourceTypes {
+		for _, replacement := range cobalt11MetricTypes() {
+			m1 := makeValidMetric(source)
+			m1.MetricName = "Event1"
+			m1.Id = 1
+			m1.ReplacementMetricId = 2
+
+			m2 := makeValidMetric(replacement)
+			m2.MetricName = "Event2"
+			m2.Id = 2
+
+			metrics := []*config.MetricDefinition{&m1, &m2}
+
+			if replacement == config.MetricDefinition_INTEGER {
+				if err := validateConfiguredMetricDefinitions(metrics); err != nil {
+					t.Errorf("Rejected Cobalt 1.1 metric with valid replacement_metric_id field %v", err)
+				}
+			} else {
+				if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+					t.Errorf("Accepted Cobalt 1.1 metric with invalid replacement_metric_id")
+				}
+			}
+		}
+	}
+}
+
+func TestValidateReplacementMetricIdForCobalt11Metric(t *testing.T) {
+	for _, mt := range cobalt11MetricTypes() {
+		m1 := makeValidMetric(mt)
+		m1.MetricName = "Event1"
+		m1.Id = 1
+		m1.ReplacementMetricId = 2
+
+		m2 := makeValidMetric(mt)
+		m2.MetricName = "Event2"
+		m2.Id = 2
+
+		metrics := []*config.MetricDefinition{&m1, &m2}
+
+		if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+			t.Error("Accepted Cobalt 1.1 metric with replacement_metric_id field")
+		}
+	}
+}
+
+func TestValidateReplacementMetricIdForCustomMetric(t *testing.T) {
+	m1 := makeValidMetric(config.MetricDefinition_CUSTOM)
+	m1.MetricName = "Event1"
+	m1.Id = 1
+	m1.ReplacementMetricId = 2
+
+	m2 := makeValidMetric(config.MetricDefinition_CUSTOM)
+	m2.MetricName = "Event2"
+	m2.Id = 2
+
+	metrics := []*config.MetricDefinition{&m1, &m2}
+
+	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
+		t.Error("Accepted CUSTOM metric with replacement_metric_id field")
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Following are utility functions to facilitate testing.
 ////////////////////////////////////////////////////////////////////////////////
 

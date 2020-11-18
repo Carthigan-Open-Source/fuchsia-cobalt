@@ -8,6 +8,7 @@ import (
 	"config"
 	"config_parser"
 	"fmt"
+	"github.com/golang/protobuf/proto"
 	"net/mail"
 	"regexp"
 	"strings"
@@ -33,6 +34,7 @@ var validProtoNameRegexp = regexp.MustCompile("^[$a-zA-Z][_.$a-zA-Z0-9]{1,64}[a-
 func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (err error) {
 	metricIds := map[uint32]int{}
 	metricNames := map[string]bool{}
+	metricLookup := map[uint32]*config.MetricDefinition{}
 	for i, metric := range metrics {
 		if _, ok := metricIds[metric.Id]; ok {
 			return fmt.Errorf("There are two metrics with id=%v.", metric.Id)
@@ -44,7 +46,16 @@ func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (er
 		}
 		metricNames[metric.MetricName] = true
 
+		metricLookup[metric.Id] = metric
+
 		if err = validateMetricDefinition(*metric); err != nil {
+			return fmt.Errorf("Error validating metric '%s': %v", metric.MetricName, err)
+		}
+
+	}
+
+	for _, metric := range metrics {
+		if err = validateReplacementMetricId(*metric, metricLookup); err != nil {
 			return fmt.Errorf("Error validating metric '%s': %v", metric.MetricName, err)
 		}
 	}
@@ -107,6 +118,76 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 	}
 
 	return validateReportDefinitions(m)
+}
+
+func validateReplacementMetricId(m config.MetricDefinition, mapping map[uint32]*config.MetricDefinition) (err error) {
+	if m.ReplacementMetricId == 0 {
+		return nil
+	}
+
+	replacement, ok := mapping[m.ReplacementMetricId]
+	if !ok {
+		return fmt.Errorf("replacement_metric_id must refer to an extant metric (metric %v doesn't exist)", m.ReplacementMetricId)
+	}
+
+	if len(m.MetricDimensions) != len(replacement.MetricDimensions) {
+		return fmt.Errorf("replacement metric should have the same number of metric_dimensions (%d vs %d)", len(m.MetricDimensions), len(replacement.MetricDimensions))
+	}
+	for i := range m.MetricDimensions {
+		if !proto.Equal(m.MetricDimensions[i], replacement.MetricDimensions[i]) {
+			return fmt.Errorf("replacement metric does not contain the same metric_dimensions (%v != %v)", m.MetricDimensions[i].Dimension, replacement.MetricDimensions[i].Dimension)
+		}
+	}
+
+	switch m.MetricType {
+	case config.MetricDefinition_EVENT_OCCURRED, config.MetricDefinition_EVENT_COUNT:
+		if replacement.MetricType != config.MetricDefinition_OCCURRENCE && replacement.MetricType != config.MetricDefinition_STRING {
+			return fmt.Errorf("metric of type %v must be mapped to either an OCCURRENCE or STRING event (found %v)", m.MetricType, replacement.MetricType)
+		}
+		if replacement.MetricType == config.MetricDefinition_OCCURRENCE {
+			for _, report := range m.Reports {
+				if len(report.CandidateList) != 0 || len(report.CandidateFile) != 0 {
+					return fmt.Errorf("metrics mapped to OCCURRENCE must contain no candidate based reports (found %v) with candidate_list or candidate_file set", report.Id)
+				}
+			}
+		}
+		if replacement.MetricType == config.MetricDefinition_STRING {
+			for _, report := range m.Reports {
+				if len(report.CandidateList) == 0 && len(report.CandidateFile) == 0 {
+					return fmt.Errorf("Error in report %v: metrics mapped to STRING must contain either candidate_list or candidate_file in all reports.", report.Id)
+				}
+			}
+		}
+	case config.MetricDefinition_INT_HISTOGRAM:
+		if replacement.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
+			return fmt.Errorf("metric of type INT_HISTOGRAM must be mapped to a metric of type INTEGER_HISTOGRAM (found %v)", replacement.MetricType)
+		}
+		for _, report := range m.Reports {
+			if len(report.CandidateList) != 0 || len(report.CandidateFile) != 0 {
+				return fmt.Errorf("metrics mapped to INTEGER_HISTOGRAM do not support candidate strings. Report %v contains one", report.Id)
+			}
+		}
+
+		if m.IntBuckets != nil {
+			if !proto.Equal(m.IntBuckets, replacement.IntBuckets) {
+				return fmt.Errorf("replacement metric does not contain the same IntegerBuckets declaration")
+			}
+		}
+	case config.MetricDefinition_FRAME_RATE, config.MetricDefinition_MEMORY_USAGE, config.MetricDefinition_ELAPSED_TIME:
+		if replacement.MetricType != config.MetricDefinition_INTEGER {
+			return fmt.Errorf("metric of type %v must be mapped to a metric of type INTEGER (found %v)", m.MetricType, replacement.MetricType)
+		}
+		for _, report := range m.Reports {
+			if len(report.CandidateList) != 0 || len(report.CandidateFile) != 0 {
+				return fmt.Errorf("metrics mapped to INTEGER do not support candidate strings. Report %v contains one", report.Id)
+			}
+		}
+	case config.MetricDefinition_OCCURRENCE, config.MetricDefinition_INTEGER, config.MetricDefinition_INTEGER_HISTOGRAM, config.MetricDefinition_STRING:
+		return fmt.Errorf("cobalt 1.1 metrics should not contain a replacement_metric_id field")
+	case config.MetricDefinition_CUSTOM:
+		return fmt.Errorf("CUSTOM metrics do not support replacement_metric_id")
+	}
+	return nil
 }
 
 // Validate a single instance of Metadata.
