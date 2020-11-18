@@ -87,6 +87,10 @@ class PrivacyEncoder {
                                                           const MetricDefinition &metric_def,
                                                           const ReportDefinition &report_def);
 
+  static int64_t ClipValue(int64_t value, const ReportDefinition &report_def);
+
+  static uint64_t ClipCount(uint64_t count, const ReportDefinition &report_def);
+
   std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> secure_gen_;
   std::unique_ptr<BitGeneratorInterface<uint32_t>> gen_;
 };

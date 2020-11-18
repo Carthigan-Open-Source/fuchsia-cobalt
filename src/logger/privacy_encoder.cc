@@ -225,8 +225,9 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &o
   for (const auto &value : observation.integer().values()) {
     std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
+    int64_t clipped_value = ClipValue(value.value(), report_def);
     uint64_t value_index =
-        IntegerToIndex(value.value(), report_def.min_value(), report_def.max_value(),
+        IntegerToIndex(clipped_value, report_def.min_value(), report_def.max_value(),
                        report_def.num_index_points(), gen_.get());
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
         value_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
@@ -248,9 +249,11 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &obs
     std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
-    uint64_t sum_index = IntegerToIndex(value.sum(), report_def.min_value(), report_def.max_value(),
+    int64_t clipped_sum = ClipValue(value.sum(), report_def);
+    uint64_t sum_index = IntegerToIndex(clipped_sum, report_def.min_value(), report_def.max_value(),
                                         report_def.num_index_points(), gen_.get());
-    uint64_t count_index = CountToIndex(value.count(), report_def.max_count(),
+    uint64_t clipped_count = ClipCount(value.count(), report_def);
+    uint64_t count_index = CountToIndex(clipped_count, report_def.max_count(),
                                         report_def.num_index_points(), gen_.get());
     occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
         sum_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
@@ -305,9 +308,10 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
     if (histogram.bucket_indices_size() == 0) {
       for (int64_t bucket_index = 0; bucket_index < histogram.bucket_counts_size();
            ++bucket_index) {
-        uint64_t histogram_index = HistogramBucketAndCountToIndex(
-            bucket_index, histogram.bucket_counts(bucket_index), report_def.max_count(),
-            report_def.num_index_points(), gen_.get());
+        uint64_t clipped_count = ClipCount(histogram.bucket_counts(bucket_index), report_def);
+        uint64_t histogram_index =
+            HistogramBucketAndCountToIndex(bucket_index, clipped_count, report_def.max_count(),
+                                           report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
             histogram_index, event_vector_index,
             GetNumEventVectors(metric_def.metric_dimensions()) - 1));
@@ -316,8 +320,9 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
       // If histogram.bucket_indices() is not empty, histogram.bucket_counts(i) is the count for
       // the histogram.bucket_indices(i)-th index in the histogram.
       for (int i = 0; i < histogram.bucket_indices_size(); ++i) {
+        uint64_t clipped_count = ClipCount(histogram.bucket_counts(i), report_def);
         uint64_t histogram_index = HistogramBucketAndCountToIndex(
-            histogram.bucket_indices(i), histogram.bucket_counts(i), report_def.max_count(),
+            histogram.bucket_indices(i), clipped_count, report_def.max_count(),
             report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
             histogram_index, event_vector_index,
@@ -326,6 +331,23 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
     }
   }
   return occurred_indices;
+}
+
+int64_t PrivacyEncoder::ClipValue(int64_t value, const ReportDefinition &report_def) {
+  if (value > report_def.max_value()) {
+    return report_def.max_value();
+  }
+  if (value < report_def.min_value()) {
+    return report_def.min_value();
+  }
+  return value;
+}
+
+uint64_t PrivacyEncoder::ClipCount(uint64_t count, const ReportDefinition &report_def) {
+  if (count > report_def.max_count()) {
+    return report_def.max_count();
+  }
+  return count;
 }
 
 }  // namespace cobalt::logger

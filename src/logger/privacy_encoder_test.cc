@@ -70,6 +70,14 @@ class PrivacyEncoderTest : public testing::Test {
     return privacy_encoder_->MakePrivateObservations(observation, metric_def, report_def);
   }
 
+  static int64_t ClipValue(int64_t value, const ReportDefinition &report_def) {
+    return PrivacyEncoder::ClipValue(value, report_def);
+  }
+
+  static uint64_t ClipCount(uint64_t count, const ReportDefinition &report_def) {
+    return PrivacyEncoder::ClipCount(count, report_def);
+  }
+
  private:
   std::unique_ptr<PrivacyEncoder> privacy_encoder_;
 };
@@ -697,6 +705,35 @@ TEST_F(PrivacyEncoderTest, AddNoise) {
   report_def.set_prob_bit_flip(p);
   auto status_or = AddNoise(indices, metric_def, report_def);
   EXPECT_TRUE(status_or.ok());
+}
+
+TEST_F(PrivacyEncoderTest, ClipValue) {
+  int64_t min_value = 25;
+  int64_t max_value = 100;
+  ReportDefinition report_def;
+  report_def.set_min_value(min_value);
+  report_def.set_max_value(max_value);
+
+  int64_t value = 50;
+  EXPECT_EQ(ClipValue(value, report_def), value);
+
+  value = 10;
+  EXPECT_EQ(ClipValue(value, report_def), min_value);
+
+  value = 150;
+  EXPECT_EQ(ClipValue(value, report_def), max_value);
+}
+
+TEST_F(PrivacyEncoderTest, ClipCount) {
+  uint64_t max_count = 100;
+  ReportDefinition report_def;
+  report_def.set_max_count(max_count);
+
+  uint64_t count = 50;
+  EXPECT_EQ(ClipCount(count, report_def), count);
+
+  count = 150;
+  EXPECT_EQ(ClipCount(count, report_def), max_count);
 }
 
 }  // namespace cobalt::logger
