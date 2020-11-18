@@ -63,10 +63,16 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForDay(uint32_t num_events, uint32_t day_index,
                                  AggregationProcedure* procedure, ReportAggregate* aggregate) {
+    AddOccurrenceEventsForDayWithCount(num_events, 1, day_index, procedure, aggregate);
+  }
+
+  void AddOccurrenceEventsForDayWithCount(uint32_t num_events, uint64_t count, uint32_t day_index,
+                                          AggregationProcedure* procedure,
+                                          ReportAggregate* aggregate) {
     auto record = MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
-    event->set_count(1);
+    event->set_count(count);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
@@ -78,10 +84,16 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForHour(uint32_t num_events, uint32_t hour_id,
                                   AggregationProcedure* procedure, ReportAggregate* aggregate) {
+    AddOccurrenceEventsForHourWithCount(num_events, 1, hour_id, procedure, aggregate);
+  }
+
+  void AddOccurrenceEventsForHourWithCount(uint32_t num_events, uint64_t count, uint32_t hour_id,
+                                           AggregationProcedure* procedure,
+                                           ReportAggregate* aggregate) {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     auto* event = record.event()->mutable_occurrence_event();
     event->add_event_code(0);
-    event->set_count(1);
+    event->set_count(count);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);

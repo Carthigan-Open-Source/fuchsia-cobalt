@@ -40,13 +40,13 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
   ReportAggregate aggregate;
   const uint32_t kHourId = 1;
   const uint32_t kNumEventCodes = 100;
-  AddOccurrenceEventsForHour(kNumEventCodes, kHourId, procedure.get(), &aggregate);
+  AddOccurrenceEventsForHourWithCount(kNumEventCodes, 5, kHourId, procedure.get(), &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
   for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
     ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().count(i), 1u);
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).count(), i);
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).count(), i * 5);
   }
 }
 
