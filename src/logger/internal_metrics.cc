@@ -52,11 +52,18 @@ void InternalMetricsImpl::BytesUploaded(PerDeviceBytesUploadedMetricDimensionSta
     return;
   }
 
-  auto status =
+  Status status =
       logger_->LogEventCount(kPerDeviceBytesUploadedMetricId, upload_status, "", 0, byte_count);
 
   if (status != kOK) {
     VLOG(1) << "InternalMetricsImpl::BytesUploaded: LogEventCount() returned "
+            << "status=" << status;
+  }
+
+  status = logger_->LogOccurrence(kPerDeviceBytesUploadedMetricId, byte_count, {upload_status});
+
+  if (status != kOK) {
+    VLOG(1) << "InternalMetricsImpl::BytesUploaded: LogOccurrence() returned "
             << "status=" << status;
   }
 }

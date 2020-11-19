@@ -62,9 +62,9 @@ TEST_F(InternalMetricsImplTest, BytesUploaded) {
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus::Attempted, kNumBytes);
 
-  ASSERT_EQ(logger.call_count(), 1);
-  ASSERT_TRUE(logger.last_event_logged().has_event_count_event());
-  ASSERT_EQ(logger.last_event_logged().event_count_event().count(), kNumBytes);
+  ASSERT_EQ(logger.call_count(), 2);
+  ASSERT_TRUE(logger.last_event_logged().has_occurrence_event());
+  ASSERT_EQ(logger.last_event_logged().occurrence_event().count(), kNumBytes);
 }
 
 TEST_F(InternalMetricsImplTest, BytesUploadedPauseWorks) {

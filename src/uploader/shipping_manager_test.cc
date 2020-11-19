@@ -289,8 +289,9 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
   CheckCallCount(1, 1);
 
   // Attempt and Succeed in the Shipping Manager for a project (2), Attempt and Succeed in Clearcut
-  // Uploader (2), and a IdleObservationUpload when the envelopes are sent (1).
-  EXPECT_EQ(5, logger.call_count());
+  // Uploader with both 1.0 and 1.1 metrics (4), and a IdleObservationUpload when the envelopes are
+  // sent (1).
+  EXPECT_EQ(7, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
   EXPECT_TRUE(event.has_event_count_event());
@@ -348,8 +349,9 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   CheckCallCount(1, 2);
 
   // Attempt and Succeed in the Shipping Manager (2), Attempt and Succeed in Clearcut Uploader for
-  // the envelope (2), and an IdleObservationUpload when the envelopes are sent (1).
-  EXPECT_EQ(5, logger.call_count());
+  // the envelope with both 1.0 and 1.1 metrics (4), and an IdleObservationUpload when the envelopes
+  // are sent (1).
+  EXPECT_EQ(7, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
   EXPECT_TRUE(event.has_event_count_event());
