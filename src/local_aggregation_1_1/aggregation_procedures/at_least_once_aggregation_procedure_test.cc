@@ -15,7 +15,6 @@
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
-#include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -53,12 +52,12 @@ TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
   ReportAggregate aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
 
-  ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).event_vectors_size(), kNumEventCodes);
-  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
+  for (uint32_t i = 0; i < kNumEventCodes; ++i) {
     ASSERT_EQ(aggregate.daily().by_day_index().count(kDayIndex), 1u);
-    ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).event_vectors(i - 1), i);
+    ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).by_event_code(i).event_codes(0),
+              i + 1);
     ASSERT_TRUE(
-        aggregate.daily().by_day_index().at(kDayIndex).by_event_code().at(i).at_least_once());
+        aggregate.daily().by_day_index().at(kDayIndex).by_event_code(i).data().at_least_once());
   }
 }
 
@@ -89,9 +88,10 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
 
   std::set<uint32_t> obs_event_codes;
   for (const auto &val : integer_obs.values()) {
-    uint32_t packed = config::PackEventCodes(val.event_codes());
-    ASSERT_LE(packed, kNumEventCodes);
-    obs_event_codes.insert(packed);
+    ASSERT_EQ(val.event_codes_size(), 1);
+    uint32_t first = val.event_codes(0);
+    ASSERT_LE(first, kNumEventCodes);
+    obs_event_codes.insert(first);
     ASSERT_EQ(val.value(), 1);
   }
   ASSERT_EQ(obs_event_codes.size(), kNumEventCodes);
@@ -127,9 +127,10 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
 
   std::set<uint32_t> obs_event_codes;
   for (const auto &val : integer_obs.values()) {
-    uint32_t packed = config::PackEventCodes(val.event_codes());
-    ASSERT_LE(packed, kNumEventCodes);
-    obs_event_codes.insert(packed);
+    ASSERT_EQ(val.event_codes_size(), 1);
+    uint32_t first = val.event_codes(0);
+    ASSERT_LE(first, kNumEventCodes);
+    obs_event_codes.insert(first);
     ASSERT_EQ(val.value(), 1);
   }
   ASSERT_EQ(obs_event_codes.size(), kNumEventCodes);
@@ -167,7 +168,8 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   ASSERT_EQ(integer_obs.values_size(), num_events);
 
   EXPECT_EQ(integer_obs.values(0).value(), num_events);
-  EXPECT_EQ(config::PackEventCodes(integer_obs.values(0).event_codes()), num_events);
+  EXPECT_EQ(integer_obs.values(0).event_codes_size(), 1);
+  EXPECT_EQ(integer_obs.values(0).event_codes(0), num_events);
 
   // Check that the aggregate for the latest day remains in the store.
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 1u);

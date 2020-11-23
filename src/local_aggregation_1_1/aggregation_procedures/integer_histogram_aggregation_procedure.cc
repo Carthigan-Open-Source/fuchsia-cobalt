@@ -13,7 +13,6 @@
 #include "src/pb/observation.pb.h"
 #include "src/registry/buckets_config.h"
 #include "src/registry/metric_definition.pb.h"
-#include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -59,12 +58,14 @@ IntegerHistogramAggregationProcedure::GenerateHourlyObservation(const logger::En
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
   data.reserve(aggregate->by_event_code_size());
 
-  for (const auto &[packed_event_codes, event] : aggregate->by_event_code()) {
+  for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
     std::vector<std::tuple<uint32_t, int64_t>> histogram;
-    for (const auto &[key, value] : event.integer_histogram().histogram()) {
+    for (const auto &[key, value] : aggregate_data.data().integer_histogram().histogram()) {
       histogram.emplace_back(std::make_tuple(key, value));
     }
-    data.emplace_back(std::make_tuple(config::UnpackEventCodes(packed_event_codes), histogram));
+    std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
+                                      aggregate_data.event_codes().end());
+    data.emplace_back(std::make_tuple(event_codes, histogram));
   }
 
   if (data.empty()) {

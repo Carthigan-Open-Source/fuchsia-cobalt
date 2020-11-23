@@ -17,7 +17,6 @@
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {

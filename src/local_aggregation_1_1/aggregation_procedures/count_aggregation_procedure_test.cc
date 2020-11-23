@@ -26,10 +26,9 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorks) {
   AddOccurrenceEventsForHour(kNumEventCodes, kHourId, procedure.get(), &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
-  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
-  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().count(i), 1u);
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).count(), i);
+  for (uint32_t i = 0; i < kNumEventCodes; ++i) {
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).event_codes(0), i + 1);
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().count(), i + 1);
   }
 }
 
@@ -43,10 +42,10 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
   AddOccurrenceEventsForHourWithCount(kNumEventCodes, 5, kHourId, procedure.get(), &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
-  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
-  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().count(i), 1u);
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).count(), i * 5);
+  for (uint32_t i = 0; i < kNumEventCodes; ++i) {
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).event_codes(0), i + 1);
+    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().count(),
+              (i + 1) * 5);
   }
 }
 

@@ -6,7 +6,6 @@
 
 #include "src/lib/statusor/status_macros.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {
 
@@ -29,7 +28,7 @@ std::string SelectMostCommonAggregationProcedure::DebugString() const {
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 SelectMostCommonAggregationProcedure::GenerateSingleObservation(
     const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
-    const std::set<uint32_t> &event_vectors) {
+    const std::set<std::vector<uint32_t>> &event_vectors) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   if (event_vectors.empty()) {
     return encoder->EncodeIntegerObservation(data);
@@ -37,25 +36,27 @@ SelectMostCommonAggregationProcedure::GenerateSingleObservation(
   data.reserve(1);
 
   uint32_t max_count = 0;
-  uint32_t selected_event_vector = -1;
+  std::vector<uint32_t> selected_event_vector = {};
 
-  for (const uint32_t packed_event_vector : event_vectors) {
+  for (const std::vector<uint32_t> &event_vector : event_vectors) {
     uint32_t event_vector_count = 0;
 
     for (const EventCodeAggregate *aggregate : aggregates) {
-      auto it = aggregate->by_event_code().find(packed_event_vector);
-      if (it == aggregate->by_event_code().end()) {
-        continue;
+      for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+        if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
+                       event_vector.begin(), event_vector.end())) {
+          event_vector_count += aggregate_data.data().count();
+          continue;
+        }
       }
-      event_vector_count += it->second.count();
     }
     if (event_vector_count >= max_count) {
-      selected_event_vector = packed_event_vector;
+      selected_event_vector = event_vector;
       max_count = event_vector_count;
     }
   }
 
-  data.emplace_back(std::make_tuple(config::UnpackEventCodes(selected_event_vector), 1));
+  data.emplace_back(std::make_tuple(selected_event_vector, 1));
 
   return encoder->EncodeIntegerObservation(data);
 }

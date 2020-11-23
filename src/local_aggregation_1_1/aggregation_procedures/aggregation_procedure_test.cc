@@ -57,11 +57,9 @@ TEST_F(AggregationProcedureTest, UpdateAggregate) {
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(),
             event_code_buffer_max);
-  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(),
-            event_code_buffer_max);
-  for (uint32_t i = 1; i <= event_code_buffer_max; ++i) {
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().count(i), 1u);
-    ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).count(), i);
+  for (uint32_t i = 0; i < event_code_buffer_max; ++i) {
+    EXPECT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).event_codes(0), i + 1);
+    EXPECT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().count(), i + 1);
   }
 }
 

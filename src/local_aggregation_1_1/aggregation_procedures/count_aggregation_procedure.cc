@@ -10,7 +10,6 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {
 
@@ -27,9 +26,10 @@ CountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *enco
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(aggregate->by_event_code_size());
 
-  for (const auto &event_code : aggregate->by_event_code()) {
-    data.emplace_back(
-        std::make_tuple(config::UnpackEventCodes(event_code.first), event_code.second.count()));
+  for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+    std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
+                                      aggregate_data.event_codes().end());
+    data.emplace_back(std::make_tuple(event_codes, aggregate_data.data().count()));
   }
 
   if (data.empty()) {

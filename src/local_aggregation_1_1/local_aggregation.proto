@@ -48,17 +48,21 @@ message HourlyAggregate {
   uint32 last_hour_id = 2;
 }
 
+message EventCodesAggregateData {
+  repeated uint32 event_codes = 1;
+
+  AggregateData data = 2;
+}
+
 message EventCodeAggregate {
-  // A map from packed event_codes vector to AggregateData
-  map<uint32, AggregateData> by_event_code = 1;
+  reserved 1, 3;
+
+  // A map from event_codes vector to AggregateData, in order of first arrival
+  repeated EventCodesAggregateData by_event_code = 4;
 
   // used for metrics of type STRING only. This list should not exceed string_buffer_max entries per
   // aggregation period
   repeated bytes string_hashes = 2;
-
-  // The first |event_code_buffer_max| packed event vectors which were logged for the time
-  // window of this EventCodeAggregate, in order of first arrival.
-  repeated uint32 event_vectors = 3;
 }
 
 message AggregateData {

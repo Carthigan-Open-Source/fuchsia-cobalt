@@ -22,7 +22,7 @@ class HourlyAggregationProcedure : public AggregationProcedure {
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
-      const std::set<uint32_t> & /* event_vectors */) final;
+      const std::set<std::vector<uint32_t>> & /* event_vectors */) final;
 
   [[nodiscard]] bool IsDaily() const final { return false; }
 

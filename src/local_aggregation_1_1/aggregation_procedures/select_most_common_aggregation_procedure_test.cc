@@ -13,7 +13,6 @@
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
-#include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -51,12 +50,10 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
   ReportAggregate aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
 
-  ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).event_vectors_size(), kNumEventCodes);
-  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
+  for (uint32_t i = 0; i < kNumEventCodes; ++i) {
     ASSERT_EQ(aggregate.daily().by_day_index().count(kDayIndex), 1u);
-    ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).event_vectors(i - 1), i);
-    EXPECT_EQ(aggregate.daily().by_day_index().at(kDayIndex).by_event_code().at(i).count(), i)
-        << "Incorrect count for event code " << i;
+    EXPECT_EQ(aggregate.daily().by_day_index().at(kDayIndex).by_event_code(i).data().count(), i + 1)
+        << "Incorrect count for event code " << i + 1;
   }
 }
 
@@ -108,7 +105,8 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   ASSERT_TRUE(observation->has_integer());
   const auto &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 1);
-  EXPECT_EQ(config::PackEventCodes(integer_obs.values(0).event_codes()), kNumEventCodes);
+  EXPECT_EQ(integer_obs.values(0).event_codes_size(), 1);
+  EXPECT_EQ(integer_obs.values(0).event_codes(0), kNumEventCodes);
   EXPECT_EQ(integer_obs.values(0).value(), 1);
 
   // Check that obsolete aggregates were cleaned up.
@@ -148,7 +146,8 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
   ASSERT_TRUE(observation->has_integer());
   const auto &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 1);
-  EXPECT_EQ(config::PackEventCodes(integer_obs.values(0).event_codes()), kMostCommonEventCode);
+  EXPECT_EQ(integer_obs.values(0).event_codes_size(), 1);
+  EXPECT_EQ(integer_obs.values(0).event_codes(0), kMostCommonEventCode);
   EXPECT_EQ(integer_obs.values(0).value(), 1);
 
   // Check that obsolete aggregates were cleaned up.

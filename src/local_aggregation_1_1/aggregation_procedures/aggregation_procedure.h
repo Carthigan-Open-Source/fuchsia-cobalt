@@ -119,7 +119,7 @@ class AggregationProcedure {
   //
   // |encoder|: An instance of logger::Encoder that should be used to encode the observations.
   // |aggregates|: A list of mutable references to EventCodeAggregate objects.
-  // |event_vectors|: The packed event vectors which should be included in the observation.
+  // |event_vectors|: The event vectors which should be included in the observation.
   //
   // Note: This function should maintain only the minimum amount of data required to generate future
   // observations. If the ReportAggregate contains data points that cannot be useful for any future
@@ -129,7 +129,7 @@ class AggregationProcedure {
   // deleted.
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
-      const std::set<uint32_t> &event_vectors) = 0;
+      const std::set<std::vector<uint32_t>> &event_vectors) = 0;
 
   ReportDefinition::ReportType report_type() const { return report_type_; }
   MetricDefinition::MetricType metric_type() const { return metric_type_; }
@@ -158,9 +158,9 @@ class AggregationProcedure {
   AggregateData *GetAggregateData(const logger::EventRecord &event_record,
                                   EventCodeAggregate *aggregate) const;
 
-  // Returns a set containing the first |event_code_buffer_max_| packed event vectors which were
-  // logged for |aggregates|. The |aggregates| should be ordered from earliest to latest.
-  std::set<uint32_t> SelectEventVectorsForObservation(
+  // Returns a set containing the first |event_code_buffer_max_| event vectors which were logged for
+  // |aggregates|. The |aggregates| should be ordered from earliest to latest.
+  std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
       const std::vector<EventCodeAggregate *> &aggregates) const;
 
   OnDeviceAggregationWindow window_;
@@ -184,7 +184,7 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const logger::Encoder * /* encoder */,
       const std::vector<EventCodeAggregate *> & /* aggregates */,
-      const std::set<uint32_t> & /*event_vectors*/) override {
+      const std::set<std::vector<uint32_t>> & /*event_vectors*/) override {
     LOG(ERROR) << "GenerateSingleObservation is UNIMPLEMENTED for " << DebugString();
 
     return util::Status::CANCELLED;

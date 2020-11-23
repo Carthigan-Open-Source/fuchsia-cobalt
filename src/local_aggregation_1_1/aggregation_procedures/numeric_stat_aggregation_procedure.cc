@@ -12,7 +12,6 @@
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/metric_definition.pb.h"
-#include "src/registry/packed_event_codes.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -61,23 +60,24 @@ bool NumericStatAggregationProcedure::IsDaily() const {
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 NumericStatAggregationProcedure::GenerateSingleObservation(
     const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
-    const std::set<uint32_t> &event_vectors) {
-  std::map<uint64_t, std::vector<const AggregateData *>> aggregates_by_event_code;
+    const std::set<std::vector<uint32_t>> &event_vectors) {
+  std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
 
   for (const auto *aggregate : aggregates) {
-    for (const auto &[packed_event_vector, aggregate] : aggregate->by_event_code()) {
-      if (!event_vectors.count(packed_event_vector)) {
+    for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+      std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
+                                         aggregate_data.event_codes().end());
+      if (!event_vectors.count(event_vector)) {
         continue;
       }
-      aggregates_by_event_code[packed_event_vector].push_back(&aggregate);
+      aggregates_by_event_code[event_vector].push_back(&aggregate_data.data());
     }
   }
 
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(aggregates_by_event_code.size());
-  for (auto [packed_event_vector, aggregates] : aggregates_by_event_code) {
-    data.emplace_back(
-        std::make_tuple(config::UnpackEventCodes(packed_event_vector), CollectValue(aggregates)));
+  for (auto [event_codes, aggregates] : aggregates_by_event_code) {
+    data.emplace_back(std::make_tuple(event_codes, CollectValue(aggregates)));
   }
 
   if (data.empty()) {

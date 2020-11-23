@@ -28,15 +28,14 @@ TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
-  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).event_vectors_size(), kNumEventCodes);
 
-  for (uint32_t i = 1; i <= kNumEventCodes; ++i) {
+  for (uint32_t i = 0; i < kNumEventCodes; ++i) {
     ASSERT_EQ(
-        aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).sum_and_count().count(),
-        i);
+        aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().sum_and_count().count(),
+        i + 1);
     ASSERT_EQ(
-        aggregate.hourly().by_hour_id().at(kHourId).by_event_code().at(i).sum_and_count().sum(),
-        i * kValue);
+        aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().sum_and_count().sum(),
+        (i + 1) * kValue);
   }
 }
 
