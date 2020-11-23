@@ -101,6 +101,7 @@ func TestMakeJSONMetric(t *testing.T) {
 	candidateFile := "test_candidate_file_string"
 	stringBufferMax := uint32(1234)
 	protoName := "test_proto_name"
+	replacementId := uint32(12345)
 
 	m := config.MetricDefinition{
 		MetricName:       name,
@@ -118,6 +119,7 @@ func TestMakeJSONMetric(t *testing.T) {
 		StringCandidateFile: candidateFile,
 		StringBufferMax:     stringBufferMax,
 		ProtoName:           protoName,
+		ReplacementMetricId: replacementId,
 		Reports:             reports,
 	}
 
@@ -137,6 +139,7 @@ func TestMakeJSONMetric(t *testing.T) {
 		StringCandidateFile: candidateFile,
 		StringBufferMax:     stringBufferMax,
 		ProtoName:           protoName,
+		ReplacementMetricId: replacementId,
 		Reports:             emptyReports,
 	}
 

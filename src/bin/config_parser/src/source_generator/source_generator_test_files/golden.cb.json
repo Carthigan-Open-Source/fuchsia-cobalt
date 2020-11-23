@@ -24,6 +24,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
@@ -76,6 +77,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
@@ -117,6 +119,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
@@ -150,6 +153,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": null
             },
             {
@@ -167,6 +171,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "report",
@@ -206,6 +211,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": null
             },
             {
@@ -229,6 +235,7 @@
               "string_candidate_file": "",
               "string_buffer_max": 0,
               "proto_name": "",
+              "replacement_metric_id": 0,
               "reports": null
             }
           ]
