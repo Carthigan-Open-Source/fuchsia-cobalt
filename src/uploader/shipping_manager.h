@@ -286,7 +286,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
       observation_store::ObservationStore* observation_store,
       util::EncryptedMessageMaker* encrypt_to_shuffler,
       util::EncryptedMessageMaker* encrypt_to_analyzer,
-      std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut,
+      std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
       std::unique_ptr<ActivityListenerInterface> activity_listener,
       int32_t log_source_id = system_data::defaultConfigurationData.GetLogSourceId(),
       size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,
@@ -303,7 +303,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
   Impl impl() const override { return CLEARCUTV1; }
 
   const logger::InternalMetrics* internal_metrics() const { return internal_metrics_.get(); };
-  const lib::clearcut::ClearcutUploader* clearcut_uploader() const { return clearcut_.get(); }
+  const lib::clearcut::ClearcutUploaderInterface* clearcut_uploader() const { return clearcut_.get(); }
 
  private:
   std::unique_ptr<observation_store::ObservationStore::EnvelopeHolder> SendEnvelopeToBackend(
@@ -317,7 +317,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
   const size_t max_attempts_per_upload_;
 
   std::mutex clearcut_mutex_;
-  std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut_;
+  std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut_;
   const std::string api_key_;
   util::EncryptedMessageMaker* encrypt_to_shuffler_;
   const int32_t log_source_id_;

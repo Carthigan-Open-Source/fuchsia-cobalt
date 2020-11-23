@@ -16,6 +16,7 @@
 #include "src/registry/metric_definition.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/configuration_data.h"
+#include "src/lib/clearcut/uploader.h"
 
 namespace cobalt {
 
@@ -51,7 +52,17 @@ class TargetPipelineInterface {
 
   // Returns an implementation of lib::clearcut::HTTPClient. Will be used for uploading data in the
   // ShippingManager.
+  //
+  // Note, that it is used to create cobalt::lib::ClearcutUploader that uses HTTP
+  // requests for uploading to clearcut.
+  // If TakeClearcutUploader is overridden then there is no need to override this method.
   [[nodiscard]] virtual std::unique_ptr<lib::clearcut::HTTPClient> TakeHttpClient() {
+    return nullptr;
+  }
+
+  // Returns an implementation of lib::clearcut::ClearcutUploaderInterface. Will be used for uploading data in the
+  // ShippingManager. If it is not set uploader will be created using parameters in the config.
+  [[nodiscard]] virtual std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> TakeClearcutUploader() {
     return nullptr;
   }
 

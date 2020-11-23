@@ -24,10 +24,37 @@ static const int32_t kFuchsiaClientType = 17;
 static const int32_t kMaxRetries = 8;  // Wait between tries: 0.25s 0.5.s 1s 2s 4s 8s 16s
 static const int64_t kInitialBackoffMillis = 250;
 
+// An interface used by cobalt::uploader::ShippingManager for uploading data to clearcut.
+class ClearcutUploaderInterface {
+ public:
+   virtual ~ClearcutUploaderInterface() = default;
+
+   // Uploads the |log_request|  with retries.
+   virtual Status UploadEvents(LogRequest *log_request, int32_t max_retries) = 0;
+
+    // Uploads the |log_request|  with kMaxRetries retries.
+   Status UploadEvents(LogRequest *log_request) {
+     return UploadEvents(log_request, kMaxRetries);
+   }
+
+   // Resets the internal metrics to use the provided logger.
+   void ResetInternalMetrics(logger::LoggerInterface *internal_logger = nullptr) {
+    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
+   }
+
+   [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
+    return internal_metrics_.get();
+   };
+
+ protected:
+   // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
+  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
+};
+
 // A ClearcutUploader sends events to clearcut using the given HTTPClient.
 //
 // Note: This class is not threadsafe.
-class ClearcutUploader {
+class ClearcutUploader : public ClearcutUploaderInterface {
  public:
   // url: The URL of the Clearcut server to which POST requests should be sent.
   //
@@ -51,17 +78,7 @@ class ClearcutUploader {
                    std::unique_ptr<cobalt::util::SleeperInterface> sleeper =
                        std::make_unique<cobalt::util::Sleeper>());
 
-  // Uploads the |log_request|  with retries.
-  Status UploadEvents(LogRequest *log_request, int32_t max_retries = kMaxRetries);
-
-  // Resets the internal metrics to use the provided logger.
-  void ResetInternalMetrics(logger::LoggerInterface *internal_logger = nullptr) {
-    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
-  }
-
-  [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
-    return internal_metrics_.get();
-  };
+  Status UploadEvents(LogRequest* log_request, int32_t max_retries) override;
 
  private:
   // Tries once to upload |log_request|.
@@ -74,8 +91,6 @@ class ClearcutUploader {
 
   const std::unique_ptr<cobalt::util::SteadyClockInterface> steady_clock_;
   const std::unique_ptr<cobalt::util::SleeperInterface> sleeper_;
-
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
 
   friend class UploaderTest;
 

@@ -360,7 +360,7 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     const UploadScheduler& upload_scheduler, ObservationStore* observation_store,
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
-    std::unique_ptr<lib::clearcut::ClearcutUploader> clearcut,
+    std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
     std::unique_ptr<ActivityListenerInterface> activity_listener, int32_t log_source_id,
     size_t max_attempts_per_upload, std::string api_key)
     : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer,
