@@ -209,11 +209,18 @@ struct CobaltConfig {
   // resulting interval starts at this value, and then is multiplied by 2 each time until the value
   // is greater than or equal to |target_interval|.
   //
+  // |upload_jitter|: Used to mitigate risk of synchronized uploads between devices
+  // and hide information about reboot time. Each interval is increased
+  // or decreased by a random value n distributed between 0 and
+  // |upload_jitter| * current_interval.
+  //
   // REQUIRED:
   // 0 <= min_interval <= target_interval <= kMaxSeconds
+  // 0 <= upload_jitter < 1
   std::chrono::seconds target_interval;
   std::chrono::seconds min_interval;
   std::chrono::seconds initial_interval;
+  float upload_jitter;
 
   // |target_pipeline|: Used to determine where to send observations, and how to encrypt them.
   std::unique_ptr<TargetPipelineInterface> target_pipeline;
