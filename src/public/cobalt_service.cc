@@ -73,16 +73,15 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
   std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut_uploader =
       cfg->target_pipeline->TakeClearcutUploader();
   if (!clearcut_uploader) {
-    clearcut_uploader =  std::make_unique<lib::clearcut::ClearcutUploader>(
-        cfg->target_pipeline->clearcut_endpoint(),
-        cfg->target_pipeline->TakeHttpClient());
+    clearcut_uploader = std::make_unique<lib::clearcut::ClearcutUploader>(
+        cfg->target_pipeline->clearcut_endpoint(), cfg->target_pipeline->TakeHttpClient());
   }
 
   auto shipping_manager = std::make_unique<uploader::ClearcutV1ShippingManager>(
-      uploader::UploadScheduler(cfg->target_interval, cfg->min_interval, cfg->initial_interval),
+      uploader::UploadScheduler(cfg->target_interval, cfg->min_interval, cfg->initial_interval,
+                                cfg->upload_jitter),
       observation_store, encrypt_to_shuffler.get(), encrypt_to_analyzer,
-      std::move(clearcut_uploader),
-      std::move(cfg->activity_listener),
+      std::move(clearcut_uploader), std::move(cfg->activity_listener),
       system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
       cfg->target_pipeline->clearcut_max_retries(), cfg->api_key);
 

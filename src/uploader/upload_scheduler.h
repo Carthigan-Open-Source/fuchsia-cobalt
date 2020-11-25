@@ -38,10 +38,16 @@ class UploadScheduler {
   // and multiplies it by 2 for each call until the value is greater than or
   // equal to target_interval.
   //
+  // jitter: Used to mitigate risk of synchronized uploads between devices
+  // and hide information about reboot time. Each interval is increased
+  // or decreased by a random value n distributed between 0 and
+  // |jitter| * current_interval.
+  //
   // REQUIRED:
   // 0 <= min_interval <= target_interval <= kMaxSeconds
+  // 0 <= jitter < 1
   UploadScheduler(std::chrono::seconds target_interval, std::chrono::seconds min_interval,
-                  std::chrono::seconds initial_interval);
+                  std::chrono::seconds initial_interval, float jitter);
 
   UploadScheduler(std::chrono::seconds target_interval, std::chrono::seconds min_interval);
 
@@ -52,6 +58,7 @@ class UploadScheduler {
   std::chrono::seconds current_interval_;
   std::chrono::seconds target_interval_;
   std::chrono::seconds min_interval_;
+  float jitter_;
 };
 
 }  // namespace cobalt::uploader
