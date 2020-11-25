@@ -588,8 +588,8 @@ message ReportDefinition {
 
   // The level of differential privacy applied to the report. Each level
   // corresponds to an epsilon value in the shuffled model. The mapping
-  // from enum values to epsilon values is read from the file
-  // //src/algorithms/privacy/data/epsilons.
+  // from enum values to epsilon values is hard-coded in makePrivacyConstants()
+  // in the file //src/bin/config_parser/src/privacy/privacy_encoding_params.go
   enum PrivacyLevel {
     PRIVACY_LEVEL_UNKNOWN = 0;
 
