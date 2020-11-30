@@ -225,8 +225,6 @@ message MetricDefinition {
     // - metric_dimensions (0 or more)
     // - event_code_buffer_max (optional, defaults to total number of event vectors)
     // - metric_semantics (required)
-    //
-    // This metric type is part of Cobalt 1.1. Do not use it yet.
     OCCURRENCE = 8;
 
     // Records an integer measurement.
@@ -237,8 +235,6 @@ message MetricDefinition {
     // - metric_units (Either this field or metric_units_other is required.)
     // - metric_units_other (Either metric_units or this field is required.)
     // - metric_semantics (required)
-    //
-    // This metric type is part of Cobalt 1.1. Do not use it yet.
     INTEGER = 9;
 
     // Records many approximate integer measurements.
@@ -250,8 +246,6 @@ message MetricDefinition {
     // - metric_units (Either this field or metric_units other is required.)
     // - metric_units_other (Either metric_units or this field is required.)
     // - metric_semantics (required)
-    //
-    // This metric type is part of Cobalt 1.1. Do not use it yet.
     INTEGER_HISTOGRAM = 10;
 
     // Records the fact that a string was observed.
@@ -262,8 +256,6 @@ message MetricDefinition {
     // - metric_semantics (required)
     // - string_candidate_file. (required)
     // - string_buffer_max (required)
-    //
-    // This metric type is part of Cobalt 1.1. Do not use it yet.
     STRING = 11;
 
     // Allows users of Cobalt to define custom Metrics with custom semantics and
@@ -369,16 +361,12 @@ message MetricDefinition {
   // relatively small number, say 20. For reports which use differential
   // privacy, setting event_code_buffer_max to a smaller number will improve
   // the signal for event vectors which are included in observations.
-  //
-  // This field is part of Cobalt 1.1. Do not use it yet.
   uint64 event_code_buffer_max = 17;
 
   // For metrics of types INTEGER and INTEGER_HISTOGRAM, specifies the units of
   // the integer. Either metric_units or metric_units_other must be specified.
   // Use metric_units_other if none of the pre-defined MetricUnits are
   // appropriate.
-  //
-  // These fields are part of Cobalt 1.1. Do not use them yet.
   MetricUnits metric_units = 18;
   string metric_units_other = 19;
 
@@ -397,14 +385,12 @@ message MetricDefinition {
   // these strings per day. We may set string_buffer_max to a relatively
   // small number, say 20.
   //
-  // This field is part of Cobalt 1.1. Do not use it yet.
-  // It is a required field for metrics of type STRING.
+  // This is a required field for metrics of type STRING.
   uint32 string_buffer_max = 21;
 
   // The path to a list of candidate strings for a metric of type STRING.
   //
-  // This field is part of Cobalt 1.1. Do not use it yet.
-  // It is a required field for metrics of type STRING.
+  // This is a required field for metrics of type STRING.
   string string_candidate_file = 22;
 
   // The set of buckets for the histograms for this metric. This field is used

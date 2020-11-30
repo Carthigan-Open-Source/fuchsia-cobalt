@@ -248,8 +248,6 @@ message ReportDefinition {
     //
     // ReportDefinition fields particular to this type:
     //    none
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     FLEETWIDE_OCCURRENCE_COUNTS = 11;
 
     // For each system_profile SP and each event_vector EV, produces the count
@@ -284,8 +282,6 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure
     //   - local_aggregation_period
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     UNIQUE_DEVICE_COUNTS = 12;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -325,8 +321,6 @@ message ReportDefinition {
     //   - int_buckets (this is used only on the server for reports without
     //     added privacy, but is used on the client for reports with added
     //     privacy)
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     UNIQUE_DEVICE_HISTOGRAMS = 13;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -370,8 +364,6 @@ message ReportDefinition {
     //   - int_buckets (this is used only on the server for reports without
     //     added privacy, but is used on the client for reports with added
     //     privacy)
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     HOURLY_VALUE_HISTOGRAMS = 14;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -398,8 +390,6 @@ message ReportDefinition {
     //
     // ReportDefinition fields particular to this type:
     //   - int_buckets (Only with metric_type = INTEGER)
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     FLEETWIDE_HISTOGRAMS = 15;
 
     // For each system_profile SP and each event_vector EV, produces the sum
@@ -423,8 +413,6 @@ message ReportDefinition {
     //
     // ReportDefinition fields particular to this type:
     //   none
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     FLEETWIDE_MEANS = 16;
 
     // For each system_profile SP and each event_vector EV, produces several
@@ -459,8 +447,6 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure (only when the metric type is INTEGER)
     //   - local_aggregation_period
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     UNIQUE_DEVICE_NUMERIC_STATS = 17;
 
     // For each system_profile SP and each event_vector EV, produces several
@@ -498,8 +484,6 @@ message ReportDefinition {
     //
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure (only when the metric type is INTEGER)
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     HOURLY_VALUE_NUMERIC_STATS = 18;
 
     // For each system_profile SP and each event_vector EV, produces the total
@@ -518,8 +502,6 @@ message ReportDefinition {
     //
     // ReportDefinition fields particular to this type:
     //    candidate_file
-    //
-    // This report type is part of Cobalt 1.1. Do not use it yet.
     STRING_COUNTS = 20;
 
     /////////////////////// Custom Raw Dump Report /////////////////////////////
@@ -760,8 +742,6 @@ message ReportDefinition {
 
   // The on-device function computed on the metric during the aggregation
   // window.
-  //
-  // This enum is part of Cobalt 1.1. Do not use it yet
   enum LocalAggregationProcedure {
     LOCAL_AGGREGATION_PROCEDURE_UNSET = 0;
 
@@ -792,22 +772,16 @@ message ReportDefinition {
   // and UNIQUE_DEVICE_COUNTS. Different report types support
   // different values of this field. See the comments on the
   // enum values in LocalAggregationProcedure.
-  //
-  // This field is part of Cobalt 1.1. Do not use it yet.
   LocalAggregationProcedure local_aggregation_procedure = 17;
 
   // This field is required when
   // local_aggregation_procedure = LOCAL_AGGREGATION_PROCEDURE_PERCENTILE_N.
   // In this case it gives the value of N to use. Otherwise this field is
   // ignored.
-  //
-  // This field is part of Cobalt 1.1. Do not use it yet.
   uint32 local_aggregation_procedure_percentile_n = 18;
 
   // Time window over which the metric is aggregated. The local aggregation
   // period is specified for UNIQUE_DEVICE_* report types.
-  //
-  // This field is part of Cobalt 1.1. Do not use it yet.
   WindowSize local_aggregation_period = 19;
 
   ///////////////////  Fields used by all report types ///////////////////
