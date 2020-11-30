@@ -219,7 +219,7 @@ message ReportDefinition {
     //    - aggregation_type # How numeric values should be aggregated on-device
     //    - int_buckets # Definition of integer-range buckets for histogram
     //
-    // Report row type: PerDeviceNumericStatsReportRow.
+    // Report row type: PerDeviceHistogramReportRow.
     // (See report_row.proto)
     //
     // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
