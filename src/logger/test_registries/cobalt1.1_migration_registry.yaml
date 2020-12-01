@@ -59,6 +59,26 @@ metric_definitions:
       report_type: HOURLY_VALUE_NUMERIC_STATS
   meta_data: *meta_data
 
+- id: 8
+  metric_name: bytes_uploaded
+  metric_type: EVENT_COUNT
+  replacement_metric_id: 108
+  metric_dimensions: *dimensions
+  meta_data: *meta_data
+
+- id: 108
+  metric_name: bytes_uploaded_new
+  metric_type: INTEGER
+  metric_units: BYTES
+  metric_semantics: [NETWORK_COMMUNICATION, DATA_SIZE]
+  metric_dimensions: *dimensions
+  reports:
+    - report_name: numeric_stats
+      id: 108
+      local_aggregation_procedure: MAX_PROCEDURE
+      report_type: HOURLY_VALUE_NUMERIC_STATS
+  meta_data: *meta_data
+
 - id: 3
   metric_name: event_component_count
   metric_type: EVENT_COUNT

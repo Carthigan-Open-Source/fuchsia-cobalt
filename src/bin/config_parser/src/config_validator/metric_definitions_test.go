@@ -576,7 +576,7 @@ func TestValidateReplacementMetricIdForEventOccurredAndEventCount(t *testing.T) 
 
 			metrics := []*config.MetricDefinition{&m1, &m2}
 
-			if replacement == config.MetricDefinition_OCCURRENCE || replacement == config.MetricDefinition_STRING {
+			if replacement == config.MetricDefinition_OCCURRENCE || replacement == config.MetricDefinition_STRING || replacement == config.MetricDefinition_INTEGER {
 				if err := validateConfiguredMetricDefinitions(metrics); err != nil {
 					t.Errorf("Rejected Cobalt 1.1 metric with valid replacement_metric_id field %v", err)
 				}

@@ -141,10 +141,10 @@ func validateReplacementMetricId(m config.MetricDefinition, mapping map[uint32]*
 
 	switch m.MetricType {
 	case config.MetricDefinition_EVENT_OCCURRED, config.MetricDefinition_EVENT_COUNT:
-		if replacement.MetricType != config.MetricDefinition_OCCURRENCE && replacement.MetricType != config.MetricDefinition_STRING {
-			return fmt.Errorf("metric of type %v must be mapped to either an OCCURRENCE or STRING event (found %v)", m.MetricType, replacement.MetricType)
+		if replacement.MetricType != config.MetricDefinition_OCCURRENCE && replacement.MetricType != config.MetricDefinition_STRING && replacement.MetricType != config.MetricDefinition_INTEGER {
+			return fmt.Errorf("metric of type %v must be mapped to one of (OCCURRENCE, STRING, INTEGER) event (found %v)", m.MetricType, replacement.MetricType)
 		}
-		if replacement.MetricType == config.MetricDefinition_OCCURRENCE {
+		if replacement.MetricType == config.MetricDefinition_OCCURRENCE || replacement.MetricType == config.MetricDefinition_INTEGER {
 			for _, report := range m.Reports {
 				if len(report.CandidateList) != 0 || len(report.CandidateFile) != 0 {
 					return fmt.Errorf("metrics mapped to OCCURRENCE must contain no candidate based reports (found %v) with candidate_list or candidate_file set", report.Id)

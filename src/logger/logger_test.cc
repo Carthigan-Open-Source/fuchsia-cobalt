@@ -539,7 +539,7 @@ TEST_F(LoggerTest, LogCustomEvent) {
   }
 }
 
-TEST_F(LoggerTest, MirrorEventFromEventOccurred) {
+TEST_F(LoggerTest, ReplaceEventOccurredWithOccurrence) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
@@ -565,7 +565,7 @@ TEST_F(LoggerTest, MirrorEventFromEventOccurred) {
       observation_store_.get(), update_recipient_.get()));
 }
 
-TEST_F(LoggerTest, MirrorEventFromEventCount) {
+TEST_F(LoggerTest, ReplaceEventCountWithOccurrence) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
@@ -593,7 +593,35 @@ TEST_F(LoggerTest, MirrorEventFromEventCount) {
       observation_store_.get(), update_recipient_.get()));
 }
 
-TEST_F(LoggerTest, MirrorEventFromEventCountWithComponent) {
+TEST_F(LoggerTest, ReplaceEventCountWithInteger) {
+  SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
+                   testing::all_report_types::kExpectedAggregationParams);
+
+  // Use no event codes when the metric has one dimension. Expect kOk.
+  EXPECT_EQ(kOK,
+            logger_->LogEventCount(
+                testing::cobalt_1_1_migration::kBytesUploadedMetricId,
+                std::vector<uint32_t>{
+                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                "", 0, 303));
+
+  // Generate up until today
+  GenerateAggregatedObservations(0);
+  ResetObservationStore();
+  // Generate just for tomorrow
+  GenerateAggregatedObservations(1);
+
+  std::vector<uint32_t> expected_report_ids = {
+      testing::cobalt_1_1_migration::kBytesUploadedNewNumericStatsReportId,
+  };
+
+  EXPECT_TRUE(CheckNumericEventObservations(
+      expected_report_ids,
+      testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 303,
+      observation_store_.get(), update_recipient_.get()));
+}
+
+TEST_F(LoggerTest, ReplaceEventCountWithString) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
@@ -635,7 +663,7 @@ TEST_F(LoggerTest, MirrorEventFromEventCountWithComponent) {
   EXPECT_EQ(hist.bucket_counts(0), 303);
 }
 
-TEST_F(LoggerTest, MirrorEventFromElapsedTime) {
+TEST_F(LoggerTest, ReplaceElapsedTimeWithInteger) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
@@ -662,7 +690,7 @@ TEST_F(LoggerTest, MirrorEventFromElapsedTime) {
       observation_store_.get(), update_recipient_.get()));
 }
 
-TEST_F(LoggerTest, MirrorEventFromFrameRate) {
+TEST_F(LoggerTest, ReplaceFrameRateWithInteger) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
@@ -689,7 +717,7 @@ TEST_F(LoggerTest, MirrorEventFromFrameRate) {
       observation_store_.get(), update_recipient_.get()));
 }
 
-TEST_F(LoggerTest, MirrorEventFromMemoryUsage) {
+TEST_F(LoggerTest, ReplaceMemoryUsageWithInteger) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
@@ -716,7 +744,7 @@ TEST_F(LoggerTest, MirrorEventFromMemoryUsage) {
       observation_store_.get(), update_recipient_.get()));
 }
 
-TEST_F(LoggerTest, MirrorEventFromIntHistogram) {
+TEST_F(LoggerTest, ReplaceIntHistogramWithIntegerHistogram) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
