@@ -60,7 +60,7 @@ void InternalMetricsImpl::BytesUploaded(PerDeviceBytesUploadedMetricDimensionSta
             << "status=" << status;
   }
 
-  status = logger_->LogOccurrence(kPerDeviceBytesUploadedMetricId, byte_count, {upload_status});
+  status = logger_->LogOccurrence(kBytesUploadedMetricId, byte_count, {upload_status});
 
   if (status != kOK) {
     VLOG(1) << "InternalMetricsImpl::BytesUploaded: LogOccurrence() returned "
