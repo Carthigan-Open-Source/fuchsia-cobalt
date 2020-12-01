@@ -1,7 +1,4 @@
 {
-  "include": [
-    "sdk/lib/diagnostics/syslog/client.shard.cmx"
-  ],
   "program": {
     "binary": "test/cobalt_core_tests"
   },
