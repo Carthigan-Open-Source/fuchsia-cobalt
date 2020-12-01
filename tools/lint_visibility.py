@@ -42,14 +42,15 @@ out_of_tree_visibility_whitelist = {
 
 
 def main():
+  out_path = os.path.join(cobalt_root, 'out')
   p = subprocess.Popen(
-      ['gn', 'desc', 'out', '//src/*', 'visibility', '--format=json'],
+      ['gn', 'desc', out_path, '//src/*', 'visibility', '--format=json'],
       stdout=subprocess.PIPE)
   out, err = p.communicate()
 
   if p.returncode != 0:
     print('Received non-zero return code (%s)' % p.returncode)
-    print(out)
+    print(out.decode())
     return 1
 
   data = json.loads(out)
