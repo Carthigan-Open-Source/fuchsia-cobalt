@@ -163,6 +163,8 @@ bool DelayedLocalAggregateStorage::HasMetricAggregate(uint32_t customer_id, uint
 lib::statusor::StatusOr<LocalAggregateStorage::MetricAggregateRef>
 DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                                  uint32_t metric_id) {
+  std::unique_lock<std::mutex> mutex_lock(mutex_);
+
   if (HasMetricAggregate(customer_id, project_id, metric_id)) {
     return MetricAggregateRef(customer_id, project_id, metric_id,
                               &aggregates_.mutable_by_customer_id()
@@ -171,7 +173,7 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
                                    ->at(project_id)
                                    .mutable_by_metric_id()
                                    ->at(metric_id),
-                              this, mutex_);
+                              this, std::move(mutex_lock));
   }
 
   std::unique_ptr<logger::ProjectContext> ctx =
@@ -181,7 +183,8 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
     ProjectAggregates &project = (*customer.mutable_by_project_id())[project_id];
     if (ctx->GetMetric(metric_id)) {
       return MetricAggregateRef(customer_id, project_id, metric_id,
-                                &(*project.mutable_by_metric_id())[metric_id], this, mutex_);
+                                &(*project.mutable_by_metric_id())[metric_id], this,
+                                std::move(mutex_lock));
     }
     return util::Status(
         util::StatusCode::NOT_FOUND,

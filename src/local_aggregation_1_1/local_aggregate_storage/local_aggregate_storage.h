@@ -44,6 +44,16 @@ class LocalAggregateStorage {
           self_(self),
           lock_(mutex) {}
 
+    MetricAggregateRef(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
+                       MetricAggregate *aggregate, LocalAggregateStorage *self,
+                       std::unique_lock<std::mutex> mutex_lock)
+        : customer_id_(customer_id),
+          project_id_(project_id),
+          metric_id_(metric_id),
+          aggregate_(aggregate),
+          self_(self),
+          lock_(std::move(mutex_lock)) {}
+
     // Returns the pointer to the contained MetricAggregate
     MetricAggregate *aggregate() { return aggregate_; }
 
