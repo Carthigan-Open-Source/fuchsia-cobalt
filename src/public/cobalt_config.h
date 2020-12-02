@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "src/lib/clearcut/http_client.h"
+#include "src/lib/clearcut/uploader.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
@@ -16,7 +17,6 @@
 #include "src/registry/metric_definition.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/configuration_data.h"
-#include "src/lib/clearcut/uploader.h"
 
 namespace cobalt {
 
@@ -60,9 +60,11 @@ class TargetPipelineInterface {
     return nullptr;
   }
 
-  // Returns an implementation of lib::clearcut::ClearcutUploaderInterface. Will be used for uploading data in the
-  // ShippingManager. If it is not set uploader will be created using parameters in the config.
-  [[nodiscard]] virtual std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> TakeClearcutUploader() {
+  // Returns an implementation of lib::clearcut::ClearcutUploaderInterface. Will be used for
+  // uploading data in the ShippingManager. If it is not set uploader will be created using
+  // parameters in the config.
+  [[nodiscard]] virtual std::unique_ptr<lib::clearcut::ClearcutUploaderInterface>
+  TakeClearcutUploader() {
     return nullptr;
   }
 
@@ -122,6 +124,32 @@ class TargetPipeline : public TargetPipelineInterface {
   std::string analyzer_encryption_key_;
   std::unique_ptr<lib::clearcut::HTTPClient> http_client_;
   size_t clearcut_max_retries_;
+};
+
+// These four values are provided to the UploadScheduler of the shipping manager.
+// REQUIRED:
+// 0 <= min_interval <= target_interval <= kMaxSeconds
+// 0 <= upload_jitter < 1
+struct UploadScheduleConfig {
+  // |target_interval|: How frequently should ShippingManager perform regular periodic sends to the
+  // Shuffler? Set to kMaxSeconds to effectively disable periodic sends.
+  std::chrono::seconds target_interval;
+
+  // |min_interval|: Used as the basis for exponentially increasing the upload interval. The
+  // resulting interval starts at this value, and then is multiplied by 2 each time until the value
+  // is greater than or equal to |target_interval|.
+  std::chrono::seconds min_interval;
+  //
+  // |initial_interval| The upload scheduler thread will initially perform more frequent uploads at
+  // this interval and then exponentially back off until it reaches a periodic
+  // rhythm of |target_interval|.
+  std::chrono::seconds initial_interval;
+
+  // |jitter|: Used to mitigate risk of synchronized uploads between devices
+  // and hide information about reboot time. Each interval is increased
+  // or decreased by a random value n distributed between 0 and
+  // |jitter| * current_interval.
+  float jitter;
 };
 
 struct CobaltConfig {
@@ -200,23 +228,10 @@ struct CobaltConfig {
   // seen SystemData.
   std::string system_data_cache_path;
 
-  // These three values are provided to the UploadScheduler of the shipping manager.
-  //
-  // |target_interval|: How frequently should ShippingManager perform regular periodic sends to the
-  // Shuffler? Set to kMaxSeconds to effectively disable periodic sends.
-  //
-  // |min_interval|: Used as the basis for exponentially increasing the upload interval. The
-  // resulting interval starts at this value, and then is multiplied by 2 each time until the value
-  // is greater than or equal to |target_interval|.
-  //
-  // |upload_jitter|: Used to mitigate risk of synchronized uploads between devices
-  // and hide information about reboot time. Each interval is increased
-  // or decreased by a random value n distributed between 0 and
-  // |upload_jitter| * current_interval.
-  //
-  // REQUIRED:
-  // 0 <= min_interval <= target_interval <= kMaxSeconds
-  // 0 <= upload_jitter < 1
+  // |upload_schedule|: config values provided to the UploadScheduler.
+  UploadScheduleConfig upload_schedule_cfg;
+
+  // TODO(jaredweinstein): Remove these values once fully replaced.
   std::chrono::seconds target_interval;
   std::chrono::seconds min_interval;
   std::chrono::seconds initial_interval;
