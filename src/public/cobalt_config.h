@@ -264,6 +264,9 @@ struct CobaltConfig {
 
   // |activity_listener|: The interface to receive information on the current device state.
   std::unique_ptr<ActivityListenerInterface> activity_listener;
+
+  // |enable_replacement_metrics|: Determines wether or not replacement_metric_id should be honored
+  bool enable_replacement_metrics = false;
 };
 
 }  // namespace cobalt

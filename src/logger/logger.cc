@@ -45,10 +45,10 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
                EventAggregator* event_aggregator,
                local_aggregation::LocalAggregation* local_aggregation,
                ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
-               LoggerInterface* internal_logger)
+               bool enable_replacement_metrics, LoggerInterface* internal_logger)
     : Logger(std::move(project_context), encoder, event_aggregator, local_aggregation,
              observation_writer, system_data, nullptr, std::weak_ptr<UndatedEventManager>(),
-             internal_logger) {}
+             enable_replacement_metrics, internal_logger) {}
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
                EventAggregator* event_aggregator,
@@ -56,7 +56,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
                ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
                util::ValidatedClockInterface* validated_clock,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
-               LoggerInterface* internal_logger)
+               bool enable_replacement_metrics, LoggerInterface* internal_logger)
     : project_context_(std::move(project_context)),
       encoder_(encoder),
       event_aggregator_(event_aggregator),
@@ -64,7 +64,8 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
       observation_writer_(observation_writer),
       system_data_(system_data),
       validated_clock_(validated_clock),
-      undated_event_manager_(std::move(undated_event_manager)) {
+      undated_event_manager_(std::move(undated_event_manager)),
+      enable_replacement_metrics_(enable_replacement_metrics) {
   CHECK(project_context_);
   CHECK(encoder_);
   CHECK(event_aggregator_);
@@ -93,7 +94,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
 Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
-  if (event_record->metric()->replacement_metric_id() != 0) {
+  if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
     PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());
@@ -132,7 +133,7 @@ Status Logger::LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& ev
   internal_metrics_->LoggerCalled(LoggerMethod::LogEventCount, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
-  if (event_record->metric()->replacement_metric_id() != 0) {
+  if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
     PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());
@@ -197,7 +198,7 @@ Status Logger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& e
   internal_metrics_->LoggerCalled(LoggerMethod::LogElapsedTime, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
-  if (event_record->metric()->replacement_metric_id() != 0) {
+  if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
     PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());
@@ -257,7 +258,7 @@ Status Logger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& eve
   internal_metrics_->LoggerCalled(LoggerMethod::LogFrameRate, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
-  if (event_record->metric()->replacement_metric_id() != 0) {
+  if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
     PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());
@@ -299,7 +300,7 @@ Status Logger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& e
   internal_metrics_->LoggerCalled(LoggerMethod::LogMemoryUsage, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
-  if (event_record->metric()->replacement_metric_id() != 0) {
+  if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
     PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());
@@ -338,7 +339,7 @@ Status Logger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& 
   internal_metrics_->LoggerCalled(LoggerMethod::LogIntHistogram, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
-  if (event_record->metric()->replacement_metric_id() != 0) {
+  if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
     PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());

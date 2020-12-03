@@ -73,7 +73,7 @@ class Logger : public LoggerInterface {
          local_aggregation::EventAggregator* event_aggregator,
          local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
-         LoggerInterface* internal_logger = nullptr);
+         bool enable_replacement_metrics = false, LoggerInterface* internal_logger = nullptr);
 
   // Constructor for a Logger when the clock is not yet accurate.
   //
@@ -115,7 +115,7 @@ class Logger : public LoggerInterface {
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          util::ValidatedClockInterface* validated_clock,
          std::weak_ptr<UndatedEventManager> undated_event_manager,
-         LoggerInterface* internal_logger = nullptr);
+         bool enable_replacement_metrics = false, LoggerInterface* internal_logger = nullptr);
 
   ~Logger() override = default;
 
@@ -211,6 +211,7 @@ class Logger : public LoggerInterface {
   // Is this instance of Logger associated with Cobalt's own
   // internal logging, a.k.a Cobalt-measuring-Cobalt.
   bool is_internal_logger_;
+  const bool enable_replacement_metrics_;
 
   std::unique_ptr<InternalMetrics> internal_metrics_;
 };

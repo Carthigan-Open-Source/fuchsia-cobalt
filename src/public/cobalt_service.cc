@@ -91,7 +91,8 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
 }  // namespace
 
 CobaltService::CobaltService(CobaltConfig cfg)
-    : fs_(std::move(cfg.file_system)),
+    : enable_replacement_metrics_(cfg.enable_replacement_metrics),
+      fs_(std::move(cfg.file_system)),
       system_data_(cfg.product_name, cfg.board_name_suggestion, cfg.release_stage, cfg.version),
       global_project_context_factory_(
           cfg.global_registry
@@ -160,11 +161,13 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
     return std::make_unique<logger::Logger>(
         std::move(project_context), &logger_encoder_,
         event_aggregator_manager_.GetEventAggregator(), &local_aggregation_, &observation_writer_,
-        &system_data_, validated_clock_, undated_event_manager_, logger);
+        &system_data_, validated_clock_, undated_event_manager_, enable_replacement_metrics_,
+        logger);
   }
   return std::make_unique<logger::Logger>(
       std::move(project_context), &logger_encoder_, event_aggregator_manager_.GetEventAggregator(),
-      &local_aggregation_, &observation_writer_, &system_data_, logger);
+      &local_aggregation_, &observation_writer_, &system_data_, enable_replacement_metrics_,
+      logger);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,

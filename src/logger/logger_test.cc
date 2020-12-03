@@ -121,7 +121,7 @@ class LoggerTest : public util::testing::TestWithFiles {
                                        event_aggregator_mgr_->GetEventAggregator(),
                                        local_aggregation_.get(), observation_writer_.get(),
                                        system_data_.get(), validated_clock_.get(),
-                                       undated_event_manager_, internal_logger_.get());
+                                       undated_event_manager_, true, internal_logger_.get());
   }
 
   void TearDown() override {

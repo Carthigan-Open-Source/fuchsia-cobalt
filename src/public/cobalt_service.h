@@ -134,6 +134,8 @@ class CobaltService : public CobaltServiceInterface {
 
   uploader::ShippingManager *shipping_manager() { return shipping_manager_.get(); }
 
+  const bool enable_replacement_metrics_;
+
   std::unique_ptr<util::FileSystem> fs_;
   system_data::SystemData system_data_;
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
