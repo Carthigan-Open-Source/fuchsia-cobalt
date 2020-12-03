@@ -94,6 +94,7 @@ Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
   if (event_record->metric()->replacement_metric_id() != 0) {
+    PauseInternalLogging();
     auto replacement_event_record = std::make_unique<EventRecord>(
         project_context_, event_record->metric()->replacement_metric_id());
     switch (replacement_event_record->metric()->metric_type()) {
@@ -113,6 +114,7 @@ Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
                      << event_record->FullMetricName() << ": " << replacement_status;
         break;
     }
+    ResumeInternalLogging();
   }
   internal_metrics_->LoggerCalled(LoggerMethod::LogEvent, project_context_->project());
   auto* event_occurred_event = event_record->event()->mutable_event_occurred_event();
