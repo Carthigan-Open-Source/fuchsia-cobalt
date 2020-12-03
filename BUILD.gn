@@ -70,7 +70,7 @@ if (is_fuchsia_tree) {
       {
         name = "cobalt_core_tests"
         log_settings = {
-          max_severity = "ERROR"
+          max_severity = "FATAL"
         }
       },
     ]
