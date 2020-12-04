@@ -78,10 +78,9 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
   }
 
   auto shipping_manager = std::make_unique<uploader::ClearcutV1ShippingManager>(
-      uploader::UploadScheduler(cfg->target_interval, cfg->min_interval, cfg->initial_interval,
-                                cfg->upload_jitter),
-      observation_store, encrypt_to_shuffler.get(), encrypt_to_analyzer,
-      std::move(clearcut_uploader), std::move(cfg->activity_listener),
+      uploader::UploadScheduler(cfg->upload_schedule_cfg), observation_store,
+      encrypt_to_shuffler.get(), encrypt_to_analyzer, std::move(clearcut_uploader),
+      std::move(cfg->activity_listener),
       system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
       cfg->target_pipeline->clearcut_max_retries(), cfg->api_key);
 

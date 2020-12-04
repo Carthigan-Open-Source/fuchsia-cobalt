@@ -12,24 +12,22 @@ namespace cobalt::uploader {
 // std::chrono::seconds::max() effectively sets the wait time to zero.
 constexpr std::chrono::seconds UploadScheduler::kMaxSeconds(999999999);
 
-UploadScheduler::UploadScheduler(std::chrono::seconds target_interval,
-                                 std::chrono::seconds min_interval,
-                                 std::chrono::seconds initial_interval, float jitter)
-    : current_interval_(initial_interval),
-      target_interval_(target_interval),
-      min_interval_(min_interval),
-      jitter_(jitter) {
-  CHECK_GE(jitter, 0);
-  CHECK_LT(jitter, 1);
-  CHECK_GE(min_interval.count(), 0);
+UploadScheduler::UploadScheduler(UploadScheduleConfig config)
+    : current_interval_(config.initial_interval),
+      target_interval_(config.target_interval),
+      min_interval_(config.min_interval),
+      jitter_(config.jitter) {
+  CHECK_GE(jitter_, 0);
+  CHECK_LT(jitter_, 1);
+  CHECK_GE(min_interval_.count(), 0);
   CHECK_LE(current_interval_.count(), target_interval_.count());
   CHECK_LE(min_interval_.count(), target_interval_.count());
-  CHECK_LE(target_interval.count(), kMaxSeconds.count());
+  CHECK_LE(target_interval_.count(), kMaxSeconds.count());
 }
 
 UploadScheduler::UploadScheduler(std::chrono::seconds target_interval,
                                  std::chrono::seconds min_interval)
-    : UploadScheduler(target_interval, min_interval, target_interval, 0) {}
+    : UploadScheduler(UploadScheduleConfig{target_interval, min_interval, target_interval, 0}) {}
 
 std::chrono::seconds UploadScheduler::Interval() {
   auto interval = current_interval_;

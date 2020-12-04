@@ -19,8 +19,8 @@ TEST(UploadScheduler, NoBackoff) {
 }
 
 TEST(UploadScheduler, QuickBackoff) {
-  auto scheduler =
-      UploadScheduler(std::chrono::hours(1), std::chrono::seconds(0), std::chrono::minutes(10), 0);
+  auto scheduler = UploadScheduler(UploadScheduleConfig{
+      std::chrono::hours(1), std::chrono::seconds(0), std::chrono::minutes(10), 0});
 
   auto expected_seconds = {600, 1200, 2400, 3600};
   for (auto seconds : expected_seconds) {
@@ -35,8 +35,8 @@ TEST(UploadScheduler, QuickBackoff) {
 }
 
 TEST(UploadScheduler, LongBackoff) {
-  auto scheduler =
-      UploadScheduler(std::chrono::hours(1), std::chrono::seconds(0), std::chrono::seconds(3), 0);
+  auto scheduler = UploadScheduler(UploadScheduleConfig{
+      std::chrono::hours(1), std::chrono::seconds(0), std::chrono::seconds(3), 0});
 
   // Backoff should double every call to Interval, until the interval is >= 1
   // hour.
@@ -53,8 +53,8 @@ TEST(UploadScheduler, LongBackoff) {
 }
 
 TEST(UploadScheduler, JitterBounds) {
-  auto scheduler =
-      UploadScheduler(std::chrono::hours(1), std::chrono::seconds(0), std::chrono::minutes(10), .1);
+  auto scheduler = UploadScheduler(UploadScheduleConfig{
+      std::chrono::hours(1), std::chrono::seconds(0), std::chrono::minutes(10), .1});
 
   // Without jitter the expected intervals are {600, 1200, 2400, 3600}
   // Jitter will add or subtract a random value up to 10% of the current

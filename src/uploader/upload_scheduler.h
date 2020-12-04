@@ -8,6 +8,7 @@
 #include <chrono>
 
 #include "src/logging.h"
+#include "src/public/cobalt_config.h"
 
 namespace cobalt::uploader {
 
@@ -46,8 +47,7 @@ class UploadScheduler {
   // REQUIRED:
   // 0 <= min_interval <= target_interval <= kMaxSeconds
   // 0 <= jitter < 1
-  UploadScheduler(std::chrono::seconds target_interval, std::chrono::seconds min_interval,
-                  std::chrono::seconds initial_interval, float jitter);
+  explicit UploadScheduler(UploadScheduleConfig config);
 
   UploadScheduler(std::chrono::seconds target_interval, std::chrono::seconds min_interval);
 
