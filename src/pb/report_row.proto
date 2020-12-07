@@ -184,7 +184,7 @@ message NumericStatsReportRow {
   // The sum of all the values.
   double sum = 4;
 
-  // The sum the squares of all of the values.
+  // The sum of the squares of the differences from the mean.
   double sum_of_squares = 5;
 
   // The count of the number of values.
