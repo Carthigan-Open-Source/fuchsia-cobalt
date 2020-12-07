@@ -37,6 +37,7 @@ metric_definitions:
     - report_name: event_occurred_new_7_day_actives
       id: 101
       report_type: UNIQUE_DEVICE_COUNTS
+      privacy_level: NO_ADDED_PRIVACY
       local_aggregation_procedure: AT_LEAST_ONCE
       local_aggregation_period: WINDOW_7_DAYS
   meta_data: *meta_data
@@ -57,6 +58,7 @@ metric_definitions:
     - report_name: event_count_new_numeric_stats
       id: 102
       report_type: HOURLY_VALUE_NUMERIC_STATS
+      privacy_level: NO_ADDED_PRIVACY
   meta_data: *meta_data
 
 - id: 8
@@ -77,6 +79,7 @@ metric_definitions:
       id: 108
       local_aggregation_procedure: MAX_PROCEDURE
       report_type: HOURLY_VALUE_NUMERIC_STATS
+      privacy_level: NO_ADDED_PRIVACY
   meta_data: *meta_data
 
 - id: 3
@@ -97,6 +100,7 @@ metric_definitions:
     - report_name: string_counst
       id: 103
       report_type: STRING_COUNTS
+      privacy_level: NO_ADDED_PRIVACY
   meta_data: *meta_data
 
 - id: 4
@@ -116,6 +120,7 @@ metric_definitions:
     - id: 104
       report_name: numeric_stats
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_level: NO_ADDED_PRIVACY
       local_aggregation_procedure: MAX_PROCEDURE
       local_aggregation_period: WINDOW_7_DAYS
   meta_data: *meta_data
@@ -137,6 +142,7 @@ metric_definitions:
     - id: 105
       report_name: numeric_stats
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_level: NO_ADDED_PRIVACY
       local_aggregation_procedure: MAX_PROCEDURE
       local_aggregation_period: WINDOW_7_DAYS
   meta_data: *meta_data
@@ -158,6 +164,7 @@ metric_definitions:
     - id: 106
       report_name: numeric_stats
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_level: NO_ADDED_PRIVACY
       local_aggregation_procedure: MAX_PROCEDURE
       local_aggregation_period: WINDOW_7_DAYS
   meta_data: *meta_data
@@ -189,5 +196,6 @@ metric_definitions:
     - id: 107
       report_name: fleetwide
       report_type: FLEETWIDE_HISTOGRAMS
+      privacy_level: NO_ADDED_PRIVACY
       local_aggregation_period: WINDOW_7_DAYS
   meta_data: *meta_data

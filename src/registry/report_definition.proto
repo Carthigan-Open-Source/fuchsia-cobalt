@@ -587,7 +587,8 @@ message ReportDefinition {
 
   // This field is used to specify the privacy level for a Cobalt 1.1 report.
   // All Cobalt 1.1 report types other than CUSTOM_RAW_DUMP support differential
-  // privacy.
+  // privacy and are required to set this field (use NO_ADDED_PRIVACY to disable
+  // differential privacy).
   PrivacyLevel privacy_level = 20;
 
   // The probability of a bit being flipped when performing RAPPOR encoding for
@@ -620,7 +621,8 @@ message ReportDefinition {
   // For FLEETWIDE_MEANS, the range applies to the per-device sum of the value
   // to be averaged.
   //
-  // If a privacy_level is specified, this field is required for reports of type
+  // If a privacy_level other than NO_ADDED_PRIVACY is specified, this field is
+  // required for reports of type:
   // * UNIQUE_DEVICE_NUMERIC_STATS
   // * HOURLY_VALUE_NUMERIC_STATS
   // * UNIQUE_DEVICE_HISTOGRAMS
@@ -634,8 +636,8 @@ message ReportDefinition {
   // specified local_aggregation_period. If the true count is greater than
   // max_count, then the count will be reported as max_count.
   //
-  // If a privacy_level is specified, this field is required for reports of
-  // type
+  // If a privacy_level other than NO_ADDED_PRIVACY is specified, this field is
+  // required for reports of type:
   // * FLEETWIDE_OCCURRENCE_COUNTS
   // * FLEETWIDE_MEANS
   // * STRING_COUNTS

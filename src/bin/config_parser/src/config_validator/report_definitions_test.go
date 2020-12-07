@@ -236,6 +236,7 @@ func TestValidateReportDefinitionForNumericAggregation(t *testing.T) {
 func TestValidateReportDefinitionForStringCounts(t *testing.T) {
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
 
 	if err := validateReportDefinition(r); err != nil {
 		t.Errorf("Failed validation for valid report of type STRING_COUNTS: %v", err)

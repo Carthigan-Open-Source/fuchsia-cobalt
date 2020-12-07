@@ -162,6 +162,13 @@ func validateReportDefinitionForType(r config.ReportDefinition) error {
 
 	}
 
+	// Report types maintained from Cobalt 1.0.
+	switch r.ReportType {
+	case config.ReportDefinition_CUSTOM_RAW_DUMP:
+		return validateReportsMaintainedInCobalt11(r)
+	}
+
+	// All remaining report types are newly added in Cobalt 1.1.
 	return validateReportsAddedInCobalt11(r)
 }
 
@@ -171,7 +178,11 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 		return err
 	}
 
-	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN && r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
+	if r.PrivacyLevel == config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
+		return fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType)
+	}
+
+	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
 		if err := validateReportWithPrivacy(r); err != nil {
 			return err
 		}
@@ -180,6 +191,19 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 	switch r.ReportType {
 	case config.ReportDefinition_STRING_COUNTS:
 		return validateStringCountsReportDef(r)
+	}
+
+	return nil
+}
+
+// Validate reports with a type maintained from Cobalt 1.0.
+func validateReportsMaintainedInCobalt11(r config.ReportDefinition) error {
+	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err != nil {
+		return err
+	}
+
+	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
+		return fmt.Errorf("The privacy_level field cannot be set for reports of type %s", r.ReportType)
 	}
 
 	return nil
