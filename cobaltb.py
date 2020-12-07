@@ -128,10 +128,15 @@ def _compdb(args):
   ])
 
 
+def _goma_login(args):
+  goma_dir = os.path.join(SYSROOT_DIR, 'goma')
+  subprocess.check_call(['%s/goma_auth' % goma_dir, 'login'])
+
+
 def _build(args):
   gn_args = []
   use_ccache = False
-  goma_dir = os.path.expanduser('~/goma')
+  goma_dir = os.path.join(SYSROOT_DIR, 'goma')
   if args.goma_dir:
     goma_dir = args.goma_dir
   if args.ccache:
@@ -143,6 +148,23 @@ def _build(args):
 
   if args.no_goma:
     use_goma = False
+
+  if use_goma:
+    try:
+      if subprocess.check_output(['%s/goma_auth' % goma_dir, 'info']).strip() == 'Not logged in':
+        print()
+        print()
+        print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
+        print()
+        print()
+        use_goma = False
+    except subprocess.CalledProcessError:
+      print()
+      print()
+      print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
+      print()
+      print()
+      use_goma = False
 
   if args.release:
     gn_args.append('is_debug=false')
@@ -602,12 +624,19 @@ def main():
   sub_parser.add_argument(
       '--goma_dir',
       default='',
-      help='The dir where goma is installed (defaults to ~/goma')
+      help='The dir where goma is installed (defaults to sysroot/goma')
   sub_parser.add_argument(
       '--release', action='store_true', help='Should build release build')
   sub_parser.add_argument(
       '--with', action='append', help='Additional packages to build')
   sub_parser.set_defaults(func=_build)
+
+  ########################################################
+  # goma_login command
+  ########################################################
+  sub_parser = subparsers.add_parser(
+      'goma_login', parents=[parent_parser], help='Logs in to the goma service.')
+  sub_parser.set_defaults(func=_goma_login)
 
   ########################################################
   # lint command

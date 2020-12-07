@@ -17,6 +17,10 @@ infra/ninja/${platform} version:1.9.0
 gn/gn/${platform} git_revision:239533d2d91a04b3317ca9101cf7189f4e651e4d
 fuchsia/tools/buildidtool/${platform} git_revision:5c546d2e55ae0a2afe565333c6118a48780f8017
 
+# Goma
+@Subdir goma
+fuchsia/third_party/goma/client/${platform} git_revision:9c15a8cecf525a4fbc7d4a11685e7dbd61cdc830
+
 # Go
 @Subdir golang
 infra/go/${platform} version:1.9.2
