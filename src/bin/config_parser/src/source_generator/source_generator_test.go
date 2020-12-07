@@ -105,6 +105,7 @@ metric_definitions:
   - report_name: the_report
     id: 30
     report_type: SIMPLE_OCCURRENCE_COUNT
+    privacy_level: LOW_PRIVACY
 - id: 400
   metric_name: "linear buckets"
   int_buckets:

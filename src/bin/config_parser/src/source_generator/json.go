@@ -54,6 +54,7 @@ type jsonReport struct {
 	ReportType                           string   `json:"report_type"`
 	ReportTypeId                         int32    `json:"report_type_id"`
 	LocalPrivacyNoiseLevel               string   `json:"local_privacy_noise_level"`
+	PrivacyLevel                         string   `json:"privacy_level"`
 	CandidateFile                        string   `json:"candidate_file"`
 	CandidateList                        []string `json:"candidate_list"`
 	SystemProfileField                   []string `json:"system_profile_field"`
@@ -87,6 +88,7 @@ func makeJSONReport(report *config.ReportDefinition) jsonReport {
 		ReportType:                           report.GetReportType().String(),
 		ReportTypeId:                         int32(report.GetReportType()),
 		LocalPrivacyNoiseLevel:               report.GetLocalPrivacyNoiseLevel().String(),
+		PrivacyLevel:                         report.GetPrivacyLevel().String(),
 		CandidateFile:                        report.GetCandidateFile(),
 		CandidateList:                        report.GetCandidateList(),
 		SystemProfileField:                   systemProfileField,
