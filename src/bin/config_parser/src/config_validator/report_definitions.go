@@ -72,6 +72,21 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 	},
 }
 
+func reportTypeDeprecatedInCobalt11(r config.ReportDefinition_ReportType) bool {
+	switch r {
+	case config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
+		config.ReportDefinition_EVENT_COMPONENT_OCCURRENCE_COUNT,
+		config.ReportDefinition_NUMERIC_AGGREGATION,
+		config.ReportDefinition_INT_RANGE_HISTOGRAM,
+		config.ReportDefinition_UNIQUE_N_DAY_ACTIVES,
+		config.ReportDefinition_PER_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_PER_DEVICE_HISTOGRAM:
+		return true
+	default:
+		return false
+	}
+}
+
 func validateReportDefinitions(m config.MetricDefinition) error {
 	reportIds := map[uint32]int{}
 	reportNames := map[string]bool{}
@@ -104,7 +119,7 @@ func validateReportDefinitionForMetric(m config.MetricDefinition, r config.Repor
 		return err
 	}
 
-	if err := validateReportDefinition(r); err != nil {
+	if err := validateReportDefinition(m, r); err != nil {
 		return err
 	}
 
@@ -112,7 +127,7 @@ func validateReportDefinitionForMetric(m config.MetricDefinition, r config.Repor
 }
 
 // Validate a single instance of a ReportDefinition.
-func validateReportDefinition(r config.ReportDefinition) error {
+func validateReportDefinition(m config.MetricDefinition, r config.ReportDefinition) error {
 	if !validNameRegexp.MatchString(r.ReportName) {
 		return fmt.Errorf("Invalid report name. Report names must match the regular expression '%v'.", validNameRegexp)
 	}
@@ -121,7 +136,7 @@ func validateReportDefinition(r config.ReportDefinition) error {
 		return fmt.Errorf("Report ID of zero is not allowed. Please specify a positive report ID.")
 	}
 
-	if err := validateReportDefinitionForType(r); err != nil {
+	if err := validateReportDefinitionForType(m, r); err != nil {
 		return fmt.Errorf("Report %s: %v", r.ReportName, err)
 	}
 
@@ -147,19 +162,9 @@ func validateReportType(mt config.MetricDefinition_MetricType, rt config.ReportD
 }
 
 // Validates ReportDefinitions of some types.
-func validateReportDefinitionForType(r config.ReportDefinition) error {
-	switch r.ReportType {
-	case
-		// Report types deprecated in Cobalt 1.1.
-		config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
-		config.ReportDefinition_EVENT_COMPONENT_OCCURRENCE_COUNT,
-		config.ReportDefinition_NUMERIC_AGGREGATION,
-		config.ReportDefinition_INT_RANGE_HISTOGRAM,
-		config.ReportDefinition_UNIQUE_N_DAY_ACTIVES,
-		config.ReportDefinition_PER_DEVICE_NUMERIC_STATS,
-		config.ReportDefinition_PER_DEVICE_HISTOGRAM:
+func validateReportDefinitionForType(m config.MetricDefinition, r config.ReportDefinition) error {
+	if reportTypeDeprecatedInCobalt11(r.ReportType) {
 		return validateReportsDeprecatedInCobalt11(r)
-
 	}
 
 	// Report types maintained from Cobalt 1.0.
@@ -169,11 +174,11 @@ func validateReportDefinitionForType(r config.ReportDefinition) error {
 	}
 
 	// All remaining report types are newly added in Cobalt 1.1.
-	return validateReportsAddedInCobalt11(r)
+	return validateReportsAddedInCobalt11(m, r)
 }
 
 // Validate reports with a type added in Cobalt 1.1.
-func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
+func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDefinition) error {
 	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err != nil {
 		return err
 	}
@@ -188,7 +193,16 @@ func validateReportsAddedInCobalt11(r config.ReportDefinition) error {
 		}
 	}
 
+	if err := validateLocalAggregationPeriod(r); err != nil {
+		return err
+	}
+
+	if err := validateLocalAggregationProcedure(m, r); err != nil {
+		return err
+	}
+
 	switch r.ReportType {
+
 	case config.ReportDefinition_STRING_COUNTS:
 		return validateStringCountsReportDef(r)
 	}
@@ -254,6 +268,74 @@ func validateReportWithPrivacy(r config.ReportDefinition) error {
 		}
 		if err := validateMaxCount(r); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func validateLocalAggregationPeriod(r config.ReportDefinition) error {
+	switch r.ReportType {
+	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
+		if r.LocalAggregationPeriod == config.WindowSize_UNSET {
+			return fmt.Errorf("day based metrics must specify a local_aggregation_period")
+		}
+	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS:
+		if r.LocalAggregationPeriod != config.WindowSize_UNSET {
+			return fmt.Errorf("hour based metrics must not specify a local_aggregation_period")
+		}
+	}
+	return nil
+}
+
+func validateLocalAggregationProcedure(m config.MetricDefinition, r config.ReportDefinition) error {
+	switch r.ReportType {
+	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
+		switch r.LocalAggregationProcedure {
+		case config.ReportDefinition_AT_LEAST_ONCE,
+			config.ReportDefinition_SELECT_FIRST,
+			config.ReportDefinition_SELECT_MOST_COMMON:
+		default:
+			return fmt.Errorf("reports of type UNIQUE_DEVICE_COUNTS must specify a local_aggregation_procedure in the list (AT_LEAST_ONCE, SELECT_FIRST, SELECT_MOST_COMMON)")
+		}
+	case config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
+		if m.MetricType == config.MetricDefinition_INTEGER {
+			if r.LocalAggregationProcedure == config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET {
+				return fmt.Errorf("INTEGER metrics with reports of type %v must specify a local_aggregation_procedure", r.ReportType)
+			}
+			switch r.LocalAggregationProcedure {
+			case config.ReportDefinition_SUM_PROCEDURE,
+				config.ReportDefinition_MIN_PROCEDURE,
+				config.ReportDefinition_MAX_PROCEDURE,
+				config.ReportDefinition_MEAN,
+				config.ReportDefinition_MEDIAN,
+				config.ReportDefinition_PERCENTILE_N:
+			default:
+				return fmt.Errorf("INTEGER metrics with reports of type %v do not support the local_aggregation_procedure %v. Must be one of (SUM_PROCEDURE, MIN_PROCEDURE, MAX_PROCEDURE, MEAN, MEDIAN, PERCENTILE_N)", r.ReportType, r.LocalAggregationProcedure)
+			}
+
+			if r.LocalAggregationProcedure == config.ReportDefinition_PERCENTILE_N {
+				if r.LocalAggregationProcedurePercentileN == 0 || r.LocalAggregationProcedurePercentileN >= 100 {
+					return fmt.Errorf("metrics with PERCENTILE_N local_aggregation_procedure must set local_aggregation_procedure_percentile_n in (0, 100)")
+				}
+			}
+		} else if m.MetricType == config.MetricDefinition_OCCURRENCE {
+			if r.LocalAggregationProcedure != config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET {
+				return fmt.Errorf("OCCURRENCE metrics with reports of type %v do not support local_aggregation_procedure", r.ReportType)
+			}
+		}
+	default:
+		if r.LocalAggregationProcedure != config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET {
+			return fmt.Errorf("reports of type %v do not support local_aggregation_procedure", r.ReportType)
 		}
 	}
 	return nil

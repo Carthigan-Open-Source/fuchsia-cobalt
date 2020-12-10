@@ -197,5 +197,4 @@ metric_definitions:
       report_name: fleetwide
       report_type: FLEETWIDE_HISTOGRAMS
       privacy_level: NO_ADDED_PRIVACY
-      local_aggregation_period: WINDOW_7_DAYS
   meta_data: *meta_data

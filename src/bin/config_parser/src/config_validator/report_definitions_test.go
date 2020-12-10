@@ -65,34 +65,38 @@ func getMatchingReportType(mt config.MetricDefinition_MetricType) config.ReportD
 
 // Test that makeValidReport returns a valid report.
 func TestValidateMakeValidReport(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
-	if err := validateReportDefinition(r); err != nil {
+	if err := validateReportDefinition(m, r); err != nil {
 		t.Errorf("Rejected valid report: %v", err)
 	}
 }
 
 func TestDifferentReportId(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.Id += 1
 
-	if err := validateReportDefinition(r); err != nil {
+	if err := validateReportDefinition(m, r); err != nil {
 		t.Error("Reject report with different report id.")
 	}
 }
 
 func TestValidateInvalidName(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReportWithName("_invalid_name")
 
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report with invalid name.")
 	}
 }
 
 func TestValidateZeroReportId(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReportWithName("NRaMinLNcqiYmgEypLLVGnXymNpxJzqabtbbjLycCMEohvVzZtAYpah")
 	r.Id = 0
 
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report with 0 id.")
 	}
 }
@@ -139,111 +143,117 @@ func TestValidateWindowSize(t *testing.T) {
 
 // Test that local_privacy_noise_level must be set if the report type is SIMPLE_OCCURRENCE_COUNT.
 func TestValidateReportDefinitionForSimpleOccurrenceCount(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT
 
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type SIMPLE_OCCURRENCE_COUNT with local_privacy_noise_level unset.")
 	}
 }
 
 // Test that local_privacy_noise_level and window_size must be set if the report type is UNIQUE_N_DAY_ACTIVES.
 func TestValidateReportDefinitionForUniqueActives(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_UNIQUE_N_DAY_ACTIVES
 
 	// Add a valid window_size, but not a local_privacy_noise_level.
 	r.WindowSize = []config.WindowSize{config.WindowSize_WINDOW_1_DAY}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type UNIQUE_N_DAY_ACTIVES with local_privacy_noise_level unset.")
 	}
 
 	// Remove window_size and add a local_privacy_noise_level.
 	r.WindowSize = []config.WindowSize{}
 	r.LocalPrivacyNoiseLevel = config.ReportDefinition_SMALL
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type UNIQUE_N_DAY_ACTIVES without window_size field.")
 	}
 
 	// Add a valid window size to window_size, but also add an UNSET window size.
 	r.WindowSize = []config.WindowSize{config.WindowSize_WINDOW_1_DAY, config.WindowSize_UNSET}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type UNIQUE_N_DAY_ACTIVES with window_size field containing an UNSET window size.")
 	}
 }
 
 // Test that window_size must be set if the report type is PER_DEVICE_NUMERIC_STATS.
 func TestValidateReportDefinitionForPerDeviceNumericStats(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_PER_DEVICE_NUMERIC_STATS
 
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type PER_DEVICE_NUMERIC_STATS without window_size field.")
 	}
 
 	// Add a valid window size to window_size, but also add an UNSET window size.
 	r.WindowSize = []config.WindowSize{config.WindowSize_WINDOW_1_DAY, config.WindowSize_UNSET}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type PER_DEVICE_NUMERIC_STATS with window_size field containing an UNSET window size.")
 	}
 }
 
 // Test that window_size must be set if the report type is PER_DEVICE_HISTOGRAM.
 func TestValidateReportDefinitionForPerDeviceHistogram(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_PER_DEVICE_HISTOGRAM
 
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("No int_buckets specified for report of type PER_DEVICE_HISTOGRAM.")
 	}
 
 	r.IntBuckets = &config.IntegerBuckets{}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type PER_DEVICE_HISTOGRAM without window_size field.")
 	}
 
 	// Add a valid window size to window_size, but also add an UNSET window size.
 	r.WindowSize = []config.WindowSize{config.WindowSize_WINDOW_1_DAY, config.WindowSize_UNSET}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type PER_DEVICE_HISTOGRAM with window_size field containing an UNSET window size.")
 	}
 }
 
 // Test percentiles range for NUMERIC_AGGREGATION report types.
 func TestValidateReportDefinitionForNumericAggregation(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_NUMERIC_AGGREGATION
 
 	// Test that percentiles are optional.
-	if err := validateReportDefinition(r); err != nil {
+	if err := validateReportDefinition(m, r); err != nil {
 		t.Error("Rejected report definition of type NUMERIC_AGGREGATION with no percentiles set.")
 	}
 
 	// Test that percentiles between 0 and 100 are accepted.
 	r.Percentiles = []uint32{0, 25, 50, 75, 90, 99, 100}
-	if err := validateReportDefinition(r); err != nil {
+	if err := validateReportDefinition(m, r); err != nil {
 		t.Error("Rejected report definition of type NUMERIC_AGGREGATION with valid percentiles.")
 	}
 
 	// Test that out of bounds percentiles are rejected.
 	r.Percentiles = []uint32{0, 25, 50, 75, 100, 101}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type NUMERIC_AGGREGATION with invalid percentiles.")
 	}
 }
 
 // Test that int_buckets is not set if the report type is STRING_COUNTS.
 func TestValidateReportDefinitionForStringCounts(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
 
-	if err := validateReportDefinition(r); err != nil {
+	if err := validateReportDefinition(m, r); err != nil {
 		t.Errorf("Failed validation for valid report of type STRING_COUNTS: %v", err)
 	}
 
 	r.IntBuckets = &config.IntegerBuckets{}
-	if err := validateReportDefinition(r); err == nil {
+	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type STRING_COUNTS with int_buckets specified.")
 	}
 }
@@ -607,5 +617,119 @@ func TestValidateMinMaxValue(t *testing.T) {
 
 	if err := validateMinValueMaxValue(r); err != nil {
 		t.Errorf("Failed to validate valid min_value max_value combination: %v", err)
+	}
+}
+
+func TestValidateLocalAggregationPeriod(t *testing.T) {
+	dailyReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+	}
+	hourlyReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS,
+	}
+
+	for _, reportType := range dailyReportTypes {
+		r := makeValidReportWithType(reportType)
+
+		if err := validateLocalAggregationPeriod(r); err == nil {
+			t.Error("Accepted daily report with no local_aggregation_period")
+		}
+
+		r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+		if err := validateLocalAggregationPeriod(r); err != nil {
+			t.Errorf("Rejected daily report with valid local_aggregation_period: %v", err)
+		}
+	}
+
+	for _, reportType := range hourlyReportTypes {
+		r := makeValidReportWithType(reportType)
+
+		r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+		if err := validateLocalAggregationPeriod(r); err == nil {
+			t.Error("Accepted hourly report with local_aggregation_period")
+		}
+
+		r.LocalAggregationPeriod = config.WindowSize_UNSET
+		if err := validateLocalAggregationPeriod(r); err != nil {
+			t.Errorf("Rejected hourly report with no local_aggregation_period: %v", err)
+		}
+	}
+}
+
+func TestValidateLocalAggregationProcedure(t *testing.T) {
+	intLocalAggregationProcedureTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+	}
+
+	for _, reportType := range intLocalAggregationProcedureTypes {
+		m := makeValidMetric(config.MetricDefinition_INTEGER)
+		r := makeValidReportWithType(reportType)
+
+		if err := validateLocalAggregationProcedure(m, r); err == nil {
+			t.Error("Accepted invalid report with no local_aggregation_procedure")
+		}
+
+		r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+		if err := validateLocalAggregationProcedure(m, r); err == nil {
+			t.Error("Accepted report with invalid local_aggregation_procedure")
+		}
+
+		r.LocalAggregationProcedure = config.ReportDefinition_MEDIAN
+		if err := validateLocalAggregationProcedure(m, r); err != nil {
+			t.Errorf("Rejected report with valid local_aggregation_procedure: %v", err)
+		}
+
+		r.LocalAggregationProcedure = config.ReportDefinition_PERCENTILE_N
+		if err := validateLocalAggregationProcedure(m, r); err == nil {
+			t.Error("Accepted PERCENTILE_N report with no local_aggregation_procedure_percentile_n set")
+		}
+		r.LocalAggregationProcedurePercentileN = 110
+		if err := validateLocalAggregationProcedure(m, r); err == nil {
+			t.Error("Accepted PERCENTILE_N report with invalid local_aggregation_procedure_percentile_n set")
+		}
+		r.LocalAggregationProcedurePercentileN = 5
+		if err := validateLocalAggregationProcedure(m, r); err != nil {
+			t.Errorf("Rejected PERCENTILE_N report with valid local_aggregation_procedure_percentile_n: %v", err)
+		}
+
+		m = makeValidMetric(config.MetricDefinition_OCCURRENCE)
+		if err := validateLocalAggregationProcedure(m, r); err == nil {
+			t.Error("Accepted daily report with no local_aggregation_procedure")
+		}
+
+		r.LocalAggregationProcedure = config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET
+		if err := validateLocalAggregationProcedure(m, r); err != nil {
+			t.Errorf("Rejected daily report with valid local_aggregation_procedure: %v", err)
+		}
+	}
+
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	if err := validateLocalAggregationProcedure(m, r); err == nil {
+		t.Error("Accepted invalid report with no local_aggregation_procedure")
+	}
+	r.LocalAggregationProcedure = config.ReportDefinition_MEDIAN
+	if err := validateLocalAggregationProcedure(m, r); err == nil {
+		t.Error("Accepted report with invalid local_aggregation_procedure")
+	}
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	if err := validateLocalAggregationProcedure(m, r); err != nil {
+		t.Errorf("Rejected report with valid local_aggregation_procedure: %v", err)
+	}
+
+	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	if err := validateLocalAggregationProcedure(m, r); err == nil {
+		t.Error("Accepted report with unnecessary local_aggregation_procedure")
 	}
 }
