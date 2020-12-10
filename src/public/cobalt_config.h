@@ -231,12 +231,6 @@ struct CobaltConfig {
   // |upload_schedule|: config values provided to the UploadScheduler.
   UploadScheduleConfig upload_schedule_cfg;
 
-  // TODO(jaredweinstein): Remove these values once fully replaced.
-  std::chrono::seconds target_interval;
-  std::chrono::seconds min_interval;
-  std::chrono::seconds initial_interval;
-  float upload_jitter;
-
   // |target_pipeline|: Used to determine where to send observations, and how to encrypt them.
   std::unique_ptr<TargetPipelineInterface> target_pipeline;
 

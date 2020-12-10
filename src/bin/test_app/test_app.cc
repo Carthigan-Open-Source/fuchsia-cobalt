@@ -442,9 +442,9 @@ std::unique_ptr<TestApp> TestApp::CreateFromFlagsOrDie(char* argv[]) {
   // By using (kMaxSeconds, 0) here we are effectively putting the
   // ShippingDispatcher in manual mode. It will never send automatically
   // and it will send immediately in response to RequestSendSoon().
-  cfg.target_interval = uploader::UploadScheduler::kMaxSeconds;
-  cfg.min_interval = std::chrono::seconds(0);
-  cfg.initial_interval = uploader::UploadScheduler::kMaxSeconds;
+  cfg.upload_schedule_cfg.target_interval = uploader::UploadScheduler::kMaxSeconds;
+  cfg.upload_schedule_cfg.min_interval = std::chrono::seconds(0);
+  cfg.upload_schedule_cfg.initial_interval = uploader::UploadScheduler::kMaxSeconds;
 
   cfg.target_pipeline = std::make_unique<internal::TestAppPipeline>();
 
@@ -452,9 +452,9 @@ std::unique_ptr<TestApp> TestApp::CreateFromFlagsOrDie(char* argv[]) {
     // In automatic mode, let the ShippingManager send to the Shuffler
     // every 10 seconds.
     const auto upload_interval = std::chrono::seconds(10);
-    cfg.target_interval = upload_interval;
-    cfg.min_interval = std::chrono::seconds(1);
-    cfg.initial_interval = upload_interval;
+    cfg.upload_schedule_cfg.target_interval = upload_interval;
+    cfg.upload_schedule_cfg.min_interval = std::chrono::seconds(1);
+    cfg.upload_schedule_cfg.initial_interval = upload_interval;
   }
 
   auto cobalt_service = std::make_unique<CobaltService>(std::move(cfg));

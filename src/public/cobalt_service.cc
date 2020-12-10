@@ -157,16 +157,16 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
 
   auto logger = include_internal_logger ? internal_logger_.get() : nullptr;
   if (undated_event_manager_) {
-    return std::make_unique<logger::Logger>(
-        std::move(project_context), &logger_encoder_,
-        event_aggregator_manager_.GetEventAggregator(), &local_aggregation_, &observation_writer_,
-        &system_data_, validated_clock_, undated_event_manager_, enable_replacement_metrics_,
-        logger);
+    return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
+                                            event_aggregator_manager_.GetEventAggregator(),
+                                            &local_aggregation_, &observation_writer_,
+                                            &system_data_, validated_clock_, undated_event_manager_,
+                                            enable_replacement_metrics_, logger);
   }
-  return std::make_unique<logger::Logger>(
-      std::move(project_context), &logger_encoder_, event_aggregator_manager_.GetEventAggregator(),
-      &local_aggregation_, &observation_writer_, &system_data_, enable_replacement_metrics_,
-      logger);
+  return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
+                                          event_aggregator_manager_.GetEventAggregator(),
+                                          &local_aggregation_, &observation_writer_, &system_data_,
+                                          enable_replacement_metrics_, logger);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,
