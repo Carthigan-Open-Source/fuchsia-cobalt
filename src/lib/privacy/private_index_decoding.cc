@@ -7,7 +7,7 @@
 namespace cobalt {
 namespace {
 
-util::Status ValidateIndexAsInteger(uint64_t index, uint64_t num_index_points) {
+util::Status ValidateIndexAsNumericValue(uint64_t index, uint64_t num_index_points) {
   if (index >= num_index_points) {
     return util::Status(util::INVALID_ARGUMENT,
                         "index is greater than or equal to num_index_points.");
@@ -53,8 +53,24 @@ util::Status DecodePrivateIndexAsInteger(
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     int64_t min_value, int64_t max_value, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, int64_t* integer_value) {
-  uint64_t event_vector_index;
-  uint64_t value_index;
+  double double_value = 0;
+  if (util::Status decode_as_double =
+          DecodePrivateIndexAsDouble(index, metric_dimensions, min_value, max_value,
+                                     num_index_points, event_vector, &double_value);
+      !decode_as_double.ok()) {
+    return decode_as_double;
+  }
+  *integer_value = static_cast<int64_t>(double_value);
+  return util::Status::OK;
+}
+
+util::Status DecodePrivateIndexAsDouble(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    int64_t min_value, int64_t max_value, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, double* double_value) {
+  uint64_t event_vector_index = 0;
+  uint64_t value_index = 0;
   ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
                                       &value_index, &event_vector_index);
   if (util::Status decode_event_vector_index =
@@ -62,11 +78,12 @@ util::Status DecodePrivateIndexAsInteger(
       !decode_event_vector_index.ok()) {
     return decode_event_vector_index;
   }
-  if (util::Status validate_value_index = ValidateIndexAsInteger(value_index, num_index_points);
+  if (util::Status validate_value_index =
+          ValidateIndexAsNumericValue(value_index, num_index_points);
       !validate_value_index.ok()) {
     return validate_value_index;
   }
-  *integer_value = IntegerFromIndex(value_index, min_value, max_value, num_index_points);
+  *double_value = DoubleFromIndex(value_index, min_value, max_value, num_index_points);
   return util::Status::OK;
 }
 
@@ -75,8 +92,8 @@ cobalt::util::Status DecodePrivateIndexAsSumOrCount(
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count) {
-  uint64_t event_vector_index;
-  uint64_t value_index;
+  uint64_t event_vector_index = 0;
+  uint64_t value_index = 0;
   ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
                                       &value_index, &event_vector_index);
   if (util::Status decode_event_vector_index =
@@ -95,7 +112,8 @@ cobalt::util::Status DecodePrivateIndexAsSumOrCount(
     return util::Status::OK;
   }
 
-  if (util::Status validate_value_index = ValidateIndexAsInteger(value_index, num_index_points);
+  if (util::Status validate_value_index =
+          ValidateIndexAsNumericValue(value_index, num_index_points);
       !validate_value_index.ok()) {
     return validate_value_index;
   }
@@ -108,8 +126,8 @@ util::Status DecodePrivateIndexAsHistogramBucketIndex(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     uint32_t max_bucket_index, std::vector<uint32_t>* event_vector, uint32_t* bucket_index) {
-  uint64_t event_vector_index;
-  uint64_t value_index;
+  uint64_t event_vector_index = 0;
+  uint64_t value_index = 0;
   ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
                                       &value_index, &event_vector_index);
   if (util::Status decode_event_vector_index =
@@ -133,8 +151,8 @@ util::Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, uint32_t* bucket_index, uint64_t* bucket_count) {
-  uint64_t event_vector_index;
-  uint64_t value_index;
+  uint64_t event_vector_index = 0;
+  uint64_t value_index = 0;
   ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
                                       &value_index, &event_vector_index);
   if (util::Status decode_event_vector_index =

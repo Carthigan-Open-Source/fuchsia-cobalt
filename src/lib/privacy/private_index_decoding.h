@@ -40,6 +40,16 @@ util::Status DecodePrivateIndexAsInteger(
     int64_t min_value, int64_t max_value, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, int64_t* integer_value);
 
+// Populates |event_vector| and |double_value| with the event vector and numeric value which
+// correspond to |index| according to |metric_dimensions|, |min_value|, |max_value|, and
+// |num_index_points|, or returns an error status if |index| does not represent a valid
+// (event_vector, double_value) pair.
+util::Status DecodePrivateIndexAsDouble(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    int64_t min_value, int64_t max_value, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, double* double_value);
+
 // Populates |event_vector| and |sum_or_count| with the event vector and SumAndCount which
 // correspond to |index| according to |metric_dimensions|, |min_value|, |max_value|, |max_count| and
 // |num_index_points|, or returns an error status if |index| does not represent a valid

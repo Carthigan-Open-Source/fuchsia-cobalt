@@ -43,11 +43,11 @@ class PrivateIndexDecodingTest : public testing::Test {
 
   uint64_t MaxEventVectorIndex() { return logger::GetNumEventVectors(metric_dimensions_) - 1; }
 
-  uint64_t MaxIndexForIntegerValue() {
+  uint64_t MaxIndexForNumericValue() {
     return logger::GetNumEventVectors(metric_dimensions_) * kNumIndexPoints - 1;
   }
 
-  uint64_t MinIndexForCount() { return MaxIndexForIntegerValue() + 1; }
+  uint64_t MinIndexForCount() { return MaxIndexForNumericValue() + 1; }
 
   uint64_t MaxIndexForCount() { return 2 * MinIndexForCount() - 1; }
 
@@ -96,7 +96,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsIntegerValid) {
   EXPECT_EQ(integer_value, kMinValue);
 
   // Check that the maximum private index is decoded correctly.
-  status = DecodePrivateIndexAsInteger(MaxIndexForIntegerValue(), metric_dimensions_, kMinValue,
+  status = DecodePrivateIndexAsInteger(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,
                                        kMaxValue, kNumIndexPoints, &event_vector, &integer_value);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
@@ -107,8 +107,47 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsIntegerInvalid) {
   std::vector<uint32_t> event_vector;
   int64_t integer_value;
   util::Status status =
-      DecodePrivateIndexAsInteger(MaxIndexForIntegerValue() + 1, metric_dimensions_, kMinValue,
+      DecodePrivateIndexAsInteger(MaxIndexForNumericValue() + 1, metric_dimensions_, kMinValue,
                                   kMaxValue, kNumIndexPoints, &event_vector, &integer_value);
+  EXPECT_FALSE(status.ok());
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleValid) {
+  std::vector<uint32_t> event_vector;
+  double double_value;
+  // Check that the minimum private index is decoded correctly.
+  util::Status status = DecodePrivateIndexAsDouble(0, metric_dimensions_, kMinValue, kMaxValue,
+                                                   kNumIndexPoints, &event_vector, &double_value);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(double_value, static_cast<double>(kMinValue));
+
+  // Check that an intermediate private index is decoded correctly.
+  // The private index (MaxEventVectorIndex() + 1) should be the first index whose |double_value| is
+  // larger than |kMinValue|, and its |event_vector| should be the lexicographically smallest event
+  // vector.
+  status = DecodePrivateIndexAsDouble(MaxEventVectorIndex() + 1, metric_dimensions_, kMinValue,
+                                      kMaxValue, kNumIndexPoints, &event_vector, &double_value);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_THAT(double_value,
+              testing::DoubleEq(kMinValue + static_cast<double>(kMaxValue - kMinValue) /
+                                                (kNumIndexPoints - 1)));
+
+  // Check that the maximum private index is decoded correctly.
+  status = DecodePrivateIndexAsDouble(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,
+                                      kMaxValue, kNumIndexPoints, &event_vector, &double_value);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(double_value, static_cast<double>(kMaxValue));
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleInvalid) {
+  std::vector<uint32_t> event_vector;
+  double double_value;
+  util::Status status =
+      DecodePrivateIndexAsDouble(MaxIndexForNumericValue() + 1, metric_dimensions_, kMinValue,
+                                 kMaxValue, kNumIndexPoints, &event_vector, &double_value);
   EXPECT_FALSE(status.ok());
 }
 
@@ -125,7 +164,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidSum) {
   EXPECT_EQ(sum_or_count.sum, kMinValue);
 
   // Check that the maximum private index that corresponds to a sum is decoded correctly.
-  status = DecodePrivateIndexAsSumOrCount(MaxIndexForIntegerValue(), metric_dimensions_, kMinValue,
+  status = DecodePrivateIndexAsSumOrCount(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,
                                           kMaxValue, kMaxCount, kNumIndexPoints, &event_vector,
                                           &sum_or_count);
   ASSERT_TRUE(status.ok());
