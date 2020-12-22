@@ -9,6 +9,7 @@
 #include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/logger/encoder.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/buckets_config.h"
@@ -53,8 +54,7 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-IntegerHistogramAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *encoder,
-                                                                EventCodeAggregate *aggregate) {
+IntegerHistogramAggregationProcedure::GenerateHourlyObservation(EventCodeAggregate *aggregate) {
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
   data.reserve(aggregate->by_event_code_size());
 
@@ -72,7 +72,7 @@ IntegerHistogramAggregationProcedure::GenerateHourlyObservation(const logger::En
     return {nullptr};
   }
 
-  return encoder->EncodeIndexHistogramObservation(data);
+  return logger::Encoder::EncodeIndexHistogramObservation(data);
 }
 
 std::string IntegerHistogramAggregationProcedure::DebugString() const {

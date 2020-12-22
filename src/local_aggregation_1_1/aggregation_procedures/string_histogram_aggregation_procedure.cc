@@ -10,6 +10,7 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -37,8 +38,7 @@ void StringHistogramAggregationProcedure::UpdateAggregateData(
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-StringHistogramAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *encoder,
-                                                               EventCodeAggregate *aggregate) {
+StringHistogramAggregationProcedure::GenerateHourlyObservation(EventCodeAggregate *aggregate) {
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
   data.reserve(aggregate->by_event_code_size());
 
@@ -63,7 +63,7 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(const logger::Enc
     hashes.push_back(hash);
   }
 
-  return encoder->EncodeStringHistogramObservation(hashes, data);
+  return logger::Encoder::EncodeStringHistogramObservation(hashes, data);
 }
 
 std::string StringHistogramAggregationProcedure::DebugString() const { return "STRING_HISTOGRAM"; }

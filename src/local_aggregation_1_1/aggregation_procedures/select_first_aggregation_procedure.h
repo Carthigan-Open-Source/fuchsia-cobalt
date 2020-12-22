@@ -22,7 +22,7 @@ class SelectFirstAggregationProcedure : public AggregationProcedure {
   [[nodiscard]] bool IsDaily() const override { return true; }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
+      const std::vector<EventCodeAggregate *> &aggregates,
       const std::set<std::vector<uint32_t>> &event_vectors) override;
 };
 

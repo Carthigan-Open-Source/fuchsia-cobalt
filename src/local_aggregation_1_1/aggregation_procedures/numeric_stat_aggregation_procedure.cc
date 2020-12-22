@@ -10,6 +10,7 @@
 
 #include "src/lib/statusor/status_macros.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
+#include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
@@ -59,7 +60,7 @@ bool NumericStatAggregationProcedure::IsDaily() const {
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 NumericStatAggregationProcedure::GenerateSingleObservation(
-    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
+    const std::vector<EventCodeAggregate *> &aggregates,
     const std::set<std::vector<uint32_t>> &event_vectors) {
   std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
 
@@ -84,7 +85,7 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return encoder->EncodeIntegerObservation(data);
+  return logger::Encoder::EncodeIntegerObservation(data);
 }
 
 void SumNumericStatAggregationProcedure::UpdateAggregateData(

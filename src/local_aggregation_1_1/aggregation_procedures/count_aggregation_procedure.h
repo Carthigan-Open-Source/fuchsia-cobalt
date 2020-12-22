@@ -22,7 +22,7 @@ class CountAggregationProcedure : public HourlyAggregationProcedure {
                            EventCodeAggregate * /*aggregate*/) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
-      const logger::Encoder *encoder, EventCodeAggregate *aggregates) override;
+      EventCodeAggregate *aggregates) override;
 
   [[nodiscard]] std::string DebugString() const override;
 };

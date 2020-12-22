@@ -33,6 +33,9 @@ namespace cobalt::local_aggregation {
 using TimeInfo = util::TimeInfo;
 using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
 
+// The expected size in bytes of an Observation's |random_id| field.
+constexpr size_t kRandomIdSize = 8u;
+
 namespace {
 
 std::unique_ptr<CobaltRegistry> GetRegistry() {
@@ -90,8 +93,6 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     MakeTestFolder();
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
-    encoder_ = std::make_unique<logger::Encoder>(system_data::ClientSecret::GenerateNewSecret(),
-                                                 metadata_builder_.get());
     project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(GetRegistry());
     aggregate_storage_ =
         LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Immediate, test_folder(),
@@ -109,8 +110,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
   void ConstructObservationGenerator(const logger::ObservationWriter* observation_writer,
                                      std::unique_ptr<FakePrivacyEncoder> privacy_encoder) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
-        aggregate_storage_.get(), encoder_.get(), project_context_factory_.get(),
-        metadata_builder_.get(), observation_writer, std::move(privacy_encoder));
+        aggregate_storage_.get(), project_context_factory_.get(), metadata_builder_.get(),
+        observation_writer, std::move(privacy_encoder));
   }
 
   void TearDown() override { observation_generator_->ShutDown(); }
@@ -123,7 +124,6 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
   system_data::FakeSystemData system_data_;
 
   std::unique_ptr<MetadataBuilder> metadata_builder_;
-  std::unique_ptr<logger::Encoder> encoder_;
   std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
   std::unique_ptr<ObservationGenerator> observation_generator_;
@@ -189,6 +189,7 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsAsExpected) {
     EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
     EXPECT_EQ(last_metadata->day_index(), util::HourIdToDayIndex(i)) << "Error for i: " << i;
     ASSERT_TRUE(last_observation);
+    EXPECT_EQ(last_observation->random_id().size(), kRandomIdSize);
     ASSERT_TRUE(last_observation->has_integer());
     ASSERT_GT(last_observation->integer().values_size(), 0);
     EXPECT_EQ(last_observation->integer().values(0).value(), i * 100);
@@ -236,6 +237,7 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpected) {
     EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
     EXPECT_EQ(last_metadata->day_index(), i);
     ASSERT_TRUE(last_observation);
+    EXPECT_EQ(last_observation->random_id().size(), kRandomIdSize);
     ASSERT_TRUE(last_observation->has_integer());
     ASSERT_EQ(last_observation->integer().values_size(), 1);
     EXPECT_EQ(last_observation->integer().values(0).value(), 1);
@@ -244,6 +246,7 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpected) {
 
 TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
   uint32_t kMaxHourId = 101;
+  int kNumPrivateObs = 2;
   {
     MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
     auto* report =
@@ -258,18 +261,27 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
     ASSERT_TRUE(aggregate.Save().ok());
   }
 
-  size_t stored_observations_count = 0;
+  std::vector<Observation> observations;
+  observations.reserve(kNumPrivateObs);
   TestObservationStoreWriter test_writer(
-      [&stored_observations_count](
-          std::unique_ptr<observation_store::StoredObservation> /*observation*/,
-          std::unique_ptr<ObservationMetadata> /*metadata*/) { stored_observations_count++; });
+      [&observations](std::unique_ptr<observation_store::StoredObservation> observation,
+                      std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() == kOccurrenceMetricFleetwideOccurrenceCountsReportReportId) {
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+        }
+      });
 
   logger::ObservationWriter observation_writer(&test_writer, nullptr);
   ConstructObservationGenerator(&observation_writer,
-                                std::make_unique<FakePrivacyEncoder>(true, 10));
+                                std::make_unique<FakePrivacyEncoder>(true, kNumPrivateObs));
   GenerateObservationsOnce(TimeInfo::FromHourId(1), TimeInfo::FromHourId(1));
 
-  EXPECT_EQ(stored_observations_count, 10);
+  EXPECT_EQ(observations.size(), kNumPrivateObs);
+  for (const auto& obs : observations) {
+    EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
+  }
 }
 
 }  // namespace cobalt::local_aggregation

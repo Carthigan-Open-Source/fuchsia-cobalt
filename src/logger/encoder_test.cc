@@ -98,7 +98,6 @@ void CheckResult(const Encoder::Result& result, uint32_t expected_metric_id,
   EXPECT_EQ(kProjectId, result.metadata->project_id());
   EXPECT_EQ(expected_metric_id, result.metadata->metric_id());
   EXPECT_EQ(expected_report_id, result.metadata->report_id());
-  EXPECT_EQ(result.observation->random_id().size(), 8u);
   EXPECT_EQ(expected_day_index, result.metadata->day_index());
 }
 

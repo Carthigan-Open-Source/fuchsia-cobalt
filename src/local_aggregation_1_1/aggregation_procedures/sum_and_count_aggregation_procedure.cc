@@ -8,6 +8,7 @@
 
 #include "src/lib/statusor/status_macros.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/logger/encoder.h"
 #include "src/logging.h"
 #include "src/pb/observation.pb.h"
 
@@ -22,8 +23,7 @@ void SumAndCountAggregationProcedure::UpdateAggregateData(const logger::EventRec
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-SumAndCountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder* encoder,
-                                                           EventCodeAggregate* aggregate) {
+SumAndCountAggregationProcedure::GenerateHourlyObservation(EventCodeAggregate* aggregate) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>> data;
   data.reserve(aggregate->by_event_code_size());
 
@@ -37,7 +37,7 @@ SumAndCountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder
   if (data.empty()) {
     return {nullptr};
   }
-  return encoder->EncodeSumAndCountObservation(data);
+  return logger::Encoder::EncodeSumAndCountObservation(data);
 }
 
 std::string SumAndCountAggregationProcedure::DebugString() const { return "SUM_AND_COUNT"; }

@@ -5,6 +5,7 @@
 #include "src/local_aggregation_1_1/aggregation_procedures/select_most_common_aggregation_procedure.h"
 
 #include "src/lib/statusor/status_macros.h"
+#include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -27,11 +28,11 @@ std::string SelectMostCommonAggregationProcedure::DebugString() const {
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 SelectMostCommonAggregationProcedure::GenerateSingleObservation(
-    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
+    const std::vector<EventCodeAggregate *> &aggregates,
     const std::set<std::vector<uint32_t>> &event_vectors) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   if (event_vectors.empty()) {
-    return encoder->EncodeIntegerObservation(data);
+    return logger::Encoder::EncodeIntegerObservation(data);
   }
   data.reserve(1);
 
@@ -58,7 +59,7 @@ SelectMostCommonAggregationProcedure::GenerateSingleObservation(
 
   data.emplace_back(std::make_tuple(selected_event_vector, 1));
 
-  return encoder->EncodeIntegerObservation(data);
+  return logger::Encoder::EncodeIntegerObservation(data);
 }
 
 }  // namespace cobalt::local_aggregation

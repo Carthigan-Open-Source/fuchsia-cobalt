@@ -9,6 +9,7 @@
 #include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -21,8 +22,7 @@ void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &e
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-CountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *encoder,
-                                                     EventCodeAggregate *aggregate) {
+CountAggregationProcedure::GenerateHourlyObservation(EventCodeAggregate *aggregate) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(aggregate->by_event_code_size());
 
@@ -36,7 +36,7 @@ CountAggregationProcedure::GenerateHourlyObservation(const logger::Encoder *enco
     return {nullptr};
   }
 
-  return encoder->EncodeIntegerObservation(data);
+  return logger::Encoder::EncodeIntegerObservation(data);
 }
 
 std::string CountAggregationProcedure::DebugString() const { return "COUNT"; }

@@ -104,9 +104,9 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
-        observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
+                                                            metadata_builder_.get(), fs(),
+                                                            observation_writer_.get());
     // Create a mock clock which does not increment by default when called.
     // Set the time to 1 year after the start of Unix time so that the start
     // date of any aggregation window falls after the start of time.
@@ -1352,9 +1352,9 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
-    local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
-        observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
+                                                            metadata_builder_.get(), fs(),
+                                                            observation_writer_.get());
   }
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
@@ -1590,9 +1590,9 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
-    local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
-        observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
+                                                            metadata_builder_.get(), fs(),
+                                                            observation_writer_.get());
   }
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(

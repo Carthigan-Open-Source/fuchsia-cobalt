@@ -78,7 +78,7 @@ Encoder::Result Encoder::EncodeBasicRapporObservation(MetricRef metric,
                                                       uint32_t num_categories) const {
   TRACE_DURATION("cobalt_core", "Encoder::EncodeBasicRapporObservation");
 
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   auto* basic_rappor_observation = observation->mutable_basic_rappor();
 
@@ -102,7 +102,7 @@ Encoder::Result Encoder::EncodeBasicRapporObservation(MetricRef metric,
 Encoder::Result Encoder::EncodeIntegerEventObservation(
     MetricRef metric, const ReportDefinition* report, uint32_t day_index,
     const RepeatedField<uint32_t>& event_codes, const std::string& component, int64_t value) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   auto* integer_event_observation = observation->mutable_numeric_event();
   integer_event_observation->set_event_code(config::PackEventCodes(event_codes));
@@ -123,7 +123,7 @@ Encoder::Result Encoder::EncodeHistogramObservation(MetricRef metric,
                                                     const RepeatedField<uint32_t>& event_codes,
                                                     const std::string& component,
                                                     HistogramPtr histogram) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   auto* histogram_observation = observation->mutable_histogram();
   histogram_observation->set_event_code(config::PackEventCodes(event_codes));
@@ -141,7 +141,7 @@ Encoder::Result Encoder::EncodeHistogramObservation(MetricRef metric,
 Encoder::Result Encoder::EncodeCustomObservation(MetricRef metric, const ReportDefinition* report,
                                                  uint32_t day_index,
                                                  EventValuesPtr event_values) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   auto* custom_observation = observation->mutable_custom();
   custom_observation->mutable_values()->swap(*event_values);
@@ -151,7 +151,7 @@ Encoder::Result Encoder::EncodeCustomObservation(MetricRef metric, const ReportD
 Encoder::Result Encoder::EncodeUniqueActivesObservation(
     MetricRef metric, const ReportDefinition* report, uint32_t day_index, uint32_t event_code,
     bool was_active, const OnDeviceAggregationWindow& aggregation_window) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   Encoder::Result basic_rappor_result;
   if (was_active) {
     // Encode a single 1 bit
@@ -190,7 +190,7 @@ Encoder::Result Encoder::EncodePerDeviceHistogramObservation(
     MetricRef metric, const ReportDefinition* report, uint32_t day_index,
     const std::string& component, const RepeatedField<uint32_t>& event_codes, int64_t value,
     const OnDeviceAggregationWindow& aggregation_window) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* per_device_histogram_obs = result.observation->mutable_per_device_histogram();
   per_device_histogram_obs->mutable_aggregation_window()->CopyFrom(aggregation_window);
   auto* histogram_observation = per_device_histogram_obs->mutable_histogram();
@@ -220,15 +220,15 @@ Encoder::Result Encoder::EncodePerDeviceHistogramObservation(
 Encoder::Result Encoder::EncodeReportParticipationObservation(MetricRef metric,
                                                               const ReportDefinition* report,
                                                               uint32_t day_index) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   observation->mutable_report_participation();
   return result;
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIntegerObservation(
-    const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const {
-  auto observation = NewObservation();
+    const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) {
+  auto observation = std::make_unique<Observation>();
 
   auto* integer_observation = observation->mutable_integer();
 
@@ -244,8 +244,8 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIntegerObse
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeSumAndCountObservation(
-    const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data) const {
-  std::unique_ptr<Observation> observation = NewObservation();
+    const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data) {
+  auto observation = std::make_unique<Observation>();
 
   SumAndCountObservation* sum_and_count_observation = observation->mutable_sum_and_count();
 
@@ -263,9 +263,9 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeSumAndCount
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIndexHistogramObservation(
-    const std::vector<std::tuple<std::vector<uint32_t>,
-                                 std::vector<std::tuple<uint32_t, int64_t>>>>& data) const {
-  std::unique_ptr<Observation> observation = NewObservation();
+    const std::vector<
+        std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>>& data) {
+  auto observation = std::make_unique<Observation>();
 
   IndexHistogramObservation* index_histogram_observation = observation->mutable_index_histogram();
 
@@ -285,9 +285,9 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeIndexHistog
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeStringHistogramObservation(
     const std::vector<std::string>& hashes,
-    const std::vector<std::tuple<std::vector<uint32_t>,
-                                 std::vector<std::tuple<uint32_t, int64_t>>>>& data) const {
-  std::unique_ptr<Observation> observation = NewObservation();
+    const std::vector<
+        std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>>& data) {
+  auto observation = std::make_unique<Observation>();
 
   StringHistogramObservation* string_histogram_observation =
       observation->mutable_string_histogram();
@@ -314,7 +314,7 @@ Encoder::Result Encoder::EncodeNullBasicRapporObservation(MetricRef metric,
                                                           const ReportDefinition* report,
                                                           uint32_t day_index,
                                                           uint32_t num_categories) const {
-  auto result = MakeObservation(metric, report, day_index);
+  auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   auto* basic_rappor_observation = observation->mutable_basic_rappor();
 
@@ -333,27 +333,14 @@ Encoder::Result Encoder::EncodeNullBasicRapporObservation(MetricRef metric,
   return result;
 }
 
-Encoder::Result Encoder::MakeObservation(MetricRef metric, const ReportDefinition* report,
-                                         uint32_t day_index) const {
+Encoder::Result Encoder::NewObservationWithMetadata(MetricRef metric,
+                                                    const ReportDefinition* report,
+                                                    uint32_t day_index) const {
   Result result;
   result.status = kOK;
-  result.observation = NewObservation();
+  result.observation = std::make_unique<Observation>();
   result.metadata =
       metadata_builder_->Build(metric, *report, day_index, util::DayIndexToHourId(day_index));
-
-  return result;
-}
-
-std::unique_ptr<Observation> Encoder::NewObservation() const {
-  auto result = std::make_unique<Observation>();
-
-  // Generate the random_id field. Currently we use 8 bytes but our
-  // infrastructure allows us to change that in the future if we wish to. The
-  // random_id is used by the Analyzer Service as part of a unique row key
-  // for the observation in the Observation Store.
-  static const size_t kNumRandomBytes = 8;
-  result->set_allocated_random_id(new std::string(kNumRandomBytes, 0));
-  random_.RandomString(result->mutable_random_id());
 
   return result;
 }

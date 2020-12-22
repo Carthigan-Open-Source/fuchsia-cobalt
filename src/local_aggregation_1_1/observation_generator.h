@@ -12,7 +12,6 @@
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/backfill_manager.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
-#include "src/logger/encoder.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
@@ -36,12 +35,11 @@ class ObservationGenerator {
   // Constructor for ObservationGenerator
   //
   // |aggregate_storage|: The file-backed storage for MetricAggregate objects.
-  // |encoder|: Used to generate Observations.
   // |global_project_context_factory|: The current global registry.
   // |metadata_builder|: Used to create ObservationMetadata.
   // |observation_writer|: Used for writing generated observations to observation storage.
   // |privacy_encoder|: Used for encoding generated observations using privacy algorithms.
-  ObservationGenerator(LocalAggregateStorage* aggregate_storage, const logger::Encoder* encoder,
+  ObservationGenerator(LocalAggregateStorage* aggregate_storage,
                        const logger::ProjectContextFactory* global_project_context_factory,
                        MetadataBuilder* metadata_builder,
                        const logger::ObservationWriter* observation_writer,
@@ -71,7 +69,6 @@ class ObservationGenerator {
                                     std::chrono::steady_clock::time_point steady_time);
 
   LocalAggregateStorage* aggregate_storage_;
-  const logger::Encoder* encoder_;
   const logger::ProjectContextFactory* global_project_context_factory_;
   MetadataBuilder* metadata_builder_;
   const logger::ObservationWriter* observation_writer_;

@@ -21,13 +21,13 @@ namespace cobalt::local_aggregation {
 
 LocalAggregation::LocalAggregation(
     const CobaltConfig &cfg, const logger::ProjectContextFactory *global_project_context_factory,
-    MetadataBuilder *metadata_builder, util::FileSystem *fs, const logger::Encoder *encoder,
+    MetadataBuilder *metadata_builder, util::FileSystem *fs,
     const logger::ObservationWriter *observation_writer)
     : aggregate_storage_(LocalAggregateStorage::New(cfg.local_aggregate_store_strategy,
                                                     cfg.local_aggregate_store_dir, fs,
                                                     global_project_context_factory)),
       metadata_builder_(metadata_builder),
-      observation_generator_(aggregate_storage_.get(), encoder, global_project_context_factory,
+      observation_generator_(aggregate_storage_.get(), global_project_context_factory,
                              metadata_builder_, observation_writer,
                              logger::PrivacyEncoder::MakeSecurePrivacyEncoder()) {}
 

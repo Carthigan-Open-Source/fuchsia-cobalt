@@ -16,16 +16,15 @@ namespace cobalt::local_aggregation {
 class SelectMostCommonAggregationProcedure : public AggregationProcedure {
  public:
   explicit SelectMostCommonAggregationProcedure(const MetricDefinition &metric,
-                                           const ReportDefinition &report);
+                                                const ReportDefinition &report);
 
-  void UpdateAggregateData(const logger::EventRecord & event_record,
-                           AggregateData *aggregate_data,
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
                            EventCodeAggregate * /*aggregate*/) override;
   [[nodiscard]] std::string DebugString() const override;
   [[nodiscard]] bool IsDaily() const override { return true; }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
+      const std::vector<EventCodeAggregate *> &aggregates,
       const std::set<std::vector<uint32_t>> &event_vectors) override;
 };
 

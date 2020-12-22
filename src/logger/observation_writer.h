@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "src/lib/crypto_util/random.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/logger/status.h"
 #include "src/observation_store/observation_store.h"
@@ -43,17 +44,23 @@ class ObservationWriter {
         update_recipient_(update_recipient),
         observation_encrypter_(observation_encrypter) {}
 
-  // Given an Observation |observation| and an ObservationMetadata |metadata|,
-  // writes an encryption of the Observation together with the unencrypted
-  // metadata to the Observation Store, and notifies the UpdateRecipient that an
-  // Observation has been added to the store.
-  [[nodiscard]] Status WriteObservation(const Observation& observation,
+  // Given an Observation |observation| and an ObservationMetadata |metadata|, adds a random ID to
+  // |observation| for server-side deduplication, writes an encryption of the Observation together
+  // with the unencrypted metadata to the Observation Store, and notifies the UpdateRecipient that
+  // an Observation has been added to the store.
+  [[nodiscard]] Status WriteObservation(const std::unique_ptr<Observation>& observation,
                                         std::unique_ptr<ObservationMetadata> metadata) const;
 
  private:
+  // Generates a random ID and populates the |random_id| field of |observation|. Currently we use an
+  // 8-byte ID but the ID size may change in the future. The ID is (approximately) distinct for each
+  // observation and is used to deduplicate observations on the server.
+  void AddRandomId(Observation* observation) const;
+
   observation_store::ObservationStoreWriterInterface* observation_store_;
   observation_store::ObservationStoreUpdateRecipient* update_recipient_;
   util::EncryptedMessageMaker* observation_encrypter_;
+  mutable crypto::Random random_;
 };
 
 }  // namespace logger

@@ -100,9 +100,9 @@ class LoggerTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
-        observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
+                                                            metadata_builder_.get(), fs(),
+                                                            observation_writer_.get());
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
     // Create a mock clock which does not increment by default when called.
@@ -948,9 +948,9 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), metadata_builder_.get(), fs(), encoder_.get(),
-        observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
+                                                            metadata_builder_.get(), fs(),
+                                                            observation_writer_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 

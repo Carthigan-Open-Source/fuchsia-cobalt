@@ -29,13 +29,6 @@ class AtLeastOnceAggregationProcedureTest : public testing::TestAggregationProce
     return std::make_unique<AtLeastOnceAggregationProcedure>(GetMetricDef(metric_id),
                                                              GetReportDef(metric_id, report_index));
   }
-
-  logger::Encoder GetEncoder() {
-    auto secret = system_data::ClientSecret::GenerateNewSecret();
-    system_data::SystemData system_data("", "", ReleaseStage::GA);
-    MetadataBuilder metadata_builder(&system_data, system_data_cache_path(), fs());
-    return logger::Encoder(secret, &metadata_builder);
-  }
 };
 
 TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
@@ -76,9 +69,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
   ReportAggregate report_aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
-  auto encoder = GetEncoder();
-  auto status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
@@ -115,9 +106,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   ReportAggregate report_aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
-  logger::Encoder encoder = GetEncoder();
-  auto status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
@@ -157,9 +146,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   ReportAggregate report_aggregate;
   AddOccurrenceEventsForDay(num_events, kDayIndex, procedure.get(), &report_aggregate);
 
-  logger::Encoder encoder = GetEncoder();
-  auto status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
@@ -187,9 +174,8 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservationNoAggregates) {
 
   ReportAggregate report_aggregate;
 
-  logger::Encoder encoder = GetEncoder();
   lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+      procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   std::unique_ptr<Observation> observation = status_or_observation.ConsumeValueOrDie();
 

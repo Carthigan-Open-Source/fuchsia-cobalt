@@ -5,6 +5,7 @@
 #include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 
 #include "src/lib/statusor/status_macros.h"
+#include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -24,7 +25,7 @@ std::string AtLeastOnceAggregationProcedure::DebugString() const { return "AT_LE
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 AtLeastOnceAggregationProcedure::GenerateSingleObservation(
-    const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> & /*aggregates*/,
+    const std::vector<EventCodeAggregate *> & /*aggregates*/,
     const std::set<std::vector<uint32_t>> &event_vectors) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(event_vectors.size());
@@ -37,7 +38,7 @@ AtLeastOnceAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return encoder->EncodeIntegerObservation(data);
+  return logger::Encoder::EncodeIntegerObservation(data);
 }
 
 }  // namespace cobalt::local_aggregation

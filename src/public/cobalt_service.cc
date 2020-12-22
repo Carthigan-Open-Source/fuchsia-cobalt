@@ -108,7 +108,7 @@ CobaltService::CobaltService(CobaltConfig cfg)
                           encrypt_to_analyzer_.get()),
       event_aggregator_manager_(cfg, fs_.get(), &logger_encoder_, &observation_writer_),
       local_aggregation_(cfg, global_project_context_factory_.get(), &metadata_builder_, fs_.get(),
-                         &logger_encoder_, &observation_writer_),
+                         &observation_writer_),
       undated_event_manager_(new logger::UndatedEventManager(
           &logger_encoder_, event_aggregator_manager_.GetEventAggregator(), &local_aggregation_,
           &observation_writer_, &system_data_)),

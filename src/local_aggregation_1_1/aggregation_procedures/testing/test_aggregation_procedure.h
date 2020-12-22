@@ -13,7 +13,6 @@
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/metadata_builder.h"
 
 namespace cobalt::local_aggregation::testing {
 
@@ -118,14 +117,9 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     }
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
+  static lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
       util::TimeInfo info, AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    auto secret = system_data::ClientSecret::GenerateNewSecret();
-    system_data::SystemData system_data("", "", ReleaseStage::GA);
-    MetadataBuilder metadata_builder(&system_data, system_data_cache_path(), fs());
-    logger::Encoder encoder(secret, &metadata_builder);
-
-    return procedure->GenerateObservation(info, &encoder, aggregate);
+    return procedure->GenerateObservation(info, aggregate);
   }
 
   [[nodiscard]] uint64_t GetEventCodeBufferMax() const { return current_event_code_buffer_max_; }

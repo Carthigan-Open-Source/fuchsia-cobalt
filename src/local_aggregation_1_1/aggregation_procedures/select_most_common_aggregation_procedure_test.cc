@@ -27,13 +27,6 @@ class SelectMostCommonAggregationProcedureTest : public testing::TestAggregation
     return std::make_unique<SelectMostCommonAggregationProcedure>(
         GetMetricDef(metric_id), GetReportDef(metric_id, report_index));
   }
-
-  logger::Encoder GetEncoder() {
-    auto secret = system_data::ClientSecret::GenerateNewSecret();
-    system_data::SystemData system_data("", "", ReleaseStage::GA);
-    MetadataBuilder metadata_builder(&system_data, system_data_cache_path(), fs());
-    return logger::Encoder(secret, &metadata_builder);
-  }
 };
 
 TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
@@ -68,9 +61,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNo
 
   ReportAggregate report_aggregate;
 
-  auto encoder = GetEncoder();
-  auto status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
@@ -96,9 +87,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   // [1, kNumEventCodes]. The most common event code will be |kNumEventCodes|.
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
-  auto encoder = GetEncoder();
-  auto status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 
@@ -137,9 +126,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
     AddOccurrenceEventsForDay(kMostCommonEventCode, kDayIndex, procedure.get(), &report_aggregate);
   }
 
-  logger::Encoder encoder = GetEncoder();
-  auto status_or_observation =
-      procedure->GenerateObservation(time_info, &encoder, &report_aggregate);
+  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
   auto observation = std::move(status_or_observation.ValueOrDie());
 

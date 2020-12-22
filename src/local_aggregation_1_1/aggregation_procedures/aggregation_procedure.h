@@ -13,7 +13,6 @@
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
-#include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
@@ -68,10 +67,9 @@ class AggregationProcedure {
   // passing all that information down to GenerateSingleObservation.
   //
   // |time_info|: Time period for which this observation should be generated.
-  // |encoder|: An instance of logger::Encoder that should be used to encode the observations.
   // |aggregate|: A mutable reference to a ReportAggregate object.
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
-      const util::TimeInfo &time_info, const logger::Encoder *encoder, ReportAggregate *aggregate);
+      const util::TimeInfo &time_info, ReportAggregate *aggregate);
 
   [[nodiscard]] virtual std::string DebugString() const = 0;
 
@@ -117,7 +115,6 @@ class AggregationProcedure {
   // This method should generate a 'zero' observation if no data is present. The 'zero' observation
   // should be of the same type as the non-zero observations, but usually with no fields populated.
   //
-  // |encoder|: An instance of logger::Encoder that should be used to encode the observations.
   // |aggregates|: A list of mutable references to EventCodeAggregate objects.
   // |event_vectors|: The event vectors which should be included in the observation.
   //
@@ -128,7 +125,7 @@ class AggregationProcedure {
   // earlier hour_id or day_index will never be passed and the data associated with that can be
   // deleted.
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const logger::Encoder *encoder, const std::vector<EventCodeAggregate *> &aggregates,
+      const std::vector<EventCodeAggregate *> &aggregates,
       const std::set<std::vector<uint32_t>> &event_vectors) = 0;
 
   ReportDefinition::ReportType report_type() const { return report_type_; }
@@ -182,7 +179,6 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const logger::Encoder * /* encoder */,
       const std::vector<EventCodeAggregate *> & /* aggregates */,
       const std::set<std::vector<uint32_t>> & /*event_vectors*/) override {
     LOG(ERROR) << "GenerateSingleObservation is UNIMPLEMENTED for " << DebugString();

@@ -25,12 +25,11 @@ const uint32_t kBackfillManagerDays = 3;
 const std::chrono::hours kOneDay = std::chrono::hours(24);
 
 ObservationGenerator::ObservationGenerator(
-    LocalAggregateStorage* aggregate_storage, const logger::Encoder* encoder,
+    LocalAggregateStorage* aggregate_storage,
     const logger::ProjectContextFactory* global_project_context_factory,
     MetadataBuilder* metadata_builder, const logger::ObservationWriter* observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder)
     : aggregate_storage_(aggregate_storage),
-      encoder_(encoder),
       global_project_context_factory_(global_project_context_factory),
       metadata_builder_(metadata_builder),
       observation_writer_(observation_writer),
@@ -138,9 +137,8 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
           for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
                    procedure->GetLastTimeInfo(*report_aggregate), end_time_info,
                    metric->time_zone_policy(), procedure->IsDaily())) {
-            CB_ASSIGN_OR_RETURN(
-                std::unique_ptr<Observation> observation,
-                procedure->GenerateObservation(time_info, encoder_, report_aggregate));
+            CB_ASSIGN_OR_RETURN(std::unique_ptr<Observation> observation,
+                                procedure->GenerateObservation(time_info, report_aggregate));
 
             CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> observations,
                                 privacy_encoder_->MaybeMakePrivateObservations(
@@ -151,8 +149,8 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
                 continue;
               }
               logger::Status status = observation_writer_->WriteObservation(
-                  *observation, metadata_builder_->Build(metric_ref, report, time_info.day_index,
-                                                         time_info.hour_id));
+                  observation, metadata_builder_->Build(metric_ref, report, time_info.day_index,
+                                                        time_info.hour_id));
               if (status != logger::kOK) {
                 return util::Status(util::StatusCode::INTERNAL,
                                     absl::StrCat("Unable to write observation: ", status));

@@ -12,7 +12,6 @@
 #include <google/protobuf/repeated_field.h>
 
 #include "src/algorithms/rappor/rappor_encoder.h"
-#include "src/lib/crypto_util/random.h"
 #include "src/logger/project_context.h"
 #include "src/logger/status.h"
 #include "src/logger/types.h"
@@ -313,27 +312,30 @@ class Encoder {
   //
   // data: A vector of (event_codes, integer_value) pairs, that will be used to encode the
   // Observation.
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeIntegerObservation(
-      const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data) const;
+  [[nodiscard]] static lib::statusor::StatusOr<std::unique_ptr<Observation>>
+  EncodeIntegerObservation(const std::vector<std::tuple<std::vector<uint32_t>, int64_t>>& data);
 
   // Encodes an Observation of type SumAndCountObservation.
   //
   // data: A vector of (event_codes, sum, count) triples, that will be used to encode the
   // Observation.
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeSumAndCountObservation(
-      const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data) const;
+  [[nodiscard]] static lib::statusor::StatusOr<std::unique_ptr<Observation>>
+  EncodeSumAndCountObservation(
+      const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data);
 
   // Encodes an Observation of type IndexHistogramObservation.
   // data: A vector of (event_codes, histogram vector of (index, count)) pairs that will be used to
   // encode the Observation.
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeIndexHistogramObservation(
-      const std::vector<std::tuple<std::vector<uint32_t>,
-                                   std::vector<std::tuple<uint32_t, int64_t>>>>& data) const;
+  [[nodiscard]] static lib::statusor::StatusOr<std::unique_ptr<Observation>>
+  EncodeIndexHistogramObservation(
+      const std::vector<
+          std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>>& data);
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeStringHistogramObservation(
+  [[nodiscard]] static lib::statusor::StatusOr<std::unique_ptr<Observation>>
+  EncodeStringHistogramObservation(
       const std::vector<std::string>& hashes,
-      const std::vector<std::tuple<std::vector<uint32_t>,
-                                   std::vector<std::tuple<uint32_t, int64_t>>>>& data) const;
+      const std::vector<
+          std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>>& data);
 
  private:
   // Encodes a BasicRapporObservation for a given |metric|, |report|, and
@@ -342,16 +344,12 @@ class Encoder {
   Result EncodeNullBasicRapporObservation(MetricRef metric, const ReportDefinition* report,
                                           uint32_t day_index, uint32_t num_categories) const;
 
-  // Makes an Observation and ObservationMetadata with all information that
-  // is independent of which Encode*() method is being invoked.
-  Result MakeObservation(MetricRef metric, const ReportDefinition* report,
-                         uint32_t day_index) const;
-
-  std::unique_ptr<Observation> NewObservation() const;
+  // Returns a result containing a populated ObservationMetadata and an empty Observation.
+  Result NewObservationWithMetadata(MetricRef metric, const ReportDefinition* report,
+                                    uint32_t day_index) const;
 
   const system_data::ClientSecret client_secret_;
   MetadataBuilder* metadata_builder_;
-  mutable crypto::Random random_;
 };
 
 }  // namespace cobalt::logger

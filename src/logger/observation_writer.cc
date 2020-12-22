@@ -17,21 +17,30 @@ namespace cobalt::logger {
 using ::cobalt::observation_store::ObservationStoreWriterInterface;
 using observation_store::ObservationStore;
 
-Status ObservationWriter::WriteObservation(const Observation &observation,
+void ObservationWriter::AddRandomId(Observation* observation) const {
+  static const size_t kNumRandomBytes = 8;
+  observation->set_allocated_random_id(new std::string(kNumRandomBytes, 0));
+  random_.RandomString(observation->mutable_random_id());
+}
+
+Status ObservationWriter::WriteObservation(const std::unique_ptr<Observation>& observation,
                                            std::unique_ptr<ObservationMetadata> metadata) const {
   TRACE_DURATION("cobalt_core", "ObservationWriter::WriteObservation");
+
+  AddRandomId(observation.get());
+
   ObservationStore::StoreStatus store_status;
   if (observation_encrypter_) {
     auto encrypted_observation = std::make_unique<EncryptedMessage>();
-    if (!observation_encrypter_->Encrypt(observation, encrypted_observation.get())) {
+    if (!observation_encrypter_->Encrypt(*observation, encrypted_observation.get())) {
       LOG(ERROR) << "Encryption of an Observation failed.";
       return kOther;
     }
     store_status =
         observation_store_->StoreObservation(std::move(encrypted_observation), std::move(metadata));
   } else {
-    // Make a copy of observation to add to the store.
-    store_status = observation_store_->StoreObservation(std::make_unique<Observation>(observation),
+    // Make a copy of |observation| to add to the store.
+    store_status = observation_store_->StoreObservation(std::make_unique<Observation>(*observation),
                                                         std::move(metadata));
   }
   if (store_status != ObservationStoreWriterInterface::kOk) {

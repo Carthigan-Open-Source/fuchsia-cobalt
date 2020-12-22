@@ -94,7 +94,6 @@ source_set("observation_generator") {
     ":backfill_manager",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:datetime_util",
-    "$cobalt_root/src/logger:encoder",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/pb:metadata_builder",
     "aggregation_procedures",
