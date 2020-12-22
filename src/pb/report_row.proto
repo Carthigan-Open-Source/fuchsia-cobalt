@@ -38,7 +38,7 @@ message OccurrenceCountReportRow {
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
-  // "<event-code-42>".
+  // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
   // The sum of the |counts|s associated with this row's event_vector, from all
@@ -75,7 +75,7 @@ message IntegerHistogramReportRow {
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
-  // "<event-code-42>".
+  // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
   // The *inclusive* upper and lower bounds for this bucket.
@@ -124,7 +124,7 @@ message SumAndCountReportRow {
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
-  // "<event-code-42>".
+  // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
   // The sum of all of the |sum| fields from all of the Observations included
@@ -171,7 +171,7 @@ message NumericStatsReportRow {
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
-  // "<event-code-42>".
+  // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
   // Each of the statistics below are computed over the set of all values
@@ -247,7 +247,7 @@ message StringCountReportRow {
   //
   // For each dimension, if the event_code in that dimension of the event_vector
   // has not been assigned a label, then this will be a string of the form
-  // "<event-code-42>".
+  // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
   // The string value. One of the candidate strings, or the string "<other>".
@@ -280,7 +280,7 @@ message SimpleOccurrenceCountReportRow {
   // The label for the event code associated with the events that occurred. If
   // the event_code has not been assigned a label (in the event_codes field of
   // the MetricDefinition) then this will be a string of the form
-  // "<event-code-42>".
+  // "<code 42>", where `42` is the numeric event code observed.
   string event_code = 3;
 
   // The total count of the event occurrence on the |date|, over all reporting
@@ -320,8 +320,7 @@ message EventComponentOccurrenceCountReportRow {
   // The labels for the event codes associated with the events that occurred.
   // There is one label for each metric_dimension in the metric definition. If
   // an event code has not been assigned a label this will be a string of the
-  // form "<event-code-0-42>" where 0 is the dimension index, and 42 is the
-  // event code.
+  // form "<code 42>", where `42` is the numeric event code observed.
   repeated string event_code = 3;
 
   // The component string associated with the events that occurred. This string
@@ -365,8 +364,7 @@ message NumericAggregationReportRow {
   // The labels for the event codes associated with the events that occurred.
   // There is one label for each metric_dimension in the metric definition. If
   // an event code has not been assigned a label this will be a string of the
-  // form "<event-code-0-42>" where 0 is the dimension index, and 42 is the
-  // event code.
+  // form "<code 42>", where `42` is the numeric event code observed.
   repeated string event_code = 3;
 
   // The component string associated with the events that occurred. This string
@@ -435,8 +433,7 @@ message IntRangeHistogramReportRow {
   // The labels for the event codes associated with the events that occurred.
   // There is one label for each metric_dimension in the metric definition. If
   // an event code has not been assigned a label this will be a string of the
-  // form "<event-code-0-42>" where 0 is the dimension index, and 42 is the
-  // event code.
+  // form "<code 42>", where `42` is the numeric event code observed.
   repeated string event_code = 3;
 
   // The component string associated with the events that occurred. This string
@@ -480,8 +477,7 @@ message UniqueActivesReportRow {
   // The labels for the event codes associated with the events that occurred.
   // There is one label for each metric_dimension in the metric definition. If
   // an event code has not been assigned a label this will be a string of the
-  // form "<event-code-0-42>" where 0 is the dimension index, and 42 is the
-  // event code.
+  // form "<code 42>", where `42` is the numeric event code observed.
   repeated string event_code = 3;
 
   // The size in days of the aggregation window (deprecated).
@@ -544,8 +540,7 @@ message PerDeviceNumericStatsReportRow {
   // The labels for the event codes associated with the events that occurred.
   // There is one label for each metric_dimension in the metric definition. If
   // an event code has not been assigned a label this will be a string of the
-  // form "<event-code-0-42>" where 0 is the dimension index, and 42 is the
-  // event code.
+  // form "<code 42>", where `42` is the numeric event code observed.
   repeated string event_code = 3;
 
   // The component string associated with the events that occurred. This string
@@ -628,8 +623,7 @@ message PerDeviceHistogramReportRow {
   // The labels for the event codes associated with the events that occurred.
   // There is one label for each metric_dimension in the metric definition. If
   // an event code has not been assigned a label this will be a string of the
-  // form "<event-code-0-42>" where 0 is the dimension index, and 42 is the
-  // event code.
+  // form "<code 42>", where `42` is the numeric event code observed.
   repeated string event_code = 3;
 
   // The component string associated with the events that occurred. This string
