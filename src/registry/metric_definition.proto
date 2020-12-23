@@ -282,6 +282,8 @@ message MetricDefinition {
 
   // A container for enumerated sets of event codes.
   message MetricDimension {
+    // Name of the dimension. Used only in the generated library for the names
+    // of the constants.
     string dimension = 1;
 
     // The enumerated set of event codes for this dimension.
@@ -290,6 +292,13 @@ message MetricDefinition {
     // human-readable labels for the codes. It is OK to add new elements to this
     // map or to change the spelling of labels after data collection has
     // started. It is not OK to change the meaning of any of the codes.
+    //
+    // If an event code for a dimension is not passed to the Cobalt logger for
+    // an event that occurred, the value zero will be used. Therefore, it is
+    // not recommended to associate the zero event code with a meaningful
+    // label. Instead, omit the zero event code and your reports will contain
+    // event code labels of `<code 0>` when the event code was not specified,
+    // or specify an explict zero value with a label of `Unknown` or `Unset`.
     map<uint32, string> event_codes = 2;
 
     // max_event_code is the maximal value for any event in this dimension.
@@ -321,19 +330,19 @@ message MetricDefinition {
     // Step 1: Have a metric
     //
     //   event_codes:
-    //     - 0: BadName
+    //     - 1: BadName
     //
     // Step 2: Rename an event code, adding an alias
     //
     //   event_codes:
-    //     - 0: GoodName
+    //     - 1: GoodName
     //   event_code_aliases:
     //     GoodName: BadName
     //
     // Step 3: After all references to `BadName` are removed
     //
     //   event_codes:
-    //     - 0: GoodName
+    //     - 1: GoodName
     //
     map<string, string> event_code_aliases = 5;
   }
