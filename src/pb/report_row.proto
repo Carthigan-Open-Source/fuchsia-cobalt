@@ -27,7 +27,7 @@ message OccurrenceCountReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The event_vector labels for this row.
@@ -41,8 +41,8 @@ message OccurrenceCountReportRow {
   // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
-  // The sum of the |counts|s associated with this row's event_vector, from all
-  // Observations included in the report from devices with the |system_profile|.
+  // The sum of the `counts`s associated with this row's event_vector, from all
+  // Observations included in the report from devices with the `system_profile`.
   // Unless the report is configured to not use any local differential privacy
   // noise, this value is an estimate. Also the value is truncated to
   // MAX_DOUBLE.
@@ -64,7 +64,7 @@ message IntegerHistogramReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The event_vector labels for this row.
@@ -113,7 +113,7 @@ message SumAndCountReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The event_vector labels for this row.
@@ -127,18 +127,18 @@ message SumAndCountReportRow {
   // "<code 42>", where `42` is the numeric event code observed.
   repeated string event_labels = 3;
 
-  // The sum of all of the |sum| fields from all of the Observations included
+  // The sum of all of the `sum` fields from all of the Observations included
   // in the report that are associated with this row's event_vector and from
-  // devices with the |system_profile|.
+  // devices with the `system_profile`.
   //
   // Unless the report is configured to not use any local differential privacy
   // noise, this value is an estimate. Also the value is truncated to
   // MAX_DOUBLE.
   double sum = 4;
 
-  // The sum of all of the |count| fields from all of the Observations included
+  // The sum of all of the `count` fields from all of the Observations included
   // in the report that are associated with this row's event_vector and from
-  // devices with the |system_profile|.
+  // devices with the `system_profile`.
   //
   // Unless the report is configured to not use any local differential privacy
   // noise, this value is an estimate. Also the value is truncated to
@@ -160,7 +160,7 @@ message NumericStatsReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The event_vector labels for this row.
@@ -177,7 +177,7 @@ message NumericStatsReportRow {
   // Each of the statistics below are computed over the set of all values
   // that are associated with the event_vector for this row
   // from all Observations that contributed to the report that are
-  // from devices with the |system_profile|. Unless the report is
+  // from devices with the `system_profile`. Unless the report is
   // configured to not use any local differential privacy noise, each of these
   // value is an estimate and has been truncated to fit in a double.
 
@@ -190,7 +190,7 @@ message NumericStatsReportRow {
   // The count of the number of values.
   double count = 6;
 
-  // The count of the number of values (already included in |count|) that are
+  // The count of the number of values (already included in `count`) that are
   // zero.
   double zero_count = 7;
 
@@ -236,7 +236,7 @@ message StringCountReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The event_vector labels for this row.
@@ -274,7 +274,7 @@ message SimpleOccurrenceCountReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The label for the event code associated with the events that occurred. If
@@ -283,13 +283,13 @@ message SimpleOccurrenceCountReportRow {
   // "<code 42>", where `42` is the numeric event code observed.
   string event_code = 3;
 
-  // The total count of the event occurrence on the |date|, over all reporting
-  // devices with the |system_profile|. Unless |local_privacy_noise_level| in
+  // The total count of the event occurrence on the `date`, over all reporting
+  // devices with the `system_profile`. Unless `local_privacy_noise_level` in
   // the Reportdefintion is set to NONE, this value is an estimate.
   float count = 4;
 
-  // An estimate of the standard error in the value of the |count|. This will
-  // be zero if |local_privacy_noise_level| in the Reportdefintion is NONE.
+  // An estimate of the standard error in the value of the `count`. This will
+  // be zero if `local_privacy_noise_level` in the Reportdefintion is NONE.
   // Multiply this value by z_{alpha/2} to obtain the radius of an approximate
   // 100(1 - alpha)% confidence interval. For example an approximate 95%
   // confidence interval for the count is given by
@@ -314,7 +314,7 @@ message EventComponentOccurrenceCountReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The labels for the event codes associated with the events that occurred.
@@ -325,8 +325,8 @@ message EventComponentOccurrenceCountReportRow {
 
   // The component string associated with the events that occurred. This string
   // must have been pre-registered in the ReportDefinition (using the
-  // |candidate_list| or |candidate_file| fields). There are also two special
-  // values of |component|.
+  // `candidate_list` or `candidate_file` fields). There are also two special
+  // values of `component`.
   // "<NONE>" is the component associated with logged events that
   // contained an empty component string.
   // "<OTHER>" is the component associated with logged events that contained
@@ -334,11 +334,11 @@ message EventComponentOccurrenceCountReportRow {
   string component = 4;
 
   // The total sum of the event occurrence counts for events with the
-  // |event_code| and |component|, on the |date|, over all
-  // reporting devices with the |system_profile|.
+  // `event_code` and `component`, on the `date`, over all
+  // reporting devices with the `system_profile`.
   int64 sum = 5;
 
-  // The count of Observations that contributed to the |sum|.
+  // The count of Observations that contributed to the `sum`.
   int64 count = 6;
 }
 
@@ -358,7 +358,7 @@ message NumericAggregationReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The labels for the event codes associated with the events that occurred.
@@ -369,8 +369,8 @@ message NumericAggregationReportRow {
 
   // The component string associated with the events that occurred. This string
   // must have been pre-registered in the ReportDefinition (using the
-  // |candidate_list| or |candidate_file| fields). There are also two special
-  // values of |component|.
+  // `candidate_list` or `candidate_file` fields). There are also two special
+  // values of `component`.
   // "<NONE>" is the component associated with logged events that
   // contained an empty component string.
   // "<OTHER>" is the component associated with logged events that contained
@@ -381,33 +381,33 @@ message NumericAggregationReportRow {
   int64 count = 5;
 
   // The mean value of the collected Observation values for events with the
-  // |event_code| and |component|, on the |date|, over all reporting devices
-  // with the |system_profile|.
+  // `event_code` and `component`, on the `date`, over all reporting devices
+  // with the `system_profile`.
   float mean = 6;
 
   // The median value of the collected Observation values for events with the
-  // |event_code| and |component|, on the |date|, over all reporting devices
-  // with the |system_profile|.
+  // `event_code` and `component`, on the `date`, over all reporting devices
+  // with the `system_profile`.
   int64 median = 7;
 
   // The minimum value of the collected Observation values for events with the
-  // |event_code| and |component|, on the |date|, over all reporting devices
-  // with the |system_profile|.
+  // `event_code` and `component`, on the `date`, over all reporting devices
+  // with the `system_profile`.
   int64 min = 8;
 
   // The maximum value of the collected Observation values for events with the
-  // |event_code| and |component|, on the |date|, over all reporting devices
-  // with the |system_profile|.
+  // `event_code` and `component`, on the `date`, over all reporting devices
+  // with the `system_profile`.
   int64 max = 9;
 
   // The total sum of the collected Observation values for events with the
-  // |event_code| and |component|, on the |date|, over all reporting devices
-  // with the |system_profile|.
+  // `event_code` and `component`, on the `date`, over all reporting devices
+  // with the `system_profile`.
   int64 sum = 10;
 
   // A mapping of percentiles of the collected Observation values for events
-  // with the |event_code| and |component|, on the |date|, over all reporting
-  // devices with the |system_profile|.  The key is a percentile between 0 and
+  // with the `event_code` and `component`, on the `date`, over all reporting
+  // devices with the `system_profile`.  The key is a percentile between 0 and
   // 100, and the value is the fleet-wide observed value at that percentile.
   map<uint32, int64> percentiles = 11;
 }
@@ -427,7 +427,7 @@ message IntRangeHistogramReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The labels for the event codes associated with the events that occurred.
@@ -438,8 +438,8 @@ message IntRangeHistogramReportRow {
 
   // The component string associated with the events that occurred. This string
   // must have been pre-registered in the ReportDefinition (using the
-  // |candidate_list| or |candidate_file| fields). There are also two special
-  // values of |component|.
+  // `candidate_list` or `candidate_file` fields). There are also two special
+  // values of `component`.
   // "<NONE>" is the component associated with logged events that
   // contained an empty component string.
   // "<OTHER>" is the component associated with logged events that contained
@@ -471,7 +471,7 @@ message UniqueActivesReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The labels for the event codes associated with the events that occurred.
@@ -490,13 +490,13 @@ message UniqueActivesReportRow {
   string aggregation_window = 8;
 
   // The total count of active devices over the aggregation window, over all
-  // reporting devices with the |system_profile|. Unless
-  // |local_privacy_noise_level| in the Reportdefintion is set to NONE, this
+  // reporting devices with the `system_profile`. Unless
+  // `local_privacy_noise_level` in the Reportdefintion is set to NONE, this
   // value is an estimate.
   float active_count = 5;
 
-  // An estimate of the standard error in the value of |active_count|. This will
-  // be zero if |local_privacy_noise_level| in the ReportDefinition is NONE.
+  // An estimate of the standard error in the value of `active_count`. This will
+  // be zero if `local_privacy_noise_level` in the ReportDefinition is NONE.
   // Multiply this value by z_{alpha/2} to obtain the radius of an approximate
   // 100(1 - alpha)% confidence interval. For example an approximate 95%
   // confidence interval for the count is given by
@@ -506,11 +506,11 @@ message UniqueActivesReportRow {
   float std_err = 6;
 
   // The total number of Observations received for the aggregation window,
-  // over all reporting devices with the |system_profile|. This is equal to
-  // the total number of Fuchsia devices with |system_profile| which were
+  // over all reporting devices with the `system_profile`. This is equal to
+  // the total number of Fuchsia devices with `system_profile` which were
   // awake at a time that locally aggregated Observations for this
   // ReportDefinition and this aggregation window were created and uploaded,
-  // whether or not |event_code| occurred on the device during the window.
+  // whether or not `event_code` occurred on the device during the window.
   int64 sample_size = 7;
 }
 
@@ -534,7 +534,7 @@ message PerDeviceNumericStatsReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The labels for the event codes associated with the events that occurred.
@@ -545,8 +545,8 @@ message PerDeviceNumericStatsReportRow {
 
   // The component string associated with the events that occurred. This string
   // must have been pre-registered in the ReportDefinition (using the
-  // |candidate_list| or |candidate_file| fields). There are also two special
-  // values of |component|:
+  // `candidate_list` or `candidate_file` fields). There are also two special
+  // values of `component`:
   // "<NONE>" is the component associated with logged events that
   // contained an empty component string.
   // "<OTHER>" is the component associated with logged events that contained
@@ -571,7 +571,7 @@ message PerDeviceNumericStatsReportRow {
   // The number of devices reporting a nonzero value for this report row.
   int64 unique_actives = 8;
 
-  // Percentiles: the value of |percentile_N| is the smallest value k
+  // Percentiles: the value of `percentile_N` is the smallest value k
   // contributed by a device to this report row such that at least N percent
   // of devices reported a value less than or equal to k.
 
@@ -617,7 +617,7 @@ message PerDeviceHistogramReportRow {
 
   // A profile of the system from which the events were logged. This will be
   // populated with only the fields that are specified in the
-  // |system_profile_field| entry in the ReportDefinition for this report.
+  // `system_profile_field` entry in the ReportDefinition for this report.
   SystemProfile system_profile = 2;
 
   // The labels for the event codes associated with the events that occurred.
@@ -628,8 +628,8 @@ message PerDeviceHistogramReportRow {
 
   // The component string associated with the events that occurred. This string
   // must have been pre-registered in the ReportDefinition (using the
-  // |candidate_list| or |candidate_file| fields). There are also two special
-  // values of |component|.
+  // `candidate_list` or `candidate_file` fields). There are also two special
+  // values of `component`.
   // "<NONE>" is the component associated with logged events that
   // contained an empty component string.
   // "<OTHER>" is the component associated with logged events that contained
