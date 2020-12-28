@@ -12,26 +12,65 @@ import (
 	"testing"
 )
 
+var jo = jsonOutputter{privacyParamsTestPath()}
+
 func TestConstructorsHandleNil(t *testing.T) {
-	r := makeJSONReport(nil)
+	r := jo.makeJSONReport(nil, nil)
 	if reflect.DeepEqual(r, (jsonReport{})) == false {
 		t.Errorf("makeJSONReport failed to return empty report got = %#v", r)
 	}
-	m := makeJSONMetric(nil)
+	m := jo.makeJSONMetric(nil)
 	if reflect.DeepEqual(m, (jsonMetric{})) == false {
 		t.Errorf("makeJSONMetric failed to return empty metric got = %#v", m)
 	}
-	p := makeJSONProject(nil)
+	p := jo.makeJSONProject(nil)
 	if reflect.DeepEqual(p, (jsonProject{})) == false {
 		t.Errorf("makeJSONProject failed to return empty project got = %#v", p)
 	}
-	c := makeJSONCustomer(nil)
+	c := jo.makeJSONCustomer(nil)
 	if reflect.DeepEqual(c, (jsonCustomer{})) == false {
 		t.Errorf("makeJSONCustomer failed to return empty customer got = %#v", c)
 	}
-	rg := makeJSONRegistry(nil)
+	rg := jo.makeJSONRegistry(nil)
 	if reflect.DeepEqual(rg, (jsonRegistry{})) == false {
 		t.Errorf("makeJSONRegistry failed to return empty registry got = %#v", rg)
+	}
+}
+
+func TestMakeErrorEstimates(t *testing.T) {
+	r := config.ReportDefinition{
+		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		PrivacyLevel:              config.ReportDefinition_LOW_PRIVACY,
+		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+	}
+	m := config.MetricDefinition{
+		MetricType: config.MetricDefinition_OCCURRENCE,
+	}
+
+	want := errorDict{
+		"LOW_PRIVACY": jsonErrorEstimate{
+			Population: 100000,
+			Epsilon:    10,
+			Estimate:   4.195226071845181,
+		},
+		"MEDIUM_PRIVACY": jsonErrorEstimate{
+			Population: 100000,
+			Epsilon:    5,
+			Estimate:   9.532416856027137,
+		},
+		"HIGH_PRIVACY": jsonErrorEstimate{
+			Population: 100000,
+			Epsilon:    1,
+			Estimate:   15.607457540599944,
+		},
+	}
+
+	got, err := jo.makeErrorEstimates(&r, &m)
+	if err != nil {
+	}
+
+	if reflect.DeepEqual(want, got) == false {
+		t.Errorf("makeJSONReport(%#v)\n\n GOT: %#v\nWANT: %#v", r, got, want)
 	}
 }
 
@@ -58,6 +97,11 @@ func TestMakeJSONReport(t *testing.T) {
 		LocalAggregationProcedure:            config.ReportDefinition_SUM_PROCEDURE,
 		LocalAggregationProcedurePercentileN: aggregation_percentile,
 	}
+	m := config.MetricDefinition{
+		MetricName: name,
+		Id:         id,
+		MetricType: config.MetricDefinition_EVENT_OCCURRED,
+	}
 
 	want := jsonReport{
 		Name:                                 name,
@@ -66,6 +110,7 @@ func TestMakeJSONReport(t *testing.T) {
 		ReportTypeId:                         int32(config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT),
 		LocalPrivacyNoiseLevel:               "NOISE_LEVEL_UNSET",
 		PrivacyLevel:                         "LOW_PRIVACY",
+		ErrorEstimates:                       nil,
 		CandidateFile:                        candidate_file,
 		CandidateList:                        candidate_list,
 		SystemProfileField:                   []string{"OS", "ARCH"},
@@ -76,7 +121,7 @@ func TestMakeJSONReport(t *testing.T) {
 		LocalAggregationProcedurePercentileN: aggregation_percentile,
 	}
 
-	got := makeJSONReport(&r)
+	got := jo.makeJSONReport(&r, &m)
 	if reflect.DeepEqual(want, got) == false {
 		t.Errorf("makeJSONReport(%#v)\n\n GOT: %#v\nWANT: %#v", r, got, want)
 	}
@@ -145,7 +190,7 @@ func TestMakeJSONMetric(t *testing.T) {
 		Reports:             emptyReports,
 	}
 
-	got := makeJSONMetric(&m)
+	got := jo.makeJSONMetric(&m)
 	if reflect.DeepEqual(want, got) == false {
 		t.Errorf("makeJSONMetric(%#v)\n\n GOT: %#v\nWANT: %#v", m, got, want)
 	}
@@ -168,7 +213,7 @@ func TestMakeJSONMetricEmptyMetadata(t *testing.T) {
 		Reports:    emptyReports,
 	}
 
-	got := makeJSONMetric(&m)
+	got := jo.makeJSONMetric(&m)
 	if reflect.DeepEqual(want, got) == false {
 		t.Errorf("makeJSONMetric(%#v)\n\n GOT: %#v\nWANT: %#v", m, got, want)
 	}
@@ -194,7 +239,7 @@ func TestMakeJSONProject(t *testing.T) {
 		Metrics: emptyMetrics,
 	}
 
-	got := makeJSONProject(&p)
+	got := jo.makeJSONProject(&p)
 	if reflect.DeepEqual(want, got) == false {
 		t.Errorf("makeJSONProject(%#v)\n\n GOT: %#v\nWANT: %#v", p, got, want)
 	}
@@ -217,7 +262,7 @@ func TestMakeJSONCustomer(t *testing.T) {
 		Projects: emptyProjects,
 	}
 
-	got := makeJSONCustomer(&c)
+	got := jo.makeJSONCustomer(&c)
 	if reflect.DeepEqual(want, got) == false {
 		t.Errorf("makeJSONCustomer(%#v)\n\n GOT: %#v\nWANT: %#v", c, got, want)
 	}
@@ -229,12 +274,12 @@ func TestMakeJSONRegistry(t *testing.T) {
 		Customers: customers,
 	}
 
-	emptyProjects := []jsonCustomer{jsonCustomer{}, jsonCustomer{}}
+	emptyCustomers := []jsonCustomer{jsonCustomer{}, jsonCustomer{}}
 	want := jsonRegistry{
-		Customers: emptyProjects,
+		Customers: emptyCustomers,
 	}
 
-	got := makeJSONRegistry(&r)
+	got := jo.makeJSONRegistry(&r)
 	if reflect.DeepEqual(want, got) == false {
 		t.Errorf("makeJSONRegistry(%#v)\n\n GOT: %#v\nWANT: %#v", r, got, want)
 	}
