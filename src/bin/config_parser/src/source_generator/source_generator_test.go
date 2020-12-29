@@ -22,13 +22,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func privacyParamsTestPath() string {
-	_, fullPath, _, _ := runtime.Caller(1)
-	cobaltRoot := strings.Split(fullPath, "out/gen")[0]
-	privacyParamsPath := path.Join(cobaltRoot, "src", "algorithms", "privacy", "data", "privacy_encoding_params")
-	return privacyParamsPath
-}
-
 type memConfigReader struct {
 	customers string
 	projects  map[string]string
@@ -204,7 +197,7 @@ var cfgTests = []struct {
 	{"GoldenForTesting.java", JavaOutputFactory("config", []string{}, []string{"testing"}, "golden_for_testing"), false},
 
 	// JSONOutput() ignores hideOnClients so we only test once
-	{"golden.cb.json", JSONOutputFactory(privacyParamsTestPath()), true},
+	{"golden.cb.json", JSONOutput, true},
 }
 
 func TestPrintConfig(t *testing.T) {

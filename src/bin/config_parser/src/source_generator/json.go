@@ -8,13 +8,7 @@ package source_generator
 import (
 	"config"
 	"encoding/json"
-	"fmt"
-	"privacy"
 )
-
-type jsonOutputter struct {
-	privacyParamsPath string
-}
 
 // JSON export structure
 // go tags set the field name when exported to JSON data.
@@ -54,71 +48,25 @@ type jsonMetric struct {
 	Reports             []jsonReport `json:"reports"`
 }
 
-type errorDict map[string]jsonErrorEstimate
-
 type jsonReport struct {
-	Name                                 string    `json:"name"`
-	Id                                   uint32    `json:"id"`
-	ReportType                           string    `json:"report_type"`
-	ReportTypeId                         int32     `json:"report_type_id"`
-	LocalPrivacyNoiseLevel               string    `json:"local_privacy_noise_level"`
-	PrivacyLevel                         string    `json:"privacy_level"`
-	ErrorEstimates                       errorDict `json:"error_estimates"`
-	CandidateFile                        string    `json:"candidate_file"`
-	CandidateList                        []string  `json:"candidate_list"`
-	SystemProfileField                   []string  `json:"system_profile_field"`
-	AggregationType                      string    `json:"aggregation_type"`
-	WindowSize                           []string  `json:"window_size"`
-	LocalAggregationPeriod               int32     `json:"local_aggregation_period"`
-	LocalAggregationProcedure            string    `json:"local_aggregation_procedure"`
-	LocalAggregationProcedurePercentileN uint32    `json:"local_aggregation_procedure_percentile_n"`
-}
-
-type jsonErrorEstimate struct {
-	Population uint32  `json:"population"`
-	Epsilon    float64 `json:"epsilon"`
-	Estimate   float64 `json:"estimate"`
-}
-
-func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, metric *config.MetricDefinition) (estimate errorDict, err error) {
-	paramsCalc, err := privacy.NewPrivacyEncodingParamsCalculator(jo.privacyParamsPath)
-	if err != nil {
-		return nil, err
-	}
-
-	errorCalc := privacy.NewErrorCalculator(*paramsCalc)
-	if err != nil {
-		return nil, err
-	}
-
-	population := report.GetReportingThreshold()
-	if population == 0 {
-		population = 100000
-	}
-
-	var estimates = errorDict{}
-	for l, _ := range config.ReportDefinition_PrivacyLevel_name {
-		level := config.ReportDefinition_PrivacyLevel(l)
-		epsilon := paramsCalc.Constants.EpsilonForPrivacyLevel[level]
-		errorValue, err := errorCalc.Estimate(metric, report, epsilon, uint64(population))
-		if err == nil {
-			estimates[level.String()] = jsonErrorEstimate{
-				Population: population,
-				Epsilon:    epsilon,
-				Estimate:   errorValue,
-			}
-		}
-	}
-	if len(estimates) == 0 {
-		// Most likely, error estimation is not supported for this specific
-		// report/metric configuration.
-		return nil, nil
-	}
-	return estimates, nil
+	Name                                 string   `json:"name"`
+	Id                                   uint32   `json:"id"`
+	ReportType                           string   `json:"report_type"`
+	ReportTypeId                         int32    `json:"report_type_id"`
+	LocalPrivacyNoiseLevel               string   `json:"local_privacy_noise_level"`
+	PrivacyLevel                         string   `json:"privacy_level"`
+	CandidateFile                        string   `json:"candidate_file"`
+	CandidateList                        []string `json:"candidate_list"`
+	SystemProfileField                   []string `json:"system_profile_field"`
+	AggregationType                      string   `json:"aggregation_type"`
+	WindowSize                           []string `json:"window_size"`
+	LocalAggregationPeriod               int32    `json:"local_aggregation_period"`
+	LocalAggregationProcedure            string   `json:"local_aggregation_procedure"`
+	LocalAggregationProcedurePercentileN uint32   `json:"local_aggregation_procedure_percentile_n"`
 }
 
 // JSON struct constructors
-func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric *config.MetricDefinition) jsonReport {
+func makeJSONReport(report *config.ReportDefinition) jsonReport {
 	if report == nil {
 		return jsonReport{}
 	}
@@ -131,11 +79,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 	var windowSize []string
 	for _, ws := range report.GetWindowSize() {
 		windowSize = append(windowSize, ws.String())
-	}
 
-	estimate, err := jo.makeErrorEstimates(report, metric)
-	if err != nil {
-		fmt.Println(err)
 	}
 
 	return jsonReport{
@@ -145,7 +89,6 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		ReportTypeId:                         int32(report.GetReportType()),
 		LocalPrivacyNoiseLevel:               report.GetLocalPrivacyNoiseLevel().String(),
 		PrivacyLevel:                         report.GetPrivacyLevel().String(),
-		ErrorEstimates:                       estimate,
 		CandidateFile:                        report.GetCandidateFile(),
 		CandidateList:                        report.GetCandidateList(),
 		SystemProfileField:                   systemProfileField,
@@ -157,7 +100,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 	}
 }
 
-func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMetric {
+func makeJSONMetric(metric *config.MetricDefinition) jsonMetric {
 	if metric == nil {
 		return jsonMetric{}
 	}
@@ -170,7 +113,7 @@ func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMet
 	}
 	var reports []jsonReport
 	for _, r := range metric.GetReports() {
-		reports = append(reports, jo.makeJSONReport(r, metric))
+		reports = append(reports, makeJSONReport(r))
 	}
 
 	var dimensions []string
@@ -205,14 +148,14 @@ func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMet
 	}
 }
 
-func (jo *jsonOutputter) makeJSONProject(project *config.ProjectConfig) jsonProject {
+func makeJSONProject(project *config.ProjectConfig) jsonProject {
 	if project == nil {
 		return jsonProject{}
 	}
 
 	var metrics []jsonMetric
 	for _, m := range project.GetMetrics() {
-		metrics = append(metrics, jo.makeJSONMetric(m))
+		metrics = append(metrics, makeJSONMetric(m))
 	}
 
 	return jsonProject{
@@ -223,14 +166,14 @@ func (jo *jsonOutputter) makeJSONProject(project *config.ProjectConfig) jsonProj
 	}
 }
 
-func (jo *jsonOutputter) makeJSONCustomer(customer *config.CustomerConfig) jsonCustomer {
+func makeJSONCustomer(customer *config.CustomerConfig) jsonCustomer {
 	if customer == nil {
 		return jsonCustomer{}
 	}
 
 	var projects []jsonProject
 	for _, p := range customer.GetProjects() {
-		projects = append(projects, jo.makeJSONProject(p))
+		projects = append(projects, makeJSONProject(p))
 	}
 
 	return jsonCustomer{
@@ -240,14 +183,14 @@ func (jo *jsonOutputter) makeJSONCustomer(customer *config.CustomerConfig) jsonC
 	}
 }
 
-func (jo *jsonOutputter) makeJSONRegistry(registry *config.CobaltRegistry) jsonRegistry {
+func makeJSONRegistry(registry *config.CobaltRegistry) jsonRegistry {
 	if registry == nil {
 		return jsonRegistry{}
 	}
 
 	var customers []jsonCustomer
 	for _, c := range registry.GetCustomers() {
-		customers = append(customers, jo.makeJSONCustomer(c))
+		customers = append(customers, makeJSONCustomer(c))
 	}
 
 	return jsonRegistry{
@@ -256,8 +199,8 @@ func (jo *jsonOutputter) makeJSONRegistry(registry *config.CobaltRegistry) jsonR
 }
 
 // Outputs the registry contents in JSON
-func (jo *jsonOutputter) JSONOutput(_, filtered *config.CobaltRegistry) (outputBytes []byte, err error) {
-	jsonRegistry := jo.makeJSONRegistry(filtered)
+func JSONOutput(_, filtered *config.CobaltRegistry) (outputBytes []byte, err error) {
+	jsonRegistry := makeJSONRegistry(filtered)
 
 	prefix := ""
 	indent := "  "
@@ -267,20 +210,4 @@ func (jo *jsonOutputter) JSONOutput(_, filtered *config.CobaltRegistry) (outputB
 	}
 
 	return jsonBytes, nil
-}
-
-// TODO: (jaredweinstein) Remove this deprecated method once call sites are switched.
-func JSONOutput(_, filtered *config.CobaltRegistry) (outputBytes []byte, err error) {
-	// Invalid privacy param path only prevents error estimate struct from being
-	// properly populated.
-	jo := jsonOutputter{""}
-	return jo.JSONOutput(nil, filtered)
-}
-
-// Returns an output formatter for JSON
-//
-// privacyParamsPath is the string path of the privacy params file to be used for error estimation.
-func JSONOutputFactory(privacyParamsPath string) OutputFormatter {
-	jo := jsonOutputter{privacyParamsPath}
-	return jo.JSONOutput
 }
