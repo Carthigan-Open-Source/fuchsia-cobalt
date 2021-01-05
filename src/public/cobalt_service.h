@@ -151,6 +151,7 @@ class CobaltService : public CobaltServiceInterface {
   std::shared_ptr<logger::UndatedEventManager> undated_event_manager_;
   util::ValidatedClockInterface *validated_clock_;
   std::unique_ptr<logger::LoggerInterface> internal_logger_;
+  bool start_worker_threads_;
 };
 
 }  // namespace cobalt

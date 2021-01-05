@@ -261,6 +261,9 @@ struct CobaltConfig {
 
   // |enable_replacement_metrics|: Determines wether or not replacement_metric_id should be honored
   bool enable_replacement_metrics = false;
+
+  // |start_worker_threads|: Determines whether or not to start the worker threads.
+  bool start_worker_threads = true;
 };
 
 }  // namespace cobalt

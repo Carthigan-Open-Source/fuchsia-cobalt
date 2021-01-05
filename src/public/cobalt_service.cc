@@ -116,7 +116,8 @@ CobaltService::CobaltService(CobaltConfig cfg)
       internal_logger_(
           (global_project_context_factory_)
               ? NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false)
-              : nullptr) {
+              : nullptr),
+      start_worker_threads_(cfg.start_worker_threads) {
   if (!internal_logger_) {
     LOG(ERROR) << "The global_registry provided does not include the expected internal metrics "
                   "project. Cobalt-measuring-cobalt will be disabled.";
@@ -128,7 +129,9 @@ CobaltService::CobaltService(CobaltConfig cfg)
     // And this sets it up for SystemData.
     system_data_.ResetInternalMetrics(internal_logger_.get());
   }
-  shipping_manager_->Start();
+  if (start_worker_threads_) {
+    shipping_manager_->Start();
+  }
 }
 
 std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
@@ -176,7 +179,7 @@ void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInter
     undated_event_manager_.reset();
   }
 
-  if (start_event_aggregator_worker) {
+  if (start_event_aggregator_worker && start_worker_threads_) {
     local_aggregation_.Start(std::make_unique<util::SystemClockRef>(system_clock.get()));
     event_aggregator_manager_.Start(std::move(system_clock));
   }
