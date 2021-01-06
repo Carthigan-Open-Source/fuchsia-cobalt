@@ -11,13 +11,27 @@ import (
 )
 
 type ErrorCalculator struct {
-	calc PrivacyEncodingParamsCalculator
+	ParamsCalc PrivacyEncodingParamsCalculator
 }
 
 // Public factory method for creating an ErrorCalculator given a
 // PrivacyEncodingParamsCalculator.
 func NewErrorCalculator(paramsCalc PrivacyEncodingParamsCalculator) *ErrorCalculator {
 	return &ErrorCalculator{paramsCalc}
+}
+
+// Public factory method for creating an ErrorCalculator given the file path
+// of the PrivacyEncodingParams.
+func NewErrorCalculatorFromPrivacyParams(privacyParamsPath string) (*ErrorCalculator, error) {
+	paramsCalculator, err := NewPrivacyEncodingParamsCalculator(privacyParamsPath)
+	if err != nil {
+		return nil, err
+	}
+	errorCalculator := NewErrorCalculator(*paramsCalculator)
+	if err != nil {
+		return nil, err
+	}
+	return errorCalculator, nil
 }
 
 // Given a |metric|, |report|, and |params|, estimates the report row error.
@@ -31,8 +45,8 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		return -1, err
 	}
 
-	populationConstant := e.calc.Constants.population
-	privacyEncodingParams, err := e.calc.GetPrivacyEncodingParams(epsilon, populationConstant, sparsity)
+	populationConstant := e.ParamsCalc.Constants.population
+	privacyEncodingParams, err := e.ParamsCalc.GetPrivacyEncodingParams(epsilon, populationConstant, sparsity)
 	if err != nil {
 		return -1, err
 	}

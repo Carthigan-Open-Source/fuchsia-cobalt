@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"config"
 	"fmt"
+	"privacy"
 	"reflect"
 	"sort"
 	"strconv"
@@ -442,7 +443,7 @@ func (so *sourceOutputter) getOutputFormatter() OutputFormatter {
 	}
 }
 
-func getOutputFormatter(format, namespace, goPackageName, varName string, features []string, outFilename string) (OutputFormatter, error) {
+func getOutputFormatter(format, namespace, goPackageName, varName string, features []string, outFilename string, errorCalculator *privacy.ErrorCalculator) (OutputFormatter, error) {
 	namespaceList := []string{}
 	if namespace != "" {
 		namespaceList = strings.Split(namespace, ".")
@@ -464,7 +465,7 @@ func getOutputFormatter(format, namespace, goPackageName, varName string, featur
 	case "java":
 		return JavaOutputFactory(varName, namespaceList, features, outFilename), nil
 	case "json":
-		return JSONOutput, nil
+		return JSONOutputFactory(errorCalculator), nil
 	case "rust":
 		return RustOutputFactory(varName, namespaceList, features), nil
 	default:

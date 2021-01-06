@@ -197,7 +197,7 @@ var cfgTests = []struct {
 	{"GoldenForTesting.java", JavaOutputFactory("config", []string{}, []string{"testing"}, "golden_for_testing"), false},
 
 	// JSONOutput() ignores hideOnClients so we only test once
-	{"golden.cb.json", JSONOutput, true},
+	{"golden.cb.json", JSONOutputFactory(nil), true},
 }
 
 func TestPrintConfig(t *testing.T) {
