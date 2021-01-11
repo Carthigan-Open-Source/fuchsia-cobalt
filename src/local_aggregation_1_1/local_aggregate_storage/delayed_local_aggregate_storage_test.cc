@@ -5,6 +5,7 @@
 #include "src/local_aggregation_1_1/local_aggregate_storage/delayed_local_aggregate_storage.h"
 
 #include <chrono>
+#include <future>
 #include <memory>
 
 #include <gmock/gmock.h>
@@ -141,6 +142,36 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
   storage_->DeleteData();
 
   ASSERT_FALSE(storage_->HasMetricAggregate(123, 100, 1));
+}
+
+class DelayedLocalAggregateStorageTestDeadlock : public util::testing::TestWithFiles {};
+TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
+  std::promise<bool> complete;
+  // Run the test in a thread in case it hangs.
+  auto thread = std::thread([this, &complete]() {
+    logger::ProjectContextFactory global_project_context_factory(GetRegistry());
+    DelayedLocalAggregateStorage storage(test_folder(), fs(), &global_project_context_factory,
+                                         std::chrono::milliseconds(100));
+
+    StatusOr<MetricAggregateRef> agg_or = storage.GetMetricAggregate(123, 100, 1);
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    ASSERT_TRUE(agg.Save().ok());
+    ASSERT_TRUE(storage.WaitUntilSaveStart(kMaxWait));
+    ASSERT_TRUE(agg.Save().ok());  // Save while storage_ is attempting to save should not hang.
+
+    complete.set_value(true);
+  });
+
+  // If the promise isn't resolved after 5 seconds, a deadlock has likely occurred.
+  if (complete.get_future().wait_for(std::chrono::seconds(5)) == std::future_status::timeout) {
+    ADD_FAILURE() << "Deadlock found";
+    thread.detach();
+    return;
+  }
+
+  thread.join();
 }
 
 }  // namespace cobalt::local_aggregation

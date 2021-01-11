@@ -4,6 +4,8 @@
 
 #include "src/local_aggregation_1_1/local_aggregate_storage/delayed_local_aggregate_storage.h"
 
+#include <chrono>
+
 #include "absl/strings/str_cat.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/file_system.h"
@@ -109,10 +111,15 @@ void DelayedLocalAggregateStorage::WaitUntilSave(std::chrono::milliseconds max_w
   }
 }
 
+bool DelayedLocalAggregateStorage::WaitUntilSaveStart(std::chrono::milliseconds max_wait) {
+  auto locked = state_.lock();
+  return locked->data_save_start_notifier.wait_for(locked, max_wait) == std::cv_status::no_timeout;
+}
+
 void DelayedLocalAggregateStorage::Run() {
   while (true) {
-    auto locked = state_.lock();
-    if (locked->shut_down) {
+    auto locked_state = state_.lock();
+    if (locked_state->shut_down) {
       return;
     }
 
@@ -120,27 +127,38 @@ void DelayedLocalAggregateStorage::Run() {
             << " milliseconds.";
     // We start each iteration of the loop with a sleep of writeback_frequency_. This ensures that
     // we never write to disk twice within one writeback_frequency_ period.
-    locked->shutdown_notifier.wait_for(locked, writeback_frequency_,
-                                       [&locked] { return locked->shut_down; });
+    locked_state->shutdown_notifier.wait_for(locked_state, writeback_frequency_,
+                                             [&locked_state] { return locked_state->shut_down; });
 
     VLOG(4) << "DelayedLocalAggregateStorage worker: waking up from sleep. shut_down="
-            << locked->shut_down;
-    if (locked->shut_down) {
+            << locked_state->shut_down;
+    if (locked_state->shut_down) {
       return;
     }
 
-    if (locked->data_modified) {
+    if (locked_state->data_modified) {
+      locked_state->data_save_start_notifier.notify_all();
+      // The only other use of these two mutexes are in
+      // GetMetricAggregate(). In that codepath, the data_mutex_ is locked at the beginning of
+      // GetMetricAggregate, and returned inside of the MetricAggregateRef. Later, when the data has
+      // been modified, MetricAggregateRef::Save() is called, which then calls down to
+      // SaveMetricAggregate(), which then locks state_ so that it can update data_modified.
+      // Therefore, that codepath will always lock data_mutex_, then state_.
+      // Here, we unlock locked_state before attempting to acquire data_mutex_ so that this codepath
+      // acquires the two locks in the same order, thus avoiding any potential of deadlock.
+      locked_state.unlock();
       // Lock the class so no new calls to GetMetricAggregate will return until the data has
       // written.
-      std::scoped_lock<std::mutex> lock_(mutex_);
+      std::scoped_lock<std::mutex> data_lock(data_mutex_);
+      locked_state.lock();
 
       VLOG(4) << "DelayedLocalAggregateStorage worker: data has been modified, writing to disk.";
       util::Status status = proto_store_.Write(aggregates_);
       if (!status.ok()) {
         LOG(WARNING) << "Failed to snapshot GlobalAggregates to disk: " << status.error_message();
       }
-      locked->data_save_notifier.notify_all();
-      locked->data_modified = false;
+      locked_state->data_save_notifier.notify_all();
+      locked_state->data_modified = false;
     }
   }
 }
@@ -163,7 +181,7 @@ bool DelayedLocalAggregateStorage::HasMetricAggregate(uint32_t customer_id, uint
 lib::statusor::StatusOr<LocalAggregateStorage::MetricAggregateRef>
 DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                                  uint32_t metric_id) {
-  std::unique_lock<std::mutex> mutex_lock(mutex_);
+  std::unique_lock<std::mutex> data_lock(data_mutex_);
 
   if (HasMetricAggregate(customer_id, project_id, metric_id)) {
     return MetricAggregateRef(customer_id, project_id, metric_id,
@@ -173,7 +191,7 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
                                    ->at(project_id)
                                    .mutable_by_metric_id()
                                    ->at(metric_id),
-                              this, std::move(mutex_lock));
+                              this, std::move(data_lock));
   }
 
   std::unique_ptr<logger::ProjectContext> ctx =
@@ -184,7 +202,7 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
     if (ctx->GetMetric(metric_id)) {
       return MetricAggregateRef(customer_id, project_id, metric_id,
                                 &(*project.mutable_by_metric_id())[metric_id], this,
-                                std::move(mutex_lock));
+                                std::move(data_lock));
     }
     return util::Status(
         util::StatusCode::NOT_FOUND,

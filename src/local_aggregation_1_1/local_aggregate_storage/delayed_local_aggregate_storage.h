@@ -59,6 +59,9 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // Blocks for |max_wait| milliseconds or until the writeback thread has written data to disk.
   void WaitUntilSave(std::chrono::milliseconds max_wait);
 
+  // Blocks for |max_wait| milliseconds or until the writeback thread has begun to write data.
+  bool WaitUntilSaveStart(std::chrono::milliseconds max_wait);
+
  protected:
   util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                    uint32_t metric_id) override;
@@ -86,19 +89,32 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // therads.
   void ShutDown();
 
-  std::mutex mutex_;
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
+
+  // This mutex only guards aggregates_ and its lock is passed into the MetricAggregateRef returned
+  // from GetMetricAggregate. If this lock is needed in addition to a lock on state_, this lock
+  // should be taken first.
+  std::mutex data_mutex_;
   GlobalAggregates aggregates_;
 
   std::thread writeback_thread_;
   std::chrono::milliseconds writeback_frequency_;
 
+  // This is the state that needs to be modified quickly, especially while data_mutex_ may be held.
+  // If this lock is needed in addition to a lock on data_mutex_, the lock on data_mutex_ should be
+  // taken first.
   struct State {
+    // When ShutDown is called, this value will be set to true.
     bool shut_down = false;
+    // Used to wake up threads when a shutdown has been requested.
     std::condition_variable_any shutdown_notifier;
 
+    // Set to true whenever SaveMetricAggregate is called.
     bool data_modified = false;
+    // Used to notify when a writeback has begun (See: WaitUntilSaveStart)
+    std::condition_variable_any data_save_start_notifier;
+    // Used to notify when a writeback has finished (See: WaitUntilSave)
     std::condition_variable_any data_save_notifier;
   };
   util::ProtectedFields<State> state_;
