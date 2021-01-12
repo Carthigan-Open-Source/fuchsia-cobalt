@@ -149,22 +149,33 @@ def _build(args):
   if args.no_goma:
     use_goma = False
 
+  # If goma isn't running, start it.
   if use_goma:
+    start_goma = False
     try:
-      if subprocess.check_output(['%s/goma_auth' % goma_dir, 'info']).strip() == 'Not logged in':
+      if not subprocess.check_output(['%s/gomacc' % goma_dir, 'port'
+                                     ]).strip().isdigit():
+        start_goma = True
+    except subprocess.CalledProcessError:
+      start_goma = True
+    if start_goma:
+      try:
+        if subprocess.check_output(['%s/goma_auth' % goma_dir, 'info']).strip() == 'Not logged in':
+          print()
+          print()
+          print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
+          print()
+          print()
+          use_goma = False
+      except subprocess.CalledProcessError:
         print()
         print()
         print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
         print()
         print()
         use_goma = False
-    except subprocess.CalledProcessError:
-      print()
-      print()
-      print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
-      print()
-      print()
-      use_goma = False
+      if use_goma:
+        subprocess.check_call(['%s/goma_ctl.py' % goma_dir, 'ensure_start'])
 
   if args.release:
     gn_args.append('is_debug=false')
@@ -184,18 +195,6 @@ def _build(args):
     packages += ']'
 
     gn_args.append(packages)
-
-  # If goma isn't running, start it.
-  if use_goma:
-    start_goma = False
-    try:
-      if not subprocess.check_output(['%s/gomacc' % goma_dir, 'port'
-                                     ]).strip().isdigit():
-        start_goma = True
-    except subprocess.CalledProcessError:
-      start_goma = True
-    if start_goma:
-      subprocess.check_call(['%s/goma_ctl.py' % goma_dir, 'ensure_start'])
 
   subprocess.check_call([
       args.gn_path,
