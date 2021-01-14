@@ -68,6 +68,10 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		reportType := config.ReportDefinition_ReportType_name[int32(reportType)]
 		return -1, fmt.Errorf("Error estimation is not supported for reports of type %s", reportType)
 	}
+
+	if math.IsNaN(errorEstimate) || math.IsInf(errorEstimate, 0) {
+		return errorEstimate, fmt.Errorf("Error estimation failed to return valid result due to an invalid or missing field.")
+	}
 	return errorEstimate, nil
 }
 
