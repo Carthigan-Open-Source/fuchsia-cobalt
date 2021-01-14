@@ -69,3 +69,6 @@
 [submodule "third_party/go/src/github.com/protocolbuffers/protobuf-go"]
 	path = third_party/go/src/github.com/protocolbuffers/protobuf-go
 	url = https://fuchsia.googlesource.com/third_party/github.com/protocolbuffers/protobuf-go
+[submodule "third_party/go/src/github.com/gonum"]
+	path = third_party/go/src/github.com/gonum
+	url = https://fuchsia.googlesource.com/third_party/github.com/gonum/gonum/

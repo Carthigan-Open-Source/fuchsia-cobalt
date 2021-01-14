@@ -8,6 +8,8 @@ import (
 	"config"
 	"fmt"
 	"math"
+
+	"gonum.org/v1/gonum/integrate/quad"
 )
 
 type ErrorCalculator struct {
@@ -37,9 +39,7 @@ func NewErrorCalculatorFromPrivacyParams(privacyParamsPath string) (*ErrorCalcul
 // Given a |metric|, |report|, and |params|, estimates the report row error.
 //
 // TODO(jaredweinstein): implement estimates for other report types.
-func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *config.ReportDefinition, epsilon float64, population uint64) (estimate float64, err error) {
-	reportType := report.GetReportType()
-
+func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *config.ReportDefinition, epsilon float64, population uint64, minDenominatorEstimate uint64) (estimate float64, err error) {
 	sparsity, err := getSparsityForReport(metric, report)
 	if err != nil {
 		return -1, err
@@ -51,6 +51,7 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		return -1, err
 	}
 
+	reportType := report.GetReportType()
 	var errorEstimate float64
 	switch reportType {
 	case config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:
@@ -64,9 +65,26 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams, report.MaxCount)
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams, 1)
+	case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
+		if minDenominatorEstimate == 0 {
+			return -1, fmt.Errorf("User estimate for lower bound on unnoised denominator required for %s.", reportType)
+		}
+		if report.MaxValue == 0 && report.MinValue == 0 {
+			return -1, fmt.Errorf("MinValue and MaxValue required to estimate error for %s", reportType)
+		}
+		errorEstimate = NumericStatsRapporRMSE(population, privacyEncodingParams, minDenominatorEstimate, report)
+	case config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
+		if minDenominatorEstimate == 0 {
+			return -1, fmt.Errorf("User estimate for lower bound on unnoised denominator required for %s.", reportType)
+		}
+		if report.MaxValue == 0 && report.MinValue == 0 {
+			return -1, fmt.Errorf("MinValue and MaxValue required to estimate error for %s", reportType)
+		}
+		// (24 * population) pseudo-users to account for hourly values.
+		errorEstimate = NumericStatsRapporRMSE(24*population, privacyEncodingParams, minDenominatorEstimate, report)
 	default:
 		reportType := config.ReportDefinition_ReportType_name[int32(reportType)]
-		return -1, fmt.Errorf("Error estimation is not supported for reports of type %s", reportType)
+		return -1, fmt.Errorf("Error estimation is not supported for reports of type %s.", reportType)
 	}
 
 	if math.IsNaN(errorEstimate) || math.IsInf(errorEstimate, 0) {
@@ -92,9 +110,58 @@ func MultipleContributionRapporRMSE(population uint64, privacyParams PrivacyEnco
 	var m = float64(maxUserContribution)
 	var r = float64(privacyParams.NumIndexPoints)
 
-	var estimate = float64(n) * p * (1 - p) / math.Pow((1-2*p), 2)
+	var estimate = n * p * (1 - p) / math.Pow((1-2*p), 2)
 	estimate = estimate * (2*math.Pow(r, 3) + 3*math.Pow(r, 2) + r) / 6
 	estimate = estimate + (n / 4)
 	estimate = m / r * math.Sqrt(estimate)
 	return estimate
+}
+
+func NumericStatsRapporRMSE(population uint64, params PrivacyEncodingParams, minDenominatorEstimate uint64, report *config.ReportDefinition) float64 {
+	sigma := SingleContributionRapporRMSE(population, params)
+	a := params.ProbBitFlip / (1 - 2*params.ProbBitFlip)
+	M := uint64(math.Max(math.Abs(float64(report.MinValue)), math.Abs(float64(report.MaxValue))))
+
+	// Numerator is aggregated like FleetwideOccurenceCounts.
+	rmseNumerator := MultipleContributionRapporRMSE(population, params, M)
+	mseNumerator := math.Pow(rmseNumerator, 2)
+
+	// Denominator is aggregated like UniqueDeviceCounts.
+	rmseDenominator := SingleContributionRapporRMSE(population, params)
+	mseDenominator := math.Pow(rmseDenominator, 2)
+
+	return meanRapporRMSE(mseNumerator, mseDenominator, sigma, a, float64(M), float64(minDenominatorEstimate))
+}
+
+func meanRapporRMSE(mseNum float64, mseDenom float64, sigma float64, a float64, T float64, B float64) float64 {
+	return math.Sqrt(mseNum*eOne(B, sigma, a, 1) +
+		math.Pow(T, 2)*eTwo(B, sigma, a, 1) +
+		math.Pow(T/B, 2)*mseDenom)
+}
+
+// E1 term defined in Lemma 10.
+func eOne(B float64, sigma float64, a float64, l float64) float64 {
+	f := func(y float64) float64 {
+		return (2 / math.Pow(B+y, 3)) *
+			math.Exp(-math.Pow(sigma, 2)/
+				math.Pow(a, 2)*
+				h(-a*y/math.Pow(sigma, 2)))
+	}
+	return 1/math.Pow(B, 2) + quad.Fixed(f, l-B, 0, 10000, nil, 0)
+}
+
+// E2 term defined in Lemma 10.
+func eTwo(B float64, sigma float64, a float64, l float64) float64 {
+	f := func(y float64) float64 {
+		return (2 * B * y /
+			math.Pow(B+y, 3)) *
+			math.Exp(-math.Pow(sigma, 2)/
+				math.Pow(a, 2)*
+				h(-a*y/math.Pow(sigma, 2)))
+	}
+	return -quad.Fixed(f, l-B, 0, 10000, nil, 0)
+}
+
+func h(u float64) float64 {
+	return (1+u)*math.Log(1+u) - u
 }

@@ -94,7 +94,7 @@ func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, met
 	for l, _ := range config.ReportDefinition_PrivacyLevel_name {
 		level := config.ReportDefinition_PrivacyLevel(l)
 		epsilon := jo.errorCalculator.ParamsCalc.Constants.EpsilonForPrivacyLevel[level]
-		errorValue, err := jo.errorCalculator.Estimate(metric, report, epsilon, uint64(population))
+		errorValue, err := jo.errorCalculator.Estimate(metric, report, epsilon, uint64(population), 0)
 		if err == nil {
 			estimates[level.String()] = jsonErrorEstimate{
 				Population: population,

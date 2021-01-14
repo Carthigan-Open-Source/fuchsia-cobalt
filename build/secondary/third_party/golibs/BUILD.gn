@@ -32,6 +32,18 @@ golib("github.com/golang/glog") {
 golib("github.com/google/go-cmp") {
 }
 
+golib("github.com/gonum/integrate/quad") {
+  deps = [
+    ":gonum.org/v1/gonum"
+  ]
+}
+
+go_library("gonum.org/v1/gonum") {
+  name = "gonum.org/v1/gonum"
+  source_dir = "//third_party/golibs/github.com/gonum"
+  no_sources = true
+}
+
 go_library("google.golang.org/protobuf") {
   name = "google.golang.org/protobuf"
   source_dir = "//third_party/golibs/github.com/protocolbuffers/protobuf-go"

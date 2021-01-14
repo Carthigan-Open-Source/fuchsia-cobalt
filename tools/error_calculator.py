@@ -38,7 +38,8 @@ def estimate_from_args(error_binary, args):
   """
   _validate_args(args)
   estimate(error_binary, args.registry_proto, args.customer_id, args.project_id,
-           args.metric_id, args.report_id, args.population, args.epsilon)
+           args.metric_id, args.report_id, args.population, args.epsilon,
+           args.min_denominator)
 
 
 def estimate(error_binary,
@@ -48,7 +49,8 @@ def estimate(error_binary,
              metric_id,
              report_id,
              population,
-             epsilon=None):
+             epsilon=None,
+             min_denominator=None):
   """Calls the error_calculator binary with the specified arguments.
 
   Args:
@@ -61,6 +63,8 @@ def estimate(error_binary,
     report_id: The integer report id.
     population: Integer value estimating the number of reporting devices.
     epsilon: Optional; Epsilon value for which to estimate error.
+    min_denominator: Optional; Estimated number of unique contributing devices
+      (lower bound).
   """
   error_args = [
       '-registry_proto', registry_proto, '--privacy_params', PRIVACY_PARAMS,
@@ -69,6 +73,8 @@ def estimate(error_binary,
   ]
   if epsilon:
     error_args = error_args + ['--epsilon', str(epsilon)]
+  if min_denominator:
+    error_args = error_args + ['--min_denominator', str(min_denominator)]
   error_args = error_args + [
       str(customer_id),
       str(project_id),
@@ -126,6 +132,10 @@ def add_parse_args(parser):
   parser.add_argument(
       '--epsilon',
       help='If set, estimates the error using the specified epsilon value.')
+  parser.add_argument(
+      '--min_denominator',
+      help='An estimated lower bound on the number of unique devices '
+      'contributing to the report.')
   parser.add_argument(
       'customer_id', help='a report\'s parent customer id', type=int)
   parser.add_argument(

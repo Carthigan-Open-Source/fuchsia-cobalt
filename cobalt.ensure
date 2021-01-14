@@ -23,7 +23,7 @@ fuchsia/third_party/goma/client/${platform} git_revision:9c15a8cecf525a4fbc7d4a1
 
 # Go
 @Subdir golang
-infra/go/${platform} version:1.9.2
+fuchsia/go/${platform} git_revision:22f77b87c4a1741ab862fc2239921a855352fc37
 
 # Godepfile
 @Subdir golang/bin

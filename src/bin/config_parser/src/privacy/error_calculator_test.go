@@ -61,16 +61,31 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 	}
+	uniqueDeviceNumericStats := config.ReportDefinition{
+		ReportName: "UniqueDeviceNumericStats",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		MaxValue:   1,
+	}
+	hourlyValueNumericStats := config.ReportDefinition{
+		ReportName: "HourlyDeviceNumericStats",
+		ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		MaxValue:   1,
+	}
+	uniqueDeviceNumericStatsMissingMaxValue := config.ReportDefinition{
+		ReportName: "UniqueDeviceNumericStatsMissingMaxValue",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+	}
 	unsupportedReport := config.ReportDefinition{
 		ReportName: "FleetwideMeans",
 		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
 	}
 
 	type args struct {
-		metric     *config.MetricDefinition
-		report     *config.ReportDefinition
-		epsilon    float64
-		population uint64
+		metric                 *config.MetricDefinition
+		report                 *config.ReportDefinition
+		epsilon                float64
+		population             uint64
+		minDenominatorEstimate uint64
 	}
 	var tests = []struct {
 		input    args
@@ -78,38 +93,54 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		expected float64
 	}{
 		// Single contribution reports
-		{args{&testMetric, &uniqueDeviceCount, 1, 10000}, true, 4.935511431266572},
-		{args{&testMetric, &uniqueDeviceCount, 10, 10000}, true, 3.014414887122711},
-		{args{&testMetric, &uniqueDeviceCount, 1, 20000}, true, 6.979867203344631},
-		{args{&testMetric, &uniqueDeviceHistogram, 1, 10000}, true, 4.935511431266572},
-		{args{&testMetric, &uniqueDeviceHistogram, 10, 10000}, true, 3.014414887122711},
-		{args{&testMetric, &uniqueDeviceHistogram, 1, 20000}, true, 6.979867203344631},
-		{args{&testMetric, &hourlyValueHistogram, 1, 10000}, true, 24.178969252553177},
-		{args{&testMetric, &hourlyValueHistogram, 10, 10000}, true, 14.767556692999985},
-		{args{&testMetric, &hourlyValueHistogram, 1, 20000}, true, 34.19422624116276},
+		{args{&testMetric, &uniqueDeviceCount, 1, 10000, 0}, true, 4.935511431266572},
+		{args{&testMetric, &uniqueDeviceCount, 10, 10000, 0}, true, 3.014414887122711},
+		{args{&testMetric, &uniqueDeviceCount, 1, 20000, 0}, true, 6.979867203344631},
+		{args{&testMetric, &uniqueDeviceHistogram, 1, 10000, 0}, true, 4.935511431266572},
+		{args{&testMetric, &uniqueDeviceHistogram, 10, 10000, 0}, true, 3.014414887122711},
+		{args{&testMetric, &uniqueDeviceHistogram, 1, 20000, 0}, true, 6.979867203344631},
+		{args{&testMetric, &hourlyValueHistogram, 1, 10000, 0}, true, 24.178969252553177},
+		{args{&testMetric, &hourlyValueHistogram, 10, 10000, 0}, true, 14.767556692999985},
+		{args{&testMetric, &hourlyValueHistogram, 1, 20000, 0}, true, 34.19422624116276},
 
 		// Multi-contribution reports
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000}, true, 10.796886170985388},
-		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000}, true, 7.640513872793125},
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000}, true, 15.269102854406052},
-		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000}, true, 43.18754468394155},
-		{args{&testMetric, &fleetwideHistogram, 1, 10000}, true, 10.796886170985388},
-		{args{&testMetric, &fleetwideHistogram, 10, 10000}, true, 7.640513872793125},
-		{args{&testMetric, &fleetwideHistogram, 1, 20000}, true, 15.269102854406052},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 10.796886170985388},
+		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 7.640513872793125},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 15.269102854406052},
+		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 43.18754468394155},
+		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 10.796886170985388},
+		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 7.640513872793125},
+		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 15.269102854406052},
 
-		// Invalid input:
+		// Mean reports
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.027891803930152177},
+		{args{&testMetric, &uniqueDeviceNumericStats, 10, 10000, 500}, true, 0.018650077285590205},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 20000, 500}, true, 0.039654432133364455},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 2000}, true, 0.006907368191507632},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 500}, true, 0.14403990551821316},
+		{args{&testMetric, &hourlyValueNumericStats, 10, 10000, 500}, true, 0.09424308127635954},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 20000, 500}, true, 0.20996453488325503},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 2000}, true, 0.03425744055252169},
+
+		// Invalid input
+		// Mean Report missing minDenominatorEstimate
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 0}, false, 0},
+		{args{&testMetric, &uniqueDeviceNumericStatsMissingMaxValue, 1, 10000, 500}, false, 0},
+
 		// This report type is not currently supported.
-		{args{&testMetric, &unsupportedReport, 1, 10000}, false, 1.0},
+		{args{&testMetric, &unsupportedReport, 1, 10000, 0}, false, 0},
 	}
 
 	for _, test := range tests {
-		result, err := errorCalculator.Estimate(test.input.metric, test.input.report, test.input.epsilon, test.input.population)
+		input := test.input
+		result, err := errorCalculator.Estimate(input.metric, input.report, input.epsilon, input.population, input.minDenominatorEstimate)
 		if test.valid && err != nil {
-			t.Errorf("Estimate failed for report %v: %v", test.input.report.ReportName, err)
+			t.Errorf("Estimate failed for report %v: %v", input.report.ReportName, err)
 		} else if !test.valid && err == nil {
-			t.Errorf("Estimate accepted invalid report: %v", test.input.report.ReportName)
+			t.Errorf("Estimate accepted invalid report: %v", input.report.ReportName)
 		} else if test.valid && result != test.expected {
-			t.Errorf("Estimate for report %v (epsilon: %v, population: %v): expected %v, got %v", test.input.report.ReportName, test.input.epsilon, test.input.population, test.expected, result)
+			t.Errorf("Estimate for report %v (epsilon: %v, population: %v, minDenominator: %v): expected %v, got %v", input.report.ReportName, input.epsilon, input.population, input.minDenominatorEstimate, test.expected, result)
 		}
 	}
 }
