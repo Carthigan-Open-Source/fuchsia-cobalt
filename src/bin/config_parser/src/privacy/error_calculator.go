@@ -56,14 +56,14 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 	case config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:
 		fallthrough // Calculate RMSE Error for each bucket.
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
-		errorEstimate = SingleContributionRapporRMSE(population, privacyEncodingParams.ProbBitFlip)
+		errorEstimate = SingleContributionRapporRMSE(population, privacyEncodingParams)
 	case config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:
 		// (24 * population) pseudo-users to account for hourly values.
-		errorEstimate = SingleContributionRapporRMSE(24*population, privacyEncodingParams.ProbBitFlip)
+		errorEstimate = SingleContributionRapporRMSE(24*population, privacyEncodingParams)
 	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS:
-		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams.ProbBitFlip, report.MaxCount, report.NumIndexPoints)
+		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams, report.MaxCount)
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
-		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams.ProbBitFlip, 1, report.NumIndexPoints)
+		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams, 1)
 	default:
 		reportType := config.ReportDefinition_ReportType_name[int32(reportType)]
 		return -1, fmt.Errorf("Error estimation is not supported for reports of type %s", reportType)
@@ -74,18 +74,19 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 // Compute the 2D-RAPPOR RMSE for reports with single contributions.
 //
 // See Proposition 1 and 2 of go/histogram-aggregation-privacy-guarantee.
-func SingleContributionRapporRMSE(population uint64, probBitFlip float64) float64 {
+func SingleContributionRapporRMSE(population uint64, privacyParams PrivacyEncodingParams) float64 {
+	probBitFlip := privacyParams.ProbBitFlip
 	return math.Sqrt(float64(population)*probBitFlip*(1-probBitFlip)) / (1 - 2*probBitFlip)
 }
 
 // Compute 2D-RAPPOR RMSE for reports with multiple or real-number contributions.
 //
 // See Proposition 1, 2, and 3 of go/histogram-aggregation-privacy-guarantee.
-func MultipleContributionRapporRMSE(population uint64, probBitFlip float64, maxUserContribution uint64, discretization uint32) float64 {
+func MultipleContributionRapporRMSE(population uint64, privacyParams PrivacyEncodingParams, maxUserContribution uint64) float64 {
 	var n = float64(population)
-	var p = probBitFlip
+	var p = privacyParams.ProbBitFlip
 	var m = float64(maxUserContribution)
-	var r = float64(discretization)
+	var r = float64(privacyParams.NumIndexPoints)
 
 	var estimate = float64(n) * p * (1 - p) / math.Pow((1-2*p), 2)
 	estimate = estimate * (2*math.Pow(r, 3) + 3*math.Pow(r, 2) + r) / 6

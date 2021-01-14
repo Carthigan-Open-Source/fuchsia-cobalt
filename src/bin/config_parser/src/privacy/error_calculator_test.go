@@ -49,33 +49,17 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 		MaxCount:                  1,
-		NumIndexPoints:            5,
 	}
 	fleetwideOccurrenceCountHighMax := config.ReportDefinition{
 		ReportName:                "FleetwideOccurrenceCountsWithHighMaxCount",
 		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 		MaxCount:                  4,
-		NumIndexPoints:            5,
-	}
-	fleetwideOccurrenceCountHighIndexPoints := config.ReportDefinition{
-		ReportName:                "FleetwideOccurrenceCountsWithHighNumIndexPoints",
-		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxCount:                  1,
-		NumIndexPoints:            20,
 	}
 	fleetwideHistogram := config.ReportDefinition{
 		ReportName:                "FleetwideHistograms",
 		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		NumIndexPoints:            5,
-	}
-	fleetwideHistogramHighIndexPoints := config.ReportDefinition{
-		ReportName:                "FleetwideHistogramsWithHighNumIndexPoints",
-		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		NumIndexPoints:            20,
 	}
 	unsupportedReport := config.ReportDefinition{
 		ReportName: "FleetwideMeans",
@@ -105,15 +89,13 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &hourlyValueHistogram, 1, 20000}, true, 34.19422624116276},
 
 		// Multi-contribution reports
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000}, true, 12.393159435509519},
-		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000}, true, 10.954028192667549},
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000}, true, 17.526574154349653},
-		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000}, true, 49.572637742038076},
-		{args{&testMetric, &fleetwideOccurrenceCountHighIndexPoints, 1, 10000}, true, 13.454656606824626},
-		{args{&testMetric, &fleetwideHistogram, 1, 10000}, true, 12.393159435509519},
-		{args{&testMetric, &fleetwideHistogram, 10, 10000}, true, 10.954028192667549},
-		{args{&testMetric, &fleetwideHistogram, 1, 20000}, true, 17.526574154349653},
-		{args{&testMetric, &fleetwideHistogramHighIndexPoints, 1, 10000}, true, 13.454656606824626},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000}, true, 10.796886170985388},
+		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000}, true, 7.640513872793125},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000}, true, 15.269102854406052},
+		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000}, true, 43.18754468394155},
+		{args{&testMetric, &fleetwideHistogram, 1, 10000}, true, 10.796886170985388},
+		{args{&testMetric, &fleetwideHistogram, 10, 10000}, true, 7.640513872793125},
+		{args{&testMetric, &fleetwideHistogram, 1, 20000}, true, 15.269102854406052},
 
 		// Invalid input:
 		// This report type is not currently supported.
