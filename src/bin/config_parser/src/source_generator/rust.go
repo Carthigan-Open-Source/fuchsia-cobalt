@@ -5,6 +5,10 @@
 // This file implements outputLanguage for Rust
 package source_generator
 
+import (
+	"fmt"
+)
+
 type Rust struct{}
 
 func (_ Rust) getCommentPrefix() string { return "//" }
@@ -13,6 +17,24 @@ func (_ Rust) supportsTypeAlias() bool  { return true }
 func (_ Rust) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }
 func (_ Rust) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+}
+
+// See: https://doc.rust-lang.org/reference/keywords.html
+var rustIdents = [...]string{
+	"as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for", "if",
+	"impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self",
+	"Self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where", "while",
+	"async", "await", "dyn", "abstract", "become", "box", "do", "final", "macro", "override", "priv",
+	"typeof", "unsized", "virtual", "yield", "try",
+}
+
+func escapeIdent(value string) string {
+	for _, ident := range rustIdents {
+		if ident == value {
+			return fmt.Sprintf("r#%s", value)
+		}
+	}
+	return value
 }
 
 func (_ Rust) writeEnumBegin(so *sourceOutputter, name ...string) {
@@ -56,7 +78,7 @@ func (_ Rust) writeTypeAlias(so *sourceOutputter, from, to []string) {
 func (_ Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		for _, ns := range namespaces {
-			so.writeLineFmt("pub mod %s {", toSnakeCase(ns))
+			so.writeLineFmt("pub mod %s {", escapeIdent(toSnakeCase(ns)))
 		}
 	}
 }
@@ -87,7 +109,7 @@ func (_ Rust) writeStructBegin(so *sourceOutputter, name ...string) {
 }
 
 func (_ Rust) writeStructField(so *sourceOutputter, name, typeName []string) {
-	so.writeLineFmt("  pub %s: %s,", toSnakeCase(name...), toPascalCase(typeName...))
+	so.writeLineFmt("  pub %s: %s,", escapeIdent(toSnakeCase(name...)), escapeIdent(toPascalCase(typeName...)))
 }
 
 func (_ Rust) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
@@ -98,7 +120,7 @@ func (_ Rust) writeToVectorMethod(so *sourceOutputter, structName []string, fiel
 	so.writeLine("    use cobalt_client::traits::AsEventCode;")
 	so.writeLine("    vec![")
 	for _, field := range fields {
-		so.writeLineFmt("      self.%s.as_event_code(),", toSnakeCase(field...))
+		so.writeLineFmt("      self.%s.as_event_code(),", escapeIdent(toSnakeCase(field...)))
 	}
 	so.writeLine("    ]")
 	so.writeLine("  }")
