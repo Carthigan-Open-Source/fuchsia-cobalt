@@ -37,8 +37,6 @@ func NewErrorCalculatorFromPrivacyParams(privacyParamsPath string) (*ErrorCalcul
 }
 
 // Given a |metric|, |report|, and |params|, estimates the report row error.
-//
-// TODO(jaredweinstein): implement estimates for other report types.
 func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *config.ReportDefinition, epsilon float64, population uint64, minDenominatorEstimate uint64) (estimate float64, err error) {
 	sparsity, err := getSparsityForReport(metric, report)
 	if err != nil {
@@ -51,9 +49,8 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		return -1, err
 	}
 
-	reportType := report.GetReportType()
 	var errorEstimate float64
-	switch reportType {
+	switch report.GetReportType() {
 	case config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:
 		fallthrough // Calculate RMSE Error for each bucket.
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
@@ -66,24 +63,23 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		errorEstimate = MultipleContributionRapporRMSE(population, privacyEncodingParams, 1)
 	case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
-		if minDenominatorEstimate == 0 {
-			return -1, fmt.Errorf("User estimate for lower bound on unnoised denominator required for %s.", reportType)
-		}
-		if report.MaxValue == 0 && report.MinValue == 0 {
-			return -1, fmt.Errorf("MinValue and MaxValue required to estimate error for %s", reportType)
+		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+			return -1, err
 		}
 		errorEstimate = NumericStatsRapporRMSE(population, privacyEncodingParams, minDenominatorEstimate, report)
 	case config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
-		if minDenominatorEstimate == 0 {
-			return -1, fmt.Errorf("User estimate for lower bound on unnoised denominator required for %s.", reportType)
-		}
-		if report.MaxValue == 0 && report.MinValue == 0 {
-			return -1, fmt.Errorf("MinValue and MaxValue required to estimate error for %s", reportType)
+		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+			return -1, err
 		}
 		// (24 * population) pseudo-users to account for hourly values.
 		errorEstimate = NumericStatsRapporRMSE(24*population, privacyEncodingParams, minDenominatorEstimate, report)
+	case config.ReportDefinition_FLEETWIDE_MEANS:
+		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+			return -1, err
+		}
+		errorEstimate = FleetwideMeansRapporRMSE(24*population, privacyEncodingParams, minDenominatorEstimate, report)
 	default:
-		reportType := config.ReportDefinition_ReportType_name[int32(reportType)]
+		reportType := config.ReportDefinition_ReportType_name[int32(report.GetReportType())]
 		return -1, fmt.Errorf("Error estimation is not supported for reports of type %s.", reportType)
 	}
 
@@ -122,7 +118,25 @@ func NumericStatsRapporRMSE(population uint64, params PrivacyEncodingParams, min
 	a := params.ProbBitFlip / (1 - 2*params.ProbBitFlip)
 	M := uint64(math.Max(math.Abs(float64(report.MinValue)), math.Abs(float64(report.MaxValue))))
 
-	// Numerator is aggregated like FleetwideOccurenceCounts.
+	// Numerator is aggregated like FleetwideOccurrenceCounts.
+	rmseNumerator := MultipleContributionRapporRMSE(population, params, M)
+	mseNumerator := math.Pow(rmseNumerator, 2)
+
+	// Denominator is aggregated like UniqueDeviceCounts.
+	rmseDenominator := SingleContributionRapporRMSE(population, params)
+	mseDenominator := math.Pow(rmseDenominator, 2)
+
+	return meanRapporRMSE(mseNumerator, mseDenominator, sigma, a, float64(M), float64(minDenominatorEstimate))
+}
+
+func FleetwideMeansRapporRMSE(population uint64, params PrivacyEncodingParams, minDenominatorEstimate uint64, report *config.ReportDefinition) float64 {
+	t := float64(report.MaxCount)
+	sigma := SingleContributionRapporRMSE(population, params) *
+		math.Sqrt(float64(t*(t+1)*(2*t+1)/6))
+	a := params.ProbBitFlip * t / (1 - 2*params.ProbBitFlip)
+	M := uint64(math.Max(math.Abs(float64(report.MinValue)), math.Abs(float64(report.MaxValue))))
+
+	// Numerator is aggregated like FleetwideOccurrenceCounts.
 	rmseNumerator := MultipleContributionRapporRMSE(population, params, M)
 	mseNumerator := math.Pow(rmseNumerator, 2)
 
@@ -164,4 +178,14 @@ func eTwo(B float64, sigma float64, a float64, l float64) float64 {
 
 func h(u float64) float64 {
 	return (1+u)*math.Log(1+u) - u
+}
+
+func meanReportConfigurationError(report *config.ReportDefinition, minDenominatorEstimate uint64) error {
+	if minDenominatorEstimate == 0 {
+		return fmt.Errorf("user estimate for lower bound on unnoised denominator required for %s", report.GetReportType())
+	}
+	if report.MaxValue == 0 && report.MinValue == 0 {
+		return fmt.Errorf("MinValue and MaxValue required to estimate error for %s", report.GetReportType())
+	}
+	return nil
 }
