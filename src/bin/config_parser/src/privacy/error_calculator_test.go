@@ -119,13 +119,13 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &hourlyValueHistogram, 1, 20000, 0}, true, 34.19422624116276},
 
 		// Multi-contribution reports
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 10.796886170985388},
-		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 7.640513872793125},
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 15.269102854406052},
-		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 43.18754468394155},
-		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 10.796886170985388},
-		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 7.640513872793125},
-		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 15.269102854406052},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 52.893723859652496},
+		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 37.430720721998675},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 74.80302164673793},
+		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 211.57489543860999},
+		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 52.893723859652496},
+		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 37.430720721998675},
+		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 74.80302164673793},
 
 		// Mean reports
 		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.027891803930152177},
