@@ -30,7 +30,7 @@ option go_package = "src/registry;config";
 //
 // A MetricDefinition is used to define a Metric.
 //
-// Next ID: 24
+// Next ID: 25
 message MetricDefinition {
   reserved 6, 7, 9;
   reserved "event_codes", "max_event_code", "parts";
@@ -58,6 +58,8 @@ message MetricDefinition {
   // events that are logged to this metric will be mirrored to replacement_metric. This field should
   // be set only on 1.0 metrics, and include the metric_id of the replacement 1.1 metric.
   uint32 replacement_metric_id = 23;
+  // This field should be used to document why a metric is not being migrated to Cobalt 1.1.
+  string no_replacement_metric = 24 [(cobalt_options).hide_on_client = true];
 
   // A Metric has one of the following types.
   // Next ID: 12

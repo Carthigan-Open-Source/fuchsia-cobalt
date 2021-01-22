@@ -8,11 +8,12 @@ import (
 	"config"
 	"config_parser"
 	"fmt"
-	"github.com/golang/protobuf/proto"
 	"net/mail"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/golang/protobuf/proto"
 )
 
 // This file contains logic to validate lists of MetricDefinition protos.
@@ -123,6 +124,10 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 func validateReplacementMetricId(m config.MetricDefinition, mapping map[uint32]*config.MetricDefinition) (err error) {
 	if m.ReplacementMetricId == 0 {
 		return nil
+	}
+
+	if m.NoReplacementMetric != "" {
+		return fmt.Errorf("replacement_metric_id and no_replacement_metric cannot be set at the same time")
 	}
 
 	replacement, ok := mapping[m.ReplacementMetricId]
