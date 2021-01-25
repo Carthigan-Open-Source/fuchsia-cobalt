@@ -26,7 +26,7 @@ var (
 	privacyParams              = flag.String("privacy_params", "", "File containing privacy param records.")
 	epsilonFlag                = flag.Float64("epsilon", 0, "If set, estimates the error for the specified epsilon value.")
 	populationFlag             = flag.Int("population", 0, "If set, estimates the error given the specified population estimate.")
-	minDenominatorEstimateFlag = flag.Int("min_denominator", 0, "Estimated lower bound for the unnoised denominator.")
+	minDenominatorEstimateFlag = flag.Int("min_denominator", 0, "Estimated minimum number of unique contributing devices per day.")
 )
 
 var (

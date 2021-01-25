@@ -63,8 +63,8 @@ def estimate(error_binary,
     report_id: The integer report id.
     population: Integer value estimating the number of reporting devices.
     epsilon: Optional; Epsilon value for which to estimate error.
-    min_denominator: Optional; Estimated number of unique contributing devices
-      (lower bound).
+    min_denominator: Optional; estimated minimum number of unique contributing
+      devices per day.
   """
   error_args = [
       '-registry_proto', registry_proto, '--privacy_params', PRIVACY_PARAMS,
@@ -134,8 +134,7 @@ def add_parse_args(parser):
       help='If set, estimates the error using the specified epsilon value.')
   parser.add_argument(
       '--min_denominator',
-      help='An estimated lower bound on the number of unique devices '
-      'contributing to the report.')
+      help='Estimated minimum number of unique contributing devices per day.')
   parser.add_argument(
       'customer_id', help='a report\'s parent customer id', type=int)
   parser.add_argument(
