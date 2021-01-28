@@ -46,6 +46,8 @@ source_set("encrypted_message_util") {
   sources = [
     "encrypted_message_util.cc",
     "encrypted_message_util.h",
+    "hybrid_tink_encrypted_message_maker.cc",
+    "hybrid_tink_encrypted_message_maker.h",
   ]
   configs += [ "//build/config:no_rtti" ]
   configs -= [ "//build/config:no_rtti" ]

@@ -21,6 +21,8 @@ config("cobalt_config") {
     "$root_gen_dir/third_party/cobalt",
   ]
 
+  defines = [ "TQ_COBALT_USE_TINK" ]
+
   if (is_fuchsia_tree) {
     include_dirs += [
       "//sdk/lib/syslog/cpp",

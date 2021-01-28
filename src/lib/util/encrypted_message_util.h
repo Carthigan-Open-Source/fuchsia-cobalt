@@ -64,26 +64,6 @@ class EncryptedMessageMaker {
   virtual ~EncryptedMessageMaker() = default;
 };
 
-// HybridTinkEncryptedMessageMaker is an implementation of
-// EncryptedMessageMaker. See EncryptedMessage::HYBRID_TINK for details.
-class HybridTinkEncryptedMessageMaker : public EncryptedMessageMaker {
- public:
-  HybridTinkEncryptedMessageMaker(std::unique_ptr<::crypto::tink::HybridEncrypt> encrypter,
-                                  std::string context_info, uint32_t key_index);
-
-  bool Encrypt(const google::protobuf::MessageLite& message,
-               EncryptedMessage* encrypted_message) const override;
-
-  [[nodiscard]] EncryptedMessage::EncryptionScheme scheme() const override {
-    return EncryptedMessage::HYBRID_TINK;
-  }
-
- private:
-  std::unique_ptr<::crypto::tink::HybridEncrypt> encrypter_;
-  std::string context_info_;
-  uint32_t key_index_;
-};
-
 // UnencryptedMessageMaker is an implementation of EncryptedMessageMaker that
 // does not perform any encryption.
 class UnencryptedMessageMaker : public EncryptedMessageMaker {
