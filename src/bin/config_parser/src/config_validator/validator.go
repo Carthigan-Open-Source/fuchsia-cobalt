@@ -5,6 +5,7 @@
 package config_validator
 
 import (
+	"config"
 	"config_parser"
 	"fmt"
 )
@@ -26,6 +27,30 @@ func validateProjectConfig(c *config_parser.ProjectConfig) (err error) {
 
 	if err = validateConfiguredMetricDefinitions(c.ProjectConfig.MetricDefinitions); err != nil {
 		return fmt.Errorf("Error in configuration for project %s: %v", c.ProjectName, err)
+	}
+
+	if err = validateReplacementMetricSaturation(c.ProjectConfig.MetricDefinitions); err != nil {
+		return fmt.Errorf("Error in configuration for project %s: %v", c.ProjectName, err)
+	}
+	return nil
+}
+
+func validateReplacementMetricSaturation(metrics []*config.MetricDefinition) (err error) {
+	hasAnyReplacementMetrics := false
+	hasAllReplacementMetrics := true
+	metricsMissingReplacement := []string{}
+
+	for _, m := range metrics {
+		if m.ReplacementMetricId != 0 || m.NoReplacementMetric != "" {
+			hasAnyReplacementMetrics = true
+		} else if !config_parser.Cobalt11MetricTypesSet[m.MetricType] {
+			hasAllReplacementMetrics = false
+			metricsMissingReplacement = append(metricsMissingReplacement, m.MetricName)
+		}
+	}
+
+	if hasAnyReplacementMetrics && !hasAllReplacementMetrics {
+		return fmt.Errorf("the following metrics do not include replacement_metric_id or no_replacement_metric: %v", metricsMissingReplacement)
 	}
 	return nil
 }
