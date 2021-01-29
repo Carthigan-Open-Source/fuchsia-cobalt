@@ -20,7 +20,6 @@
 #include "google/protobuf/message_lite.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/pb/encrypted_message.pb.h"
-#include "third_party/tink/cc/hybrid_encrypt.h"
 
 namespace cobalt {
 namespace util {
