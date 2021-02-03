@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "src/lib/util/clock.h"
+#include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/internal_metrics_config.cb.h"
@@ -181,9 +182,10 @@ void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInter
 
   if (start_event_aggregator_worker && start_worker_threads_) {
     local_aggregation_.Start(std::make_unique<util::SystemClockRef>(system_clock.get()));
-    event_aggregator_manager_.Start(std::move(system_clock));
+    event_aggregator_manager_.Start(std::make_unique<util::SystemClockRef>(system_clock.get()));
   }
 
+  system_clock_ = std::move(system_clock);
   metadata_builder_.SnapshotSystemData();
 }
 
@@ -218,6 +220,28 @@ void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy 
       break;
   }
 }
+
+logger::Status CobaltService::GenerateAggregatedObservations() {
+  std::chrono::system_clock::time_point now = system_clock_->now();
+  util::TimeInfo utc = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::UTC);
+  util::TimeInfo local = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::LOCAL);
+
+  logger::Status status =
+      event_aggregator_manager_.GenerateObservationsNoWorker(utc.day_index, local.day_index);
+  if (status != logger::kOK) {
+    return status;
+  }
+
+  util::Status ustatus = local_aggregation_.GenerateAggregatedObservations(utc, local);
+  if (!ustatus.ok()) {
+    LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: "
+               << ustatus.error_message();
+    return logger::kOther;
+  }
+
+  return logger::kOK;
+}
+
 logger::Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_utc) {
   logger::Status status =
       event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);

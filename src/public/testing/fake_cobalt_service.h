@@ -79,6 +79,10 @@ class FakeCobaltService : public CobaltServiceInterface {
     return logger::Status::kOK;
   }
 
+  logger::Status GenerateAggregatedObservations() override {
+    return logger::Status::kOK;
+  }
+
   [[nodiscard]] uint64_t num_aggregator_runs() const override { return 0; }
 
   [[nodiscard]] uint64_t num_observations_added() const override { return 0; }

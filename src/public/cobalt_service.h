@@ -87,6 +87,7 @@ class CobaltService : public CobaltServiceInterface {
   // Sets the data collection policy.
   void SetDataCollectionPolicy(DataCollectionPolicy policy) override;
 
+  logger::Status GenerateAggregatedObservations() override;
   logger::Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override;
 
   [[nodiscard]] uint64_t num_aggregator_runs() const override {
@@ -151,6 +152,7 @@ class CobaltService : public CobaltServiceInterface {
   std::shared_ptr<logger::UndatedEventManager> undated_event_manager_;
   util::ValidatedClockInterface *validated_clock_;
   std::unique_ptr<logger::LoggerInterface> internal_logger_;
+  std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool start_worker_threads_;
 };
 

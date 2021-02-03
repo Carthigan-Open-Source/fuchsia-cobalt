@@ -176,6 +176,11 @@ struct TimeInfo {
   // to correspond to the start of the given time's period.
   static TimeInfo FromTimePoint(std::chrono::system_clock::time_point time,
                                 MetricDefinition::TimeZonePolicy time_zone);
+
+  // Create a TimeInfo corresponding to the given time. The day_index is set to yesterday's
+  // day_index, and the hour_id is set to last hour's hour_id.
+  static TimeInfo FromTimePointPrevious(std::chrono::system_clock::time_point time,
+                                        MetricDefinition::TimeZonePolicy time_zone);
 };
 
 // Stream operator useful for logging TimeInfo objects.

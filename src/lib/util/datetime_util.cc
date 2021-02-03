@@ -236,6 +236,21 @@ TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
   return data;
 }
 
+TimeInfo TimeInfo::FromTimePointPrevious(std::chrono::system_clock::time_point time,
+                                         MetricDefinition::TimeZonePolicy time_zone) {
+  time_t current_time_t = std::chrono::system_clock::to_time_t(time);
+  TimeInfo data;
+  data.day_index = TimeToDayIndex(current_time_t, time_zone) - 1;
+
+  int64_t current_epoch = util::ToUnixSeconds(time);
+  current_epoch -= kNumUnixSecondsPerDay;
+  time_t last_hour_time_t =
+      std::chrono::system_clock::to_time_t(util::FromUnixSeconds(current_epoch));
+  data.hour_id = util::TimeToHourId(last_hour_time_t, time_zone);
+
+  return data;
+}
+
 std::ostream& operator<<(std::ostream& o, const TimeInfo& a) {
   o << "TimeInfo(" << a.day_index << "," << a.hour_id << ")";
   return o;

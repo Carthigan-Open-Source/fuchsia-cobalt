@@ -87,18 +87,9 @@ util::Status ObservationGenerator::GenerateObservations(
     std::chrono::system_clock::time_point system_time,
     std::chrono::steady_clock::time_point steady_time) {
   VLOG(5) << "ObservationGenerator::GenerateObservations";
-  auto current_time_t = std::chrono::system_clock::to_time_t(system_time);
-  util::TimeInfo utc;
-  util::TimeInfo local;
-  utc.day_index = util::TimeToDayIndex(current_time_t, MetricDefinition::UTC) - 1;
-  local.day_index = util::TimeToDayIndex(current_time_t, MetricDefinition::LOCAL) - 1;
-
-  auto current_epoch = util::ToUnixSeconds(system_time);
-  current_epoch -= util::kNumUnixSecondsPerHour;
-  auto last_hour_time_t =
-      std::chrono::system_clock::to_time_t(util::FromUnixSeconds(current_epoch));
-  utc.hour_id = util::TimeToHourId(last_hour_time_t, MetricDefinition::UTC);
-  local.hour_id = util::TimeToHourId(last_hour_time_t, MetricDefinition::LOCAL);
+  util::TimeInfo utc = util::TimeInfo::FromTimePointPrevious(system_time, MetricDefinition::UTC);
+  util::TimeInfo local =
+      util::TimeInfo::FromTimePointPrevious(system_time, MetricDefinition::LOCAL);
 
   if (steady_time >= next_generate_obs_) {
     next_generate_obs_ += generate_obs_interval_;
