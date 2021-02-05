@@ -62,16 +62,17 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		errorEstimate = MultipleContributionRapporRMSE(24*population, privacyEncodingParams, report.MaxCount)
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		errorEstimate = MultipleContributionRapporRMSE(24*population, privacyEncodingParams, 1)
-	case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
-		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
-			return -1, err
-		}
-		errorEstimate = NumericStatsRapporRMSE(population, privacyEncodingParams, minDenominatorEstimate, report)
-	case config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
-		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
-			return -1, err
-		}
-		errorEstimate = NumericStatsRapporRMSE(24*population, privacyEncodingParams, minDenominatorEstimate, report)
+	// TODO(jaredweinstein): Enable NumericStats once the formula is resolved.
+	// case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
+	//         if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+	//                 return -1, err
+	//         }
+	//         errorEstimate = NumericStatsRapporRMSE(population, privacyEncodingParams, minDenominatorEstimate, report)
+	// case config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
+	//         if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+	//                 return -1, err
+	//         }
+	//         errorEstimate = NumericStatsRapporRMSE(24*population, privacyEncodingParams, minDenominatorEstimate, report)
 	case config.ReportDefinition_FLEETWIDE_MEANS:
 		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
 			return -1, err
@@ -112,21 +113,22 @@ func MultipleContributionRapporRMSE(population uint64, privacyParams PrivacyEnco
 	return estimate
 }
 
-func NumericStatsRapporRMSE(population uint64, params PrivacyEncodingParams, minDenominatorEstimate uint64, report *config.ReportDefinition) float64 {
-	sigma := SingleContributionRapporRMSE(population, params)
-	a := params.ProbBitFlip / (1 - 2*params.ProbBitFlip)
-	M := uint64(math.Max(math.Abs(float64(report.MinValue)), math.Abs(float64(report.MaxValue))))
-
-	// Numerator is aggregated like FleetwideOccurrenceCounts.
-	rmseNumerator := MultipleContributionRapporRMSE(population, params, M)
-	mseNumerator := math.Pow(rmseNumerator, 2)
-
-	// Denominator is aggregated like UniqueDeviceCounts.
-	rmseDenominator := SingleContributionRapporRMSE(population, params)
-	mseDenominator := math.Pow(rmseDenominator, 2)
-
-	return meanRapporRMSE(mseNumerator, mseDenominator, sigma, a, float64(M), float64(minDenominatorEstimate))
-}
+// TODO(jaredweinstein): Add back NumericStats once the formula is resolved.
+// func NumericStatsRapporRMSE(population uint64, params PrivacyEncodingParams, minDenominatorEstimate uint64, report *config.ReportDefinition) float64 {
+//         sigma := SingleContributionRapporRMSE(population, params)
+//         a := params.ProbBitFlip / (1 - 2*params.ProbBitFlip)
+//         M := uint64(math.Max(math.Abs(float64(report.MinValue)), math.Abs(float64(report.MaxValue))))
+//
+//         // Numerator is aggregated like FleetwideOccurrenceCounts.
+//         rmseNumerator := MultipleContributionRapporRMSE(population, params, M)
+//         mseNumerator := math.Pow(rmseNumerator, 2)
+//
+//         // Denominator is aggregated like UniqueDeviceCounts.
+//         rmseDenominator := SingleContributionRapporRMSE(population, params)
+//         mseDenominator := math.Pow(rmseDenominator, 2)
+//
+//         return meanRapporRMSE(mseNumerator, mseDenominator, sigma, a, float64(M), float64(minDenominatorEstimate))
+// }
 
 func FleetwideMeansRapporRMSE(population uint64, params PrivacyEncodingParams, minDenominatorEstimate uint64, report *config.ReportDefinition) float64 {
 	t := float64(report.MaxCount)
