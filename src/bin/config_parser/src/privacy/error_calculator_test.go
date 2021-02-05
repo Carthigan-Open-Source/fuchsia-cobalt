@@ -48,18 +48,34 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		ReportName:                "FleetwideOccurrenceCounts",
 		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxCount:                  1,
+		MaxValue:                  5,
+		MinValue:                  1,
 	}
 	fleetwideOccurrenceCountHighMax := config.ReportDefinition{
-		ReportName:                "FleetwideOccurrenceCountsWithHighMaxCount",
+		ReportName:                "FleetwideOccurrenceCountsWithHighMaxValue",
 		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxCount:                  4,
+		MaxValue:                  20,
+		MinValue:                  1,
+	}
+	fleetwideOccurrenceCountNegativeValue := config.ReportDefinition{
+		ReportName:                "FleetwideOccurrenceCountsNegativeValue",
+		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		MaxValue:                  -1,
+		MinValue:                  -5,
 	}
 	fleetwideHistogram := config.ReportDefinition{
 		ReportName:                "FleetwideHistograms",
 		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		MaxCount:                  5,
+	}
+	fleetwideHistogramHighMax := config.ReportDefinition{
+		ReportName:                "FleetwideHistogramsWithHighMaxCount",
+		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		MaxCount:                  20,
 	}
 	// uniqueDeviceNumericStats := config.ReportDefinition{
 	//         ReportName: "UniqueDeviceNumericStats",
@@ -78,14 +94,16 @@ func TestEstimateWithEpsilon(t *testing.T) {
 	fleetwideMeans := config.ReportDefinition{
 		ReportName: "FleetwideMeans",
 		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
-		MaxValue:   1,
-		MaxCount:   1,
+		MinValue:   0,
+		MaxValue:   5,
+		MaxCount:   5,
 	}
 	fleetwideMeansHighMaxCount := config.ReportDefinition{
 		ReportName: "FleetwideMeansHighMaxCount",
 		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
-		MaxValue:   1,
-		MaxCount:   4,
+		MinValue:   0,
+		MaxValue:   5,
+		MaxCount:   20,
 	}
 	fleetwideMeansMissingMaxValue := config.ReportDefinition{
 		ReportName: "FleetwideMeansMissingMaxValue",
@@ -119,13 +137,15 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &hourlyValueHistogram, 1, 20000, 0}, true, 34.19422624116276},
 
 		// Multi-contribution reports
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 52.893723859652496},
-		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 37.430720721998675},
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 74.80302164673793},
-		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 211.57489543860999},
-		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 52.893723859652496},
-		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 37.430720721998675},
-		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 74.80302164673793},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 211.57489543860999},
+		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 149.7228828879947},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 299.2120865869517},
+		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 1004.9807533333975},
+		{args{&testMetric, &fleetwideOccurrenceCountNegativeValue, 1, 10000, 0}, true, 211.57489543860999},
+		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 264.4686192982625},
+		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 187.15360360999338},
+		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 374.0151082336897},
+		{args{&testMetric, &fleetwideHistogramHighMax, 1, 10000, 0}, true, 1057.87447719305},
 
 		// Mean reports
 		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.027891803930152177},
@@ -136,17 +156,17 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		// {args{&testMetric, &hourlyValueNumericStats, 10, 10000, 500}, true, 0.09424308127635954},
 		// {args{&testMetric, &hourlyValueNumericStats, 1, 20000, 500}, true, 0.20996453488325503},
 		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 2000}, true, 0.03425744055252169},
-		{args{&testMetric, &fleetwideMeans, 1, 10000, 500}, true, 0.14403990551821316},
-		{args{&testMetric, &fleetwideMeans, 10, 10000, 500}, true, 0.09424308127635954},
-		{args{&testMetric, &fleetwideMeans, 1, 20000, 500}, true, 0.20996453488325503},
-		{args{&testMetric, &fleetwideMeans, 1, 10000, 2000}, true, 0.03425744055252169},
-		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 500}, true, 14.67564563395404},
-		{args{&testMetric, &fleetwideMeansHighMaxCount, 10, 10000, 500}, true, 0.3612570115350953},
-		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 20000, 500}, true, 86.18119817858194},
-		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 2000}, true, 0.11189363618734707},
+
+		{args{&testMetric, &fleetwideMeans, 1, 10000, 500}, true, 1034.0131324817698},
+		{args{&testMetric, &fleetwideMeans, 10, 10000, 500}, true, 426.22967217469716},
+		{args{&testMetric, &fleetwideMeans, 1, 20000, 500}, true, 1619.5676003943095},
+		{args{&testMetric, &fleetwideMeans, 1, 10000, 2000}, true, 1.4456690853472534},
+		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 500}, true, 2373.764851498005},
+		{args{&testMetric, &fleetwideMeansHighMaxCount, 10, 10000, 500}, true, 2239.957602630985},
+		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 20000, 500}, true, 2453.988452255676},
+		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 2000}, true, 4098.700976333229},
 
 		// Invalid input
-		// Mean Report missing minDenominatorEstimate
 		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},
 		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 0}, false, 0},
 		// {args{&testMetric, &uniqueDeviceNumericStatsMissingMaxValue, 1, 10000, 500}, false, 0},
