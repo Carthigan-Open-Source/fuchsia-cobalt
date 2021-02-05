@@ -260,14 +260,6 @@ func (jo *jsonOutputter) JSONOutput(_, filtered *config.CobaltRegistry) (outputB
 	return jsonBytes, nil
 }
 
-// TODO: (jaredweinstein) Remove this deprecated method once call sites are switched.
-func JSONOutput(_, filtered *config.CobaltRegistry) (outputBytes []byte, err error) {
-	// Invalid privacy param path only prevents error estimate struct from being
-	// properly populated.
-	jo := jsonOutputter{nil}
-	return jo.JSONOutput(nil, filtered)
-}
-
 // Returns an output formatter for JSON
 //
 // privacyParamsPath is the string path of the privacy params file to be used for error estimation.
