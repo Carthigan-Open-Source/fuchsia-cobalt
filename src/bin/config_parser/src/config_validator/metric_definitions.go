@@ -310,17 +310,17 @@ func validateMetricDimensions(m config.MetricDefinition) error {
 }
 
 func validateMetricUnits(m config.MetricDefinition) error {
-	has_metric_unit := m.MetricUnits != config.MetricUnits_METRIC_UNITS_OTHER
-	has_other_metric_unit := len(m.MetricUnitsOther) > 0
+	hasMetricUnits := m.MetricUnits != config.MetricUnits_METRIC_UNITS_OTHER
+	hasMetricUnitsOther := len(m.MetricUnitsOther) > 0
 	if m.MetricType != config.MetricDefinition_INTEGER && m.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
-		if has_metric_unit || has_other_metric_unit {
-			return fmt.Errorf("metric_units and metric_units_other must be set only for INTEGER and INTEGER_HISTOGRAM metrics.")
+		if hasMetricUnits || hasMetricUnitsOther {
+			return fmt.Errorf("metric_units and metric_units_other must be set only for INTEGER and INTEGER_HISTOGRAM metrics")
 		}
 		return nil
 	}
 
-	if has_metric_unit == has_other_metric_unit {
-		return fmt.Errorf("metrics of type INTEGER and INTEGER_HISTOGRAM must have exactly one of metric_unit or other_metric_unit specified.")
+	if hasMetricUnits == hasMetricUnitsOther {
+		return fmt.Errorf("metrics of type INTEGER and INTEGER_HISTOGRAM must have exactly one of metric_units or metric_units_other specified")
 	}
 	return nil
 }
