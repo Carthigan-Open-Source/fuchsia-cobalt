@@ -63,19 +63,17 @@ test("cobalt_core_unittests") {
 }
 
 if (is_fuchsia_tree) {
-  import("//build/test/test_package.gni")
+  import("//src/sys/build/components.gni")
 
-  test_package("cobalt_core_tests") {
+  fuchsia_unittest_package("cobalt_core_tests") {
     deps = [ ":cobalt_core_unittests" ]
+    manifest = "meta/cobalt_core_tests.cmx"
 
-    tests = [
-      {
-        name = "cobalt_core_tests"
-        log_settings = {
-          max_severity = "FATAL"
-        }
-      },
-    ]
+    test_specs = {
+      log_settings = {
+        max_severity = "FATAL"
+      }
+    }
   }
 }
 
