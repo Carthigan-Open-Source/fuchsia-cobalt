@@ -33,95 +33,110 @@ var validProtoNameRegexp = regexp.MustCompile("^[$a-zA-Z][_.$a-zA-Z0-9]{1,64}[a-
 
 // Validate a list of MetricDefinitions.
 func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (err error) {
+	metricErrors := newValidationErrors("metric")
+
 	metricIds := map[uint32]int{}
 	metricNames := map[string]bool{}
 	metricLookup := map[uint32]*config.MetricDefinition{}
 	for i, metric := range metrics {
 		if _, ok := metricIds[metric.Id]; ok {
-			return fmt.Errorf("There are two metrics with id=%v.", metric.Id)
+			metricErrors.addError(fmt.Sprintf("Metric %d", metric.Id), fmt.Errorf("there are two metrics with id=%v", metric.Id))
+			continue
 		}
 		metricIds[metric.Id] = i
 
 		if _, ok := metricNames[metric.MetricName]; ok {
-			return fmt.Errorf("There are two metrics with name=%v.", metric.MetricName)
+			metricErrors.addError(metric.MetricName, fmt.Errorf("there are two metrics with name=%v", metric.MetricName))
+			continue
 		}
 		metricNames[metric.MetricName] = true
 
 		metricLookup[metric.Id] = metric
 
 		if err = validateMetricDefinition(*metric); err != nil {
-			return fmt.Errorf("Error validating metric '%s': %v", metric.MetricName, err)
+			metricErrors.addError(metric.MetricName, err)
 		}
 
 	}
 
+	replacementIds := map[uint32]string{}
 	for _, metric := range metrics {
-		if err = validateReplacementMetricId(*metric, metricLookup); err != nil {
-			return fmt.Errorf("Error validating metric '%s': %v", metric.MetricName, err)
+		if metric.ReplacementMetricId != 0 {
+			if s, ok := replacementIds[metric.ReplacementMetricId]; ok {
+				metricErrors.addError(metric.MetricName, fmt.Errorf("found metric with duplicate replacement_metric_id %s", s))
+			}
+			replacementIds[metric.ReplacementMetricId] = metric.MetricName
+		}
+		if err = validateReplacementMetricID(*metric, metricLookup); err != nil {
+			metricErrors.addError(metric.MetricName, err)
 		}
 	}
 
-	return nil
+	return metricErrors.err()
 }
 
 // Validate a single MetricDefinition.
 func validateMetricDefinition(m config.MetricDefinition) (err error) {
+	validationErrors := newValidationErrors("field")
 	if !validNameRegexp.MatchString(m.MetricName) {
-		return fmt.Errorf("Invalid metric name. Metric names must match the regular expression '%v'.", validNameRegexp)
+		validationErrors.addError("metric_name", fmt.Errorf("metric names must match the regular expression '%v'", validNameRegexp))
 	}
 
 	if m.Id == 0 {
-		return fmt.Errorf("Metric ID of zero is not allowed. Please specify a positive metric ID.")
+		validationErrors.addError("id", fmt.Errorf("metric ID of zero is not allowed. Please specify a positive metric ID"))
 	}
 
 	if m.MetricType == config.MetricDefinition_UNSET {
-		return fmt.Errorf("metric_type is not set.")
+		validationErrors.addError("metric_type", fmt.Errorf("is not set"))
 	}
 
 	if m.MetaData == nil {
-		return fmt.Errorf("meta_data is not set, additionally, in meta_data: %v", validateMetadata(config.MetricDefinition_Metadata{}))
-	}
-
-	if err := validateMetadata(*m.MetaData); err != nil {
-		return fmt.Errorf("in meta_data: %v", err)
+		validationErrors.addError("meta_data", fmt.Errorf("meta_data is not set, additionally, in meta_data: %v", validateMetadata(config.MetricDefinition_Metadata{})))
+	} else if err := validateMetadata(*m.MetaData); err != nil {
+		validationErrors.addError("meta_data", err)
 	}
 
 	if err := validateMetricUnits(m); err != nil {
-		return err
+		validationErrors.addError("metric_units", err)
 	}
 
 	if m.IntBuckets != nil && m.MetricType != config.MetricDefinition_INT_HISTOGRAM && m.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
-		return fmt.Errorf("Metric %s has int_buckets set. int_buckets can only be set for metrics for metric type INT_HISTOGRAM and INTEGER_HISTOGRAM.", m.MetricName)
+		validationErrors.addError("int_buckets", fmt.Errorf("int_buckets can only be set for metrics for metric type INT_HISTOGRAM and INTEGER_HISTOGRAM"))
 	}
 
 	if m.ProtoName != "" && m.MetricType != config.MetricDefinition_CUSTOM {
-		return fmt.Errorf("Metric %s has proto_name set. proto_name can only be set for metrics for metric type CUSTOM.", m.MetricName)
+		validationErrors.addError("proto_name", fmt.Errorf("proto_name can only be set for metrics for metric type CUSTOM"))
 	}
 
 	if config_parser.Cobalt11MetricTypesSet[m.MetricType] {
 		if m.MetricSemantics == nil || len(m.MetricSemantics) == 0 {
-			return fmt.Errorf("Metric %s does not have metric_semantics. metric_semantics is required for this metric.", m.MetricName)
+			validationErrors.addError("metric_semantics", fmt.Errorf("metric_semantics is required for this metric"))
 		}
 	} else {
 		if len(m.MetricSemantics) > 0 {
-			return fmt.Errorf("Metric %s has metric_semantics set. metric_semantics can only be set for Cobalt 1.1 metrics.", m.MetricName)
+			validationErrors.addError("metric_semantics", fmt.Errorf("metric_semantics can only be set for Cobalt 1.1 metrics"))
 		}
 	}
 
 	if err := validateMetricDefinitionForType(m); err != nil {
-		return fmt.Errorf("Metric %s: %v", m.MetricName, err)
+		validationErrors.addError("other", err)
 	}
 
 	if m.MetricType != config.MetricDefinition_CUSTOM {
 		if err := validateMetricDimensions(m); err != nil {
-			return fmt.Errorf("Metric %s: %v", m.MetricName, err)
+			validationErrors.addError("metric_dimensions", err)
 		}
+	}
+
+	err = validationErrors.err()
+	if err != nil {
+		return err
 	}
 
 	return validateReportDefinitions(m)
 }
 
-func validateReplacementMetricId(m config.MetricDefinition, mapping map[uint32]*config.MetricDefinition) (err error) {
+func validateReplacementMetricID(m config.MetricDefinition, mapping map[uint32]*config.MetricDefinition) (err error) {
 	if m.ReplacementMetricId == 0 {
 		return nil
 	}
@@ -159,7 +174,7 @@ func validateReplacementMetricId(m config.MetricDefinition, mapping map[uint32]*
 		if replacement.MetricType == config.MetricDefinition_STRING {
 			for _, report := range m.Reports {
 				if len(report.CandidateList) == 0 && len(report.CandidateFile) == 0 {
-					return fmt.Errorf("Error in report %v: metrics mapped to STRING must contain either candidate_list or candidate_file in all reports.", report.Id)
+					return fmt.Errorf("report `%v`: metrics mapped to STRING must contain either candidate_list or candidate_file in all reports", report.Id)
 				}
 			}
 		}
@@ -281,17 +296,17 @@ func validateMetricDimensions(m config.MetricDefinition) error {
 		}
 
 		if len(md.EventCodes) == 0 && md.MaxEventCode == 0 {
-			return fmt.Errorf("For metric dimension %v, you must either define max_event_code or explicitly define at least one event code.", name)
+			return fmt.Errorf("for metric dimension %v, you must either define max_event_code or explicitly define at least one event code", name)
 		}
 		if md.MaxEventCode != 0 {
-			for j, _ := range md.EventCodes {
+			for j := range md.EventCodes {
 				if j > md.MaxEventCode {
 					return fmt.Errorf("event index %v in metric_dimension %v is greater than max_event_code %v", j, name, md.MaxEventCode)
 				}
 			}
 			numOptions *= int(md.MaxEventCode + 1)
 		} else {
-			for j, _ := range md.EventCodes {
+			for j := range md.EventCodes {
 				if cobalt10MetricType && j >= 1024 && len(m.MetricDimensions) > 4 {
 					return fmt.Errorf("event index %v in metric_dimension %v is greater than 1023, which means that this metric cannot support more than 4 metric_dimensions", j, name)
 				}
@@ -360,16 +375,16 @@ func validateMetricDefinitionForType(m config.MetricDefinition) error {
 
 func validateEventOccurred(m config.MetricDefinition) error {
 	if len(m.MetricDimensions) == 0 || m.MetricDimensions[0].MaxEventCode == 0 {
-		return fmt.Errorf("No max_event_code specified for metric of type EVENT_OCCURRED.")
+		return fmt.Errorf("no max_event_code specified for metric of type EVENT_OCCURRED")
 	}
 
 	if len(m.MetricDimensions) > 1 {
-		return fmt.Errorf("Too many metric dimensions specified for metric of type EVENT_OCCURRED.")
+		return fmt.Errorf("too many metric dimensions specified for metric of type EVENT_OCCURRED")
 	}
 
 	for i, md := range m.MetricDimensions {
 		if md.MaxEventCode == 0 {
-			return fmt.Errorf("No max_event_code specified for metric_dimension %v.", i)
+			return fmt.Errorf("no max_event_code specified for metric_dimension %v", i)
 		}
 	}
 
@@ -378,7 +393,7 @@ func validateEventOccurred(m config.MetricDefinition) error {
 
 func validateIntHistogram(m config.MetricDefinition) error {
 	if m.IntBuckets == nil {
-		return fmt.Errorf("No int_buckets specified for metric of type INT_HISTOGRAM.")
+		return fmt.Errorf("no int_buckets specified for metric of type INT_HISTOGRAM")
 	}
 
 	// TODO(azani): Validate bucket definition.
@@ -394,10 +409,10 @@ func validateIntHistogram(m config.MetricDefinition) error {
 
 func validateString(m config.MetricDefinition) error {
 	if m.StringCandidateFile == "" {
-		return fmt.Errorf("No string_candidate_file specified for metric of type STRING.")
+		return fmt.Errorf("no string_candidate_file specified for metric of type STRING")
 	}
 	if m.StringBufferMax == 0 {
-		return fmt.Errorf("No string_buffer_max specified for metric of type STRING.")
+		return fmt.Errorf("no string_buffer_max specified for metric of type STRING")
 	}
 
 	return nil
@@ -409,11 +424,11 @@ func validateCustom(m config.MetricDefinition) error {
 	}
 
 	if m.ProtoName == "" {
-		return fmt.Errorf("Missing proto_name. Proto names are required for metrics of type CUSTOM.")
+		return fmt.Errorf("missing proto_name. Proto names are required for metrics of type CUSTOM")
 	}
 
 	if !validProtoNameRegexp.MatchString(m.ProtoName) {
-		return fmt.Errorf("Invalid proto_name. Proto names must match the regular expression '%v'.", validProtoNameRegexp)
+		return fmt.Errorf("Invalid proto_name. Proto names must match the regular expression '%v'", validProtoNameRegexp)
 	}
 
 	return nil

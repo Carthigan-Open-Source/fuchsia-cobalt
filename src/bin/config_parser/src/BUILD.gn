@@ -79,6 +79,7 @@ go_library("config_validator") {
     "int_buckets_test.go",
     "metric_definitions_test.go",
     "report_definitions_test.go",
+    "validator_test.go",
   ]
 
   deps = [ ":config_parser" ]
@@ -89,6 +90,7 @@ go_test("config_validator_test") {
   deps = [
     ":config_validator",
     "//third_party/golibs:github.com/golang/glog",
+    "//third_party/golibs:github.com/google/go-cmp",
   ]
 }
 

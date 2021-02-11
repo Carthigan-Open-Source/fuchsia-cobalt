@@ -88,25 +88,30 @@ func reportTypeDeprecatedInCobalt11(r config.ReportDefinition_ReportType) bool {
 }
 
 func validateReportDefinitions(m config.MetricDefinition) error {
+	reportErrors := newValidationErrors("report")
+
 	reportIds := map[uint32]int{}
 	reportNames := map[string]bool{}
 	for i, r := range m.Reports {
 		if _, ok := reportIds[r.Id]; ok {
-			return fmt.Errorf("There are two reports with id=%v.", r.Id)
+			reportErrors.addError(fmt.Sprintf("Report %d", r.Id), fmt.Errorf("there are two reports with id=%v", r.Id))
+			continue
 		}
 		reportIds[r.Id] = i
 
 		if _, ok := reportNames[r.ReportName]; ok {
-			return fmt.Errorf("There are two reports with name=%v.", r.ReportName)
+			reportErrors.addError(r.ReportName, fmt.Errorf("there are two reports with name=%v", r.ReportName))
+			continue
 		}
 		reportNames[r.ReportName] = true
 
 		if err := validateReportDefinitionForMetric(m, *r); err != nil {
-			return fmt.Errorf("Error validating report '%s': %v", r.ReportName, err)
+			reportErrors.addError(r.ReportName, err)
+			continue
 		}
 	}
 
-	return nil
+	return reportErrors.err()
 }
 
 // Validate a single instance of a ReportDefinition with its associated metric.
@@ -129,7 +134,7 @@ func validateReportDefinitionForMetric(m config.MetricDefinition, r config.Repor
 // Validate a single instance of a ReportDefinition.
 func validateReportDefinition(m config.MetricDefinition, r config.ReportDefinition) error {
 	if !validNameRegexp.MatchString(r.ReportName) {
-		return fmt.Errorf("Invalid report name. Report names must match the regular expression '%v'.", validNameRegexp)
+		return fmt.Errorf("Invalid report name. Report names must match the regular expression '%v'", validNameRegexp)
 	}
 
 	if r.Id == 0 {
@@ -137,7 +142,7 @@ func validateReportDefinition(m config.MetricDefinition, r config.ReportDefiniti
 	}
 
 	if err := validateReportDefinitionForType(m, r); err != nil {
-		return fmt.Errorf("Report %s: %v", r.ReportName, err)
+		return err
 	}
 
 	return nil
@@ -146,16 +151,16 @@ func validateReportDefinition(m config.MetricDefinition, r config.ReportDefiniti
 // Validates that the MetricType and ReportType provided are compatible.
 func validateReportType(mt config.MetricDefinition_MetricType, rt config.ReportDefinition_ReportType) error {
 	if rt == config.ReportDefinition_REPORT_TYPE_UNSET {
-		return fmt.Errorf("report_type is not set.")
+		return fmt.Errorf("report_type is not set")
 	}
 
 	rts, ok := allowedReportTypes[mt]
 	if !ok {
-		return fmt.Errorf("Unknown metric type %s.", mt)
+		return fmt.Errorf("unknown metric type %s", mt)
 	}
 
 	if _, ok = rts[rt]; !ok {
-		return fmt.Errorf("Reports of type %s cannot be used with metrics of type %s", rt, mt)
+		return fmt.Errorf("reports of type %s cannot be used with metrics of type %s", rt, mt)
 	}
 
 	return nil

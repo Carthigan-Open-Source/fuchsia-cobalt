@@ -25,6 +25,11 @@ var (
 	forClient      = flag.Bool("for_client", false, "Filters out the hide_on_client tagged fields")
 )
 
+func fail(step string, err error) {
+	glog.Errorf("\n\nFailed to %s:\n%v\n\n", step, err)
+	os.Exit(1)
+}
+
 func main() {
 	flag.Parse()
 
@@ -32,30 +37,30 @@ func main() {
 	if *depFile != "" {
 		configFiles, err := config_parser.GetConfigFilesListFromFlags()
 		if err != nil {
-			glog.Exit(err)
+			fail("get config files", err)
 		}
 		if err := source_generator.WriteDepFileFromFlags(configFiles, *depFile); err != nil {
-			glog.Exit(err)
+			fail("write dep file", err)
 		}
 	}
 
 	// First, we parse the configuration from the specified location.
 	configs, err := config_parser.ParseConfigFromFlags()
 	if err != nil {
-		glog.Exit(err)
+		fail("parse registry", err)
 	}
 
 	// Unless otherwise specified, validate the registry.
 	if !*skipValidation {
 		if err = config_validator.ValidateProjectConfigs(configs); err != nil {
-			glog.Exit(err)
+			fail("validate registry", err)
 		}
 	}
 
 	// Compute and write the |prob_bit_flip| and |num_index_points| fields for each Cobalt 1.1 ReportDefinition
 	// in |configs|.
 	if err := config_parser.PopulatePrivacyParams(configs); err != nil {
-		glog.Exit(err)
+		fail("populate privacy parameters", err)
 	}
 
 	// Merge the list of project configs in a single config.CobaltRegistry.
@@ -69,6 +74,7 @@ func main() {
 
 	// Write the registry depending upon the specified flags.
 	if err := source_generator.WriteConfigFromFlags(&c, filtered); err != nil {
+		fail("write generated registry files", err)
 		glog.Exit(err)
 	}
 
