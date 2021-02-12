@@ -286,6 +286,14 @@ template("metrics_registry") {
         go_package_name,
       ]
     }
+
+    # The generated source code will have a stale timestamp if
+    # its contents do not change.  This is ok, as it terminates
+    # the build early when downstream actions need not be re-run.
+    # The out-of-Fuchsia build is not trace-enabled.
+    if (is_fuchsia_tree) {
+      all_outputs_fresh = false
+    }
   }
 
   if (generate_cc) {
