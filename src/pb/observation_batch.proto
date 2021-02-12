@@ -5,6 +5,10 @@ package cobalt;
 import "src/pb/common.proto";
 import "src/pb/encrypted_message.proto";
 
+
+option java_multiple_files = true;
+option java_package = "com.google.cobalt";
+
 ////////////////////////////////////////////////////////////////////////////////
 // NOTE: This file is used by the Cobalt client and the Cobalt servers.
 // The source-of-truth of this file is located in Google's internal code
