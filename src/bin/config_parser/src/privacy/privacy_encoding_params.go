@@ -156,7 +156,7 @@ func mapPrivacyEncodingParams(records [][]string) (m map[paramsMapKey]PrivacyEnc
 // {epsilon, population, sparsity, prob_bit_flip, num_index_points}
 func parsePrivacyEncodingRecord(record []string) (key paramsMapKey, params PrivacyEncodingParams, err error) {
 	if len(record) != 5 {
-		return key, params, fmt.Errorf("Wrong record size: %d", len(record))
+		return key, params, fmt.Errorf("wrong record size: %d", len(record))
 	}
 	epsilon, err := strconv.ParseFloat(record[0], 64)
 	if err != nil {
@@ -206,15 +206,18 @@ func sortAndStoreKeysUint64(m map[uint64]bool, vals *[]uint64) {
 	sort.Slice(*vals, func(i, j int) bool { return (*vals)[i] < (*vals)[j] })
 }
 
-// Given a |metric| and |report|, looks up the corresponding PrivacyEncodingParams from |calc|'s paramMap.
+// Given a |metric| and |report|, looks up the corresponding PrivacyEncodingParams from |calc|'s
+// paramMap. If |report| has an integer range size which is smaller than the number of index points
+// computed by |calc|, this function uses that integer range size as the NumIndexPoints field of the
+// returned PrivacyEncodingParams in order to avoid incurring unnecessary rounding error.
 //
-// If paramMap does not have a key which exactly matches the values drawn from |metric|, |report|, and |calc.constants|,
-// then parameters are returned for the closest key which provides at least as much privacy as is required by
-// |report|'s PrivacyLevel. See getBestMappedKey for more details.
+// If paramMap does not have a key which exactly matches the values drawn from |metric|, |report|,
+// and |calc.constants|, then parameters are returned for the closest key which provides at least as
+// much privacy as is required by |report|'s PrivacyLevel. See getBestMappedKey for more details.
 func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParamsForReport(metric *config.MetricDefinition, report *config.ReportDefinition) (params PrivacyEncodingParams, err error) {
 	epsilon, ok := calc.Constants.EpsilonForPrivacyLevel[report.PrivacyLevel]
 	if !ok {
-		return params, fmt.Errorf("No epsilon found for privacy level: %v", report.PrivacyLevel)
+		return params, fmt.Errorf("no epsilon found for privacy level: %v", report.PrivacyLevel)
 	}
 
 	sparsity, err := getSparsityForReport(metric, report)
@@ -222,7 +225,21 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParamsForReport(m
 		return params, err
 	}
 
-	return calc.GetPrivacyEncodingParams(epsilon, calc.Constants.population, sparsity)
+	range_size, err := getIntegerRangeSizeForReport(report)
+	if err != nil {
+		return params, err
+	}
+
+	params, err = calc.GetPrivacyEncodingParams(epsilon, calc.Constants.population, sparsity)
+	if err != nil {
+		return params, err
+	}
+
+	if range_size < uint64(params.NumIndexPoints) {
+		params.NumIndexPoints = uint32(range_size)
+	}
+
+	return params, err
 }
 
 // Given an |epsilon|, |population|, and |sparsity|, looks up the corresponding PrivacyEncodingParams from |calc|'s paramMap.
@@ -238,10 +255,59 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParams(epsilon fl
 
 	params, ok := calc.paramMap[key]
 	if !ok {
-		return params, fmt.Errorf("No params found for key: (epsilon=%f, population=%d, sparsity=%d)", key.epsilon, key.population, key.sparsity)
+		return params, fmt.Errorf("no params found for key: (epsilon=%f, population=%d, sparsity=%d)", key.epsilon, key.population, key.sparsity)
 	}
 
 	return calc.paramMap[key], nil
+}
+
+// Returns the number of valid integer values for |report|. For FleetwideOccurrenceCounts,
+// UniqueDeviceNumericStats, and HourlyValueNumericStats reports, this is the difference between
+// the report's MaxValue and MinValue fields. For FleetwideHistograms and StringCounts reports,
+// it is the report's MaxCount field.
+//
+// For UniqueDeviceCounts, UniqueDeviceHistograms, and HourlyValueHistograms reports, this notion
+// doesn't apply and the returned range size is 0.
+//
+// A FleetwideMeans report has two separate configured ranges: one for sum values and another for
+// count values. The returned range size is the maximum of the two range sizes.
+func getIntegerRangeSizeForReport(report *config.ReportDefinition) (range_size uint64, err error) {
+	switch report.ReportType {
+	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
+		{
+			size := report.MaxValue - report.MinValue
+			if size >= 0 {
+				range_size = uint64(size)
+			} else {
+				return range_size, fmt.Errorf("min value %d is larger than max value %d", report.MinValue, report.MaxValue)
+			}
+		}
+	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_STRING_COUNTS:
+		range_size, err = report.MaxCount, nil
+	case config.ReportDefinition_FLEETWIDE_MEANS:
+		{
+			sum_size := report.MaxValue - report.MinValue
+			if sum_size >= 0 {
+				range_size = uint64(sum_size)
+			} else {
+				return range_size, fmt.Errorf("min value %d is larger than max value %d", report.MinValue, report.MaxValue)
+			}
+			if range_size < report.MaxCount {
+				range_size = report.MaxCount
+			}
+		}
+	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:
+		range_size = 0
+	default:
+		return range_size, fmt.Errorf("unsupported ReportType: %v", report.ReportType)
+	}
+	return range_size, nil
+
 }
 
 // Returns the sparsity for a given |metric| and |report|. This is the max number of elements in the index vector representation
@@ -272,7 +338,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		case config.ReportDefinition_AT_LEAST_ONCE:
 			numEventVectors, err = metric.EventCodeBufferMax, nil
 		default:
-			err = fmt.Errorf("Unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
+			err = fmt.Errorf("unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
 		}
 	case
 		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
@@ -286,7 +352,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		numEventVectors, err = metric.EventCodeBufferMax, nil
 
 	default:
-		err = fmt.Errorf("Unsupported ReportType: %v", report.ReportType)
+		err = fmt.Errorf("unsupported ReportType: %v", report.ReportType)
 	}
 	return numEventVectors, err
 }
@@ -317,7 +383,7 @@ func getNumBucketsPerEventVector(metric *config.MetricDefinition, report *config
 	case config.MetricDefinition_STRING:
 		numBuckets, err = numBuckets, fmt.Errorf("STRING metrics are not supported yet")
 	default:
-		err = fmt.Errorf("Unsupported metric type %v", metric.MetricType)
+		err = fmt.Errorf("unsupported metric type %v", metric.MetricType)
 	}
 	return numBuckets, err
 }
@@ -332,7 +398,7 @@ func getNumHistogramBuckets(buckets *config.IntegerBuckets) (numBuckets uint64, 
 	case nil:
 		err = fmt.Errorf("IntegerBuckets type not set")
 	default:
-		err = fmt.Errorf("Unexpected IntegerBuckets type")
+		err = fmt.Errorf("unexpected IntegerBuckets type")
 	}
 	return numBuckets, err
 }
@@ -367,14 +433,14 @@ func getBestMappedKey(epsilon float64, population uint64, sparsity uint64, mappe
 // Otherwise, the returned |mappedEpsilon| is the greatest epsilon value in |lists| which is less than or equal to |epsilon|.
 func (lists *paramsKeyLists) getBestMappedEpsilon(epsilon float64) (mappedEpsilon float64, err error) {
 	if len(lists.epsilons) == 0 {
-		return mappedEpsilon, fmt.Errorf("List of mapped epsilon values is empty")
+		return mappedEpsilon, fmt.Errorf("list of mapped epsilon values is empty")
 	}
 	i := sort.Search(len(lists.epsilons), func(i int) bool { return lists.epsilons[i] > epsilon })
 
 	if i > 0 {
 		return lists.epsilons[i-1], nil
 	} else {
-		return mappedEpsilon, fmt.Errorf("Input epsilon %v is outside the valid range", epsilon)
+		return mappedEpsilon, fmt.Errorf("input epsilon %v is outside the valid range", epsilon)
 	}
 }
 
@@ -382,14 +448,14 @@ func (lists *paramsKeyLists) getBestMappedEpsilon(epsilon float64) (mappedEpsilo
 // Otherwise, the returned |mappedPopulation| is the greatest population value in |lists| which is less than or equal to |population|.
 func (lists *paramsKeyLists) getBestMappedPopulation(population uint64) (mappedPopulation uint64, err error) {
 	if len(lists.populations) == 0 {
-		return mappedPopulation, fmt.Errorf("List of mapped population values is empty")
+		return mappedPopulation, fmt.Errorf("list of mapped population values is empty")
 	}
 	i := sort.Search(len(lists.populations), func(i int) bool { return lists.populations[i] > population })
 
 	if i > 0 {
 		return lists.populations[i-1], nil
 	} else {
-		return mappedPopulation, fmt.Errorf("Input population %v is outside the valid range", population)
+		return mappedPopulation, fmt.Errorf("input population %v is outside the valid range", population)
 	}
 }
 
@@ -397,13 +463,13 @@ func (lists *paramsKeyLists) getBestMappedPopulation(population uint64) (mappedP
 // Otherwise, the returned |mappedSparsity| is the least sparsity value in |lists| which is greater than or equal to |sparsity|.
 func (lists *paramsKeyLists) getBestMappedSparsity(sparsity uint64) (mappedSparsity uint64, err error) {
 	if len(lists.sparsities) == 0 {
-		return mappedSparsity, fmt.Errorf("List of mapped sparsity values is empty")
+		return mappedSparsity, fmt.Errorf("list of mapped sparsity values is empty")
 	}
 	i := sort.Search(len(lists.sparsities), func(i int) bool { return lists.sparsities[i] >= sparsity })
 
 	if i < len(lists.sparsities) {
 		return lists.sparsities[i], nil
 	} else {
-		return mappedSparsity, fmt.Errorf("Input sparsity %v is outside the valid range", sparsity)
+		return mappedSparsity, fmt.Errorf("input sparsity %v is outside the valid range", sparsity)
 	}
 }

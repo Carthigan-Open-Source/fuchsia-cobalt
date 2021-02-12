@@ -27,8 +27,14 @@ var testParamRecords = [][]string{
 	{"10.0", "20000", "10", "0.0004855785518884659", "15"},
 }
 
+// Test cases where the report's integer range size is larger than the number of index
+// points given by |testParamRecords|.
 func TestPopulateParamsForReport(t *testing.T) {
 	var eventCodeBufferMax uint64 = 10
+
+	var minValue int64 = 0
+	var maxValue int64 = 100
+	var maxCount uint64 = 100
 
 	occurrenceMetric := config.MetricDefinition{
 		MetricName:         "OccurrenceMetric",
@@ -43,16 +49,22 @@ func TestPopulateParamsForReport(t *testing.T) {
 		ReportName:   "HighPrivacyFleetwideOccurrenceCounts",
 		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
+		MinValue:     minValue,
+		MaxValue:     maxValue,
 	}
 	mediumPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "MediumPrivacyFleetwideOccurrenceCounts",
 		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel: config.ReportDefinition_MEDIUM_PRIVACY,
+		MinValue:     minValue,
+		MaxValue:     maxValue,
 	}
 	lowPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "LowPrivacyFleetwideOccurrenceCounts",
 		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
+		MinValue:     minValue,
+		MaxValue:     maxValue,
 	}
 	noAddedPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "NoAddedPrivacyFleetwideOccurrenceCounts",
@@ -63,6 +75,7 @@ func TestPopulateParamsForReport(t *testing.T) {
 		ReportName:   "HighPrivacyStringCounts",
 		ReportType:   config.ReportDefinition_STRING_COUNTS,
 		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
+		MaxCount:     maxCount,
 	}
 	noAddedPrivacyStringCountsReport := config.ReportDefinition{
 		ReportName:   "NoAddedPrivacyStringCounts",
@@ -134,6 +147,95 @@ func TestPopulateParamsForReport(t *testing.T) {
 	}
 }
 
+// Test cases where the report's integer range size is smaller than the number of index
+// points given by |testParamRecords|. In this case the integer range size should be used
+// as the number of index points.
+func TestPopulateParamsForSmallRangeReport(t *testing.T) {
+	var eventCodeBufferMax uint64 = 5
+	var minValue int64 = 0
+	var maxValue int64 = 1
+	var maxCount uint64 = 1
+	var numLinearBuckets uint32 = 2
+
+	linearBuckets := config.LinearIntegerBuckets{NumBuckets: numLinearBuckets}
+	buckets := config.IntegerBuckets{
+		Buckets: &config.IntegerBuckets_Linear{&linearBuckets},
+	}
+
+	occurrenceMetric := config.MetricDefinition{
+		MetricName:         "OccurrenceMetric",
+		MetricType:         config.MetricDefinition_OCCURRENCE,
+		EventCodeBufferMax: eventCodeBufferMax,
+	}
+	integerMetric := config.MetricDefinition{
+		MetricName:         "IntegerMetric",
+		MetricType:         config.MetricDefinition_INTEGER,
+		EventCodeBufferMax: eventCodeBufferMax,
+	}
+	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
+		ReportName:   "HighPrivacyFleetwideOccurrenceCounts",
+		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
+		MinValue:     minValue,
+		MaxValue:     maxValue,
+	}
+	highPrivacyFleetwideHistogramsReport := config.ReportDefinition{
+		ReportName:   "HighPrivacyFleetwideHistograms",
+		ReportType:   config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:   &buckets,
+		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
+		MaxCount:     maxCount,
+	}
+
+	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
+	if err != nil {
+		t.Errorf("Failed precondition: failed to create PrivacyEncodingParamsCalculator. Error: %v", err)
+	}
+
+	type args struct {
+		metric *config.MetricDefinition
+		report *config.ReportDefinition
+	}
+	type expectedParams struct {
+		probBitFlip    float64
+		numIndexPoints uint32
+	}
+	var tests = []struct {
+		input    args
+		valid    bool
+		expected expectedParams
+	}{
+		// Valid inputs:
+		// For each report, the target population is 15000.
+		//
+		// The sparsity is |eventCodeBufferMax| = 5.
+		// The best-match record has key (1.0, 10000, 10).
+		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, true,
+			expectedParams{0.019537480548024178, uint32(maxValue)}},
+		// The sparsity is |eventCodeBufferMax| * |numLinearBuckets| = 10.
+		// The best-match record has key (1.0, 10000, 10).
+		{args{&integerMetric, &highPrivacyFleetwideHistogramsReport}, true,
+			expectedParams{0.019537480548024178, uint32(maxCount)}},
+	}
+	for _, test := range tests {
+		err := populateParamsForReport(calc, test.input.metric, test.input.report)
+		if test.valid && err != nil {
+			t.Errorf("populateParamsForReport() failed for report %s: %v", test.input.report.ReportName, err)
+		} else if !test.valid && err == nil {
+			t.Errorf("populateParamsForReport() accepted invalid input: metric %s, report %s", test.input.metric.MetricName, test.input.report.ReportName)
+		} else {
+			if test.input.report.ProbBitFlip != test.expected.probBitFlip {
+				t.Errorf("populateParamsForReport() wrote incorrect ProbBitFlip for report %s: expected %f, got %f",
+					test.input.report.ReportName, test.expected.probBitFlip, test.input.report.ProbBitFlip)
+			}
+			if test.input.report.NumIndexPoints != test.expected.numIndexPoints {
+				t.Errorf("populateParamsForReport() wrote incorrect NumIndexPoints for report %s: expected %d, got %d",
+					test.input.report.ReportName, test.expected.numIndexPoints, test.input.report.NumIndexPoints)
+			}
+		}
+	}
+}
+
 func TestPopulateParamsForConfig(t *testing.T) {
 	cobalt10Report := config.ReportDefinition{
 		ReportName: "Cobalt1.0Report",
@@ -148,6 +250,8 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		ReportName:   "Cobalt1.1Report",
 		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
+		MinValue:     0,
+		MaxValue:     10,
 	}
 	cobalt11Metric := config.MetricDefinition{
 		MetricName:         "Cobalt1.1Metric",
