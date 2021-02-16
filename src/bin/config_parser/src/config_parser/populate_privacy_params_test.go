@@ -211,11 +211,11 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		// The sparsity is |eventCodeBufferMax| = 5.
 		// The best-match record has key (1.0, 10000, 10).
 		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, true,
-			expectedParams{0.019537480548024178, uint32(maxValue)}},
+			expectedParams{0.019537480548024178, uint32(maxValue + 1)}},
 		// The sparsity is |eventCodeBufferMax| * |numLinearBuckets| = 10.
 		// The best-match record has key (1.0, 10000, 10).
 		{args{&integerMetric, &highPrivacyFleetwideHistogramsReport}, true,
-			expectedParams{0.019537480548024178, uint32(maxCount)}},
+			expectedParams{0.019537480548024178, uint32(maxCount + 1)}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)

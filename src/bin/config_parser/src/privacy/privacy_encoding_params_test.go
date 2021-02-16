@@ -156,16 +156,16 @@ func TestGetIntegerRangeForReport(t *testing.T) {
 		expected uint64
 	}{
 		// Valid input:
-		{&fleetwideOccurrenceCountsReport, true, uint64(maxValue - minValue)},
-		{&uniqueDeviceNumericStatsReport, true, uint64(maxValue - minValue)},
-		{&hourlyValueNumericStatsReport, true, uint64(maxValue - minValue)},
-		{&fleetwideHistogramsReport, true, maxCount},
-		{&stringCountsReport, true, maxCount},
-		{&fleetwideMeansLargerSumRangeReport, true, uint64(maxValue - minValue)},
-		{&fleetwideMeansLargerCountRangeReport, true, maxCount},
-		{&uniqueDeviceCountsReport, true, 0},
-		{&uniqueDeviceHistogramsReport, true, 0},
-		{&hourlyValueHistogramsReport, true, 0},
+		{&fleetwideOccurrenceCountsReport, true, uint64(maxValue - minValue + 1)},
+		{&uniqueDeviceNumericStatsReport, true, uint64(maxValue - minValue + 1)},
+		{&hourlyValueNumericStatsReport, true, uint64(maxValue - minValue + 1)},
+		{&fleetwideHistogramsReport, true, maxCount + 1},
+		{&stringCountsReport, true, maxCount + 1},
+		{&fleetwideMeansLargerSumRangeReport, true, uint64(maxValue - minValue + 1)},
+		{&fleetwideMeansLargerCountRangeReport, true, maxCount + 1},
+		{&uniqueDeviceCountsReport, true, 1},
+		{&uniqueDeviceHistogramsReport, true, 1},
+		{&hourlyValueHistogramsReport, true, 1},
 		// Invalid input:
 		{&unsetReportTypeReport, false, 0},
 	}
@@ -559,6 +559,13 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		MinValue:     minValue,
 		MaxValue:     smallMaxValue,
 	}
+	noMaxValueFleetwideOccurrenceCountsReport := config.ReportDefinition{
+		ReportName:   "noMaxValueFleetwideOccurrenceCountsReport",
+		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
+		MinValue:     0,
+		MaxValue:     0,
+	}
 	largeRangeSizeFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "largeRangeSizeFleetwideOccurrenceCountsReport",
 		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
@@ -596,20 +603,26 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		// Valid input:
 		// The target epsilon is 1.0 and the sparsity is |eventCodeBufferMax|. The best-match key is
 		// {1.0, 10000, 10}. The report has type UniqueDeviceCounts, so the NumIndexPoints field of
-		// PrivacyEncodingParams is set to 0.
+		// PrivacyEncodingParams is set to 1.
 		{args{&occurrenceMetric, &highPrivacyAtLeastOnceReport}, true,
-			PrivacyEncodingParams{0.019537480548024178, 0}},
+			PrivacyEncodingParams{0.019537480548024178, 1}},
 		// The target epsilon is 10.0 and the sparsity is 1. The best-match key is {5.0, 10000, 1}.
 		// The report has type UniqueDeviceCounts, so the NumIndexPoints field of PrivacyEncodingParams is
-		// set to 0.
+		// set to 1.
 		{args{&occurrenceMetric, &lowPrivacySelectFirstReport}, true,
-			PrivacyEncodingParams{0.000906200148165226, 0}},
+			PrivacyEncodingParams{0.000906200148165226, 1}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= |smallMaxValue|) is smaller than the number of index
-		// points computed by |calc|, so the returned NumIndexPoints should be equal to |smallMaxValue|.
+		// points computed by |calc|, so the returned NumIndexPoints should be equal to |smallMaxValue| + 1.
 		{args{&occurrenceMetric, &smallRangeSizeFleetwideOccurrenceCountsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, uint32(smallMaxValue)}},
+			PrivacyEncodingParams{0.0014028092846274376, uint32(smallMaxValue + 1)}},
+		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax|.
+		// The best-match key is {5.0, 10000, 10}.
+		// The integer range size of the report (= 1) is smaller than the number of index
+		// points computed by |calc|, so the returned NumIndexPoints should be equal to 1.
+		{args{&occurrenceMetric, &noMaxValueFleetwideOccurrenceCountsReport}, true,
+			PrivacyEncodingParams{0.0014028092846274376, 1}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= largeMaxValue) is larger than the number of index points
@@ -619,9 +632,9 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax| * |numLinearBuckets|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= |smallMaxCount|) is smaller than the number of index
-		// points computed by |calc|, so the returned NumIndexPoints should be equal to |smallMaxCount|.
+		// points computed by |calc|, so the returned NumIndexPoints should be equal to |smallMaxCount + 1|.
 		{args{&integerMetric, &smallRangeSizeFleetwideHistogramsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, uint32(smallMaxCount)}},
+			PrivacyEncodingParams{0.0014028092846274376, uint32(smallMaxCount + 1)}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax| * |numLinearBuckets|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= |largeMaxCount|) is larger than the number of index
