@@ -184,35 +184,37 @@ func validateReportDefinitionForType(m config.MetricDefinition, r config.ReportD
 
 // Validate reports with a type added in Cobalt 1.1.
 func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDefinition) error {
+	reportErrors := newValidationErrors("field")
+
 	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err != nil {
-		return err
+		reportErrors.addError("deprecated", err)
 	}
 
 	if r.PrivacyLevel == config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
-		return fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType)
-	}
-
-	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
+		reportErrors.addError("privacy_level", fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType))
+	} else if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
 		if err := validateReportWithPrivacy(r); err != nil {
-			return err
+			reportErrors.addError("privacy", err)
 		}
 	}
 
 	if err := validateLocalAggregationPeriod(r); err != nil {
-		return err
+		reportErrors.addError("local_aggregation_period", err)
 	}
 
 	if err := validateLocalAggregationProcedure(m, r); err != nil {
-		return err
+		reportErrors.addError("local_aggregation_procedure", err)
 	}
 
 	switch r.ReportType {
 
 	case config.ReportDefinition_STRING_COUNTS:
-		return validateStringCountsReportDef(r)
+		if err := validateStringCountsReportDef(r); err != nil {
+			reportErrors.addError("other", err)
+		}
 	}
 
-	return nil
+	return reportErrors.err()
 }
 
 // Validate reports with a type maintained from Cobalt 1.0.

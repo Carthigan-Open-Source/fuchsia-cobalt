@@ -122,11 +122,20 @@ func validateReplacementMetricSaturation(metrics []*config.MetricDefinition) (er
 	}
 
 	if hasAnyReplacementMetrics && len(metricsMissingReplacement) > 0 {
-		return fmt.Errorf("the following metrics do not include replacement_metric_id or no_replacement_metric: %v", metricsMissingReplacement)
+		errs := newValidationErrors("metric")
+		for _, metric := range metricsMissingReplacement {
+			errs.addError(metric, fmt.Errorf("does not include replacement_metric_id or no_replacement_metric"))
+		}
+		return errs.err()
 	}
 
 	if len(unneededReplacements) > 0 {
-		return fmt.Errorf("the following metrics have replacement_metric_id or no_replacement_metric specified, when it is not needed: %v", unneededReplacements)
+		errs := newValidationErrors("metric")
+		for _, metric := range unneededReplacements {
+			errs.addError(metric, fmt.Errorf("has replacement_metric_id or no_replacement_metric specified when it is not needed"))
+		}
+		return errs.err()
 	}
+
 	return nil
 }

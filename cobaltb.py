@@ -215,7 +215,7 @@ def _check_config(args):
         '%s could not be found. Run \n\n%s setup\n%s build\n\nand try again.' %
         (config_parser_bin, sys.argv[0], sys.argv[0]))
     return
-  if not _check_test_configs(args):
+  if not args.skip_check_test_configs and not _check_test_configs(args):
     return
   subprocess.check_call([
       config_parser_bin, '-config_dir', args.config_dir, '-check_only',
@@ -598,6 +598,11 @@ def main():
       help='Path to a file containing precomputed privacy encoding parameters. '
       'Default: %s' % PRIVACY_ENCODING_PARAMS_PATH,
       default=PRIVACY_ENCODING_PARAMS_PATH)
+  sub_parser.add_argument(
+      '--skip_check_test_configs',
+      help="Don't check the test_app2/prober configs.",
+      action='store_true',
+      default=False)
   sub_parser.set_defaults(func=_check_config)
 
   ########################################################
