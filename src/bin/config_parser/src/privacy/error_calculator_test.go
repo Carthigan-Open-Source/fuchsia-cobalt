@@ -166,6 +166,8 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 20000, 500}, true, 2453.988452255676},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 2000}, true, 4098.700976333229},
 
+		{args{&testMetric, &uniqueDeviceCount, 0, 100000, 0}, true, 0},
+
 		// Invalid input
 		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},
 		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 0}, false, 0},

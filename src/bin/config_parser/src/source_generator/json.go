@@ -91,7 +91,10 @@ func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, met
 	}
 
 	var estimates = jsonError{}
-	for l, _ := range config.ReportDefinition_PrivacyLevel_name {
+	for l, n := range config.ReportDefinition_PrivacyLevel_name {
+		if n == "PRIVACY_LEVEL_UNKNOWN" {
+			continue
+		}
 		level := config.ReportDefinition_PrivacyLevel(l)
 		epsilon := jo.errorCalculator.ParamsCalc.Constants.EpsilonForPrivacyLevel[level]
 		errorValue, err := jo.errorCalculator.Estimate(metric, report, epsilon, uint64(population), 0)
@@ -102,11 +105,6 @@ func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, met
 				Estimate:   errorValue,
 			}
 		}
-	}
-	if len(estimates) == 0 {
-		// Most likely, error estimation is not supported for this specific
-		// report/metric configuration.
-		return nil
 	}
 	return estimates
 }

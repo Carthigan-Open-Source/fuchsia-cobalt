@@ -27,6 +27,10 @@ var (
 	epsilonFlag                = flag.Float64("epsilon", 0, "If set, estimates the error for the specified epsilon value.")
 	populationFlag             = flag.Int("population", 0, "If set, estimates the error given the specified population estimate.")
 	minDenominatorEstimateFlag = flag.Int("min_denominator", 0, "Estimated minimum number of unique contributing devices per day.")
+	minValueFlag               = flag.Int("min_value", 0, "Optionally overrides the report's minValue field.")
+	maxValueFlag               = flag.Int("max_value", 0, "Optionally overrides the report's maxValue field.")
+	maxCountFlag               = flag.Int("max_count", 0, "Optionally overrides the report's maxCount field.")
+	simpleFlag                 = flag.Bool("simple", false, "Output a single error estimate.")
 )
 
 var (
@@ -94,6 +98,61 @@ func validateFlags() (err error) {
 	return nil
 }
 
+func overrideReport(report *config.ReportDefinition) *config.ReportDefinition {
+	if *minValueFlag != 0 {
+		report.MinValue = int64(*minValueFlag)
+	}
+	if *maxValueFlag != 0 {
+		report.MaxValue = int64(*maxValueFlag)
+	}
+	if *maxCountFlag != 0 {
+		report.MaxCount = uint64(*maxCountFlag)
+	}
+	return report
+}
+
+func generateSingleEstimate(report *config.ReportDefinition, metric *config.MetricDefinition, paramsCalc *privacy.PrivacyEncodingParamsCalculator, errorCalc *privacy.ErrorCalculator) (float64, error) {
+	epsilon := paramsCalc.Constants.EpsilonForPrivacyLevel[report.PrivacyLevel]
+	if *epsilonFlag != 0 {
+		epsilon = *epsilonFlag
+	}
+	value, err := errorCalc.Estimate(metric, report, epsilon, uint64(*populationFlag), uint64(*minDenominatorEstimateFlag))
+	if err != nil {
+		return 0, err
+	}
+	return value, nil
+}
+
+func generateAllEstimates(report *config.ReportDefinition, metric *config.MetricDefinition, paramsCalc *privacy.PrivacyEncodingParamsCalculator, errorCalc *privacy.ErrorCalculator) ([]errorEstimate, error) {
+	configs := []errorEstimationConfig{}
+	for _, l := range privacyLevels {
+		configs = append(configs, errorEstimationConfig{
+			label:          l.String(),
+			epsilon:        paramsCalc.Constants.EpsilonForPrivacyLevel[l],
+			population:     uint64(*populationFlag),
+			minDemonimator: uint64(*minDenominatorEstimateFlag),
+		})
+	}
+	if *epsilonFlag != 0 {
+		configs = append(configs, errorEstimationConfig{
+			label:          "CUSTOM",
+			epsilon:        *epsilonFlag,
+			population:     uint64(*populationFlag),
+			minDemonimator: uint64(*minDenominatorEstimateFlag),
+		})
+	}
+
+	values := []errorEstimate{}
+	for _, c := range configs {
+		errorValue, err := errorCalc.Estimate(metric, report, c.epsilon, c.population, c.minDemonimator)
+		if err != nil {
+			return nil, err
+		}
+		values = append(values, errorEstimate{config: c, errorValue: errorValue})
+	}
+	return values, nil
+}
+
 func main() {
 	err := validateFlags()
 	if err != nil {
@@ -125,40 +184,26 @@ func main() {
 	if err != nil {
 		glog.Exit(err)
 	}
+	report = overrideReport(report)
 
 	paramsCalc, err := privacy.NewPrivacyEncodingParamsCalculator(*privacyParams)
 	errorCalc := privacy.NewErrorCalculator(*paramsCalc)
 	if err != nil {
-		glog.Exitf("Failed to create PrivacyEncodingParamsCalculator: %v", err)
+		glog.Exit(err)
 	}
 
-	configs := []errorEstimationConfig{}
-	for _, l := range privacyLevels {
-		configs = append(configs, errorEstimationConfig{
-			label:          l.String(),
-			epsilon:        paramsCalc.Constants.EpsilonForPrivacyLevel[l],
-			population:     uint64(*populationFlag),
-			minDemonimator: uint64(*minDenominatorEstimateFlag),
-		})
-	}
-	if *epsilonFlag != 0 {
-		configs = append(configs, errorEstimationConfig{
-			label:          "CUSTOM",
-			epsilon:        *epsilonFlag,
-			population:     uint64(*populationFlag),
-			minDemonimator: uint64(*minDenominatorEstimateFlag),
-		})
-	}
-
-	values := []errorEstimate{}
-	for _, c := range configs {
-		errorValue, err := errorCalc.Estimate(metric, report, c.epsilon, c.population, c.minDemonimator)
+	if *simpleFlag {
+		estimate, err := generateSingleEstimate(report, metric, paramsCalc, errorCalc)
 		if err != nil {
 			glog.Exit(err)
 		}
-		values = append(values, errorEstimate{config: c, errorValue: errorValue})
+		fmt.Println(estimate)
+	} else {
+		estimates, err := generateAllEstimates(report, metric, paramsCalc, errorCalc)
+		if err != nil {
+			glog.Exit(err)
+		}
+		prettyPrint(estimates, report)
 	}
-
-	prettyPrint(values, report)
 	os.Exit(0)
 }

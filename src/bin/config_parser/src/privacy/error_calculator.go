@@ -38,11 +38,13 @@ func NewErrorCalculatorFromPrivacyParams(privacyParamsPath string) (*ErrorCalcul
 
 // Given a |metric|, |report|, and |params|, estimates the report row error.
 func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *config.ReportDefinition, epsilon float64, population uint64, minDenominatorEstimate uint64) (estimate float64, err error) {
+	if epsilon == 0 {
+		return 0, nil
+	}
 	sparsity, err := getSparsityForReport(metric, report)
 	if err != nil {
 		return -1, err
 	}
-
 	populationConstant := e.ParamsCalc.Constants.population
 	privacyEncodingParams, err := e.ParamsCalc.GetPrivacyEncodingParams(epsilon, populationConstant, sparsity)
 	if err != nil {

@@ -88,6 +88,11 @@ func TestMakeErrorEstimates(t *testing.T) {
 			Epsilon:    1,
 			Estimate:   15.607457540599944,
 		},
+		"NO_ADDED_PRIVACY": jsonErrorEstimate{
+			Population: 100000,
+			Epsilon:    0,
+			Estimate:   0,
+		},
 	}
 
 	got := jo.makeErrorEstimates(&r, &m)
@@ -126,6 +131,13 @@ func TestMakeJSONReport(t *testing.T) {
 		MetricType: config.MetricDefinition_EVENT_OCCURRED,
 	}
 
+	wantError := jsonError{
+		"NO_ADDED_PRIVACY": jsonErrorEstimate{
+			Population: 100000,
+			Epsilon:    0,
+			Estimate:   0,
+		},
+	}
 	want := jsonReport{
 		Name:                                 name,
 		Id:                                   id,
@@ -133,7 +145,7 @@ func TestMakeJSONReport(t *testing.T) {
 		ReportTypeId:                         int32(config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT),
 		LocalPrivacyNoiseLevel:               "NOISE_LEVEL_UNSET",
 		PrivacyLevel:                         "LOW_PRIVACY",
-		ErrorEstimates:                       nil,
+		ErrorEstimates:                       wantError,
 		CandidateFile:                        candidate_file,
 		CandidateList:                        candidate_list,
 		SystemProfileField:                   []string{"OS", "ARCH"},

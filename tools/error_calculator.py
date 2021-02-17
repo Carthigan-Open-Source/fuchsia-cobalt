@@ -39,7 +39,8 @@ def estimate_from_args(error_binary, args):
   _validate_args(args)
   estimate(error_binary, args.registry_proto, args.customer_id, args.project_id,
            args.metric_id, args.report_id, args.population, args.epsilon,
-           args.min_denominator)
+           args.min_denominator, args.min_value, args.max_value, args.max_count,
+           args.simple)
 
 
 def estimate(error_binary,
@@ -50,7 +51,11 @@ def estimate(error_binary,
              report_id,
              population,
              epsilon=None,
-             min_denominator=None):
+             min_denominator=None,
+             min_value=None,
+             max_value=None,
+             max_count=None,
+             simple=False):
   """Calls the error_calculator binary with the specified arguments.
 
   Args:
@@ -65,6 +70,10 @@ def estimate(error_binary,
     epsilon: Optional; Epsilon value for which to estimate error.
     min_denominator: Optional; estimated minimum number of unique contributing
       devices per day.
+    min_value: Optional; override the report's min_value.
+    max_value: Optional; override the report's max_value.
+    max_count: Optional; override the report's max_count.
+    simple: Outputs a single estimate.
   """
   error_args = [
       '-registry_proto', registry_proto, '--privacy_params', PRIVACY_PARAMS,
@@ -75,6 +84,14 @@ def estimate(error_binary,
     error_args = error_args + ['--epsilon', str(epsilon)]
   if min_denominator:
     error_args = error_args + ['--min_denominator', str(min_denominator)]
+  if simple:
+    error_args = error_args + ['--simple']
+  if min_value:
+    error_args = error_args + ['--min_value', str(min_value)]
+  if max_value:
+    error_args = error_args + ['--max_value', str(max_value)]
+  if max_count:
+    error_args = error_args + ['--max_count', str(max_count)]
   error_args = error_args + [
       str(customer_id),
       str(project_id),
@@ -135,6 +152,17 @@ def add_parse_args(parser):
   parser.add_argument(
       '--min_denominator',
       help='Estimated minimum number of unique contributing devices per day.')
+  parser.add_argument(
+      '--min_value', help='Optionally overrides the report\'s MinValue field.')
+  parser.add_argument(
+      '--max_value', help='Optionally overrides the report\'s MaxValue field.')
+  parser.add_argument(
+      '--max_count', help='Optionally overrides the report\'s MaxCount field.')
+  parser.add_argument(
+      '--simple',
+      default=False,
+      action='store_true',
+      help='Output a single error estimate.')
   parser.add_argument(
       'customer_id', help='a report\'s parent customer id', type=int)
   parser.add_argument(
