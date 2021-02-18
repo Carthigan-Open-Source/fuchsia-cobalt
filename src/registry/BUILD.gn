@@ -30,7 +30,7 @@ proto_library("cobalt_registry_proto") {
     sources += [ "${name}.proto" ]
   }
 
-  import_dirs = [ "//third_party/protobuf/src" ]
+  import_protobuf_full = true
   generate_python = false
   generate_go = true
   cc_generator_options = "lite"

@@ -17,11 +17,9 @@ proto_library("pb") {
     "observation.proto",
     "observation_batch.proto",
   ]
-  import_dirs = [
-    "//third_party/protobuf/src",
-    "$cobalt_root",
-  ]
+  import_dirs = [ "$cobalt_root" ]
   proto_in_dir = "$cobalt_root"
+  import_protobuf_full = true
   generate_python = false
   cc_generator_options = "lite"
   deps = [

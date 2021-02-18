@@ -8,7 +8,7 @@ import("//third_party/protobuf/proto_library.gni")
 
 proto_library("clearcut_proto") {
   sources = [ "clearcut.proto" ]
-  import_dirs = [ "//third_party/protobuf/src" ]
+  import_protobuf_full = true
   generate_python = false
   cc_generator_options = "lite"
 }

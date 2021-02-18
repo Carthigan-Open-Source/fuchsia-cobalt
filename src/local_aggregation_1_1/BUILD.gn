@@ -9,7 +9,7 @@ import("//third_party/protobuf/proto_library.gni")
 proto_library("proto") {
   proto_in_dir = "$cobalt_root"
   sources = [ "local_aggregation.proto" ]
-  import_dirs = [ "//third_party/protobuf/src" ]
+  import_protobuf_full = true
   generate_python = false
   cc_generator_options = "lite"
 

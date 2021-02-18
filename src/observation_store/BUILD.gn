@@ -14,10 +14,10 @@ proto_library("observation_store_internal_proto") {
   sources = [ "observation_store_internal.proto" ]
   extra_configs = [ "$cobalt_root:cobalt_config" ]
   import_dirs = [
-    "//third_party/protobuf/src",
     "$cobalt_root",
     "$cobalt_root/src/pb",
   ]
+  import_protobuf_full = true
   cc_generator_options = "lite"
   generate_python = false
   deps = [
