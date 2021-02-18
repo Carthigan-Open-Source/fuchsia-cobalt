@@ -141,6 +141,85 @@ func TestValidateWindowSize(t *testing.T) {
 	}
 }
 
+func TestValidateMinValueMaxValueWithAddedPrivacy(t *testing.T) {
+	var required = []config.ReportDefinition_ReportType{
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+	}
+	type args struct {
+		reportTypes []config.ReportDefinition_ReportType
+		minValue    int64
+		maxValue    int64
+	}
+	var tests = []struct {
+		input args
+		valid bool
+	}{
+		// Valid reports: at least one of min value and max value should be set
+		{args{required, 0, 1}, true},
+		{args{required, -1, 1}, true},
+		{args{required, 1, 1}, true},
+		// Invalid reports: at least one of min value and max value should be set
+		{args{required, 0, 0}, false},
+		// Invalid reports: min value is larger than max value
+		{args{required, 2, 1}, false},
+	}
+	for _, test := range tests {
+		for _, reportType := range test.input.reportTypes {
+			r := makeValidReportWithType(reportType)
+			r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+			r.MinValue = test.input.minValue
+			r.MaxValue = test.input.maxValue
+			err := validateMinValueMaxValue(r)
+
+			if test.valid && err != nil {
+				t.Errorf("rejected valid report of type %v with error: %v", reportType, err)
+			} else if !test.valid && err == nil {
+				t.Errorf("accepted invalid report of type %v and (min_value, max_value) = (%d, %d)",
+					reportType, test.input.minValue, test.input.maxValue)
+			}
+		}
+	}
+}
+
+func TestValidateMaxCountWithAddedPrivacy(t *testing.T) {
+	var required = []config.ReportDefinition_ReportType{
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_STRING_COUNTS,
+	}
+	type args struct {
+		reportTypes []config.ReportDefinition_ReportType
+		maxCount    uint64
+	}
+	var tests = []struct {
+		input args
+		valid bool
+	}{
+		// Valid reports: max count should be set
+		{args{required, 1}, true},
+		// Invalid reports: max count should be set
+		{args{required, 0}, false},
+	}
+	for _, test := range tests {
+		for _, reportType := range test.input.reportTypes {
+			r := makeValidReportWithType(reportType)
+			r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+			r.MaxCount = test.input.maxCount
+			err := validateMaxCount(r)
+
+			if test.valid && err != nil {
+				t.Errorf("rejected valid report of type %v with error: %v", reportType, err)
+			} else if !test.valid && err == nil {
+				t.Errorf("accepted invalid report of type %v and max_count = %d",
+					reportType, test.input.maxCount)
+			}
+		}
+	}
+}
+
 // Test that local_privacy_noise_level must be set if the report type is SIMPLE_OCCURRENCE_COUNT.
 func TestValidateReportDefinitionForSimpleOccurrenceCount(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
@@ -582,41 +661,6 @@ func TestValidateHasNoFieldsDeprecatedInCobalt11(t *testing.T) {
 
 	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err == nil {
 		t.Error("Accepted non-Cobalt 1.1 report with aggregation_window set.")
-	}
-}
-
-func TestValidateMinMaxValue(t *testing.T) {
-	r := config.ReportDefinition{}
-
-	if err := validateMinValueMaxValue(r); err == nil {
-		t.Error("Accepted min_value and max_value not set.")
-	}
-
-	r = config.ReportDefinition{
-		MinValue: 3,
-		MaxValue: 3,
-	}
-
-	if err := validateMinValueMaxValue(r); err == nil {
-		t.Error("Accepted report with min_value == max_value.")
-	}
-
-	r = config.ReportDefinition{
-		MinValue: 10,
-		MaxValue: 3,
-	}
-
-	if err := validateMinValueMaxValue(r); err == nil {
-		t.Error("Accepted report with min_value > max_value.")
-	}
-
-	r = config.ReportDefinition{
-		MinValue: -10,
-		MaxValue: 3,
-	}
-
-	if err := validateMinValueMaxValue(r); err != nil {
-		t.Errorf("Failed to validate valid min_value max_value combination: %v", err)
 	}
 }
 

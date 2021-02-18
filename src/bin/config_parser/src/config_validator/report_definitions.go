@@ -192,10 +192,14 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 
 	if r.PrivacyLevel == config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
 		reportErrors.addError("privacy_level", fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType))
-	} else if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
-		if err := validateReportWithPrivacy(r); err != nil {
-			reportErrors.addError("privacy", err)
-		}
+	}
+
+	if err := validateMinValueMaxValue(r); err != nil {
+		reportErrors.addError("min_value or max_value", err)
+	}
+
+	if err := validateMaxCount(r); err != nil {
+		reportErrors.addError("max_count", err)
 	}
 
 	if err := validateLocalAggregationPeriod(r); err != nil {
@@ -249,34 +253,6 @@ func validateReportsDeprecatedInCobalt11(r config.ReportDefinition) error {
 		return validateNumericAggregationReportDef(r)
 	}
 
-	return nil
-}
-
-func validateReportWithPrivacy(r config.ReportDefinition) error {
-	switch r.ReportType {
-	case
-		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
-		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
-		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
-		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-		config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
-		if err := validateMinValueMaxValue(r); err != nil {
-			return err
-		}
-	case
-		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		config.ReportDefinition_STRING_COUNTS:
-		if err := validateMaxCount(r); err != nil {
-			return err
-		}
-	case config.ReportDefinition_FLEETWIDE_MEANS:
-		if err := validateMinValueMaxValue(r); err != nil {
-			return err
-		}
-		if err := validateMaxCount(r); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 
@@ -451,23 +427,73 @@ func validatePercentiles(r config.ReportDefinition) error {
 	return nil
 }
 
-func validateMaxCount(r config.ReportDefinition) error {
-	if r.MaxCount == 0 {
-		return fmt.Errorf("max_count must be set for reports of type %s", r.ReportType)
-	}
+func validateMinValueMaxValue(r config.ReportDefinition) error {
+	switch r.PrivacyLevel {
+	case
+		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN,
+		config.ReportDefinition_NO_ADDED_PRIVACY:
+		return nil
+	case
+		config.ReportDefinition_LOW_PRIVACY,
+		config.ReportDefinition_MEDIUM_PRIVACY,
+		config.ReportDefinition_HIGH_PRIVACY:
+		switch r.ReportType {
+		case
+			config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+			config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+			config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+			config.ReportDefinition_FLEETWIDE_MEANS:
+			if r.MaxValue == 0 && r.MinValue == 0 {
+				return fmt.Errorf("min_value and max_value must be set for reports of type %s", r.ReportType)
+			}
 
+			if r.MaxValue < r.MinValue {
+				return fmt.Errorf("min_value must be less than or equal to max_value: %v > %v", r.MinValue, r.MaxValue)
+			}
+		case
+			config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+			config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+			config.ReportDefinition_STRING_COUNTS:
+			return nil
+		default:
+			return fmt.Errorf("unrecognized report type %s", r.ReportType)
+		}
+	}
 	return nil
 }
 
-func validateMinValueMaxValue(r config.ReportDefinition) error {
-	if r.MaxValue == 0 && r.MinValue == 0 {
-		return fmt.Errorf("min_value and max_value must be set for reports of type %s", r.ReportType)
+func validateMaxCount(r config.ReportDefinition) error {
+	switch r.PrivacyLevel {
+	case
+		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN,
+		config.ReportDefinition_NO_ADDED_PRIVACY:
+		return nil
+	case
+		config.ReportDefinition_LOW_PRIVACY,
+		config.ReportDefinition_MEDIUM_PRIVACY,
+		config.ReportDefinition_HIGH_PRIVACY:
+		switch r.ReportType {
+		case
+			config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+			config.ReportDefinition_STRING_COUNTS,
+			config.ReportDefinition_FLEETWIDE_MEANS:
+			if r.MaxCount == 0 {
+				return fmt.Errorf("max_count must be set for reports of type %s", r.ReportType)
+			}
+		case
+			config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+			config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+			config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+			config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:
+			return nil
+		default:
+			return fmt.Errorf("unrecognized report type %s", r.ReportType)
+		}
 	}
-
-	if r.MaxValue <= r.MinValue {
-		return fmt.Errorf("min_value must be smaller than max_value: %v >= %v", r.MinValue, r.MaxValue)
-	}
-
 	return nil
 }
 
