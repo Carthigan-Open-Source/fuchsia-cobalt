@@ -36,7 +36,7 @@ std::vector<TimeInfo> BackfillManager::CalculateBackfill(TimeInfo start_time, Ti
   } else {
     uint32_t start_hour_id = std::max(start_time.hour_id + 1, backstop_hour);
     int64_t start_epoch = util::DayIndexToUnixSeconds(backstop_day);
-    int64_t end_epoch = util::DayIndexToUnixSeconds(end_time.day_index + 1);
+    int64_t end_epoch = util::DayIndexToUnixSeconds(end_time.day_index + 2);
     for (int64_t epoch = start_epoch; epoch < end_epoch; epoch += util::kNumUnixSecondsPerHour) {
       uint32_t current_hour_id = util::TimeToHourId(
           std::chrono::system_clock::to_time_t(util::FromUnixSeconds(epoch)), time_zone);

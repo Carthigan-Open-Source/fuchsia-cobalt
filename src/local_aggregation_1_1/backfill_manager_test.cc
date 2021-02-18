@@ -43,6 +43,21 @@ TEST(BackfillManager, HourlyBackfill) {
   ASSERT_EQ(hour_sequence, std::vector<uint32_t>({10003, 10005, 10007, 10009, 10011}));
 }
 
+TEST(BackfillManager, HourlyBackfillEdgecase) {
+  BackfillManager manager(2);
+
+  // This edgecase was discovered in testing.
+  // When end_epoch is set to end.day_index + 1, this will fail.
+  // When end_epoch is set to end.day_index + 2, this passes.
+  auto start = TimeInfo::FromHourId(0);
+  auto end = TimeInfo{18675, 896489};
+
+  std::vector<uint32_t> hour_sequence =
+      ToHourIds(manager.CalculateBackfill(start, end, MetricDefinition_TimeZonePolicy_UTC, false));
+
+  ASSERT_EQ(hour_sequence[hour_sequence.size() - 1], 896489);
+}
+
 TEST(BackfillManager, HourlyBackstopDayAligned) {
   BackfillManager manager(1);
   const uint32_t kStartDayIndex = 100;

@@ -242,10 +242,7 @@ TimeInfo TimeInfo::FromTimePointPrevious(std::chrono::system_clock::time_point t
   TimeInfo data;
   data.day_index = TimeToDayIndex(current_time_t, time_zone) - 1;
 
-  int64_t current_epoch = util::ToUnixSeconds(time);
-  current_epoch -= kNumUnixSecondsPerDay;
-  time_t last_hour_time_t =
-      std::chrono::system_clock::to_time_t(util::FromUnixSeconds(current_epoch));
+  time_t last_hour_time_t = std::chrono::system_clock::to_time_t(time - std::chrono::hours(1));
   data.hour_id = util::TimeToHourId(last_hour_time_t, time_zone);
 
   return data;

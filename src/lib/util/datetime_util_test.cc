@@ -419,4 +419,14 @@ TEST(DatetimeUtilTest, TimeToDayIndexTest) {
   }
 }
 
+TEST(DatetimeUtilTest, TimeInfoFromPrevious) {
+  auto time = util::FromUnixSeconds(1000000);
+
+  auto time_info_now = util::TimeInfo::FromTimePoint(time, MetricDefinition::UTC);
+  auto time_info_previous = util::TimeInfo::FromTimePointPrevious(time, MetricDefinition::UTC);
+
+  ASSERT_EQ(time_info_now.day_index - 1, time_info_previous.day_index);
+  ASSERT_EQ(time_info_now.hour_id - 2, time_info_previous.hour_id);
+}
+
 }  // namespace cobalt::util
