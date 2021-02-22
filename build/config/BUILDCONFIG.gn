@@ -111,6 +111,34 @@ set_default_toolchain("//build/toolchain:clang")
 
 target_sysroot = rebase_path("//sysroot")
 
+foreach(_target_type,
+        [
+          "action",
+          "action_foreach",
+        ]) {
+  template(_target_type) {
+    target(_target_type, target_name) {
+      forward_variables_from(invoker,
+                             "*",
+                             [
+                               "testonly",
+                               "visibility",
+                               "metadata",
+                             ])
+      forward_variables_from(invoker,
+                             [
+                               "testonly",
+                               "visibility",
+                             ])
+
+      not_needed([
+                   "hermetic_deps",
+                   "all_outputs_fresh",
+                 ])
+    }
+  }
+}
+
 template("executable") {
   target("executable", target_name) {
     forward_variables_from(invoker, [ "visibility" ])
