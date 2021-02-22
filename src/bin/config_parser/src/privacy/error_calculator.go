@@ -74,18 +74,17 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		contributionRange := report.MaxCount
 		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
 		errorEstimate = multipleContributionRapporRMSE(population, probBitFlip, contributionRange, discretization)
-	// TODO(jaredweinstein): Enable NumericStats once the formula is resolved.
-	// case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
-	//         if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
-	//                 return -1, err
-	//         }
-	//         errorEstimate = NumericStatsRapporRMSE(population, privacyEncodingParams, minDenominatorEstimate, report)
-	// case config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
-	//         if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
-	//                 return -1, err
-	//         }
-	//         population *= 24 // Hourly contribution interval: 24*population pseudo-users.
-	//         errorEstimate = NumericStatsRapporRMSE(population, privacyEncodingParams, minDenominatorEstimate, report)
+	case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
+		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+			return -1, err
+		}
+		errorEstimate = numericStatsRapporRMSE(population, probBitFlip, minDenominatorEstimate, discretization, report)
+	case config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
+		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
+			return -1, err
+		}
+		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
+		errorEstimate = numericStatsRapporRMSE(population, probBitFlip, minDenominatorEstimate, discretization, report)
 	case config.ReportDefinition_FLEETWIDE_MEANS:
 		if err := meanReportConfigurationError(report, minDenominatorEstimate); err != nil {
 			return -1, err
@@ -126,23 +125,18 @@ func multipleContributionRapporRMSE(population uint64, probBitFlip float64, cont
 	return estimate
 }
 
-// TODO(jaredweinstein): Add back NumericStats once the formula is resolved.
 // Compute 2D-RAPPOR RMSE for NumericStats reports.
-// func NumericStatsRapporRMSE(population uint64, params PrivacyEncodingParams, minDenominatorEstimate uint64, report *config.ReportDefinition) float64 {
-//         sigma := SingleContributionRapporRMSE(population, params)
-//         a := params.ProbBitFlip / (1 - 2*params.ProbBitFlip)
-//         M := uint64(math.Max(math.Abs(float64(report.MinValue)), math.Abs(float64(report.MaxValue))))
-//
-//         // Numerator is aggregated like FleetwideOccurrenceCounts.
-//         rmseNumerator := MultipleContributionRapporRMSE(population, params, M)
-//         mseNumerator := math.Pow(rmseNumerator, 2)
-//
-//         // Denominator is aggregated like UniqueDeviceCounts.
-//         rmseDenominator := SingleContributionRapporRMSE(population, params)
-//         mseDenominator := math.Pow(rmseDenominator, 2)
-//
-//         return meanRapporRMSE(mseNumerator, mseDenominator, sigma, a, float64(M), float64(minDenominatorEstimate))
-// }
+func numericStatsRapporRMSE(population uint64, probBitFlip float64, minDenominatorEstimate uint64, discretization uint64, report *config.ReportDefinition) float64 {
+	T := float64(math.Max(float64(-report.MinValue), float64(report.MaxValue)))
+	M := uint64(report.MaxValue - report.MinValue)
+
+	sigmaNum := multipleContributionRapporRMSE(population, probBitFlip, M, discretization)
+	alphaNum := probBitFlip * float64(M) / (1 - 2*probBitFlip)
+	sigmaDenom := singleContributionRapporRMSE(population, probBitFlip)
+	alphaDenom := probBitFlip / (1 - 2*probBitFlip)
+
+	return eThree(T, float64(minDenominatorEstimate), sigmaNum, alphaNum, sigmaDenom, alphaDenom)
+}
 
 // Compute 2D-RAPPOR RMSE for the FleetwideMeans report.
 func fleetwideMeansRapporRMSE(population uint64, probBitFlip float64, minDenominatorEstimate uint64, discretization uint64, report *config.ReportDefinition) float64 {
@@ -188,6 +182,21 @@ func eTwo(B float64, sigma float64, a float64, l float64) float64 {
 				h(-a*y/math.Pow(sigma, 2)))
 	}
 	return -quad.Fixed(f, l-B, 0, 10000, nil, 0)
+}
+
+func eThree(T float64, B float64, sigmaNum float64, alphaNum float64, sigmaDenom float64, alphaDenom float64) float64 {
+	f := func(y float64) float64 {
+		tOne := math.Sqrt(y) / (T + 1)
+		tTwo := math.Sqrt(y) * B / (math.Sqrt(y) + T + 1)
+		t := math.Max(tOne, tTwo)
+		return 2*math.Exp(-math.Pow(sigmaNum, 2)/math.Pow(alphaNum, 2)*
+			h(alphaNum*t/math.Pow(sigmaNum, 2))) +
+			2*math.Exp(-math.Pow(sigmaDenom, 2)/math.Pow(alphaDenom, 2)*
+				h(alphaDenom*t/math.Pow(sigmaDenom, 2)))
+
+	}
+	return quad.Fixed(f, 0, math.Inf(1), 10000, nil, 0)
+
 }
 
 func h(u float64) float64 {

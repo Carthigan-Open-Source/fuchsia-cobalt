@@ -77,20 +77,22 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 		MaxCount:                  20,
 	}
-	// uniqueDeviceNumericStats := config.ReportDefinition{
-	//         ReportName: "UniqueDeviceNumericStats",
-	//         ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
-	//         MaxValue:   1,
-	// }
-	// hourlyValueNumericStats := config.ReportDefinition{
-	//         ReportName: "HourlyDeviceNumericStats",
-	//         ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-	//         MaxValue:   1,
-	// }
-	// uniqueDeviceNumericStatsMissingMaxValue := config.ReportDefinition{
-	//         ReportName: "UniqueDeviceNumericStatsMissingMaxValue",
-	//         ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
-	// }
+	uniqueDeviceNumericStats := config.ReportDefinition{
+		ReportName: "UniqueDeviceNumericStats",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		MinValue:   0,
+		MaxValue:   1,
+	}
+	hourlyValueNumericStats := config.ReportDefinition{
+		ReportName: "HourlyValueNumericStats",
+		ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		MinValue:   0,
+		MaxValue:   1,
+	}
+	uniqueDeviceNumericStatsMissingMaxValue := config.ReportDefinition{
+		ReportName: "UniqueDeviceNumericStatsMissingMaxValue",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+	}
 	fleetwideMeans := config.ReportDefinition{
 		ReportName: "FleetwideMeans",
 		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
@@ -148,14 +150,14 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &fleetwideHistogramHighMax, 1, 10000, 0}, true, 1057.87447719305},
 
 		// Mean reports
-		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.027891803930152177},
-		// {args{&testMetric, &uniqueDeviceNumericStats, 10, 10000, 500}, true, 0.018650077285590205},
-		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 20000, 500}, true, 0.039654432133364455},
-		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 2000}, true, 0.006907368191507632},
-		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 500}, true, 0.14403990551821316},
-		// {args{&testMetric, &hourlyValueNumericStats, 10, 10000, 500}, true, 0.09424308127635954},
-		// {args{&testMetric, &hourlyValueNumericStats, 1, 20000, 500}, true, 0.20996453488325503},
-		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 2000}, true, 0.03425744055252169},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.05322079602809264},
+		{args{&testMetric, &uniqueDeviceNumericStats, 10, 10000, 500}, true, 0.05052783827668571},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 20000, 500}, true, 0.11687754910096394},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 2000}, true, 0.0028519041732824315},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 2000}, true, 0.08391065449924393},
+		{args{&testMetric, &hourlyValueNumericStats, 10, 10000, 2000}, true, 0.07965661465979317},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 20000, 2000}, true, 0.18931407076500353},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 5000}, true, 0.011480997122055539},
 
 		{args{&testMetric, &fleetwideMeans, 1, 10000, 500}, true, 1140.9529271415656},
 		{args{&testMetric, &fleetwideMeans, 10, 10000, 500}, true, 819.2029589502301},
@@ -169,9 +171,9 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &uniqueDeviceCount, 0, 100000, 0}, true, 0},
 
 		// Invalid input
-		// {args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},
-		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 0}, false, 0},
-		// {args{&testMetric, &uniqueDeviceNumericStatsMissingMaxValue, 1, 10000, 500}, false, 0},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 0}, false, 0},
+		{args{&testMetric, &uniqueDeviceNumericStatsMissingMaxValue, 1, 10000, 500}, false, 0},
 		{args{&testMetric, &fleetwideMeansMissingMaxValue, 1, 10000, 500}, false, 0},
 
 		// This report type is not currently supported.
