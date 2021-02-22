@@ -137,14 +137,14 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &hourlyValueHistogram, 1, 20000, 0}, true, 34.19422624116276},
 
 		// Multi-contribution reports
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 211.57489543860999},
-		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 149.7228828879947},
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 299.2120865869517},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 242.85533534365706},
+		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 214.6542376007753},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 343.4493089376658},
 		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 1004.9807533333975},
-		{args{&testMetric, &fleetwideOccurrenceCountNegativeValue, 1, 10000, 0}, true, 211.57489543860999},
-		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 264.4686192982625},
-		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 187.15360360999338},
-		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 374.0151082336897},
+		{args{&testMetric, &fleetwideOccurrenceCountNegativeValue, 1, 10000, 0}, true, 242.85533534365706},
+		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 280.3775386576355},
+		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 235.47432404848092},
+		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 396.51371775441487},
 		{args{&testMetric, &fleetwideHistogramHighMax, 1, 10000, 0}, true, 1057.87447719305},
 
 		// Mean reports
@@ -157,10 +157,10 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		// {args{&testMetric, &hourlyValueNumericStats, 1, 20000, 500}, true, 0.20996453488325503},
 		// {args{&testMetric, &hourlyValueNumericStats, 1, 10000, 2000}, true, 0.03425744055252169},
 
-		{args{&testMetric, &fleetwideMeans, 1, 10000, 500}, true, 1034.0131324817698},
-		{args{&testMetric, &fleetwideMeans, 10, 10000, 500}, true, 426.22967217469716},
-		{args{&testMetric, &fleetwideMeans, 1, 20000, 500}, true, 1619.5676003943095},
-		{args{&testMetric, &fleetwideMeans, 1, 10000, 2000}, true, 1.4456690853472534},
+		{args{&testMetric, &fleetwideMeans, 1, 10000, 500}, true, 1140.9529271415656},
+		{args{&testMetric, &fleetwideMeans, 10, 10000, 500}, true, 819.2029589502301},
+		{args{&testMetric, &fleetwideMeans, 1, 20000, 500}, true, 1702.9973681087847},
+		{args{&testMetric, &fleetwideMeans, 1, 10000, 2000}, true, 1.5632868282802292},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 500}, true, 2373.764851498005},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 10, 10000, 500}, true, 2239.957602630985},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 20000, 500}, true, 2453.988452255676},

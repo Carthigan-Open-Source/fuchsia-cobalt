@@ -170,7 +170,7 @@ func TestGetIntegerRangeForReport(t *testing.T) {
 		{&unsetReportTypeReport, false, 0},
 	}
 	for _, test := range tests {
-		result, err := getIntegerRangeSizeForReport(test.report)
+		result, err := GetIntegerRangeSizeForReport(test.report)
 		if test.valid && err != nil {
 			t.Errorf("getIntegerRangeSizeForReport() failed for report %s: %v", test.report.ReportName, err)
 		} else if !test.valid && err == nil {
@@ -478,6 +478,7 @@ func TestGetPrivacyEncodingParams(t *testing.T) {
 		epsilon    float64
 		population uint64
 		sparsity   uint64
+		rangeSize  uint64
 	}
 	var tests = []struct {
 		input    args
@@ -486,20 +487,22 @@ func TestGetPrivacyEncodingParams(t *testing.T) {
 	}{
 		// Valid input:
 		// The best-match key is {1.0, 10000, 10}.
-		{args{1.0, 15000, 5}, true, PrivacyEncodingParams{0.019537480548024178, 4}},
+		{args{1.0, 15000, 5, 4}, true, PrivacyEncodingParams{0.019537480548024178, 4}},
 		// The best-match key is {5.0, 10000, 1}.
-		{args{10.0, 15000, 1}, true, PrivacyEncodingParams{0.000906200148165226, 12}},
+		{args{10.0, 15000, 1, 12}, true, PrivacyEncodingParams{0.000906200148165226, 12}},
+		// The rangeSize is smaller than numIndexPoints.
+		{args{10.0, 15000, 1, 6}, true, PrivacyEncodingParams{0.000906200148165226, 6}},
 
 		// Invalid input:
 		// The target epsilon is smaller than all mapped epsilons.
-		{args{0.5, 10000, 1}, false, PrivacyEncodingParams{}},
+		{args{0.5, 10000, 1, 1}, false, PrivacyEncodingParams{}},
 		// The target population is smaller than all mapped populations.
-		{args{1.0, 5000, 1}, false, PrivacyEncodingParams{}},
+		{args{1.0, 5000, 1, 1}, false, PrivacyEncodingParams{}},
 		// The target sparsity is larger than all mapped sparsities.
-		{args{1.0, 10000, 100}, false, PrivacyEncodingParams{}},
+		{args{1.0, 10000, 100, 1}, false, PrivacyEncodingParams{}},
 	}
 	for _, test := range tests {
-		result, err := calc.GetPrivacyEncodingParams(test.input.epsilon, test.input.population, test.input.sparsity)
+		result, err := calc.GetPrivacyEncodingParams(test.input.epsilon, test.input.population, test.input.sparsity, test.input.rangeSize)
 		if test.valid && err != nil {
 			t.Errorf("GetPrivacyEncodingParams(%v, %v, %v) failed: %v", test.input.epsilon, test.input.population, test.input.sparsity, err)
 		} else if !test.valid && err == nil {
