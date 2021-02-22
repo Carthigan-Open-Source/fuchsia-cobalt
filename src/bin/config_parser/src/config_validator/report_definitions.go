@@ -430,9 +430,13 @@ func validatePercentiles(r config.ReportDefinition) error {
 func validateMinValueMaxValue(r config.ReportDefinition) error {
 	switch r.PrivacyLevel {
 	case
-		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN,
-		config.ReportDefinition_NO_ADDED_PRIVACY:
+		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN:
 		return nil
+	case
+		config.ReportDefinition_NO_ADDED_PRIVACY:
+		if r.MaxValue != 0 || r.MinValue != 0 {
+			return fmt.Errorf("min_value and max_value should not be set for reports with no added privacy")
+		}
 	case
 		config.ReportDefinition_LOW_PRIVACY,
 		config.ReportDefinition_MEDIUM_PRIVACY,
@@ -456,7 +460,9 @@ func validateMinValueMaxValue(r config.ReportDefinition) error {
 			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
 			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 			config.ReportDefinition_STRING_COUNTS:
-			return nil
+			if r.MinValue != 0 || r.MaxValue != 0 {
+				return fmt.Errorf("min_value and max_value should not be set for reports of type %s", r.ReportType)
+			}
 		default:
 			return fmt.Errorf("unrecognized report type %s", r.ReportType)
 		}
@@ -467,9 +473,13 @@ func validateMinValueMaxValue(r config.ReportDefinition) error {
 func validateMaxCount(r config.ReportDefinition) error {
 	switch r.PrivacyLevel {
 	case
-		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN,
-		config.ReportDefinition_NO_ADDED_PRIVACY:
+		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN:
 		return nil
+	case
+		config.ReportDefinition_NO_ADDED_PRIVACY:
+		if r.MaxCount != 0 {
+			return fmt.Errorf("max_count should not be set for reports with no added privacy")
+		}
 	case
 		config.ReportDefinition_LOW_PRIVACY,
 		config.ReportDefinition_MEDIUM_PRIVACY,
@@ -489,7 +499,10 @@ func validateMaxCount(r config.ReportDefinition) error {
 			config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
 			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:
-			return nil
+			if r.MaxCount != 0 {
+				return fmt.Errorf("max_count should not be set for reports of type %s", r.ReportType)
+			}
+
 		default:
 			return fmt.Errorf("unrecognized report type %s", r.ReportType)
 		}
