@@ -217,10 +217,13 @@ def _check_config(args):
     return
   if not args.skip_check_test_configs and not _check_test_configs(args):
     return
-  subprocess.check_call([
-      config_parser_bin, '-config_dir', args.config_dir, '-check_only',
-      '-privacy_encoding_params_file', args.privacy_encoding_params_file
-  ])
+  try:
+    subprocess.check_call([
+        config_parser_bin, '-config_dir', args.config_dir, '-check_only',
+        '-privacy_encoding_params_file', args.privacy_encoding_params_file
+    ])
+  except subprocess.CalledProcessError:
+    sys.exit(1)
 
 
 def _check_test_configs(args):
