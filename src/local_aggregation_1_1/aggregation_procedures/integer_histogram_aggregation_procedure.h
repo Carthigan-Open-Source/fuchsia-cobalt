@@ -5,9 +5,9 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_INTEGER_HISTOGRAM_AGGREGATION_PROCEDURE_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_INTEGER_HISTOGRAM_AGGREGATION_PROCEDURE_H_
 
+#include "src/lib/client/cpp/buckets_config.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/hourly_aggregation_procedure.h"
-#include "src/registry/buckets_config.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

@@ -9,13 +9,13 @@
 
 #include "src/algorithms/rappor/rappor_config_helper.h"
 #include "src/algorithms/rappor/rappor_encoder.h"
+#include "src/lib/client/cpp/buckets_config.h"
 #include "src/lib/crypto_util/hash.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/buckets_config.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/tracing.h"
 

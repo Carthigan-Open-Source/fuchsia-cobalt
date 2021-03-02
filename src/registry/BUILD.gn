@@ -55,17 +55,9 @@ go_library("cobalt_registry_proto_go") {
   deps = [ "//third_party/golibs:github.com/golang/protobuf" ]
 }
 
-source_set("buckets_config") {
-  sources = [
-    "buckets_config.cc",
-    "buckets_config.h",
-  ]
-  public_deps = [
-    ":cobalt_registry_proto",
-    "$cobalt_root/src:logging",
-  ]
-
-  public_configs = [ "$cobalt_root:cobalt_config" ]
+# TODO(zmbush) Delete once uses in fuchsia are removed
+group("buckets_config") {
+  public_deps = [ "$cobalt_root/src/lib/client/cpp:buckets_config" ]
 
   # TODO(zmbush): Make buckets_config accessible through //src/public
   #
@@ -76,19 +68,6 @@ source_set("buckets_config") {
     "//src/cobalt/bin/system-metrics/*",
     "//src/ui/scenic/*",
   ]
-}
-
-source_set("buckets_config_test") {
-  testonly = true
-  sources = [ "buckets_config_test.cc" ]
-  deps = [
-    ":buckets_config",
-    ":cobalt_registry_proto",
-    "$cobalt_root/src:logging",
-    "//third_party/gflags",
-    "//third_party/googletest:gtest",
-  ]
-  configs += [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("project_configs") {
@@ -145,7 +124,6 @@ group("tests") {
   testonly = true
 
   deps = [
-    ":buckets_config_test",
     ":packed_event_codes_test",
     ":project_configs_test",
   ]
