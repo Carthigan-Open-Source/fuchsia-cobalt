@@ -120,7 +120,10 @@ func multipleContributionRapporRMSE(population uint64, probBitFlip float64, cont
 
 	var estimate = n * p * (1 - p) / math.Pow((1-2*p), 2)
 	estimate = estimate * (2*math.Pow(r, 3) + 3*math.Pow(r, 2) + r) / 6
-	estimate = estimate + (n / 4)
+	if contributionRange > discretization {
+		// Add rounding error.
+		estimate += n / 4
+	}
 	estimate = m / r * math.Sqrt(estimate)
 	return estimate
 }
