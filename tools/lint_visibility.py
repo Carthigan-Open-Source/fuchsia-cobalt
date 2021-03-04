@@ -36,8 +36,6 @@ out_of_tree_visibility_whitelist = {
         '//src/system_data:system_data',
     ],
     '//src/cobalt/bin/app:lib': ['//src/logger:logger'],
-    '//src/cobalt/bin/system-metrics/*': ['//src/registry:buckets_config'],
-    '//src/ui/scenic/*': ['//src/registry:buckets_config'],
 }
 
 

@@ -55,21 +55,6 @@ go_library("cobalt_registry_proto_go") {
   deps = [ "//third_party/golibs:github.com/golang/protobuf" ]
 }
 
-# TODO(zmbush) Delete once uses in fuchsia are removed
-group("buckets_config") {
-  public_deps = [ "$cobalt_root/src/lib/client/cpp:buckets_config" ]
-
-  # TODO(zmbush): Make buckets_config accessible through //src/public
-  #
-  # This is the list of targets that currently use this library out-of-tree.
-  #
-  # DO NOT ADD TO THIS LIST.
-  visibility += [
-    "//src/cobalt/bin/system-metrics/*",
-    "//src/ui/scenic/*",
-  ]
-}
-
 source_set("project_configs") {
   sources = [
     "project_configs.cc",

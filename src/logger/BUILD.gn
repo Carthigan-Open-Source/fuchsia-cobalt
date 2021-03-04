@@ -98,8 +98,8 @@ source_set("encoder") {
     ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/algorithms/rappor:rappor_config_helper",
+    "$cobalt_root/src/lib/client/cpp:buckets_config",
     "$cobalt_root/src/pb:metadata_builder",
-    "$cobalt_root/src/registry:buckets_config",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "$cobalt_root/src/registry:packed_event_codes",
     "$cobalt_root/src/system_data:client_secret",
@@ -460,9 +460,9 @@ source_set("privacy_encoder") {
     "$cobalt_root/src/algorithms/privacy:numeric_encoding",
     "$cobalt_root/src/algorithms/privacy:rappor",
     "$cobalt_root/src/algorithms/random:random",
+    "$cobalt_root/src/lib/client/cpp:buckets_config",
     "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/pb",
-    "$cobalt_root/src/registry:buckets_config",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
 }
