@@ -273,8 +273,7 @@ source_set("fake_logger") {
     "//third_party/googletest:gtest",
   ]
   public_configs = [ "$cobalt_root:cobalt_config" ]
-
-  visibility += [ "//src/cobalt/bin/*" ]
+  visibility += [ "//src/cobalt/bin/app:cobalt_app_unittests" ]
 }
 
 source_set("logger_test_utils") {
@@ -300,7 +299,7 @@ source_set("logger_test_utils") {
     "//third_party/googletest:gtest",
   ]
   public_configs = [ "$cobalt_root:cobalt_config" ]
-  visibility += [ "//src/cobalt/bin/*" ]
+  visibility += [ "//src/cobalt/bin/app:cobalt_app_unittests" ]
 }
 
 source_set("event_loggers_test") {

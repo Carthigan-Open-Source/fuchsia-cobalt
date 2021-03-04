@@ -17,25 +17,32 @@ global_visibility_whitelist = ['//src/public', '//src/lib/client']
 
 # This is the list of targets that are currently used out-of-tree.
 #
-# Any new targets used outside of the tree should be accessible through //src/public
+# Any new targets used outside of the tree should be accessible through //src/public or //src/lib/client
 #
 # DO NOT ADD ANY NEW ENTRIES TO THIS DICT
 out_of_tree_visibility_whitelist = {
-    '//src/cobalt/bin/*': [
-        '//src/lib/clearcut:clearcut',
-        '//src/lib/statusor:statusor',
-        '//src/lib/util:clock',
-        '//src/lib/util:datetime_util',
+    '//src/cobalt/bin/app:cobalt_app_unittests': [
+        '//src/logger:fake_logger',
+        '//src/logger:logger_test_utils',
+    ],
+    '//src/cobalt/bin/app:lib': [
         '//src/lib/util:file_util',
         '//src/lib/util:pem_util',
         '//src/lib/util:posix_file_system',
-        '//src/logger:fake_logger',
-        '//src/logger:logger_test_utils',
-        '//src/registry:cobalt_registry_proto',
+        '//src/logger:logger',
         '//src/system_data:configuration_data',
         '//src/system_data:system_data',
     ],
-    '//src/cobalt/bin/app:lib': ['//src/logger:logger'],
+    '//src/cobalt/bin/testapp:cobalt_testapp': [
+        '//src/lib/util:clock',
+        '//src/lib/util:datetime_util',
+        '//src/registry:cobalt_registry_proto',
+    ],
+    '//src/cobalt/bin/utils:clock': ['//src/lib/util:clock'],
+    '//src/cobalt/bin/utils:fuchsia_http_client': [
+        '//src/lib/clearcut:clearcut',
+        '//src/lib/statusor:statusor',
+    ],
 }
 
 

@@ -30,7 +30,7 @@ source_set("clearcut") {
     "$cobalt_root/src/logger:internal_metrics",
     "//third_party/abseil-cpp",
   ]
-  visibility += [ "//src/cobalt/bin/*" ]
+  visibility += [ "//src/cobalt/bin/utils:fuchsia_http_client" ]
 }
 
 source_set("uploader_test") {

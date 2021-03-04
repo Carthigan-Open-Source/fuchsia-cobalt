@@ -4,7 +4,7 @@
 
 visibility = [
   "$cobalt_root/*",
-  "//src/cobalt/bin/*",
+  "//src/cobalt/bin/utils:fuchsia_http_client",
 ]
 
 static_library("statusor") {
