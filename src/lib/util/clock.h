@@ -12,16 +12,9 @@
 #include <sstream>
 #include <string>
 
-namespace cobalt {
-namespace util {
+#include "src/public/lib/clock_interfaces.h"
 
-// Allows us to mock out a clock for tests.
-class SystemClockInterface {
- public:
-  virtual ~SystemClockInterface() = default;
-
-  virtual std::chrono::system_clock::time_point now() = 0;
-};
+namespace cobalt::util {
 
 // A wrapper around another SystemClockInterface.
 //
@@ -45,13 +38,6 @@ class SystemClock : public SystemClockInterface {
 };
 
 // Allows us to mock out a clock for tests.
-class SteadyClockInterface {
- public:
-  virtual ~SteadyClockInterface() = default;
-
-  virtual std::chrono::steady_clock::time_point now() = 0;
-};
-
 // A clock that returns the real system time.
 class SteadyClock : public SteadyClockInterface {
  public:
@@ -109,16 +95,6 @@ class IncrementingSystemClock : public SystemClockInterface {
       std::chrono::system_clock::time_point(std::chrono::system_clock::duration(0));
   std::chrono::system_clock::duration increment_ = std::chrono::system_clock::duration(1);
   std::function<void(std::chrono::system_clock::time_point)> callback_;
-};
-
-// An abstract interface to a clock that refuses to provide the time if a quality condition is not
-// satisfied; for example, if the clock has not been initialized from a trustworthy source.
-class ValidatedClockInterface {
- public:
-  virtual ~ValidatedClockInterface() = default;
-
-  // Returns the current time if an accurate clock is avaliable or nullopt otherwise.
-  virtual std::optional<std::chrono::system_clock::time_point> now() = 0;
 };
 
 // A clock that returns an incrementing sequence of tics each time it is called.
@@ -225,7 +201,6 @@ class FakeValidatedClock : public util::ValidatedClockInterface {
   std::deque<bool> accurate_sequence_{false};
 };
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_CLOCK_H_

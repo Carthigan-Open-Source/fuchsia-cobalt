@@ -5,3 +5,7 @@ source_set("http_client") {
     "$cobalt_root/src/lib/util:status",
   ]
 }
+
+source_set("clock_interfaces") {
+  sources = [ "clock_interfaces.h" ]
+}
