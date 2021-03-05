@@ -15,7 +15,6 @@ proto_library("clearcut_proto") {
 
 source_set("clearcut") {
   sources = [
-    "http_client.h",
     "uploader.cc",
     "uploader.h",
   ]
@@ -28,6 +27,7 @@ source_set("clearcut") {
     "$cobalt_root/src/lib/util:sleeper",
     "$cobalt_root/src/lib/util:status",
     "$cobalt_root/src/logger:internal_metrics",
+    "$cobalt_root/src/public/lib:http_client",
     "//third_party/abseil-cpp",
   ]
   visibility += [ "//src/cobalt/bin/utils:fuchsia_http_client" ]
