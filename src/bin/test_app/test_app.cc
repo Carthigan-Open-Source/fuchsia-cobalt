@@ -397,7 +397,7 @@ class TestAppPipeline : public TargetPipelineInterface {
     return cobalt::util::ReadNonEmptyTextFile(FLAGS_shuffler_tink_keyset_file).ValueOrDie();
   }
 
-  [[nodiscard]] std::unique_ptr<lib::clearcut::HTTPClient> TakeHttpClient() override {
+  [[nodiscard]] std::unique_ptr<lib::HTTPClient> TakeHttpClient() override {
     return std::make_unique<lib::clearcut::CurlHTTPClient>();
   }
 

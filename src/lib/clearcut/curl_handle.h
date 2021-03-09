@@ -11,14 +11,13 @@
 
 #include <curl/curl.h>
 
-#include "src/lib/clearcut/http_client.h"
 #include "src/lib/statusor/status_macros.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/status.h"
+#include "src/public/lib/http_client.h"
 
 namespace cobalt::lib::clearcut {
 
-using clearcut::HTTPResponse;
 using lib::statusor::StatusOr;
 using util::Status;
 

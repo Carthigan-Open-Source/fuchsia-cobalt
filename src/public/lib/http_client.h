@@ -83,11 +83,4 @@ class HTTPClient {
 
 }  // namespace cobalt::lib
 
-// TODO(zmbush) Remove alias once it is no longer used
-namespace cobalt::lib::clearcut {
-using HTTPClient = HTTPClient;
-using HTTPRequest = HTTPRequest;
-using HTTPResponse = HTTPResponse;
-}  // namespace cobalt::lib::clearcut
-
 #endif  // COBALT_SRC_PUBLIC_LIB_HTTP_CLIENT_H_

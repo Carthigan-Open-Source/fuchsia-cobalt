@@ -48,11 +48,10 @@ const std::chrono::seconds kMaxSeconds = UploadScheduler::kMaxSeconds;
 constexpr int kHttpOk = 200;
 constexpr int kHttpInternalServerError = 500;
 
-class FakeHTTPClient : public lib::clearcut::HTTPClient {
+class FakeHTTPClient : public lib::HTTPClient {
  public:
-  std::future<StatusOr<lib::clearcut::HTTPResponse>> Post(
-      lib::clearcut::HTTPRequest request,
-      std::chrono::steady_clock::time_point /*ignored*/) override {
+  std::future<StatusOr<lib::HTTPResponse>> Post(
+      lib::HTTPRequest request, std::chrono::steady_clock::time_point /*ignored*/) override {
     std::unique_lock<std::mutex> lock(mutex);
 
     lib::clearcut::LogRequest req;
@@ -70,12 +69,12 @@ class FakeHTTPClient : public lib::clearcut::HTTPClient {
     }
     send_call_count++;
 
-    lib::clearcut::HTTPResponse response;
+    lib::HTTPResponse response;
     response.http_code = http_response_code_to_return;
     lib::clearcut::LogResponse resp;
     resp.SerializeToString(&response.response);
 
-    std::promise<StatusOr<lib::clearcut::HTTPResponse>> response_promise;
+    std::promise<StatusOr<lib::HTTPResponse>> response_promise;
     response_promise.set_value(std::move(response));
 
     return response_promise.get_future();

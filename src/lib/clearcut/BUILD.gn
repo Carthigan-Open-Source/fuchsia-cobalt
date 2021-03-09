@@ -30,7 +30,6 @@ source_set("clearcut") {
     "$cobalt_root/src/public/lib:http_client",
     "//third_party/abseil-cpp",
   ]
-  visibility += [ "//src/cobalt/bin/utils:fuchsia_http_client" ]
 }
 
 source_set("uploader_test") {

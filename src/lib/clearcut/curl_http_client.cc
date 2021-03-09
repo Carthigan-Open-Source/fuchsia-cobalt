@@ -11,10 +11,6 @@
 
 namespace cobalt::lib::clearcut {
 
-using clearcut::HTTPClient;
-using clearcut::HTTPRequest;
-using clearcut::HTTPResponse;
-
 bool CurlHTTPClient::global_init_called_ = false;
 
 CurlHTTPClient::CurlHTTPClient() {

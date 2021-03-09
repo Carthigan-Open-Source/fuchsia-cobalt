@@ -10,12 +10,12 @@
 #include <vector>
 
 #include "src/lib/clearcut/clearcut.pb.h"
-#include "src/lib/clearcut/http_client.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/sleeper.h"
 #include "src/lib/util/status.h"
 #include "src/logger/internal_metrics.h"
+#include "src/public/lib/http_client.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::lib::clearcut {
@@ -27,27 +27,25 @@ static const int64_t kInitialBackoffMillis = 250;
 // An interface used by cobalt::uploader::ShippingManager for uploading data to clearcut.
 class ClearcutUploaderInterface {
  public:
-   virtual ~ClearcutUploaderInterface() = default;
+  virtual ~ClearcutUploaderInterface() = default;
 
-   // Uploads the |log_request|  with retries.
-   virtual Status UploadEvents(LogRequest *log_request, int32_t max_retries) = 0;
+  // Uploads the |log_request|  with retries.
+  virtual Status UploadEvents(LogRequest *log_request, int32_t max_retries) = 0;
 
-    // Uploads the |log_request|  with kMaxRetries retries.
-   Status UploadEvents(LogRequest *log_request) {
-     return UploadEvents(log_request, kMaxRetries);
-   }
+  // Uploads the |log_request|  with kMaxRetries retries.
+  Status UploadEvents(LogRequest *log_request) { return UploadEvents(log_request, kMaxRetries); }
 
-   // Resets the internal metrics to use the provided logger.
-   void ResetInternalMetrics(logger::LoggerInterface *internal_logger = nullptr) {
+  // Resets the internal metrics to use the provided logger.
+  void ResetInternalMetrics(logger::LoggerInterface *internal_logger = nullptr) {
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
-   }
+  }
 
-   [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
+  [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
     return internal_metrics_.get();
-   };
+  };
 
  protected:
-   // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
+  // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
   std::unique_ptr<logger::InternalMetrics> internal_metrics_;
 };
 
@@ -78,7 +76,7 @@ class ClearcutUploader : public ClearcutUploaderInterface {
                    std::unique_ptr<cobalt::util::SleeperInterface> sleeper =
                        std::make_unique<cobalt::util::Sleeper>());
 
-  Status UploadEvents(LogRequest* log_request, int32_t max_retries) override;
+  Status UploadEvents(LogRequest *log_request, int32_t max_retries) override;
 
  private:
   // Tries once to upload |log_request|.

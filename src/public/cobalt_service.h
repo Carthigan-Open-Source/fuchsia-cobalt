@@ -10,7 +10,6 @@
 #include <memory>
 #include <string>
 
-#include "src/lib/clearcut/http_client.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/encrypted_message_util.h"
@@ -25,6 +24,7 @@
 #include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
+#include "src/public/lib/http_client.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/system_data.h"
 #include "src/uploader/shipping_manager.h"

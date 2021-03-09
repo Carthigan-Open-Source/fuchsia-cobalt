@@ -40,7 +40,6 @@ out_of_tree_visibility_whitelist = {
     ],
     '//src/cobalt/bin/utils:clock': ['//src/lib/util:clock'],
     '//src/cobalt/bin/utils:fuchsia_http_client': [
-        '//src/lib/clearcut:clearcut',
         '//src/lib/statusor:statusor',
     ],
 }

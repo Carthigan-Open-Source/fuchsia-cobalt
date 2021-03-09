@@ -5,22 +5,22 @@
 #ifndef COBALT_SRC_LIB_CLEARCUT_CURL_HTTP_CLIENT_H_
 #define COBALT_SRC_LIB_CLEARCUT_CURL_HTTP_CLIENT_H_
 
-#include "src/lib/clearcut/http_client.h"
 #include "src/lib/statusor/statusor.h"
+#include "src/public/lib/http_client.h"
 
 namespace cobalt::lib::clearcut {
 
 using lib::statusor::StatusOr;
 
-// CurlHTTPClient implements clearcut::HTTPClient with a curl backend. This is
+// CurlHTTPClient implements HTTPClient with a curl backend. This is
 // a basic implementation that is designed to be used on linux clients (not
 // fuchsia).
-class CurlHTTPClient : public clearcut::HTTPClient {
+class CurlHTTPClient : public HTTPClient {
  public:
   CurlHTTPClient();
 
-  StatusOr<clearcut::HTTPResponse> PostSync(
-      clearcut::HTTPRequest request, std::chrono::steady_clock::time_point deadline) override;
+  StatusOr<HTTPResponse> PostSync(HTTPRequest request,
+                                  std::chrono::steady_clock::time_point deadline) override;
 
   static bool global_init_called_;
 };

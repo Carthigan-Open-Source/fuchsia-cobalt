@@ -7,13 +7,13 @@
 
 #include <memory>
 
-#include "src/lib/clearcut/http_client.h"
 #include "src/lib/clearcut/uploader.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context.h"
 #include "src/public/activity_listener_interface.h"
+#include "src/public/lib/http_client.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/configuration_data.h"
@@ -50,15 +50,13 @@ class TargetPipelineInterface {
   // The URL for the desired clearcut endpoint.
   [[nodiscard]] virtual std::string clearcut_endpoint() const { return ""; };
 
-  // Returns an implementation of lib::clearcut::HTTPClient. Will be used for uploading data in the
+  // Returns an implementation of lib::HTTPClient. Will be used for uploading data in the
   // ShippingManager.
   //
   // Note, that it is used to create cobalt::lib::ClearcutUploader that uses HTTP
   // requests for uploading to clearcut.
   // If TakeClearcutUploader is overridden then there is no need to override this method.
-  [[nodiscard]] virtual std::unique_ptr<lib::clearcut::HTTPClient> TakeHttpClient() {
-    return nullptr;
-  }
+  [[nodiscard]] virtual std::unique_ptr<lib::HTTPClient> TakeHttpClient() { return nullptr; }
 
   // Returns an implementation of lib::clearcut::ClearcutUploaderInterface. Will be used for
   // uploading data in the ShippingManager. If it is not set uploader will be created using
@@ -85,8 +83,7 @@ class LocalPipeline : public TargetPipelineInterface {
 class TargetPipeline : public TargetPipelineInterface {
  public:
   TargetPipeline(system_data::Environment environment, std::string shuffler_encryption_key,
-                 std::string analyzer_encryption_key,
-                 std::unique_ptr<lib::clearcut::HTTPClient> http_client,
+                 std::string analyzer_encryption_key, std::unique_ptr<lib::HTTPClient> http_client,
                  size_t clearcut_max_retries = kDefaultClearcutMaxRetries)
       : TargetPipelineInterface(environment),
         shuffler_encryption_key_(std::move(shuffler_encryption_key)),
@@ -114,7 +111,7 @@ class TargetPipeline : public TargetPipelineInterface {
     }
     return kDefaultClearcutEndpoint;
   };
-  [[nodiscard]] std::unique_ptr<lib::clearcut::HTTPClient> TakeHttpClient() override {
+  [[nodiscard]] std::unique_ptr<lib::HTTPClient> TakeHttpClient() override {
     return std::move(http_client_);
   }
   [[nodiscard]] size_t clearcut_max_retries() const override { return clearcut_max_retries_; }
@@ -122,7 +119,7 @@ class TargetPipeline : public TargetPipelineInterface {
  private:
   std::string shuffler_encryption_key_;
   std::string analyzer_encryption_key_;
-  std::unique_ptr<lib::clearcut::HTTPClient> http_client_;
+  std::unique_ptr<lib::HTTPClient> http_client_;
   size_t clearcut_max_retries_;
 };
 
