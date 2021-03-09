@@ -11,11 +11,6 @@ source_set("clock") {
   sources = [ "clock.h" ]
   public_deps = [ "$cobalt_root/src/public/lib:clock_interfaces" ]
   public_configs = [ "$cobalt_root:cobalt_config" ]
-
-  visibility += [
-    "//src/cobalt/bin/utils:clock",
-    "//src/cobalt/bin/testapp:cobalt_testapp",
-  ]
 }
 
 source_set("sleeper") {
