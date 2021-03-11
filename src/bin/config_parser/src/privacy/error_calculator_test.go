@@ -35,47 +35,40 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 	}
 	uniqueDeviceHistogram := config.ReportDefinition{
-		ReportName:                "UniqueDeviceHistograms",
-		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		ReportName: "UniqueDeviceHistograms",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
 	}
 	hourlyValueHistogram := config.ReportDefinition{
-		ReportName:                "HourlyValueHistograms",
-		ReportType:                config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		ReportName: "HourlyValueHistograms",
+		ReportType: config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 	}
 	fleetwideOccurrenceCount := config.ReportDefinition{
-		ReportName:                "FleetwideOccurrenceCounts",
-		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxValue:                  5,
-		MinValue:                  1,
+		ReportName: "FleetwideOccurrenceCounts",
+		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		MaxValue:   5,
+		MinValue:   1,
 	}
 	fleetwideOccurrenceCountHighMax := config.ReportDefinition{
-		ReportName:                "FleetwideOccurrenceCountsWithHighMaxValue",
-		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxValue:                  20,
-		MinValue:                  1,
+		ReportName: "FleetwideOccurrenceCountsWithHighMaxValue",
+		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		MaxValue:   20,
+		MinValue:   1,
 	}
 	fleetwideOccurrenceCountNegativeValue := config.ReportDefinition{
-		ReportName:                "FleetwideOccurrenceCountsNegativeValue",
-		ReportType:                config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxValue:                  -1,
-		MinValue:                  -5,
+		ReportName: "FleetwideOccurrenceCountsNegativeValue",
+		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		MaxValue:   -1,
+		MinValue:   -5,
 	}
 	fleetwideHistogram := config.ReportDefinition{
-		ReportName:                "FleetwideHistograms",
-		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxCount:                  5,
+		ReportName: "FleetwideHistograms",
+		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		MaxCount:   5,
 	}
 	fleetwideHistogramHighMax := config.ReportDefinition{
-		ReportName:                "FleetwideHistogramsWithHighMaxCount",
-		ReportType:                config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-		MaxCount:                  20,
+		ReportName: "FleetwideHistogramsWithHighMaxCount",
+		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		MaxCount:   20,
 	}
 	uniqueDeviceNumericStats := config.ReportDefinition{
 		ReportName: "UniqueDeviceNumericStats",
@@ -130,42 +123,42 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		// Single contribution reports
 		{args{&testMetric, &uniqueDeviceCount, 1, 10000, 0}, true, 4.935511431266572},
 		{args{&testMetric, &uniqueDeviceCount, 10, 10000, 0}, true, 3.014414887122711},
-		{args{&testMetric, &uniqueDeviceCount, 1, 20000, 0}, true, 6.979867203344631},
+		{args{&testMetric, &uniqueDeviceCount, 1, 20000, 0}, true, 5.1971495884363295},
 		{args{&testMetric, &uniqueDeviceHistogram, 1, 10000, 0}, true, 4.935511431266572},
 		{args{&testMetric, &uniqueDeviceHistogram, 10, 10000, 0}, true, 3.014414887122711},
-		{args{&testMetric, &uniqueDeviceHistogram, 1, 20000, 0}, true, 6.979867203344631},
+		{args{&testMetric, &uniqueDeviceHistogram, 1, 20000, 0}, true, 5.1971495884363295},
 		{args{&testMetric, &hourlyValueHistogram, 1, 10000, 0}, true, 24.178969252553177},
 		{args{&testMetric, &hourlyValueHistogram, 10, 10000, 0}, true, 14.767556692999985},
-		{args{&testMetric, &hourlyValueHistogram, 1, 20000, 0}, true, 34.19422624116276},
+		{args{&testMetric, &hourlyValueHistogram, 1, 20000, 0}, true, 25.460729217169213},
 
 		// Multi-contribution reports
 		{args{&testMetric, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 143.45282815225397},
 		{args{&testMetric, &fleetwideOccurrenceCount, 10, 10000, 0}, true, 87.61530528378074},
-		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 202.8729351336945},
+		{args{&testMetric, &fleetwideOccurrenceCount, 1, 20000, 0}, true, 151.0574572005781},
 		{args{&testMetric, &fleetwideOccurrenceCountHighMax, 1, 10000, 0}, true, 1004.9807533333975},
 		{args{&testMetric, &fleetwideOccurrenceCountNegativeValue, 1, 10000, 0}, true, 143.45282815225397},
 		{args{&testMetric, &fleetwideHistogram, 1, 10000, 0}, true, 192.21055516554554},
 		{args{&testMetric, &fleetwideHistogram, 10, 10000, 0}, true, 117.39459365499897},
-		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 271.8267739463765},
+		{args{&testMetric, &fleetwideHistogram, 1, 20000, 0}, true, 202.39989747432912},
 		{args{&testMetric, &fleetwideHistogramHighMax, 1, 10000, 0}, true, 1057.87447719305},
 
 		// Mean reports
 		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.0036523819410084948},
 		{args{&testMetric, &uniqueDeviceNumericStats, 10, 10000, 500}, true, 0.0013409958467188899},
-		{args{&testMetric, &uniqueDeviceNumericStats, 1, 20000, 500}, true, 0.007429035243781072},
+		{args{&testMetric, &uniqueDeviceNumericStats, 1, 20000, 500}, true, 0.004058060014483685},
 		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 2000}, true, 0.00022148418420625318},
 		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 2000}, true, 0.00552775088765882},
 		{args{&testMetric, &hourlyValueNumericStats, 10, 10000, 2000}, true, 0.002022364644709206},
-		{args{&testMetric, &hourlyValueNumericStats, 1, 20000, 2000}, true, 0.011289142265582884},
+		{args{&testMetric, &hourlyValueNumericStats, 1, 20000, 2000}, true, 0.0061455080639499894},
 		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 5000}, true, 0.0008584921943317022},
 
 		{args{&testMetric, &fleetwideMeans, 1, 10000, 500}, true, 467.3427023401392},
 		{args{&testMetric, &fleetwideMeans, 10, 10000, 500}, true, 28.078743913512465},
-		{args{&testMetric, &fleetwideMeans, 1, 20000, 500}, true, 1084.4741747645685},
+		{args{&testMetric, &fleetwideMeans, 1, 20000, 500}, true, 551.1417346736127},
 		{args{&testMetric, &fleetwideMeans, 1, 10000, 2000}, true, 0.9722845785198999},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 500}, true, 2370.2707572142904},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 10, 10000, 500}, true, 2238.0931858912145},
-		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 20000, 500}, true, 2446.8384716113146},
+		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 20000, 500}, true, 2404.5027616065695},
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 2000}, true, 4098.32133059633},
 
 		{args{&testMetric, &uniqueDeviceCount, 0, 100000, 0}, true, 0},

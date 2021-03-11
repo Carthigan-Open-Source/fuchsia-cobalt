@@ -76,17 +76,17 @@ func TestMakeErrorEstimates(t *testing.T) {
 		"LOW_PRIVACY": jsonErrorEstimate{
 			Population: 100000,
 			Epsilon:    10,
-			Estimate:   9.532416856027137,
+			Estimate:   7.014287737614043,
 		},
 		"MEDIUM_PRIVACY": jsonErrorEstimate{
 			Population: 100000,
 			Epsilon:    5,
-			Estimate:   9.532416856027137,
+			Estimate:   7.014287737614043,
 		},
 		"HIGH_PRIVACY": jsonErrorEstimate{
 			Population: 100000,
 			Epsilon:    1,
-			Estimate:   15.607457540599944,
+			Estimate:   11.621179768978688,
 		},
 		"NO_ADDED_PRIVACY": jsonErrorEstimate{
 			Population: 100000,

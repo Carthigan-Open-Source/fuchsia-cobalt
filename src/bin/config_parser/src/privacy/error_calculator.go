@@ -49,8 +49,7 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 	if err != nil {
 		return -1, err
 	}
-	populationConstant := e.ParamsCalc.Constants.population
-	privacyEncodingParams, err := e.ParamsCalc.GetPrivacyEncodingParams(epsilon, populationConstant, sparsity, rangeSize)
+	privacyEncodingParams, err := e.ParamsCalc.GetPrivacyEncodingParams(epsilon, population, sparsity, rangeSize)
 	if err != nil {
 		return -1, err
 	}
