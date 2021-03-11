@@ -150,7 +150,7 @@ message IndexHistogramObservation {
 //
 // This type of observation is used only with the STRING_COUNTS report type.
 message StringHistogramObservation {
-  // List of hashes of strings (hash function TBD).
+  // List of hashes of strings (hashed using Farmhash Fingerprint128).
   // The string that hashes to the bytes value in the ith position in
   // |string_hashes| corresponds to the bucket with index i in each of the
   // |bucket_indices| values in |string_histograms|.
