@@ -456,6 +456,7 @@ source_set("privacy_encoder") {
 
   public_deps = [
     ":event_vector_index",
+    "$cobalt_root/src/algorithms/privacy:count_min",
     "$cobalt_root/src/algorithms/privacy:numeric_encoding",
     "$cobalt_root/src/algorithms/privacy:rappor",
     "$cobalt_root/src/algorithms/random:random",
@@ -473,7 +474,10 @@ source_set("privacy_encoder_test") {
 
   deps = [
     ":privacy_encoder",
+    "$cobalt_root/src/algorithms/privacy:count_min",
     "$cobalt_root/src/algorithms/random:test_secure_random",
+    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "//third_party/googletest:gtest",
   ]

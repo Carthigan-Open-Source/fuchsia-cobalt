@@ -5,6 +5,7 @@
 #ifndef COBALT_SRC_LOGGER_PRIVACY_ENCODER_H_
 #define COBALT_SRC_LOGGER_PRIVACY_ENCODER_H_
 
+#include "src/algorithms/privacy/count_min.h"
 #include "src/algorithms/random/random.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/pb/observation.pb.h"
@@ -49,6 +50,16 @@ class PrivacyEncoder {
   static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
                                                              const ReportDefinition &report_def);
 
+  // The number of sketch cells per hash function in CountMin sketch for a StringCounts report
+  // |report_def|. Currently hard-coded to 10. Returns an error status if |report_def| is not of
+  // type StringCounts.
+  static lib::statusor::StatusOr<size_t> GetNumCountMinCellsPerHash(
+      const ReportDefinition &report_def);
+
+  // The number of hash functions in a CountMin sketch for a StringCounts report |report_def|.
+  // Currently hard-coded to 5. Returns an error status if |report_def| is not of type StringCounts.
+  static lib::statusor::StatusOr<size_t> GetNumCountMinHashes(const ReportDefinition &report_def);
+
  private:
   friend class PrivacyEncoderTest;
 
@@ -79,6 +90,10 @@ class PrivacyEncoder {
   lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForFleetwideHistogramsReport(
       const Observation &observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def);
+
+  lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForStringCountsReport(
+      const Observation &observation, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def, size_t num_cells_per_hash, size_t num_hashes);
 
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices);
