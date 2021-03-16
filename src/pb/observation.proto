@@ -126,10 +126,8 @@ message IndexHistogram {
   // Event vector to which the histogram is associated.
   repeated uint32 event_codes = 1;
 
-  // If |bucket_indices| is not empty, bucket_counts[i] is the count for the
-  // bucket_indices[i]th index in the histogram.
-  // If |bucket_indices| is empty, bucket_counts[i] is the count for the ith
-  // index in the histogram.
+  // bucket_counts[i] is the count for the bucket_indices[i]th index in the
+  // histogram.
   repeated uint32 bucket_indices = 2;
   repeated sint64 bucket_counts = 3;
 }
