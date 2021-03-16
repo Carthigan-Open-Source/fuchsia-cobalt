@@ -181,10 +181,12 @@ class StatusAdaptorForMacros {
   CB_ASSERT_OK_AND_ASSIGN_IMPL(CB_STATUS_MACROS_CONCAT_NAME(_status_or_value, __COUNTER__), lhs, \
                                rexpr);
 
-#define CB_ASSERT_OK_AND_ASSIGN_IMPL(statusor, lhs, rexpr)               \
-  auto statusor = (rexpr);                                  /* NOLINT */ \
-  ASSERT_TRUE(statusor.status().ok()) << statusor.status(); /* NOLINT */ \
-  lhs = std::move(statusor.ValueOrDie())                    /* NOLINT */
+#define CB_ASSERT_OK_AND_ASSIGN_IMPL(statusor, lhs, rexpr)                \
+  auto statusor = (rexpr);                                   /* NOLINT */ \
+  ASSERT_TRUE(statusor.status().ok())                        /*NOLINT*/   \
+      << "status:" << statusor.status().error_code() << ", " /*NOLINT*/   \
+      << statusor.status().error_message();                  /* NOLINT */ \
+  lhs = std::move(statusor.ValueOrDie())                     /* NOLINT */
 
 #define CB_STATUS_MACROS_CONCAT_NAME(x, y) CB_STATUS_MACROS_CONCAT_IMPL(x, y)
 #define CB_STATUS_MACROS_CONCAT_IMPL(x, y) x##y

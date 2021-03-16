@@ -8,6 +8,8 @@ group("tests") {
   testonly = true
 
   deps = [
+    ":count_min_test",
+    ":hash_test",
     ":numeric_encoding_test",
     ":rappor_test",
   ]
@@ -68,4 +70,54 @@ source_set("numeric_encoding_test") {
     "$cobalt_root:cobalt_config",
     "//build/config:Wno-conversion",
   ]
+}
+
+source_set("count_min") {
+  sources = [ "count_min.h" ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [
+    ":hash",
+    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/lib/util:status",
+  ]
+}
+
+source_set("count_min_test") {
+  testonly = true
+  sources = [ "count_min_test.cc" ]
+
+  deps = [
+    ":count_min",
+    "$cobalt_root/src/lib/statusor",
+    "//third_party/gflags",
+    "//third_party/googletest:gtest",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("hash") {
+  sources = [
+    "hash.cc",
+    "hash.h",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [ "//third_party/github.com/google/farmhash" ]
+}
+
+source_set("hash_test") {
+  testonly = true
+  sources = [ "hash_test.cc" ]
+
+  deps = [
+    ":hash",
+    "//third_party/gflags",
+    "//third_party/googletest:gtest",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
 }

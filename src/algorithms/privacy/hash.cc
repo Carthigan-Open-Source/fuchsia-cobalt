@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/algorithms/experimental/hash.h"
+#include "src/algorithms/privacy/hash.h"
 
 #include <vector>
 
-#include <openssl/sha.h>
+#include "third_party/github.com/google/farmhash/src/farmhash.h"
 
 namespace cobalt {
 
@@ -18,16 +18,11 @@ size_t TruncateDigest(uint64_t digest, size_t max) {
 }
 }  // namespace
 
-const size_t SHA256_SIZE = 32;
-
 uint64_t Hash64WithSeed(const uint8_t* data, size_t len, uint64_t seed) {
-  // TODO(azani): Replace hash function with FarmHash.
   std::vector<uint8_t> seeded_data(sizeof(uint64_t) + len);
   *(reinterpret_cast<uint64_t*>(seeded_data.data())) = seed;
   std::copy(data, data + len, seeded_data.data() + sizeof(uint64_t));
-  uint8_t sha256_digest[SHA256_SIZE];
-  SHA256(seeded_data.data(), seeded_data.size(), sha256_digest);
-  return (*reinterpret_cast<uint64_t*>(sha256_digest));
+  return farmhash::Fingerprint64(reinterpret_cast<char*>(seeded_data.data()), seeded_data.size());
 }
 
 uint64_t Hash64WithSeed(const std::string& data, uint64_t seed) {
