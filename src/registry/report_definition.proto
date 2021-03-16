@@ -611,23 +611,19 @@ message ReportDefinition {
   // in the specified local_aggregation_period. If the true value to be reported
   // falls outside specified range, the value is clipped.
   //
-  // For UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS, the range
-  // applies to the numerical value computed for the device.
-  //
-  // For UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS and
-  // FLEETWIDE_HISTOGRAMS, the range applies to the values contained in the
-  // individual buckets for each histogram.
+  // For FLEETWIDE_OCCURRENCE_COUNTS, UNIQUE_DEVICE_NUMERIC_STATS and
+  // HOURLY_VALUE_NUMERIC_STATS, the range applies to the total numerical value
+  // computed for the device over the aggregation period specified in the report.
   //
   // For FLEETWIDE_MEANS, the range applies to the per-device sum of the value
-  // to be averaged.
+  // to be averaged over one hour. (For FLEETWIDE_MEANS, the `max_count` field is
+  // also required in order to bound the `count` value.)
   //
   // If a privacy_level other than NO_ADDED_PRIVACY is specified, this field is
   // required for reports of type:
+  // * FLEETWIDE_OCCURRENCE_COUNTS
   // * UNIQUE_DEVICE_NUMERIC_STATS
   // * HOURLY_VALUE_NUMERIC_STATS
-  // * UNIQUE_DEVICE_HISTOGRAMS
-  // * HOURLY_VALUE_HISTOGRAMS
-  // * FLEETWIDE_HISTOGRAMS
   // * FLEETWIDE_MEANS
   int64 min_value = 23;
   int64 max_value = 24;
@@ -636,9 +632,16 @@ message ReportDefinition {
   // specified local_aggregation_period. If the true count is greater than
   // max_count, then the count will be reported as max_count.
   //
+  // For FLEETWIDE_HISTOGRAMS, the bound applies to the count for each
+  // individual histogram bucket over the aggregation period of one hour. For
+  // STRING_COUNTS, it applies to the count for each string over one hour.
+  //
+  // For FLEETWIDE_MEANS, the bound applies to the per-device count of the
+  // values to be averaged over one hour.
+  //
   // If a privacy_level other than NO_ADDED_PRIVACY is specified, this field is
   // required for reports of type:
-  // * FLEETWIDE_OCCURRENCE_COUNTS
+  // * FLEETWIDE_HISTOGRAMS
   // * FLEETWIDE_MEANS
   // * STRING_COUNTS
   uint64 max_count = 25;
