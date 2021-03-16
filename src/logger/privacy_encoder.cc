@@ -303,31 +303,14 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
                                       histogram.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
-    // If histogram.bucket_indices() is empty, histogram.bucket_counts(i) is the count for the
-    // i-th index in the histogram.
-    if (histogram.bucket_indices_size() == 0) {
-      for (int64_t bucket_index = 0; bucket_index < histogram.bucket_counts_size();
-           ++bucket_index) {
-        uint64_t clipped_count = ClipCount(histogram.bucket_counts(bucket_index), report_def);
-        uint64_t histogram_index =
-            HistogramBucketAndCountToIndex(bucket_index, clipped_count, report_def.max_count(),
-                                           report_def.num_index_points(), gen_.get());
-        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-            histogram_index, event_vector_index,
-            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
-      }
-    } else {
-      // If histogram.bucket_indices() is not empty, histogram.bucket_counts(i) is the count for
-      // the histogram.bucket_indices(i)-th index in the histogram.
-      for (int i = 0; i < histogram.bucket_indices_size(); ++i) {
-        uint64_t clipped_count = ClipCount(histogram.bucket_counts(i), report_def);
-        uint64_t histogram_index = HistogramBucketAndCountToIndex(
-            histogram.bucket_indices(i), clipped_count, report_def.max_count(),
-            report_def.num_index_points(), gen_.get());
-        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-            histogram_index, event_vector_index,
-            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
-      }
+    for (int i = 0; i < histogram.bucket_indices_size(); ++i) {
+      uint64_t clipped_count = ClipCount(histogram.bucket_counts(i), report_def);
+      uint64_t histogram_index = HistogramBucketAndCountToIndex(
+          histogram.bucket_indices(i), clipped_count, report_def.max_count(),
+          report_def.num_index_points(), gen_.get());
+      occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+          histogram_index, event_vector_index,
+          GetNumEventVectors(metric_def.metric_dimensions()) - 1));
     }
   }
   return occurred_indices;

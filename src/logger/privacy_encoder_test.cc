@@ -362,25 +362,27 @@ TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerMetric) {
   Observation observation;
   IndexHistogramObservation *histogram_obs = observation.mutable_index_histogram();
 
-  // A histogram with event vector {1}, and (bucket_index, bucket_count) pairs (0, 2) and (1, 3).
+  // A histogram with event vector {1}, and (bucket_index, bucket_count) pairs (0, 2) and (1, 4).
   //
   // The numeric index of a count of 2 is 1, so the expected index for ({1}, (0, 2)) is 12.
   // The numeric index of a count of 4 is 2, so the expected index for ({1}, (1, 4)) is 89.
-  IndexHistogram *histogram_no_indices = histogram_obs->add_index_histograms();
-  histogram_no_indices->add_event_codes(1u);
-  histogram_no_indices->add_bucket_counts(2u);
-  histogram_no_indices->add_bucket_counts(4u);
+  IndexHistogram *histogram_1 = histogram_obs->add_index_histograms();
+  histogram_1->add_event_codes(1u);
+  histogram_1->add_bucket_indices(0u);
+  histogram_1->add_bucket_counts(2u);
+  histogram_1->add_bucket_indices(1u);
+  histogram_1->add_bucket_counts(4u);
 
   // A histogram with event vector {2}, and (bucket_index, bucket_count) pairs (3, 4) and (5, 6).
   //
   // The numeric index for a count of 4 is 2, so the expected index for ({2}, (3, 4)) is 222.
   // The numeric index for a count of 6 is 3, so the expected index for ({2}, (5, 6)) is 365.
-  IndexHistogram *histogram_with_indices = histogram_obs->add_index_histograms();
-  histogram_with_indices->add_event_codes(2u);
-  histogram_with_indices->add_bucket_indices(3u);
-  histogram_with_indices->add_bucket_counts(4u);
-  histogram_with_indices->add_bucket_indices(5u);
-  histogram_with_indices->add_bucket_counts(6u);
+  IndexHistogram *histogram_2 = histogram_obs->add_index_histograms();
+  histogram_2->add_event_codes(2u);
+  histogram_2->add_bucket_indices(3u);
+  histogram_2->add_bucket_counts(4u);
+  histogram_2->add_bucket_indices(5u);
+  histogram_2->add_bucket_counts(6u);
 
   lib::statusor::StatusOr<std::vector<uint64_t>> indices =
       PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def, report_def);
@@ -414,25 +416,27 @@ TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerHistogramMetric) {
   Observation observation;
   IndexHistogramObservation *histogram_obs = observation.mutable_index_histogram();
 
-  // A histogram with event vector {1}, and (bucket_index, bucket_count) pairs (0, 2) and (1, 3).
+  // A histogram with event vector {1}, and (bucket_index, bucket_count) pairs (0, 2) and (1, 4).
   //
   // The numeric index of a count of 2 is 1, so the expected index for ({1}, (0, 2)) is 12.
   // The numeric index of a count of 4 is 2, so the expected index for ({1}, (1, 4)) is 89.
-  IndexHistogram *histogram_no_indices = histogram_obs->add_index_histograms();
-  histogram_no_indices->add_event_codes(1u);
-  histogram_no_indices->add_bucket_counts(2u);
-  histogram_no_indices->add_bucket_counts(4u);
+  IndexHistogram *histogram_1 = histogram_obs->add_index_histograms();
+  histogram_1->add_event_codes(1u);
+  histogram_1->add_bucket_indices(0u);
+  histogram_1->add_bucket_counts(2u);
+  histogram_1->add_bucket_indices(1u);
+  histogram_1->add_bucket_counts(4u);
 
   // A histogram with event vector {2}, and (bucket_index, bucket_count) pairs (3, 4) and (5, 6).
   //
   // The numeric index for a count of 4 is 2, so the expected index for ({2}, (3, 4)) is 222.
   // The numeric index for a count of 6 is 3, so the expected index for ({2}, (5, 6)) is 365.
-  IndexHistogram *histogram_with_indices = histogram_obs->add_index_histograms();
-  histogram_with_indices->add_event_codes(2u);
-  histogram_with_indices->add_bucket_indices(3u);
-  histogram_with_indices->add_bucket_counts(4u);
-  histogram_with_indices->add_bucket_indices(5u);
-  histogram_with_indices->add_bucket_counts(6u);
+  IndexHistogram *histogram_2 = histogram_obs->add_index_histograms();
+  histogram_2->add_event_codes(2u);
+  histogram_2->add_bucket_indices(3u);
+  histogram_2->add_bucket_counts(4u);
+  histogram_2->add_bucket_indices(5u);
+  histogram_2->add_bucket_counts(6u);
 
   lib::statusor::StatusOr<std::vector<uint64_t>> indices =
       PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def, report_def);
