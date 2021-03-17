@@ -74,37 +74,59 @@ type jsonReport struct {
 }
 
 type jsonErrorEstimate struct {
-	Population uint32  `json:"population"`
-	Epsilon    float64 `json:"epsilon"`
-	Estimate   float64 `json:"estimate"`
+	Epsilon   float64            `json:"epsilon"`
+	Estimates map[uint64]float64 `json:"estimates"`
 }
 
-func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, metric *config.MetricDefinition) (estimate jsonError) {
+// Generates a list of evenly distributed integer values
+// between |start| and |stop| of length |num|.
+func linspace(start, stop, num uint64) []uint64 {
+	step := float64(stop-start) / float64(num-1)
+	elements := make([]uint64, num)
+	for x := range elements {
+		elements[x] = uint64(float64(start) + step*float64(x))
+	}
+	return elements
+}
+
+func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, metric *config.MetricDefinition, populations []uint64) (estimate jsonError) {
 	if jo.errorCalculator == nil {
 		// Error calculator not provided; error estimation skipped.
 		return nil
 	}
 
-	population := report.GetReportingThreshold()
-	if population == 0 {
-		population = 100000
-	}
-
 	var estimates = jsonError{}
 	for l, n := range config.ReportDefinition_PrivacyLevel_name {
-		if n == "PRIVACY_LEVEL_UNKNOWN" {
+		if n == "PRIVACY_LEVEL_UNKNOWN" || n == "NO_ADDED_PRIVACY" {
 			continue
 		}
 		level := config.ReportDefinition_PrivacyLevel(l)
 		epsilon := jo.errorCalculator.ParamsCalc.Constants.EpsilonForPrivacyLevel[level]
-		errorValue, err := jo.errorCalculator.Estimate(metric, report, epsilon, uint64(population), 0)
-		if err == nil {
-			estimates[level.String()] = jsonErrorEstimate{
-				Population: population,
-				Epsilon:    epsilon,
-				Estimate:   errorValue,
+
+		var err error
+		values := make(map[uint64]float64, len(populations))
+		for _, population := range populations {
+			// TODO(jaredweinstein): Support minDenominatorEstimates. Currently any report type requiring
+			// a denominator estimate will return an error and not be included.
+			var errorValue float64
+			errorValue, err = jo.errorCalculator.Estimate(metric, report, epsilon, population, 0)
+			if err != nil {
+				break
 			}
+			values[population] = errorValue
 		}
+		if err != nil {
+			// Error estimates must compute successfully for every population value otherwise the
+			// estimates for this epsilon are not included.
+			continue
+		}
+		estimates[level.String()] = jsonErrorEstimate{
+			Epsilon:   epsilon,
+			Estimates: values,
+		}
+	}
+	if len(estimates) == 0 {
+		return nil
 	}
 	return estimates
 }
@@ -125,7 +147,8 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		windowSize = append(windowSize, ws.String())
 	}
 
-	estimate := jo.makeErrorEstimates(report, metric)
+	populations := linspace(10000, 10000000, 20)
+	estimates := jo.makeErrorEstimates(report, metric, populations)
 
 	return jsonReport{
 		Name:                                 report.GetReportName(),
@@ -134,7 +157,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		ReportTypeId:                         int32(report.GetReportType()),
 		LocalPrivacyNoiseLevel:               report.GetLocalPrivacyNoiseLevel().String(),
 		PrivacyLevel:                         report.GetPrivacyLevel().String(),
-		ErrorEstimates:                       estimate,
+		ErrorEstimates:                       estimates,
 		CandidateFile:                        report.GetCandidateFile(),
 		CandidateList:                        report.GetCandidateList(),
 		SystemProfileField:                   systemProfileField,
