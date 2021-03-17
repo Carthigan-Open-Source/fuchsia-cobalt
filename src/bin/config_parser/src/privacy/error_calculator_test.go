@@ -104,6 +104,14 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		ReportName: "FleetwideMeansMissingMaxValue",
 		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
 	}
+	fleetwideHistogramMissingMaxCount := config.ReportDefinition{
+		ReportName: "FleetwideHistogramMissingMaxCount",
+		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+	}
+	fleetwideOccurrenceCountMissingMaxValue := config.ReportDefinition{
+		ReportName: "FleetwideOccurrenceCounts",
+		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+	}
 	unsupportedReport := config.ReportDefinition{
 		ReportName: "UnsupportedReport",
 	}
@@ -168,6 +176,8 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &hourlyValueNumericStats, 1, 10000, 0}, false, 0},
 		{args{&testMetric, &uniqueDeviceNumericStatsMissingMaxValue, 1, 10000, 500}, false, 0},
 		{args{&testMetric, &fleetwideMeansMissingMaxValue, 1, 10000, 500}, false, 0},
+		{args{&testMetric, &fleetwideHistogramMissingMaxCount, 1, 10000, 500}, false, 0},
+		{args{&testMetric, &fleetwideOccurrenceCountMissingMaxValue, 1, 10000, 500}, false, 0},
 
 		// This report type is not currently supported.
 		{args{&testMetric, &unsupportedReport, 1, 10000, 0}, false, 0},

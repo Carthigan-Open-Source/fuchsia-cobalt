@@ -67,10 +67,16 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 		errorEstimate = singleContributionRapporRMSE(population, probBitFlip)
 	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS:
 		contributionRange := uint64(report.MaxValue - report.MinValue)
+		if contributionRange <= 0 {
+			return -1, fmt.Errorf("contribution range must be positive to estimate error.")
+		}
 		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
 		errorEstimate = multipleContributionRapporRMSE(population, probBitFlip, contributionRange, discretization)
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		contributionRange := report.MaxCount
+		if contributionRange <= 0 {
+			return -1, fmt.Errorf("contribution range must be posititve to estimate error.")
+		}
 		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
 		errorEstimate = multipleContributionRapporRMSE(population, probBitFlip, contributionRange, discretization)
 	case config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
