@@ -51,8 +51,9 @@ type errorEstimationConfig struct {
 
 // Data for a single error estimate row.
 type errorEstimate struct {
-	config     errorEstimationConfig
-	errorValue float64
+	config        errorEstimationConfig
+	absoluteError float64
+	relativeError float64
 }
 
 // Prints a list of estimates to the console structured as a table.
@@ -65,12 +66,12 @@ func prettyPrint(estimates []errorEstimate, report *config.ReportDefinition) {
 		fmt.Printf("Estimated Denominator Lower Bound: %v\n", *minDenominatorEstimateFlag)
 	}
 	fmt.Println("")
-	fmt.Fprintln(w, "Privacy Level\t| Epsilon\t| Estimated Error*\t|")
-	fmt.Fprintln(w, "-------------\t+ -------\t+ ----------------\t+")
+	fmt.Fprintln(w, "Privacy Level\t| Epsilon\t| Absolute Error*\t| Relative Error*\t|")
+	fmt.Fprintln(w, "-------------\t+ -------\t+ ---------------\t+ ---------------\t+")
 	for _, e := range estimates {
-		fmt.Fprintf(w, "%v\t| %v\t| ±%.5v\t|\n", e.config.label, e.config.epsilon, e.errorValue)
+		fmt.Fprintf(w, "%v\t| %v\t| ±%.5v\t| ±%.5v\t|\n", e.config.label, e.config.epsilon, e.absoluteError, e.relativeError)
 	}
-	fmt.Fprintln(w, "\n* Absolute root mean square error for the 'active_count' field for each report row.")
+	fmt.Fprintln(w, "\n* Estimated root mean square error for the 'active_count' field for each report row.")
 	w.Flush()
 }
 
@@ -144,11 +145,12 @@ func generateAllEstimates(report *config.ReportDefinition, metric *config.Metric
 
 	values := []errorEstimate{}
 	for _, c := range configs {
-		errorValue, err := errorCalc.Estimate(metric, report, c.epsilon, c.population, c.minDemonimator)
+		absoluteError, err := errorCalc.Estimate(metric, report, c.epsilon, c.population, c.minDemonimator)
+		relativeError := absoluteError / float64(c.population)
 		if err != nil {
 			return nil, err
 		}
-		values = append(values, errorEstimate{config: c, errorValue: errorValue})
+		values = append(values, errorEstimate{config: c, absoluteError: absoluteError, relativeError: relativeError})
 	}
 	return values, nil
 }
