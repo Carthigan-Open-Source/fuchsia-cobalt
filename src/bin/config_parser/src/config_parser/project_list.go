@@ -13,8 +13,8 @@ import (
 	"math"
 	"regexp"
 
-	yaml "github.com/go-yaml/yaml"
 	"github.com/golang/glog"
+	"gopkg.in/yaml.v2"
 )
 
 var validNameRegexp = regexp.MustCompile("^[a-zA-Z][_a-zA-Z0-9]{1,81}$")

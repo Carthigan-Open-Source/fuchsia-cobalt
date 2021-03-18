@@ -13,10 +13,11 @@ package yamlpb
 import (
 	"encoding/json"
 	"fmt"
-	yaml "github.com/go-yaml/yaml"
-	jsonpb "github.com/golang/protobuf/jsonpb"
-	proto "github.com/golang/protobuf/proto"
 	"strconv"
+
+	"github.com/golang/protobuf/jsonpb"
+	"github.com/golang/protobuf/proto"
+	"gopkg.in/yaml.v2"
 )
 
 // toJsonCompatibleValue recursively converts the YAML-compatible value to a

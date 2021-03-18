@@ -35,8 +35,8 @@
 [submodule "third_party/lossmin"]
 	path = third_party/lossmin
 	url = https://fuchsia.googlesource.com/lossmin
-[submodule "third_party/go/src/github.com/go-yaml/yaml"]
-	path = third_party/go/src/github.com/go-yaml/yaml
+[submodule "third_party/go/src/gopkg.in/yaml.v2"]
+	path = third_party/go/src/gopkg.in/yaml.v2
 	url = https://fuchsia.googlesource.com/third_party/github.com/go-yaml/yaml
 	branch = v2
 [submodule "third_party/curl"]
@@ -66,11 +66,11 @@
 [submodule "third_party/github.com/google/farmhash"]
 	path = third_party/github.com/google/farmhash
 	url = https://fuchsia.googlesource.com/third_party/github.com/google/farmhash
-[submodule "third_party/go/src/github.com/protocolbuffers/protobuf-go"]
-	path = third_party/go/src/github.com/protocolbuffers/protobuf-go
+[submodule "third_party/go/src/google.golang.org/protobuf"]
+	path = third_party/go/src/google.golang.org/protobuf
 	url = https://fuchsia.googlesource.com/third_party/github.com/protocolbuffers/protobuf-go
-[submodule "third_party/go/src/github.com/gonum"]
-	path = third_party/go/src/github.com/gonum
+[submodule "third_party/go/src/gonum.org/v1/gonum"]
+	path = third_party/go/src/gonum.org/v1/gonum
 	url = https://fuchsia.googlesource.com/third_party/github.com/gonum/gonum/
 [submodule "build/secondary/third_party/protobuf"]
 	path = build/secondary/third_party/protobuf

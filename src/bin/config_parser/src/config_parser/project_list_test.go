@@ -7,9 +7,9 @@ package config_parser
 import (
 	"testing"
 
-	yaml "github.com/go-yaml/yaml"
 	"github.com/golang/protobuf/proto"
 	"github.com/google/go-cmp/cmp"
+	"gopkg.in/yaml.v2"
 )
 
 // Basic test case for parseCustomerList.
@@ -30,7 +30,7 @@ func TestParseCustomerList(t *testing.T) {
 `
 
 	e := []ProjectConfig{
-		ProjectConfig{
+		{
 			CustomerName:  "fuchsia",
 			CustomerId:    20,
 			ProjectName:   "ledger",
@@ -38,7 +38,7 @@ func TestParseCustomerList(t *testing.T) {
 			Contact:       "ben",
 			CobaltVersion: CobaltVersion1,
 		},
-		ProjectConfig{
+		{
 			CustomerName:  "test_project",
 			CustomerId:    25,
 			ProjectName:   "ledger",
@@ -215,13 +215,13 @@ func TestPopulateProjectList(t *testing.T) {
 	}
 
 	e := []ProjectConfig{
-		ProjectConfig{
+		{
 			ProjectName:   "ledger",
 			ProjectId:     10,
 			Contact:       "ben,etienne",
 			CobaltVersion: CobaltVersion1,
 		},
-		ProjectConfig{
+		{
 			ProjectName:   "zircon",
 			ProjectId:     20,
 			Contact:       "yvonne",
