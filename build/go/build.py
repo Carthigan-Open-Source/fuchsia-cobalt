@@ -127,6 +127,7 @@ def main():
     # things, so it is always set explicitly here.
     env['GOROOT'] = build_goroot
     env['GOCACHE'] = args.go_cache
+    env['GO111MODULE'] = 'off'
 
     env['CC'] = args.cc
     if args.target:
