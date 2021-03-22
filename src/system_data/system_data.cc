@@ -181,10 +181,7 @@ void SystemData::NotifyChange() {
 }
 
 void SystemData::PopulateSystemProfile() {
-#if defined(__ANDROID__)
-  system_profile_.set_os(SystemProfile::ANDROID);
-
-#elif defined(__linux__)
+#if defined(__linux__)
 
   system_profile_.set_os(SystemProfile::LINUX);
 
