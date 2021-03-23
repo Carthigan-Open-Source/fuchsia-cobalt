@@ -33,12 +33,14 @@ message SystemProfile {
     UNKNOWN_OS = 0;
     FUCHSIA = 1;
     LINUX = 2;
+    ANDROID = 3;
   }
 
   enum ARCH {
     UNKNOWN_ARCH = 0;
     X86_64 = 1;
     ARM_64 = 2;
+    X86 = 3;
   }
 
   OS os = 1;
