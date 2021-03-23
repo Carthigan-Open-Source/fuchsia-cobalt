@@ -3,10 +3,10 @@
 // found in the LICENSE file.
 
 // This package enables unmarshaling YAML strings into protobuf messages. We do
-// this by using the jsonpb package. We first marshal the YAML string into go
+// this by using the protojson package. We first marshal the YAML string into go
 // types unsing the go-yaml package. Then, we convert those to json-compatible
-// types. We then marshal this data structure to JSON and finally we use jsonpb
-// to unmarshal that string to the protobuf message.
+// types. We then marshal this data structure to JSON and finally we use
+// protojson to unmarshal that string to the protobuf message.
 
 package yamlpb
 
@@ -15,8 +15,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/golang/protobuf/jsonpb"
-	"github.com/golang/protobuf/proto"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"gopkg.in/yaml.v2"
 )
 
@@ -94,7 +94,7 @@ func UnmarshalString(s string, pb proto.Message) error {
 	}
 
 	// And finally, we unmarshal to proto.
-	if err := jsonpb.UnmarshalString(string(j), pb); err != nil {
+	if err := protojson.Unmarshal(j, pb); err != nil {
 		return err
 	}
 
@@ -106,16 +106,13 @@ func MarshalString(pb proto.Message) (string, error) {
 	// First, we marshal proto to JSON to recover the original field names.
 	// We need to do this because if we marshal the proto.Message directly to
 	// YAML, it will use the mangled-for-go names.
-	ma := jsonpb.Marshaler{
-		EnumsAsInts:  false,
-		EmitDefaults: false,
-		OrigName:     true,
+	ma := protojson.MarshalOptions{
+		UseEnumNumbers:  false,
+		EmitUnpopulated: false,
+		UseProtoNames:   true,
 	}
 
-	js, err := ma.MarshalToString(pb)
-	if err != nil {
-		return "", err
-	}
+	js := ma.Format(pb)
 
 	// Then we unmarshal from JSON.
 	var j interface{}
@@ -124,8 +121,7 @@ func MarshalString(pb proto.Message) (string, error) {
 	}
 
 	// Finally, we marshal to YAML.
-	var y []byte
-	y, err = yaml.Marshal(j)
+	y, err := yaml.Marshal(j)
 	if err != nil {
 		return "", err
 	}

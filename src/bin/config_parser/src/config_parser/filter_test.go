@@ -1,11 +1,12 @@
 package config_parser
 
 import (
-	"config"
-	"reflect"
 	"testing"
 
-	"github.com/golang/protobuf/proto"
+	"config"
+
+	"google.golang.org/protobuf/encoding/prototext"
+	"google.golang.org/protobuf/proto"
 )
 
 var filterTests = []struct {
@@ -40,13 +41,13 @@ var filterTests = []struct {
 func TestFilter(t *testing.T) {
 	for _, tt := range filterTests {
 		if proto.Equal(tt.before, tt.after) {
-			t.Errorf("%v\n==\n%v", proto.MarshalTextString(tt.before), proto.MarshalTextString(tt.after))
+			t.Errorf("%v\n==\n%v", prototext.Format(tt.before), prototext.Format(tt.after))
 		}
 
-		filterReflectedValue(reflect.ValueOf(tt.before))
+		redact(tt.before.ProtoReflect())
 
 		if !proto.Equal(tt.before, tt.after) {
-			t.Errorf("%v\n!=\n%v", proto.MarshalTextString(tt.before), proto.MarshalTextString(tt.after))
+			t.Errorf("%v\n!=\n%v", prototext.Format(tt.before), prototext.Format(tt.after))
 		}
 	}
 }

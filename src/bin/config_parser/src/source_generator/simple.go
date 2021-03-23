@@ -10,17 +10,14 @@ import (
 	"config"
 	"encoding/base64"
 
-	"github.com/golang/protobuf/proto"
+	"google.golang.org/protobuf/proto"
 )
 
 // Outputs the serialized proto.
 func BinaryOutput(_, filtered *config.CobaltRegistry) (outputBytes []byte, err error) {
-	buf := proto.Buffer{}
-	buf.SetDeterministic(true)
-	if err := buf.Marshal(filtered); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return proto.MarshalOptions{
+		Deterministic: true,
+	}.Marshal(filtered)
 }
 
 // Outputs the serialized proto base64 encoded.

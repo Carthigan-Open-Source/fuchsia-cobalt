@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	proto "github.com/golang/protobuf/proto"
+	proto "google.golang.org/protobuf/proto"
 )
 
 type memConfigReader struct {
@@ -136,7 +136,7 @@ func TestReadInvalidConfig(t *testing.T) {
 
 func TestMergeConfigs(t *testing.T) {
 	l := []ProjectConfig{
-		ProjectConfig{
+		{
 			CustomerName:  "customer5",
 			CustomerId:    5,
 			ProjectName:   "project3",
@@ -144,7 +144,7 @@ func TestMergeConfigs(t *testing.T) {
 			Contact:       "project3@customer5.com",
 			CobaltVersion: CobaltVersion1,
 		},
-		ProjectConfig{
+		{
 			CustomerName:  "customer2",
 			CustomerId:    2,
 			ProjectName:   "project1",
@@ -152,7 +152,7 @@ func TestMergeConfigs(t *testing.T) {
 			Contact:       "project1@customer2.com",
 			CobaltVersion: CobaltVersion1,
 		},
-		ProjectConfig{
+		{
 			CustomerName:  "customer5",
 			CustomerId:    5,
 			ProjectName:   "project2",
@@ -166,27 +166,27 @@ func TestMergeConfigs(t *testing.T) {
 
 	expected := config.CobaltRegistry{
 		Customers: []*config.CustomerConfig{
-			&config.CustomerConfig{
+			{
 				CustomerName: "customer2",
 				CustomerId:   2,
 				Projects: []*config.ProjectConfig{
-					&config.ProjectConfig{
+					{
 						ProjectName:    "project1",
 						ProjectId:      1,
 						ProjectContact: "project1@customer2.com",
 					},
 				},
 			},
-			&config.CustomerConfig{
+			{
 				CustomerName: "customer5",
 				CustomerId:   5,
 				Projects: []*config.ProjectConfig{
-					&config.ProjectConfig{
+					{
 						ProjectName:    "project2",
 						ProjectId:      2,
 						ProjectContact: "project2@customer5.com",
 					},
-					&config.ProjectConfig{
+					{
 						ProjectName:    "project3",
 						ProjectId:      3,
 						ProjectContact: "project3@customer5.com",

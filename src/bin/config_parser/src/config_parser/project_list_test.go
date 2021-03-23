@@ -7,8 +7,8 @@ package config_parser
 import (
 	"testing"
 
-	"github.com/golang/protobuf/proto"
 	"github.com/google/go-cmp/cmp"
+	"google.golang.org/protobuf/proto"
 	"gopkg.in/yaml.v2"
 )
 

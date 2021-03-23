@@ -7,7 +7,7 @@ package yamlpb
 import (
 	test_pb "config/config_parser/src/yamlpb"
 	"github.com/golang/glog"
-	"github.com/golang/protobuf/proto"
+	"google.golang.org/protobuf/proto"
 	"reflect"
 	"testing"
 )
@@ -108,9 +108,9 @@ second_oneof:
 		NestedV: &test_pb.NestedTestMessage{Uint32V: 1},
 		Uint32R: []uint32{5, 10, 20},
 		NestedR: []*test_pb.NestedTestMessage{
-			&test_pb.NestedTestMessage{Uint32V: 5},
-			&test_pb.NestedTestMessage{Uint32V: 10},
-			&test_pb.NestedTestMessage{Uint32V: 20},
+			{Uint32V: 5},
+			{Uint32V: 10},
+			{Uint32V: 20},
 		},
 		NestedOneof: &test_pb.TestMessage_SecondOneof{
 			&test_pb.OtherNestedTestMessage{StringV: "something"},
@@ -133,9 +133,9 @@ func TestMarshalString(t *testing.T) {
 		NestedV: &test_pb.NestedTestMessage{Uint32V: 1},
 		Uint32R: []uint32{5, 10, 20},
 		NestedR: []*test_pb.NestedTestMessage{
-			&test_pb.NestedTestMessage{Uint32V: 5},
-			&test_pb.NestedTestMessage{Uint32V: 10},
-			&test_pb.NestedTestMessage{Uint32V: 20},
+			{Uint32V: 5},
+			{Uint32V: 10},
+			{Uint32V: 20},
 		},
 		NestedOneof: &test_pb.TestMessage_SecondOneof{
 			&test_pb.OtherNestedTestMessage{StringV: "something"},
@@ -174,9 +174,9 @@ nested_r:
 
 	e := test_pb.TestMessage{
 		NestedR: []*test_pb.NestedTestMessage{
-			&test_pb.NestedTestMessage{Uint32V: 5},
-			&test_pb.NestedTestMessage{Uint32V: 7},
-			&test_pb.NestedTestMessage{Uint32V: 5},
+			{Uint32V: 5},
+			{Uint32V: 7},
+			{Uint32V: 5},
 		},
 	}
 	if !proto.Equal(&m, &e) {

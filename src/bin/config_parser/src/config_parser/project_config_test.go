@@ -5,10 +5,12 @@
 package config_parser
 
 import (
-	"config"
 	"testing"
 
-	proto "github.com/golang/protobuf/proto"
+	"config"
+
+	"google.golang.org/protobuf/encoding/prototext"
+	"google.golang.org/protobuf/proto"
 )
 
 // Basic test for parseProjectConfig with a 1.0 project.
@@ -47,7 +49,7 @@ metric_definitions:
 
 	e := config.ProjectConfigFile{
 		MetricDefinitions: []*config.MetricDefinition{
-			&config.MetricDefinition{
+			{
 				CustomerId:     1,
 				ProjectId:      10,
 				CustomerName:   "customer_name",
@@ -56,19 +58,19 @@ metric_definitions:
 				Id:             1,
 				TimeZonePolicy: config.MetricDefinition_UTC,
 				Reports: []*config.ReportDefinition{
-					&config.ReportDefinition{
+					{
 						ReportName: "the_report",
 						Id:         10,
 						ReportType: config.ReportDefinition_CUSTOM_RAW_DUMP,
 					},
-					&config.ReportDefinition{
+					{
 						ReportName: "the_other_report",
 						Id:         20,
 						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
 					},
 				},
 			},
-			&config.MetricDefinition{
+			{
 				CustomerId:     1,
 				ProjectId:      10,
 				CustomerName:   "customer_name",
@@ -77,7 +79,7 @@ metric_definitions:
 				Id:             2,
 				TimeZonePolicy: config.MetricDefinition_LOCAL,
 				Reports: []*config.ReportDefinition{
-					&config.ReportDefinition{
+					{
 						ReportName: "the_report",
 						Id:         10,
 						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
@@ -88,7 +90,7 @@ metric_definitions:
 	}
 
 	if !proto.Equal(&e, c.ProjectConfig) {
-		t.Errorf("%v\n!=\n%v", proto.MarshalTextString(&e), proto.MarshalTextString(c.ProjectConfig))
+		t.Errorf("%v\n!=\n%v", prototext.Format(&e), prototext.Format(c.ProjectConfig))
 	}
 
 }

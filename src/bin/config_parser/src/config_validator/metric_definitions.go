@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang/protobuf/proto"
+	"google.golang.org/protobuf/proto"
 )
 
 // This file contains logic to validate lists of MetricDefinition protos.
