@@ -371,17 +371,17 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
 
     auto count_min = CountMin<uint64_t>::MakeSketch(num_cells_per_hash, num_hashes);
     for (int i = 0; i < string_histogram.bucket_indices_size(); ++i) {
-      uint64_t clipped_count = ClipCount(string_histogram.bucket_counts(i), report_def);
       std::string string_hash =
           observation.string_histogram().string_hashes(string_histogram.bucket_indices(i));
-      count_min.Increment(string_hash, clipped_count);
+      count_min.Increment(string_hash, string_histogram.bucket_counts(i));
     }
 
     for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
       CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
       if (cell_value > 0) {
+        uint64_t clipped_count = ClipCount(cell_value, report_def);
         uint64_t count_min_index =
-            HistogramBucketAndCountToIndex(cell_index, cell_value, report_def.max_count(),
+            HistogramBucketAndCountToIndex(cell_index, clipped_count, report_def.max_count(),
                                            report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
             count_min_index, event_vector_index,

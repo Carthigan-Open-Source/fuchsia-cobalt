@@ -512,6 +512,61 @@ TEST_F(PrivacyEncoderTest, StringCounts) {
   EXPECT_EQ(indices, expected_private_indices);
 }
 
+// Checks that the `max_count` bound of a StringCounts report is enforced on each
+// cell of the CountMin sketch before encoding. In particular, if two strings hash
+// to the same cell of the sketch, then the total count for that sketch cell must
+// be clipped to `max_count`.
+TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
+  // Use a 1x1 CountMin sketch so that all strings hash to the same cell.
+  size_t num_cells_per_hash = 1;
+  size_t num_hashes = 1;
+  uint32_t max_count = 2;
+  uint32_t num_index_points = max_count + 1;
+  uint32_t max_event_code = 1;
+
+  // |metric_def| has 2 valid event vectors.
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::STRING);
+  metric_def.set_string_buffer_max(10);
+  auto metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(max_event_code);
+
+  // |report_def| has 3 valid count values: {0, 1, 2}.
+  ReportDefinition report_def;
+  report_def.set_max_count(max_count);
+  report_def.set_num_index_points(num_index_points);
+
+  // Prepare a StringHistogramObservation with 1 IndexHistogram containing two string counts
+  // such that the sum of the counts is greater than `max_count`.
+  //
+  // The sum of the counts should be clipped to `max_count` when the CountMin sketch is prepared.
+  Observation observation;
+  StringHistogramObservation *string_histogram_obs = observation.mutable_string_histogram();
+
+  string_histogram_obs->add_string_hashes(util::FarmhashFingerprint("blobfs"));
+  string_histogram_obs->add_string_hashes(util::FarmhashFingerprint("minfs"));
+
+  IndexHistogram *histogram = string_histogram_obs->add_string_histograms();
+  histogram->add_event_codes(0u);
+  histogram->add_bucket_indices(0u);
+  histogram->add_bucket_counts(max_count);
+  histogram->add_bucket_indices(1u);
+  histogram->add_bucket_counts(1u);
+
+  // The general formula for an expected index is:
+  // (count + num_index_points * sketch cell index) * (num_event_vectors) + event_vector_index.
+  //
+  // The expected index is of this form with count = `max_count`, sketch cell index = 0, and
+  // event_vector_index = 0.
+  uint64_t expected_index = max_count * (max_event_code + 1);
+
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<uint64_t> indices,
+                          PrepareIndexVectorForStringCountsReport(
+                              observation, metric_def, report_def, num_cells_per_hash, num_hashes));
+  EXPECT_EQ(indices, std::vector<uint64_t>({expected_index}));
+}
+
 TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {
   std::vector<uint64_t> indices;
   auto observations = ObservationsFromIndices(indices);
