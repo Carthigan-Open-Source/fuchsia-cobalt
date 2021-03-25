@@ -43,6 +43,14 @@ message SystemProfile {
     X86 = 3;
   }
 
+  enum BuildType {
+    UNKNOWN_TYPE = 0;
+    OTHER_TYPE = 1;
+    USER = 2;
+    USER_DEBUG = 3;
+    ENG = 4;
+  }
+
   OS os = 1;
   ARCH arch = 2;
 
@@ -90,6 +98,13 @@ message SystemProfile {
   // not know the channel.
   //
   string realm = 10;
+
+  // An enumerated representation of the current build type.
+  //
+  // The value `UNKNOWN_TYPE` means the system failed to supply a build type.
+  // The value `OTHER_TYPE` indicates the system supplied a value that did not
+  // match any of the enumerated values.
+  BuildType build_type = 11;
 
   // Contains all the experiments the device has a notion of and the experiment
   // state the device belongs to.
