@@ -147,7 +147,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		windowSize = append(windowSize, ws.String())
 	}
 
-	populations := linspace(10000, 10000000, 20)
+	populations := linspace(10000, 10000000, 50)
 	estimates := jo.makeErrorEstimates(report, metric, populations)
 
 	return jsonReport{
