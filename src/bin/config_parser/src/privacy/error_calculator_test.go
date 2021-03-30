@@ -14,10 +14,6 @@ import (
 // The try-bots expect glog to be imported, but we do not use it.
 var _ = glog.Info
 
-var metric = config.MetricDefinition{
-	EventCodeBufferMax: 5,
-}
-
 func TestEstimateWithEpsilon(t *testing.T) {
 	privacyParamsCalculator, err := NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
@@ -29,6 +25,12 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		MetricName: "Occurrence",
 		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
+	testMetricWithBufferMax := config.MetricDefinition{
+		MetricName:         "OccurrenceWithBufferMax",
+		MetricType:         config.MetricDefinition_OCCURRENCE,
+		EventCodeBufferMax: 5,
+	}
+
 	uniqueDeviceCount := config.ReportDefinition{
 		ReportName:                "UniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
@@ -170,6 +172,12 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		{args{&testMetric, &fleetwideMeansHighMaxCount, 1, 10000, 2000}, true, 4098.32133059633},
 
 		{args{&testMetric, &uniqueDeviceCount, 0, 100000, 0}, true, 0},
+
+		// Metric with EventBufferMax set.
+		{args{&testMetricWithBufferMax, &uniqueDeviceCount, 1, 10000, 0}, true, 4.935511431266572},
+		{args{&testMetricWithBufferMax, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 386.4795472694349},
+		{args{&testMetricWithBufferMax, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.03372677729859206},
+		{args{&testMetricWithBufferMax, &fleetwideMeans, 1, 10000, 500}, true, 2117.7764297912554},
 
 		// Invalid input
 		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},
