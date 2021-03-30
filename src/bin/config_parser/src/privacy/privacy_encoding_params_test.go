@@ -181,20 +181,73 @@ func TestGetIntegerRangeForReport(t *testing.T) {
 	}
 }
 
+func TestGetEventCodeBufferMax(t *testing.T) {
+	var eventCodeBufferMax uint64 = 5
+	var maxEventCode uint32 = 2
+
+	dimensionMaxEventCode := config.MetricDefinition_MetricDimension{
+		Dimension:    "dim0",
+		MaxEventCode: maxEventCode,
+	}
+	dimensionNoMaxEventCode := config.MetricDefinition_MetricDimension{
+		Dimension:  "dim1",
+		EventCodes: map[uint32]string{0: "event0", 1: "event1", 5: "event5"},
+	}
+	metricDimensions := []*config.MetricDefinition_MetricDimension{
+		&dimensionMaxEventCode,
+		&dimensionNoMaxEventCode,
+	}
+
+	metricMaxSet := config.MetricDefinition{
+		MetricName:         "MetricWithEventCodeBufferMaxSet",
+		EventCodeBufferMax: eventCodeBufferMax,
+		MetricDimensions:   metricDimensions,
+	}
+	metricMaxUnset := config.MetricDefinition{
+		MetricName:       "MetricWithEventCodeBufferMaxUnset",
+		MetricDimensions: metricDimensions,
+	}
+	var tests = []struct {
+		metric   *config.MetricDefinition
+		expected uint64
+	}{
+		{&metricMaxSet, uint64(eventCodeBufferMax)},
+		{&metricMaxUnset, uint64((maxEventCode + 1) * 3)},
+	}
+	for _, test := range tests {
+		result := getEventCodeBufferMax(test.metric)
+		if result != test.expected {
+			t.Errorf("eventCodeBufferMax() for metric %s: expected %d, got %d",
+				test.metric.MetricName, test.expected, result)
+		}
+	}
+
+}
+
 func TestGetSparsityForReport(t *testing.T) {
 	var eventCodeBufferMax uint64 = 5
 	var stringBufferMax uint32 = 3
 	var numLinearBuckets uint32 = 7
+	var maxEventCode uint32 = 2
 
 	linearBuckets := config.LinearIntegerBuckets{NumBuckets: numLinearBuckets}
 	buckets := config.IntegerBuckets{
 		Buckets: &config.IntegerBuckets_Linear{&linearBuckets},
 	}
 
+	dimension := config.MetricDefinition_MetricDimension{
+		Dimension:    "dim0",
+		MaxEventCode: maxEventCode,
+	}
+
 	// Metrics
 	occurrenceMetric := config.MetricDefinition{
 		MetricType:         config.MetricDefinition_OCCURRENCE,
 		EventCodeBufferMax: eventCodeBufferMax,
+	}
+	occurrenceMetricEventCodeBufferMaxUnset := config.MetricDefinition{
+		MetricType:       config.MetricDefinition_OCCURRENCE,
+		MetricDimensions: []*config.MetricDefinition_MetricDimension{&dimension},
 	}
 	integerMetric := config.MetricDefinition{
 		MetricType:         config.MetricDefinition_INTEGER,
@@ -279,9 +332,12 @@ func TestGetSparsityForReport(t *testing.T) {
 	}{
 		// Valid input:
 		{args{&occurrenceMetric, &fleetwideOccurrenceCountsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetricEventCodeBufferMaxUnset, &fleetwideOccurrenceCountsReport}, true,
+			uint64(maxEventCode) + 1},
 		{args{&occurrenceMetric, &atLeastOnceUniqueDeviceCountsReport}, true, eventCodeBufferMax},
 		{args{&occurrenceMetric, &selectFirstUniqueDeviceCountsReport}, true, 1},
 		{args{&occurrenceMetric, &selectMostCommonUniqueDeviceCountsReport}, true, 1},
+		{args{&occurrenceMetricEventCodeBufferMaxUnset, &selectMostCommonUniqueDeviceCountsReport}, true, 1},
 		{args{&occurrenceMetric, &uniqueDeviceHistogramsReport}, true, eventCodeBufferMax},
 		{args{&occurrenceMetric, &hourlyValueHistogramsReport}, true, eventCodeBufferMax},
 		{args{&occurrenceMetric, &uniqueDeviceNumericStatsReport}, true, eventCodeBufferMax},

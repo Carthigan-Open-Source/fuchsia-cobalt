@@ -339,7 +339,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 			config.ReportDefinition_SELECT_MOST_COMMON:
 			numEventVectors, err = 1, nil
 		case config.ReportDefinition_AT_LEAST_ONCE:
-			numEventVectors, err = metric.EventCodeBufferMax, nil
+			numEventVectors, err = getEventCodeBufferMax(metric), nil
 		default:
 			err = fmt.Errorf("unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
 		}
@@ -352,12 +352,39 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_STRING_COUNTS:
-		numEventVectors, err = metric.EventCodeBufferMax, nil
+		numEventVectors, err = getEventCodeBufferMax(metric), nil
 
 	default:
 		err = fmt.Errorf("unsupported ReportType: %v", report.ReportType)
 	}
 	return numEventVectors, err
+}
+
+// Returns the maximum number of event vectors for which a device stores local aggregates.
+// This is either the event_code_buffer_max value specified in the MetricDefinition, or
+// (if that field is unset) the total number of valid event vectors.
+func getEventCodeBufferMax(metric *config.MetricDefinition) (bufferMax uint64) {
+	if metric.EventCodeBufferMax != 0 {
+		return metric.EventCodeBufferMax
+	}
+	return numEventVectors(metric)
+}
+
+// Returns the total number of valid event vectors for a MetricDefinition.
+func numEventVectors(metric *config.MetricDefinition) (numEventVectors uint64) {
+	numEventVectors = 1
+	for _, dim := range metric.MetricDimensions {
+		numEventVectors *= uint64(numEventCodes(dim))
+	}
+	return numEventVectors
+}
+
+// A helper function returning the number of valid event codes for a MetricDimension.
+func numEventCodes(dim *config.MetricDefinition_MetricDimension) (numEventCodes uint32) {
+	if dim.MaxEventCode != 0 {
+		return dim.MaxEventCode + 1
+	}
+	return uint32(len(dim.EventCodes))
 }
 
 // Returns the max number of buckets which may be populated in a contribution for |report| for each event vector defined in |metric|.
