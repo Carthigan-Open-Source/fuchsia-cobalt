@@ -208,6 +208,9 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
       case SystemProfileField::REALM:
         profile_out->set_realm(profile_in.realm());
         break;
+      case SystemProfileField::BUILD_TYPE:
+        profile_out->set_build_type(profile_in.build_type());
+        break;
     }
   }
 }

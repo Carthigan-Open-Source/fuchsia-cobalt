@@ -82,11 +82,14 @@ class SystemData : public SystemDataInterface {
   //
   // |release_stage|: The ReleaseStage of the running system.
   //
+  // |build_type|: The BuildType of the running system.
+  //
   // |version|: The version of the running system. The use of this field is
   // system-specific. For example on Fuchsia a possible value for |version| is
   // "20190220_01_RC00".
   SystemData(const std::string& product_name, const std::string& board_name_suggestion,
-             ReleaseStage release_stage, const std::string& version = "");
+             ReleaseStage release_stage, const std::string& version = "",
+             SystemProfile::BuildType build_type = SystemProfile::UNKNOWN_TYPE);
 
   ~SystemData() override = default;
 

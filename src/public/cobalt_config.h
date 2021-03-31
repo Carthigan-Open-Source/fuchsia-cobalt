@@ -12,6 +12,7 @@
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context.h"
+#include "src/pb/common.pb.h"
 #include "src/public/activity_listener_interface.h"
 #include "src/public/lib/http_client.h"
 #include "src/registry/metric_definition.pb.h"
@@ -162,6 +163,11 @@ struct CobaltConfig {
   // |version|: The version of the running system. The use of this field is system-specific. For
   // example on Fuchsia a possible value for |version| is "20190220_01_RC00".
   std::string version = "";
+
+  // |build_type|: The build type of the running system. The use of this field
+  // is system-specific. Fuchsia can have possible values of "eng", "user", and
+  // "user_debug".
+  SystemProfile::BuildType build_type = SystemProfile::UNKNOWN_TYPE;
 
   // |release_stage|: The ReleaseStage of the running system.
   ReleaseStage release_stage = ReleaseStage::GA;
