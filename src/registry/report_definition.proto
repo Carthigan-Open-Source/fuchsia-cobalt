@@ -38,7 +38,8 @@ option go_package = "src/registry;config";
 // Next ID: 26
 message ReportDefinition {
   reserved 5, 6, 7, 12;
-  reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
+  reserved "expected_population_size", "expected_string_set_size",
+      "output_location", "threshold";
 
   // Unique name for this Report within its owning MetricDefinition.
   // The name must obey the syntax of a C variable name and must have length
@@ -613,11 +614,12 @@ message ReportDefinition {
   //
   // For FLEETWIDE_OCCURRENCE_COUNTS, UNIQUE_DEVICE_NUMERIC_STATS and
   // HOURLY_VALUE_NUMERIC_STATS, the range applies to the total numerical value
-  // computed for the device over the aggregation period specified in the report.
+  // computed for the device over the aggregation period specified in the
+  // report.
   //
   // For FLEETWIDE_MEANS, the range applies to the per-device sum of the value
-  // to be averaged over one hour. (For FLEETWIDE_MEANS, the `max_count` field is
-  // also required in order to bound the `count` value.)
+  // to be averaged over one hour. (For FLEETWIDE_MEANS, the `max_count` field
+  // is also required in order to bound the `count` value.)
   //
   // If a privacy_level other than NO_ADDED_PRIVACY is specified, this field is
   // required for reports of type:
@@ -804,8 +806,9 @@ message ReportDefinition {
   // default settings to determine the location of the exported report.
   string export_location_override = 102;
 
-  // If the system profile value changed during the aggregation window specified for this report,
-  // system_profile_selection specifies which system profile to report for each device.
+  // If the system profile value changed during the aggregation window specified
+  // for this report, system_profile_selection specifies which system profile to
+  // report for each device.
   SystemProfileSelectionPolicy system_profile_selection = 103;
 }
 
@@ -826,8 +829,9 @@ message DifferentialPrivacyConfig {
   float delta = 2;
 }
 
-// A specification of a field from SystemProfile. These are used in a ReportDefinition to specify
-// which fields should be included in the generated Observations and reports.
+// A specification of a field from SystemProfile. These are used in a
+// ReportDefinition to specify which fields should be included in the generated
+// Observations and reports.
 enum SystemProfileField {
   OS = 0;
   ARCH = 1;
@@ -897,7 +901,7 @@ message ExponentialIntegerBuckets {
 
   // Must be at least one.
   uint32 step_multiplier = 4;
-};
+}
 
 // LinearIntegerBuckets is used to define a partition of the integers into a
 // finite number of buckets of equal size.
