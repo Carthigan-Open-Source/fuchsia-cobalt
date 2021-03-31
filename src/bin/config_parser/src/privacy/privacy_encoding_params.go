@@ -411,7 +411,15 @@ func getNumBucketsPerEventVector(metric *config.MetricDefinition, report *config
 	case config.MetricDefinition_INTEGER_HISTOGRAM:
 		numBuckets, err = getNumHistogramBuckets(metric.IntBuckets)
 	case config.MetricDefinition_STRING:
-		numBuckets, err = numBuckets, fmt.Errorf("STRING metrics are not supported yet")
+		numCellsPerHash, numHashes, err := getCountMinSketchDimensionsForReport(report)
+		if err != nil {
+			return numBuckets, err
+		}
+		if metric.StringBufferMax != 0 && uint64(metric.StringBufferMax) < numCellsPerHash {
+			numBuckets, err = uint64(metric.StringBufferMax)*numHashes, nil
+		} else {
+			numBuckets, err = numCellsPerHash*numHashes, nil
+		}
 	default:
 		err = fmt.Errorf("unsupported metric type %v", metric.MetricType)
 	}
@@ -431,6 +439,17 @@ func getNumHistogramBuckets(buckets *config.IntegerBuckets) (numBuckets uint64, 
 		err = fmt.Errorf("unexpected IntegerBuckets type")
 	}
 	return numBuckets, err
+}
+
+// Returns the dimensions of a CountMin sketch for a report of type StringCounts, or an error if
+// the report is of a different type. Currently these dimensions are hard-coded.
+func getCountMinSketchDimensionsForReport(report *config.ReportDefinition) (numCellsPerHash uint64, numHashes uint64, err error) {
+	if report.ReportType != config.ReportDefinition_STRING_COUNTS {
+		return numCellsPerHash, numHashes, fmt.Errorf("expected report of type StringCounts, found %v", report.ReportType)
+	}
+	numCellsPerHash = 10
+	numHashes = 5
+	return numCellsPerHash, numHashes, nil
 }
 
 // Returns the paramsMapKey{e, p, s} with the following properties:

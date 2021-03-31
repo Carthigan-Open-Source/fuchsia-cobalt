@@ -230,6 +230,10 @@ func TestGetSparsityForReport(t *testing.T) {
 	var numLinearBuckets uint32 = 7
 	var maxEventCode uint32 = 2
 
+	// The hard-coded dimensions of a CountMin sketch for StringCounts reports.
+	var numCellsPerHash uint64 = 10
+	var numHashes uint64 = 5
+
 	linearBuckets := config.LinearIntegerBuckets{NumBuckets: numLinearBuckets}
 	buckets := config.IntegerBuckets{
 		Buckets: &config.IntegerBuckets_Linear{&linearBuckets},
@@ -242,23 +246,33 @@ func TestGetSparsityForReport(t *testing.T) {
 
 	// Metrics
 	occurrenceMetric := config.MetricDefinition{
+		MetricName:         "OccurrenceMetric",
 		MetricType:         config.MetricDefinition_OCCURRENCE,
 		EventCodeBufferMax: eventCodeBufferMax,
 	}
 	occurrenceMetricEventCodeBufferMaxUnset := config.MetricDefinition{
+		MetricName:       "OccurenceMetricEventCodeBufferMaxUnset",
 		MetricType:       config.MetricDefinition_OCCURRENCE,
 		MetricDimensions: []*config.MetricDefinition_MetricDimension{&dimension},
 	}
 	integerMetric := config.MetricDefinition{
+		MetricName:         "IntegerMetric",
 		MetricType:         config.MetricDefinition_INTEGER,
 		EventCodeBufferMax: eventCodeBufferMax,
 	}
 	integerHistogramMetric := config.MetricDefinition{
+		MetricName:         "IntegerHistogramMetric",
 		MetricType:         config.MetricDefinition_INTEGER_HISTOGRAM,
 		EventCodeBufferMax: eventCodeBufferMax,
 		IntBuckets:         &buckets,
 	}
-	stringMetric := config.MetricDefinition{
+	stringMetricNoStringBufferMax := config.MetricDefinition{
+		MetricName:         "StringMetricNoStringBufferMax",
+		MetricType:         config.MetricDefinition_STRING,
+		EventCodeBufferMax: eventCodeBufferMax,
+	}
+	stringMetricWithStringBufferMax := config.MetricDefinition{
+		MetricName:         "StringMetricWithStringBufferMax",
 		MetricType:         config.MetricDefinition_STRING,
 		EventCodeBufferMax: eventCodeBufferMax,
 		StringBufferMax:    stringBufferMax,
@@ -350,11 +364,13 @@ func TestGetSparsityForReport(t *testing.T) {
 		{args{&integerMetric, &uniqueDeviceNumericStatsReport}, true, eventCodeBufferMax},
 		{args{&integerMetric, &hourlyValueNumericStatsReport}, true, eventCodeBufferMax},
 
-		{args{&integerHistogramMetric, &fleetwideHistogramsForIntHistogramReport}, true, eventCodeBufferMax * uint64(numLinearBuckets)},
+		{args{&integerHistogramMetric, &fleetwideHistogramsForIntHistogramReport}, true,
+			eventCodeBufferMax * uint64(numLinearBuckets)},
+
+		{args{&stringMetricNoStringBufferMax, &stringCountsReport}, true, eventCodeBufferMax * numCellsPerHash * numHashes},
+		{args{&stringMetricWithStringBufferMax, &stringCountsReport}, true, eventCodeBufferMax * uint64(stringBufferMax) * numHashes},
 
 		// Invalid input:
-		// STRING metrics are not supported yet.
-		{args{&stringMetric, &stringCountsReport}, false, 0},
 		// This report does not have a report type set.
 		{args{&occurrenceMetric, &unsetReportTypeReport}, false, 0},
 	}
@@ -365,7 +381,8 @@ func TestGetSparsityForReport(t *testing.T) {
 		} else if !test.valid && err == nil {
 			t.Errorf("getSparsityForReport() accepted invalid report: %s", test.input.report.ReportName)
 		} else if test.valid && result != test.expected {
-			t.Errorf("getSparsityForReport() for report %s: expected %d, got %d", test.input.report.ReportName, test.expected, result)
+			t.Errorf("getSparsityForReport() for metric %s and report %s: expected %d, got %d",
+				test.input.metric.MetricName, test.input.report.ReportName, test.expected, result)
 		}
 	}
 }

@@ -31,6 +31,8 @@ var testParamRecords = [][]string{
 // points given by |testParamRecords|.
 func TestPopulateParamsForReport(t *testing.T) {
 	var eventCodeBufferMax uint64 = 10
+	var smallEventCodeBufferMax uint64 = 2
+	var stringBufferMax uint32 = 1
 
 	var minValue int64 = 0
 	var maxValue int64 = 100
@@ -42,8 +44,10 @@ func TestPopulateParamsForReport(t *testing.T) {
 		EventCodeBufferMax: eventCodeBufferMax,
 	}
 	stringMetric := config.MetricDefinition{
-		MetricName: "StringMetric",
-		MetricType: config.MetricDefinition_STRING,
+		MetricName:         "StringMetric",
+		MetricType:         config.MetricDefinition_STRING,
+		EventCodeBufferMax: smallEventCodeBufferMax,
+		StringBufferMax:    stringBufferMax,
 	}
 	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "HighPrivacyFleetwideOccurrenceCounts",
@@ -102,7 +106,6 @@ func TestPopulateParamsForReport(t *testing.T) {
 	}
 	var tests = []struct {
 		input    args
-		valid    bool
 		expected expectedParams
 	}{
 		// Valid inputs:
@@ -110,30 +113,26 @@ func TestPopulateParamsForReport(t *testing.T) {
 		// population is 15000.
 		//
 		// The best-match record has key (1.0, 10000, 10).
-		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, true, expectedParams{0.019537480548024178, 4}},
+		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.019537480548024178, 4}},
 		// The best-match record has key (5.0, 10000, 10).
-		{args{&occurrenceMetric, &mediumPrivacyFleetwideOccurrenceCountsReport}, true, expectedParams{0.0014028092846274376, 10}},
+		{args{&occurrenceMetric, &mediumPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0014028092846274376, 10}},
 		// The best-match record has key (10.0, 10000, 10).
-		{args{&occurrenceMetric, &lowPrivacyFleetwideOccurrenceCountsReport}, true, expectedParams{0.0008652620017528534, 12}},
+		{args{&occurrenceMetric, &lowPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0008652620017528534, 12}},
+		// The best-match record has key (1.0, 10000, 10).
+		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{0.019537480548024178, 4}},
 		// The reports have no added privacy, so both ProbBitFlip and NumIndexPoints should remain 0.
 		// STRING_COUNTS with no added privacy are supported.
-		{args{&occurrenceMetric, &noAddedPrivacyFleetwideOccurrenceCountsReport}, true, expectedParams{0.0, 0}},
-		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, true, expectedParams{0.0, 0}},
+		{args{&occurrenceMetric, &noAddedPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0, 0}},
+		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{0.0, 0}},
 		// The report has no privacy level set, so both ProbBitFlip and NumIndexPoints should remain 0.
 		// (All real reports should have a privacy level, enforced by the config validator.
 		// However, we want to allow test reports with an unset privacy level.)
-		{args{&occurrenceMetric, &unsetPrivacyLevelReport}, true, expectedParams{0.0, 0}},
-		//
-		// Invalid inputs:
-		// STRING_COUNTS reports with added privacy are not supported yet.
-		{args{&stringMetric, &highPrivacyStringCountsReport}, false, expectedParams{}},
+		{args{&occurrenceMetric, &unsetPrivacyLevelReport}, expectedParams{0.0, 0}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)
-		if test.valid && err != nil {
+		if err != nil {
 			t.Errorf("populateParamsForReport() failed for report %s: %v", test.input.report.ReportName, err)
-		} else if !test.valid && err == nil {
-			t.Errorf("populateParamsForReport() accepted invalid input: metric %s, report %s", test.input.metric.MetricName, test.input.report.ReportName)
 		} else {
 			if test.input.report.ProbBitFlip != test.expected.probBitFlip {
 				t.Errorf("populateParamsForReport() wrote incorrect ProbBitFlip for report %s: expected %f, got %f",
