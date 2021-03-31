@@ -425,6 +425,16 @@ Status Logger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
   return Log(metric_id, MetricDefinition::CUSTOM, std::move(event_record));
 }
 
+Status Logger::LogSerializedCustomEvent(uint32_t metric_id,
+                                        std::unique_ptr<std::string> serialized_proto) {
+  internal_metrics_->LoggerCalled(LoggerMethod::LogSerializedCustomEvent,
+                                  project_context_->project());
+  auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+  auto* custom_event = event_record->event()->mutable_custom_event();
+  custom_event->mutable_serialized_proto()->swap(*serialized_proto);
+  return Log(metric_id, MetricDefinition::CUSTOM, std::move(event_record));
+}
+
 Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
                    std::unique_ptr<EventRecord> event_record) {
   const int kVerboseLoggingLevel = (is_internal_logger_ ? 9 : 7);

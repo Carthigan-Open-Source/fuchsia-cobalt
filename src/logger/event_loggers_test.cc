@@ -251,6 +251,18 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
+  Status LogSerializedCustomEvent(uint32_t metric_id, const std::string& serialized_proto) {
+    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto* custom_event = event_record->event()->mutable_custom_event();
+    custom_event->set_serialized_proto(serialized_proto);
+    Status valid;
+    if (kOK != (valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
+                                                         event_record.get()))) {
+      return valid;
+    }
+    return logger_->Log(std::move(event_record), mock_clock_->now());
+  }
+
   std::unique_ptr<internal::EventLogger> logger_;
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
   std::unique_ptr<LocalAggregation> local_aggregation_;
@@ -625,6 +637,19 @@ TEST_F(CustomEventLoggerTest, LogCustomEvent) {
     EXPECT_TRUE(MessageDifferencer::Equals(obs_dimension, values[i]));
 #endif
   }
+}
+
+TEST_F(CustomEventLoggerTest, LogSerializedCustomEvent) {
+  std::string serialized_proto = "serialized proto";
+  ASSERT_EQ(kOK, LogSerializedCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
+                                          serialized_proto));
+  Observation observation;
+  uint32_t expected_report_id =
+      testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+                                     update_recipient_.get()));
+  ASSERT_TRUE(observation.has_custom());
+  EXPECT_EQ(observation.custom().serialized_proto(), serialized_proto);
 }
 
 // Tests that UniqueActivesObservations with the expected values are generated

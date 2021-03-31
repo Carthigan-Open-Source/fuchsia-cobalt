@@ -173,6 +173,9 @@ class Logger : public LoggerInterface {
 
   Status LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) override;
 
+  Status LogSerializedCustomEvent(uint32_t metric_id,
+                                  std::unique_ptr<std::string> serialized_proto) override;
+
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made) and
   // (cobalt_internal::metrics::per_project_logger_calls_made) are logged for
   // every call to Logger along with which method was called and the project

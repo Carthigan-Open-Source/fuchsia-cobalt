@@ -148,6 +148,16 @@ Encoder::Result Encoder::EncodeCustomObservation(MetricRef metric, const ReportD
   return result;
 }
 
+Encoder::Result Encoder::EncodeSerializedCustomObservation(
+    MetricRef metric, const ReportDefinition* report, uint32_t day_index,
+    std::unique_ptr<std::string> serialized_proto) const {
+  auto result = NewObservationWithMetadata(metric, report, day_index);
+  auto* observation = result.observation.get();
+  auto* custom_observation = observation->mutable_custom();
+  custom_observation->mutable_serialized_proto()->swap(*serialized_proto);
+  return result;
+}
+
 Encoder::Result Encoder::EncodeUniqueActivesObservation(
     MetricRef metric, const ReportDefinition* report, uint32_t day_index, uint32_t event_code,
     bool was_active, const OnDeviceAggregationWindow& aggregation_window) const {

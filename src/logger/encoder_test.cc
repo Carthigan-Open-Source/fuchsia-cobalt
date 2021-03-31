@@ -306,6 +306,27 @@ TEST_F(EncoderTest, EncodeCustomObservation) {
   }
 }
 
+TEST_F(EncoderTest, EncodeSerializedCustomObservation) {
+  const char kMetricName[] = "ModuleInstalls";
+  const char kReportName[] = "ModuleInstalls_DetailedData";
+  const uint32_t kExpectedMetricId = 8;
+
+  std::string serialized_proto = "serialized proto";
+  auto serialized_proto_ptr = std::make_unique<std::string>(serialized_proto);
+  auto pair = GetMetricAndReport(kMetricName, kReportName);
+
+  auto result = encoder_->EncodeSerializedCustomObservation(project_context_->RefMetric(pair.first),
+                                                            pair.second, kDayIndex,
+                                                            std::move(serialized_proto_ptr));
+  CheckResult(result, kExpectedMetricId,
+              registry::kModuleInstallsModuleInstallsDetailedDataReportId, kDayIndex);
+  // In the SystemProfile only the OS and ARCH should be set.
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  ASSERT_TRUE(result.observation->has_custom());
+  const CustomObservation& obs = result.observation->custom();
+  EXPECT_EQ(serialized_proto, obs.serialized_proto());
+}
+
 TEST_F(EncoderTest, EncodeUniqueActivesObservation) {
   const char kMetricName[] = "DeviceBoots";
   const char kReportName[] = "DeviceBoots_UniqueDevices";

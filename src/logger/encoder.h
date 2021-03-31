@@ -197,6 +197,22 @@ class Encoder {
   Result EncodeCustomObservation(MetricRef metric, const ReportDefinition* report,
                                  uint32_t day_index, EventValuesPtr event_values) const;
 
+  // Encodes an Observation of type CustomObservation.
+  //
+  // metric: Provides access to the names and IDs of the customer, project and
+  // metric associated with the Observation being encoded.
+  //
+  // report: The definition of the Report associated with the Observation being
+  // encoded.
+  //
+  // day_index: The day index associated with the Observation being encoded.
+  //
+  // serialized_proto: This will be used to populate the Observation's |serialized_proto| field.
+  // This method does not validate |serialized_proto|. That is the caller's responsibility.
+  Result EncodeSerializedCustomObservation(MetricRef metric, const ReportDefinition* report,
+                                           uint32_t day_index,
+                                           std::unique_ptr<std::string> serialized_proto) const;
+
   // Encodes an Observation of type UniqueActivesObservation.
   //
   // metric: Provides access to the names and IDs of the customer, project and

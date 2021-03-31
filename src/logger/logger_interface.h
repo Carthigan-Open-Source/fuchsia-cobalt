@@ -247,6 +247,19 @@ class LoggerInterface {
   // contents match the proto defined.
   virtual Status LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) = 0;
 
+  // Logs a custom event. The structure of the event is defined in a proto file
+  // in the project's config folder.
+  //
+  // |metric_id| ID of the Metric the logged Event will belong to. It must
+  // be one of the Metrics from the ProjectContext passed to the constructor,
+  // and it must be of type CUSTOM.
+  //
+  // |serialized_proto| The serialized protocol buffer to be sent to the server. The serialized
+  // proto is parsed server-side, therefore it is the client's responsibility to make the sure the
+  // serialized proto matches the defined proto.
+  virtual Status LogSerializedCustomEvent(uint32_t metric_id,
+                                          std::unique_ptr<std::string> serialized_proto) = 0;
+
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made) and
   // (cobalt_internal::metrics::per_project_logger_calls_made) are logged for
   // every call to Logger along with which method was called and the project

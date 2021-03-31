@@ -153,11 +153,17 @@ message IntegerHistogramEvent {
   repeated HistogramBucket buckets = 3;
 }
 
-// Allows users of Cobalt to define custom Metrics with custom semantics. Each
-// Custom event is a collection of CustomEventValues, each of which has a
-// dimension name and a value associated with the event.
+// Allows users of Cobalt to define custom Metrics with custom semantics.
+// Each Custom event is either
+//
+// 1. a collection of CustomEventValues, each of which has a dimension name and a value associated
+// with the event.
+// 2. a serialized protocol buffer.
 message CustomEvent {
   // The keys are the names of the metric dimensions to which each ValuePart
   // is associated.
   map<string, CustomDimensionValue> values = 1;
+
+  // The serialized protocol buffer.
+  bytes serialized_proto = 2;
 }

@@ -1013,6 +1013,17 @@ Encoder::Result CustomEventLogger::MaybeEncodeImmediateObservation(const ReportD
     // Each report type has its own logic for generating immediate
     // observations.
     case ReportDefinition::CUSTOM_RAW_DUMP: {
+      if (!custom_event->serialized_proto().empty()) {
+        auto serialized_proto = std::make_unique<std::string>();
+        if (may_invalidate) {
+          serialized_proto->swap(*(custom_event->mutable_serialized_proto()));
+        } else {
+          *serialized_proto = custom_event->serialized_proto();
+        }
+        return encoder()->EncodeSerializedCustomObservation(
+            event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
+            std::move(serialized_proto));
+      }
       EventValuesPtr event_values =
           std::make_unique<google::protobuf::Map<std::string, CustomDimensionValue>>();
       if (may_invalidate) {

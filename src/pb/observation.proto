@@ -369,14 +369,18 @@ message CustomDimensionValue {
 // A MetricDefinition of type CUSTOM and Report of type
 // CUSTOM_RAW_DUMP. In this case the Observation is *immediate* meaning it is
 // generated directly from a single CUSTOM Event as soon as the Event is
-// logged. The Event contains a list of (name, value) pairs where the names
-// are the names of the CUSTOM parts and the values are of the appropriate
-// type defined in the CUSTOM. A CustomObservation directly stores those
-// pairs.
+// logged. The Event represents the contents of a protocol buffer either as a
+// list of (name, value) pairs corresponding to the fields in the protocol
+// buffer, or the serialized protocol buffer itself.
 message CustomObservation {
+  // Only one of values or serialized_proto must be set.
+
   // The keys are the names of the metric dimensions to which each
   // CustomDimensionValue is associated.
   map<string, CustomDimensionValue> values = 1;
+
+  // The serialized protocol buffer.
+  bytes serialized_proto = 2;
 }
 
 // Observations of this type are used to signal that a given device was

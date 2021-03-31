@@ -266,7 +266,7 @@ message MetricDefinition {
     // the data logged for this metric. The semantics of the Metric should be
     // specified in the .proto file. Each event logged for this Metric must have
     // dimensions with names and types that correspond to the fields of the
-    // associated proto.
+    // associated proto or the serialized proto itself.
     //
     // Event fields:
     //   vector<CustomEventValue> event_values # Named, typed values
