@@ -68,14 +68,14 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS:
 		contributionRange := uint64(report.MaxValue - report.MinValue)
 		if contributionRange <= 0 {
-			return -1, fmt.Errorf("contribution range must be positive to estimate error.")
+			return -1, fmt.Errorf("contribution range must be positive to estimate error")
 		}
 		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
 		errorEstimate = multipleContributionRapporRMSE(population, probBitFlip, contributionRange, discretization)
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		contributionRange := report.MaxCount
 		if contributionRange <= 0 {
-			return -1, fmt.Errorf("contribution range must be posititve to estimate error.")
+			return -1, fmt.Errorf("contribution range must be positive to estimate error")
 		}
 		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
 		errorEstimate = multipleContributionRapporRMSE(population, probBitFlip, contributionRange, discretization)
@@ -95,7 +95,10 @@ func (e *ErrorCalculator) Estimate(metric *config.MetricDefinition, report *conf
 			return -1, err
 		}
 		population *= 24 // Hourly contribution interval: 24*population pseudo-users.
-		errorEstimate = fleetwideMeansRapporRMSE(population, probBitFlip, minDenominatorEstimate, discretization, report)
+		errorEstimate, err = fleetwideMeansRapporRMSE(population, probBitFlip, minDenominatorEstimate, discretization, report)
+		if err != nil {
+			return -1, err
+		}
 	default:
 		reportType := config.ReportDefinition_ReportType_name[int32(report.GetReportType())]
 		return -1, fmt.Errorf("error estimation is not supported for reports of type %s", reportType)
@@ -147,7 +150,7 @@ func numericStatsRapporRMSE(population uint64, probBitFlip float64, minDenominat
 }
 
 // Compute 2D-RAPPOR RMSE for the FleetwideMeans report.
-func fleetwideMeansRapporRMSE(population uint64, probBitFlip float64, minDenominatorEstimate uint64, discretization uint64, report *config.ReportDefinition) float64 {
+func fleetwideMeansRapporRMSE(population uint64, probBitFlip float64, minDenominatorEstimate uint64, discretization uint64, report *config.ReportDefinition) (float64, error) {
 	t := report.MaxCount
 	a := probBitFlip * float64(t) / (1 - 2*probBitFlip)
 	T := float64(math.Max(float64(-report.MinValue), float64(report.MaxValue)))
@@ -160,7 +163,22 @@ func fleetwideMeansRapporRMSE(population uint64, probBitFlip float64, minDenomin
 	// Denominator RMSE aggregated like FleetwideHistograms.
 	sigma := multipleContributionRapporRMSE(population, probBitFlip, t, discretization)
 
-	return meanRapporRMSE(mseNumerator, sigma, a, T, float64(minDenominatorEstimate))
+	// Find the max over a geometric sequence of minDenominator > minDenominatorEstimate.
+	ratio := 1.5
+	maxSequence := 20
+	previousError := 0.0
+	for n := 0; n < maxSequence; n++ {
+		minDenominator := float64(minDenominatorEstimate) * math.Pow(ratio, float64(n))
+		currentError := meanRapporRMSE(mseNumerator, sigma, a, T, minDenominator)
+		// Assume meanRapporRMSE is concave. This is not proven but is observed for
+		// significant values of minDenominatorEstimate (roughly estimate > 500)
+		if currentError <= previousError {
+			return previousError, nil
+		}
+		previousError = currentError
+	}
+	// No maximum found
+	return -1, fmt.Errorf("maximum not found after %v iterations", maxSequence)
 }
 
 func meanRapporRMSE(mseNum float64, sigma float64, a float64, T float64, B float64) float64 {
