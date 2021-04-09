@@ -205,9 +205,16 @@ void SystemData::PopulateSystemProfile() {
 
   system_profile_.set_arch(SystemProfile::X86_64);
 
+#elif defined(__i386__)
+
+  system_profile_.set_arch(SystemProfile::X86_32);
 #elif defined(__aarch64__)
 
   system_profile_.set_arch(SystemProfile::ARM_64);
+
+#elif defined(__arm__)
+
+  system_profile_.set_arch(SystemProfile::ARM_32);
 
 #else
 
