@@ -40,8 +40,9 @@ message SystemProfile {
     UNKNOWN_ARCH = 0;
     X86_64 = 1;
     ARM_64 = 2;
-    X86_32 = 3;
-    ARM_32 = 4;
+    X86 = 3 [deprecated = true];
+    X86_32 = 4;
+    ARM_32 = 5;
   }
 
   enum BuildType {
