@@ -12,6 +12,7 @@
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/observation_generator.h"
 #include "src/logger/event_record.h"
+#include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
@@ -68,6 +69,10 @@ class LocalAggregation {
   bool IsDisabled() const { return is_disabled_; }
 
   void DeleteData() { aggregate_storage_->DeleteData(); }
+
+  void ResetInternalMetrics(logger::LoggerInterface *internal_logger) {
+    aggregate_storage_->ResetInternalMetrics(internal_logger);
+  }
 
  private:
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;

@@ -59,6 +59,8 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                    uint32_t metric_id) override;
 
+  void ResetInternalMetrics(logger::LoggerInterface *internal_logger) override {}
+
  private:
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes
   // MetricAggregate files, and project directories that do not exist in the CobaltRegistry.
