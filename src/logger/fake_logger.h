@@ -75,20 +75,14 @@ class FakeLogger : public LoggerInterface {
 
   void ResumeInternalLogging() override { internal_logging_paused_ = false; }
 
-  void TrackEvent(Event e) {
-    events_logged_.push_back(e);
-    last_event_logged_ = std::move(e);
-  }
-  uint32_t call_count() const { return call_count_; }
-  Event last_event_logged() const { return last_event_logged_; }
-  Event nth_event_logged(int64_t n) const { return events_logged_[n]; }
+  uint32_t call_count() { return call_count_; }
+  Event last_event_logged() { return last_event_logged_; }
   std::map<PerProjectLoggerCallsMadeMetricDimensionLoggerMethod, uint32_t> internal_logger_calls() {
     return internal_logger_calls_;
   }
 
  private:
   Event last_event_logged_;
-  std::vector<Event> events_logged_;
   uint32_t call_count_ = 0;
   std::map<PerProjectLoggerCallsMadeMetricDimensionLoggerMethod, uint32_t> internal_logger_calls_;
   bool internal_logging_paused_ = false;
