@@ -63,7 +63,7 @@ test("cobalt_core_unittests") {
 }
 
 if (is_fuchsia_tree) {
-  import("//src/sys/build/components.gni")
+  import("//build/components.gni")
 
   fuchsia_unittest_package("cobalt_core_tests") {
     deps = [ ":cobalt_core_unittests" ]
