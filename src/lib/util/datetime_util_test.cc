@@ -30,7 +30,7 @@ uint32_t CalendarDateToDayIndexAltImpl(const CalendarDate& calendar_date) {
   time_info.tm_mon = static_cast<int>(calendar_date.month) - 1;
   time_info.tm_year = static_cast<int>(calendar_date.year) - 1900;
   time_t unix_time = timegm(&time_info);
-  return unix_time / kNumUnixSecondsPerDay;
+  return static_cast<uint32_t>(unix_time / kNumUnixSecondsPerDay);
 }
 
 TEST(DatetimeUtilTest, CalendarDateToDayIndex) {
