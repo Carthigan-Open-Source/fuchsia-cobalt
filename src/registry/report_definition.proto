@@ -35,7 +35,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 26
+// Next ID: 27
 message ReportDefinition {
   reserved 5, 6, 7, 12;
   reserved "expected_population_size", "expected_string_set_size",
@@ -790,6 +790,29 @@ message ReportDefinition {
   // Time window over which the metric is aggregated. The local aggregation
   // period is specified for UNIQUE_DEVICE_* report types.
   WindowSize local_aggregation_period = 19;
+
+  // The maximum number of distinct event vectors for which an instance of the Cobalt
+  // client should produce an observation, for a given local aggregation period. Event
+  // vectors are prioritized in order of first arrival during the aggregation period.
+  //
+  // For example, if a report has an event_vector_buffer_max of 10, and 12 distinct event
+  // vectors are logged for this metric over an aggregation period, then Cobalt will send
+  // observations of the first 10 event vectors for that aggregation period and drop the
+  // last 2.
+  //
+  // If this field is unset, the registry parser assigns to it the total number of event
+  // vectors for the report's parent metric (i.e., the product over all metric dimensions
+  // of the number of event codes per dimension).
+  //
+  // The report's project will be charged against a resource budget for this value
+  // so project owners are encouraged to set this as small as possible.  For example,
+  // the report's parent metric may include a dimension with thousands of event codes,
+  // but it is expected that any one device will log only a few distinct event vectors
+  // per day. In that case we may set event_vector_buffer_max to a relatively small number,
+  // say 20. For reports which use differential privacy, setting event_vector_buffer_max
+  // to a smaller number will improve the signal for event vectors which are included in
+  // observations.
+  uint64 event_vector_buffer_max = 26;
 
   ///////////////////  Fields used by all report types ///////////////////
   // Next id: 103
