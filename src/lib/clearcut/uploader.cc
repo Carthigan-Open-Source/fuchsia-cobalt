@@ -54,7 +54,8 @@ Status ClearcutUploader::UploadEvents(LogRequest* log_request, int32_t max_retri
       case StatusCode::NOT_FOUND:
       case StatusCode::PERMISSION_DENIED:
         // Don't retry permanent errors.
-        LOG(WARNING) << "Got a permanent error from TryUploadEvents: " << response.error_message();
+        LOG(WARNING) << "Got a permanent error from TryUploadEvents: " << response.error_message()
+                     << ": " << response.error_details();
         return response;
       default:
         break;
@@ -110,7 +111,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
     if (!response_or.ok()) {
       const Status& status = response_or.status();
       VLOG(5) << "ClearcutUploader: Failed to send POST request: (" << status.error_code() << ") "
-              << status.error_message();
+              << status.error_message() << ": " << status.error_details();
       return status;
     }
 
