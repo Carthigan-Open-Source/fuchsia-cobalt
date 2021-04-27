@@ -19,6 +19,8 @@ source_set("local_aggregate_storage") {
     "$cobalt_root/src/lib/util:protected_fields",
     "$cobalt_root/src/lib/util:status",
     "$cobalt_root/src/local_aggregation_1_1:proto",
+    "$cobalt_root/src/logger:internal_metrics",
+    "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
