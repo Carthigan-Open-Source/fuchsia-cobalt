@@ -153,7 +153,13 @@ void DelayedLocalAggregateStorage::Run() {
       // While everything is unlocked, track the current storage usage.
       // This cannot cause an infinite loop, since we are already in the 'data_modified' state,
       // which will be reset to false at the end of this block.
-      auto size = static_cast<int64_t>(aggregates_.ByteSizeLong());
+      int64_t size;
+      {
+        // Take the data lock briefly so we can measure the size of aggregates_ without it being
+        // modified.
+        std::scoped_lock<std::mutex> data_lock(data_mutex_);
+        size = static_cast<int64_t>(aggregates_.ByteSizeLong());
+      }
       internal_metrics_->TrackDiskUsage(
           logger::InternalMetrics::StorageClass::LocalAggregateStorage, size);
 
