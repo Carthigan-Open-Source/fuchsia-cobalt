@@ -70,13 +70,6 @@ void ShippingManager::ShutDownAndJoin() {
   worker_thread_.join();
 }
 
-std::map<ActivityState, logger::IdleObservationUploadMetricDimensionDeviceState>
-    idle_observation_metric_dimension_map = {
-        {ActivityState::ACTIVE, logger::IdleObservationUploadMetricDimensionDeviceState::Active},
-        {ActivityState::UNKNOWN, logger::IdleObservationUploadMetricDimensionDeviceState::Unknown},
-        {ActivityState::IDLE, logger::IdleObservationUploadMetricDimensionDeviceState::Idle},
-};
-
 void ShippingManager::Start() {
   {
     // We set idle and waiting_for_schedule to false since we are about to
@@ -304,7 +297,17 @@ void ShippingManager::SendAllEnvelopes() {
 
   auto state = logger::IdleObservationUploadMetricDimensionDeviceState::Unreported;
   if (activity_listener_ != nullptr) {
-    state = idle_observation_metric_dimension_map[activity_listener_->state()];
+    switch (activity_listener_->state()) {
+      case ActivityState::ACTIVE:
+        state = logger::IdleObservationUploadMetricDimensionDeviceState::Active;
+        break;
+      case ActivityState::UNKNOWN:
+        state = logger::IdleObservationUploadMetricDimensionDeviceState::Unknown;
+        break;
+      case ActivityState::IDLE:
+        state = logger::IdleObservationUploadMetricDimensionDeviceState::Idle;
+        break;
+    }
   }
   internal_metrics_->IdleObservationUpload(state);
 
