@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # Copyright 2019 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
@@ -69,7 +69,7 @@ def main():
         num_concurrent_jobs = int(max(1, mem_total_bytes / memory_per_job))
         concurrent_jobs[job] = min(num_concurrent_jobs, cpu_cap)
 
-    print json.dumps(concurrent_jobs)
+    print(json.dumps(concurrent_jobs))
 
     return 0
 
