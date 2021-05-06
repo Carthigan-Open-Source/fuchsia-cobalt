@@ -35,11 +35,10 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 27
+// Next ID: 28
 message ReportDefinition {
   reserved 5, 6, 7, 12;
-  reserved "expected_population_size", "expected_string_set_size",
-      "output_location", "threshold";
+  reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
 
   // Unique name for this Report within its owning MetricDefinition.
   // The name must obey the syntax of a C variable name and must have length
@@ -608,6 +607,14 @@ message ReportDefinition {
   // It should not be set manually in the Cobalt registry.
   uint32 num_index_points = 22;
 
+  // When reporting strings with privacy, the strings are counted using a linear
+  // sketch.
+  //
+  // The value of this field is computed by the registry parser as a function of
+  // other privacy-related fields and an estimate of the user population size.
+  // It should not be set manually in the Cobalt registry.
+  StringSketchParameters string_sketch_params = 27;
+
   // These fields specify the range of values that can be reported by a device
   // in the specified local_aggregation_period. If the true value to be reported
   // falls outside specified range, the value is clipped.
@@ -954,4 +961,12 @@ message IntegerBuckets {
     ExponentialIntegerBuckets exponential = 1;
     LinearIntegerBuckets linear = 2;
   }
+}
+
+message StringSketchParameters {
+  // Number of hashes in Count-Min Sketch.
+  int32 num_hashes = 1;
+
+  // Number of cells per hash in Count-Min Sketch.
+  int32 num_cells_per_hash = 2;
 }
