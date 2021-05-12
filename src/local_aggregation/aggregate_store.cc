@@ -15,7 +15,6 @@
 #include "src/lib/util/proto_util.h"
 #include "src/lib/util/status.h"
 #include "src/local_aggregation/aggregation_utils.h"
-#include "src/logger/internal_metrics.h"
 #include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {
@@ -179,8 +178,7 @@ AggregateStore::AggregateStore(const Encoder* encoder, const ObservationWriter* 
     : encoder_(encoder),
       observation_writer_(observation_writer),
       local_aggregate_proto_store_(local_aggregate_proto_store),
-      obs_history_proto_store_(obs_history_proto_store),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)) {
+      obs_history_proto_store_(obs_history_proto_store) {
   CHECK_LE(backfill_days, kMaxAllowedBackfillDays)
       << "backfill_days must be less than or equal to " << kMaxAllowedBackfillDays;
   backfill_days_ = backfill_days;
@@ -358,10 +356,6 @@ Status AggregateStore::BackUpLocalAggregateStore() {
   // Lock, copy the LocalAggregateStore, and release the lock. Write the copy
   // to |local_aggregate_proto_store_|.
   auto local_aggregate_store = CopyLocalAggregateStore();
-  size_t store_size = local_aggregate_store.ByteSizeLong();
-  // Cannot cause a loop, since TrackDiskUsage does not use any Cobalt 1.0 metrics
-  internal_metrics_->TrackDiskUsage(logger::InternalMetrics::StorageClass::AggregateStore,
-                                    static_cast<int64_t>(store_size));
   auto status = local_aggregate_proto_store_->Write(local_aggregate_store);
   if (!status.ok()) {
     LOG(ERROR) << "Failed to back up the LocalAggregateStore with error code: "
@@ -374,10 +368,6 @@ Status AggregateStore::BackUpLocalAggregateStore() {
 
 Status AggregateStore::BackUpObservationHistory() {
   auto obs_history = protected_obs_history_.lock()->obs_history;
-  size_t history_size = obs_history.ByteSizeLong();
-  // Cannot cause a loop, since TrackDiskUsage does not use any Cobalt 1.0 metrics
-  internal_metrics_->TrackDiskUsage(logger::InternalMetrics::StorageClass::ObservationHistory,
-                                    static_cast<int64_t>(history_size));
   auto status = obs_history_proto_store_->Write(obs_history);
   if (!status.ok()) {
     LOG(ERROR) << "Failed to back up the AggregatedObservationHistoryStore. "

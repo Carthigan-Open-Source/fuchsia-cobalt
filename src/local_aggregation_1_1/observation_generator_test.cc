@@ -14,19 +14,13 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
-#include "src/local_aggregation_1_1/backfill_manager.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/immediate_local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
-#include "src/logger/fake_logger.h"
-#include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
-#include "src/logger/status.h"
-#include "src/logger/types.h"
-#include "src/observation_store/file_observation_store.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/metadata_builder.h"
@@ -126,9 +120,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     return observation_generator_->GenerateObservationsOnce(utc, local);
   }
 
-  friend class BasicLogger;
-
- protected:
+ private:
   system_data::FakeSystemData system_data_;
 
   std::unique_ptr<MetadataBuilder> metadata_builder_;
@@ -289,54 +281,6 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
   EXPECT_EQ(observations.size(), kNumPrivateObs);
   for (const auto& obs : observations) {
     EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
-  }
-}
-
-class BasicLogger : public logger::testing::FakeLogger {
- public:
-  explicit BasicLogger(ObservationGeneratorTest* test) : test_(test) {}
-
-  logger::Status LogInteger(uint32_t metric_id, int64_t value,
-                            const std::vector<uint32_t>& event_codes) override {
-    // Lock the aggregate store to simulate actually performing log.
-    test_->aggregate_storage_->GetMetricAggregate(1, 1, 1);
-    return logger::testing::FakeLogger::LogInteger(metric_id, value, event_codes);
-  }
-
- private:
-  ObservationGeneratorTest* test_;
-};
-
-TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
-  aggregate_storage_ =
-      LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Delayed, test_folder(),
-                                 fs(), project_context_factory_.get());
-  observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(),
-                                                    test_folder() + "/obs_store");
-  BasicLogger logger(this);
-  obs_store.ResetInternalMetrics(&logger);
-
-  const uint32_t kMaxHourId = 101;
-
-  {
-    MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
-    ReportAggregate* report =
-        &(*aggregate.aggregate()
-               ->mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
-    for (uint32_t i = 1; i <= kMaxHourId; i += 2) {
-      (*report->mutable_hourly()->mutable_by_hour_id())[i]
-          .add_by_event_code()
-          ->mutable_data()
-          ->set_count(i * 100);
-    }
-    ASSERT_TRUE(aggregate.Save().ok());
-  }
-
-  logger::ObservationWriter observation_writer(&obs_store, nullptr);
-  ConstructObservationGenerator(&observation_writer, std::make_unique<FakePrivacyEncoder>(false));
-
-  for (uint32_t i = 1; i <= kMaxHourId; i += 4) {
-    GenerateObservationsOnce(TimeInfo::FromHourId(i), TimeInfo::FromHourId(i));
   }
 }
 

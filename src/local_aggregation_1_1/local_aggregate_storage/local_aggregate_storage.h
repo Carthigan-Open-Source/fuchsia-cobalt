@@ -11,7 +11,6 @@
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/status.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
 
 namespace cobalt::local_aggregation {
@@ -91,8 +90,6 @@ class LocalAggregateStorage {
   // When DeleteData is called, all aggregated data should be deleted and written to disk
   // immediately.
   virtual void DeleteData() = 0;
-
-  virtual void ResetInternalMetrics(logger::LoggerInterface *internal_logger) = 0;
 
   virtual ~LocalAggregateStorage() = default;
 
