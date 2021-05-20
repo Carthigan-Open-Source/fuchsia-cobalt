@@ -40,7 +40,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
 
   const uint32_t kDayIndex = 10000;
   uint32_t kNumEventCodes = 100;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(report.event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
@@ -64,7 +64,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 100;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate report_aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
@@ -101,7 +101,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 7;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate report_aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
@@ -141,7 +141,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
   const uint32_t num_events = 1;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), num_events);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), num_events);
 
   ReportAggregate report_aggregate;
   AddOccurrenceEventsForDay(num_events, kDayIndex, procedure.get(), &report_aggregate);

@@ -30,8 +30,8 @@ var testParamRecords = [][]string{
 // Test cases where the report's integer range size is larger than the number of index
 // points given by |testParamRecords|.
 func TestPopulateParamsForReport(t *testing.T) {
-	var eventCodeBufferMax uint64 = 10
-	var smallEventCodeBufferMax uint64 = 2
+	var eventVectorBufferMax uint64 = 10
+	var smallEventVectorBufferMax uint64 = 2
 	var stringBufferMax uint32 = 1
 
 	var minValue int64 = 0
@@ -39,36 +39,37 @@ func TestPopulateParamsForReport(t *testing.T) {
 	var maxCount uint64 = 100
 
 	occurrenceMetric := config.MetricDefinition{
-		MetricName:         "OccurrenceMetric",
-		MetricType:         config.MetricDefinition_OCCURRENCE,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricName: "OccurrenceMetric",
+		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
 	stringMetric := config.MetricDefinition{
-		MetricName:         "StringMetric",
-		MetricType:         config.MetricDefinition_STRING,
-		EventCodeBufferMax: smallEventCodeBufferMax,
-		StringBufferMax:    stringBufferMax,
+		MetricName:      "StringMetric",
+		MetricType:      config.MetricDefinition_STRING,
+		StringBufferMax: stringBufferMax,
 	}
 	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "HighPrivacyFleetwideOccurrenceCounts",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
-		MinValue:     minValue,
-		MaxValue:     maxValue,
+		ReportName:           "HighPrivacyFleetwideOccurrenceCounts",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		MinValue:             minValue,
+		MaxValue:             maxValue,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	mediumPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "MediumPrivacyFleetwideOccurrenceCounts",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_MEDIUM_PRIVACY,
-		MinValue:     minValue,
-		MaxValue:     maxValue,
+		ReportName:           "MediumPrivacyFleetwideOccurrenceCounts",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_MEDIUM_PRIVACY,
+		MinValue:             minValue,
+		MaxValue:             maxValue,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	lowPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "LowPrivacyFleetwideOccurrenceCounts",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
-		MinValue:     minValue,
-		MaxValue:     maxValue,
+		ReportName:           "LowPrivacyFleetwideOccurrenceCounts",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_LOW_PRIVACY,
+		MinValue:             minValue,
+		MaxValue:             maxValue,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	noAddedPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "NoAddedPrivacyFleetwideOccurrenceCounts",
@@ -76,10 +77,11 @@ func TestPopulateParamsForReport(t *testing.T) {
 		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
 	}
 	highPrivacyStringCountsReport := config.ReportDefinition{
-		ReportName:   "HighPrivacyStringCounts",
-		ReportType:   config.ReportDefinition_STRING_COUNTS,
-		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
-		MaxCount:     maxCount,
+		ReportName:           "HighPrivacyStringCounts",
+		ReportType:           config.ReportDefinition_STRING_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		MaxCount:             maxCount,
+		EventVectorBufferMax: smallEventVectorBufferMax,
 	}
 	noAddedPrivacyStringCountsReport := config.ReportDefinition{
 		ReportName:   "NoAddedPrivacyStringCounts",
@@ -150,7 +152,7 @@ func TestPopulateParamsForReport(t *testing.T) {
 // points given by |testParamRecords|. In this case the integer range size should be used
 // as the number of index points.
 func TestPopulateParamsForSmallRangeReport(t *testing.T) {
-	var eventCodeBufferMax uint64 = 5
+	var eventVectorBufferMax uint64 = 5
 	var minValue int64 = 0
 	var maxValue int64 = 1
 	var maxCount uint64 = 1
@@ -162,28 +164,28 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 	}
 
 	occurrenceMetric := config.MetricDefinition{
-		MetricName:         "OccurrenceMetric",
-		MetricType:         config.MetricDefinition_OCCURRENCE,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricName: "OccurrenceMetric",
+		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
 	integerMetric := config.MetricDefinition{
-		MetricName:         "IntegerMetric",
-		MetricType:         config.MetricDefinition_INTEGER,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricName: "IntegerMetric",
+		MetricType: config.MetricDefinition_INTEGER,
 	}
 	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "HighPrivacyFleetwideOccurrenceCounts",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
-		MinValue:     minValue,
-		MaxValue:     maxValue,
+		ReportName:           "HighPrivacyFleetwideOccurrenceCounts",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		MinValue:             minValue,
+		MaxValue:             maxValue,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	highPrivacyFleetwideHistogramsReport := config.ReportDefinition{
-		ReportName:   "HighPrivacyFleetwideHistograms",
-		ReportType:   config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		IntBuckets:   &buckets,
-		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
-		MaxCount:     maxCount,
+		ReportName:           "HighPrivacyFleetwideHistograms",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:           &buckets,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		MaxCount:             maxCount,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
@@ -246,17 +248,17 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		Reports:    []*config.ReportDefinition{&cobalt10Report},
 	}
 	cobalt11Report := config.ReportDefinition{
-		ReportName:   "Cobalt1.1Report",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_HIGH_PRIVACY,
-		MinValue:     0,
-		MaxValue:     10,
+		ReportName:           "Cobalt1.1Report",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		MinValue:             0,
+		MaxValue:             10,
+		EventVectorBufferMax: 10,
 	}
 	cobalt11Metric := config.MetricDefinition{
-		MetricName:         "Cobalt1.1Metric",
-		MetricType:         config.MetricDefinition_OCCURRENCE,
-		EventCodeBufferMax: 10,
-		Reports:            []*config.ReportDefinition{&cobalt11Report},
+		MetricName: "Cobalt1.1Metric",
+		MetricType: config.MetricDefinition_OCCURRENCE,
+		Reports:    []*config.ReportDefinition{&cobalt11Report},
 	}
 
 	c := ProjectConfig{}

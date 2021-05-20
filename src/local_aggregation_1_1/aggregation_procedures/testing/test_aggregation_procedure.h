@@ -42,9 +42,8 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     current_report_index_ = report_index;
 
     const auto& metric = GetMetricDef(current_metric_id_);
-    current_event_code_buffer_max_ = metric.event_code_buffer_max();
-
     const auto& report = metric.reports(current_report_index_);
+    current_event_vector_buffer_max_ = report.event_vector_buffer_max();
 
     return AggregationProcedure::Get(metric, report);
   }
@@ -122,13 +121,15 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     return procedure->GenerateObservation(info, aggregate);
   }
 
-  [[nodiscard]] uint64_t GetEventCodeBufferMax() const { return current_event_code_buffer_max_; }
+  [[nodiscard]] uint64_t GetEventVectorBufferMax() const {
+    return current_event_vector_buffer_max_;
+  }
 
  private:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   uint32_t current_metric_id_;
   uint32_t current_report_index_;
-  uint64_t current_event_code_buffer_max_;
+  uint64_t current_event_vector_buffer_max_;
 };
 
 }  // namespace cobalt::local_aggregation::testing

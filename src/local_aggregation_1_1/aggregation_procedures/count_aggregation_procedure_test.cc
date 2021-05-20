@@ -51,12 +51,12 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
 
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  auto procedure =
-      GetProcedureFor(metric_id, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  uint32_t report_index = kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex;
+  auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kEndHourId = 11;
   for (auto hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
@@ -82,11 +82,12 @@ TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
 
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorksCountAsInt) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  auto procedure = GetProcedureFor(metric_id, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  uint32_t report_index = kOccurrenceMetricHourlyDeviceHistogramsReportIndex;
+  auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kEndHourId = 11;
   for (auto hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {

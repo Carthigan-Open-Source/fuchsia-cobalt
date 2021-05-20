@@ -38,7 +38,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
 
   const uint32_t kDayIndex = 10000;
   uint32_t kNumEventCodes = 100;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(report.event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate aggregate;
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
@@ -80,7 +80,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 100;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate report_aggregate;
   // Log |event_code| OccurrenceEvents, each with a count of 1, for each |event_code| in the range
@@ -112,7 +112,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
   time_info.day_index = kDayIndex;
 
   const uint32_t kNumEventCodes = 7;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate report_aggregate;
   const uint32_t kMostCommonEventCode = 1;

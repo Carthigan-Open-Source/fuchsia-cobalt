@@ -339,7 +339,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 			config.ReportDefinition_SELECT_MOST_COMMON:
 			numEventVectors, err = 1, nil
 		case config.ReportDefinition_AT_LEAST_ONCE:
-			numEventVectors, err = getEventCodeBufferMax(metric), nil
+			numEventVectors, err = getEventVectorBufferMax(metric, report), nil
 		default:
 			err = fmt.Errorf("unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
 		}
@@ -352,7 +352,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_STRING_COUNTS:
-		numEventVectors, err = getEventCodeBufferMax(metric), nil
+		numEventVectors, err = getEventVectorBufferMax(metric, report), nil
 
 	default:
 		err = fmt.Errorf("unsupported ReportType: %v", report.ReportType)
@@ -361,11 +361,11 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 }
 
 // Returns the maximum number of event vectors for which a device stores local aggregates.
-// This is either the event_code_buffer_max value specified in the MetricDefinition, or
-// (if that field is unset) the total number of valid event vectors.
-func getEventCodeBufferMax(metric *config.MetricDefinition) (bufferMax uint64) {
-	if metric.EventCodeBufferMax != 0 {
-		return metric.EventCodeBufferMax
+// This is either the event_vector_buffer_max value specified in the ReportDefinition, or
+// (if that field is unset) the total number of valid event vectors for the parent metric.
+func getEventVectorBufferMax(metric *config.MetricDefinition, report *config.ReportDefinition) (bufferMax uint64) {
+	if report.EventVectorBufferMax != 0 {
+		return report.EventVectorBufferMax
 	}
 	return numEventVectors(metric)
 }

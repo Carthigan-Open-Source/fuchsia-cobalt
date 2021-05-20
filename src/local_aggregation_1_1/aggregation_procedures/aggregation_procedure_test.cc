@@ -45,19 +45,19 @@ TEST_F(AggregationProcedureTest, UpdateAggregate) {
   auto count_aggregation_procedure = GetProcedureFor(
       kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
 
-  uint32_t event_code_buffer_max = GetEventCodeBufferMax();
-  ASSERT_GE(event_code_buffer_max, 0u);
+  uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
+  ASSERT_GE(event_vector_buffer_max, 0u);
 
   uint32_t kHourId = 10000;
   ReportAggregate aggregate;
 
-  uint32_t num_events = event_code_buffer_max + 1;
+  uint64_t num_events = event_vector_buffer_max + 1;
   AddOccurrenceEventsForHour(num_events, kHourId, count_aggregation_procedure.get(), &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(),
-            event_code_buffer_max);
-  for (uint32_t i = 0; i < event_code_buffer_max; ++i) {
+            event_vector_buffer_max);
+  for (uint32_t i = 0; i < event_vector_buffer_max; ++i) {
     EXPECT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).event_codes(0), i + 1);
     EXPECT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().count(), i + 1);
   }
@@ -67,18 +67,18 @@ TEST_F(AggregationProcedureTest, GenerateObservation) {
   auto at_least_once_aggregation_procedure = GetProcedureFor(
       kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex);
 
-  uint32_t event_code_buffer_max = GetEventCodeBufferMax();
-  ASSERT_GE(event_code_buffer_max, 0u);
+  uint32_t event_vector_buffer_max = GetEventVectorBufferMax();
+  ASSERT_GE(event_vector_buffer_max, 0u);
 
   uint32_t kFinalDayIndex = 10000;
   uint32_t kFirstDayIndex = 10000 - 6;
   ReportAggregate aggregate;
 
-  uint32_t kFirstDayNumEvents = event_code_buffer_max - 1;
+  uint32_t kFirstDayNumEvents = event_vector_buffer_max - 1;
   AddOccurrenceEventsForDay(kFirstDayNumEvents, kFirstDayIndex,
                             at_least_once_aggregation_procedure.get(), &aggregate);
 
-  uint32_t kSecondDayNumEvents = event_code_buffer_max + 1;
+  uint32_t kSecondDayNumEvents = event_vector_buffer_max + 1;
   AddOccurrenceEventsForDay(kSecondDayNumEvents, kFirstDayIndex + 1,
                             at_least_once_aggregation_procedure.get(), &aggregate);
 
@@ -88,8 +88,8 @@ TEST_F(AggregationProcedureTest, GenerateObservation) {
   ASSERT_TRUE(observation_or.ok());
   auto observation = observation_or.ConsumeValueOrDie();
 
-  ASSERT_EQ(observation->integer().values_size(), event_code_buffer_max);
-  for (uint32_t i = 0; i < event_code_buffer_max; ++i) {
+  ASSERT_EQ(observation->integer().values_size(), event_vector_buffer_max);
+  for (uint32_t i = 0; i < event_vector_buffer_max; ++i) {
     ASSERT_EQ(observation->integer().values(i).event_codes(0), i + 1);
   }
 }

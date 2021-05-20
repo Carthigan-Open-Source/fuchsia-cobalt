@@ -181,8 +181,8 @@ func TestGetIntegerRangeForReport(t *testing.T) {
 	}
 }
 
-func TestGetEventCodeBufferMax(t *testing.T) {
-	var eventCodeBufferMax uint64 = 5
+func TestGetEventVectorBufferMax(t *testing.T) {
+	var eventVectorBufferMax uint64 = 5
 	var maxEventCode uint32 = 2
 
 	dimensionMaxEventCode := config.MetricDefinition_MetricDimension{
@@ -197,35 +197,38 @@ func TestGetEventCodeBufferMax(t *testing.T) {
 		&dimensionMaxEventCode,
 		&dimensionNoMaxEventCode,
 	}
-
-	metricMaxSet := config.MetricDefinition{
-		MetricName:         "MetricWithEventCodeBufferMaxSet",
-		EventCodeBufferMax: eventCodeBufferMax,
-		MetricDimensions:   metricDimensions,
-	}
-	metricMaxUnset := config.MetricDefinition{
-		MetricName:       "MetricWithEventCodeBufferMaxUnset",
+	metricWithDimensions := config.MetricDefinition{
+		MetricName:       "MetricWithDimensions",
 		MetricDimensions: metricDimensions,
+	}
+
+	reportMaxSet := config.ReportDefinition{
+		ReportName:           "ReportWithEventVectorBufferMaxSet",
+		EventVectorBufferMax: eventVectorBufferMax,
+	}
+	reportMaxUnset := config.ReportDefinition{
+		ReportName: "ReportWithEventVectorBufferMaxUnset",
 	}
 	var tests = []struct {
 		metric   *config.MetricDefinition
+		report   *config.ReportDefinition
 		expected uint64
 	}{
-		{&metricMaxSet, uint64(eventCodeBufferMax)},
-		{&metricMaxUnset, uint64((maxEventCode + 1) * 3)},
+		{&metricWithDimensions, &reportMaxSet, uint64(eventVectorBufferMax)},
+		{&metricWithDimensions, &reportMaxUnset, uint64((maxEventCode + 1) * 3)},
 	}
 	for _, test := range tests {
-		result := getEventCodeBufferMax(test.metric)
+		result := getEventVectorBufferMax(test.metric, test.report)
 		if result != test.expected {
-			t.Errorf("eventCodeBufferMax() for metric %s: expected %d, got %d",
-				test.metric.MetricName, test.expected, result)
+			t.Errorf("eventVectorBufferMax() for metric %s and report %s: expected %d, got %d",
+				test.metric.MetricName, test.report.ReportName, test.expected, result)
 		}
 	}
 
 }
 
 func TestGetSparsityForReport(t *testing.T) {
-	var eventCodeBufferMax uint64 = 5
+	var eventVectorBufferMax uint64 = 5
 	var stringBufferMax uint32 = 3
 	var numLinearBuckets uint32 = 7
 	var maxEventCode uint32 = 2
@@ -246,90 +249,102 @@ func TestGetSparsityForReport(t *testing.T) {
 
 	// Metrics
 	occurrenceMetric := config.MetricDefinition{
-		MetricName:         "OccurrenceMetric",
-		MetricType:         config.MetricDefinition_OCCURRENCE,
-		EventCodeBufferMax: eventCodeBufferMax,
-	}
-	occurrenceMetricEventCodeBufferMaxUnset := config.MetricDefinition{
-		MetricName:       "OccurenceMetricEventCodeBufferMaxUnset",
+		MetricName:       "OccurrenceMetric",
 		MetricType:       config.MetricDefinition_OCCURRENCE,
 		MetricDimensions: []*config.MetricDefinition_MetricDimension{&dimension},
 	}
 	integerMetric := config.MetricDefinition{
-		MetricName:         "IntegerMetric",
-		MetricType:         config.MetricDefinition_INTEGER,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricName: "IntegerMetric",
+		MetricType: config.MetricDefinition_INTEGER,
 	}
 	integerHistogramMetric := config.MetricDefinition{
-		MetricName:         "IntegerHistogramMetric",
-		MetricType:         config.MetricDefinition_INTEGER_HISTOGRAM,
-		EventCodeBufferMax: eventCodeBufferMax,
-		IntBuckets:         &buckets,
+		MetricName: "IntegerHistogramMetric",
+		MetricType: config.MetricDefinition_INTEGER_HISTOGRAM,
+		IntBuckets: &buckets,
 	}
 	stringMetricNoStringBufferMax := config.MetricDefinition{
-		MetricName:         "StringMetricNoStringBufferMax",
-		MetricType:         config.MetricDefinition_STRING,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricName: "StringMetricNoStringBufferMax",
+		MetricType: config.MetricDefinition_STRING,
 	}
 	stringMetricWithStringBufferMax := config.MetricDefinition{
-		MetricName:         "StringMetricWithStringBufferMax",
-		MetricType:         config.MetricDefinition_STRING,
-		EventCodeBufferMax: eventCodeBufferMax,
-		StringBufferMax:    stringBufferMax,
+		MetricName:      "StringMetricWithStringBufferMax",
+		MetricType:      config.MetricDefinition_STRING,
+		StringBufferMax: stringBufferMax,
 	}
 
 	// Reports
 	fleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName: "FleetwideOccurrenceCounts",
+		ReportName:           "FleetwideOccurrenceCounts",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		EventVectorBufferMax: eventVectorBufferMax,
+	}
+	fleetwideOccurrenceCountsReportNoBufferMax := config.ReportDefinition{
+		ReportName: "FleetwideOccurrenceCountsNoBufferMax",
 		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 	}
 	atLeastOnceUniqueDeviceCountsReport := config.ReportDefinition{
 		ReportName:                "AtLeastOnceUniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_AT_LEAST_ONCE,
+		EventVectorBufferMax:      eventVectorBufferMax,
 	}
 	selectFirstUniqueDeviceCountsReport := config.ReportDefinition{
 		ReportName:                "SelectFirstUniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		EventVectorBufferMax:      eventVectorBufferMax,
 	}
 	selectMostCommonUniqueDeviceCountsReport := config.ReportDefinition{
 		ReportName:                "SelectMostCommonUniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_MOST_COMMON,
+		EventVectorBufferMax:      eventVectorBufferMax,
+	}
+	selectMostCommonUniqueDeviceCountsReportNoBufferMax := config.ReportDefinition{
+		ReportName:                "SelectMostCommonUniqueDeviceCountsNoBufferMax",
+		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		LocalAggregationProcedure: config.ReportDefinition_SELECT_MOST_COMMON,
 	}
 	uniqueDeviceNumericStatsReport := config.ReportDefinition{
-		ReportName: "UniqueDeviceNumericStats",
-		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		ReportName:           "UniqueDeviceNumericStats",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	hourlyValueNumericStatsReport := config.ReportDefinition{
-		ReportName: "HourlyValueNumericStats",
-		ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		ReportName:           "HourlyValueNumericStats",
+		ReportType:           config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	uniqueDeviceHistogramsReport := config.ReportDefinition{
-		ReportName: "UniqueDeviceHistograms",
-		ReportType: config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		ReportName:           "UniqueDeviceHistograms",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	hourlyValueHistogramsReport := config.ReportDefinition{
-		ReportName: "HourlyValueHistograms",
-		ReportType: config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		ReportName:           "HourlyValueHistograms",
+		ReportType:           config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	fleetwideHistogramsForIntegerReport := config.ReportDefinition{
-		ReportName: "FleetwideHistogramsForInteger",
-		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		IntBuckets: &buckets,
+		ReportName:           "FleetwideHistogramsForInteger",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:           &buckets,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	fleetwideMeansReport := config.ReportDefinition{
-		ReportName: "FleetwideMeans",
-		ReportType: config.ReportDefinition_FLEETWIDE_MEANS,
+		ReportName:           "FleetwideMeans",
+		ReportType:           config.ReportDefinition_FLEETWIDE_MEANS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	fleetwideHistogramsForIntHistogramReport := config.ReportDefinition{
-		ReportName: "FleetwideHistogramsForIntHistogram",
-		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		ReportName:           "FleetwideHistogramsForIntHistogram",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	stringCountsReport := config.ReportDefinition{
-		ReportName: "StringCounts",
-		ReportType: config.ReportDefinition_STRING_COUNTS,
+		ReportName:           "StringCounts",
+		ReportType:           config.ReportDefinition_STRING_COUNTS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	unsetReportTypeReport := config.ReportDefinition{
 		ReportName: "UnsetReportType",
@@ -345,30 +360,30 @@ func TestGetSparsityForReport(t *testing.T) {
 		expected uint64
 	}{
 		// Valid input:
-		{args{&occurrenceMetric, &fleetwideOccurrenceCountsReport}, true, eventCodeBufferMax},
-		{args{&occurrenceMetricEventCodeBufferMaxUnset, &fleetwideOccurrenceCountsReport}, true,
+		{args{&occurrenceMetric, &fleetwideOccurrenceCountsReport}, true, eventVectorBufferMax},
+		{args{&occurrenceMetric, &fleetwideOccurrenceCountsReportNoBufferMax}, true,
 			uint64(maxEventCode) + 1},
-		{args{&occurrenceMetric, &atLeastOnceUniqueDeviceCountsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &atLeastOnceUniqueDeviceCountsReport}, true, eventVectorBufferMax},
 		{args{&occurrenceMetric, &selectFirstUniqueDeviceCountsReport}, true, 1},
 		{args{&occurrenceMetric, &selectMostCommonUniqueDeviceCountsReport}, true, 1},
-		{args{&occurrenceMetricEventCodeBufferMaxUnset, &selectMostCommonUniqueDeviceCountsReport}, true, 1},
-		{args{&occurrenceMetric, &uniqueDeviceHistogramsReport}, true, eventCodeBufferMax},
-		{args{&occurrenceMetric, &hourlyValueHistogramsReport}, true, eventCodeBufferMax},
-		{args{&occurrenceMetric, &uniqueDeviceNumericStatsReport}, true, eventCodeBufferMax},
-		{args{&occurrenceMetric, &hourlyValueNumericStatsReport}, true, eventCodeBufferMax},
+		{args{&occurrenceMetric, &selectMostCommonUniqueDeviceCountsReportNoBufferMax}, true, 1},
+		{args{&occurrenceMetric, &uniqueDeviceHistogramsReport}, true, eventVectorBufferMax},
+		{args{&occurrenceMetric, &hourlyValueHistogramsReport}, true, eventVectorBufferMax},
+		{args{&occurrenceMetric, &uniqueDeviceNumericStatsReport}, true, eventVectorBufferMax},
+		{args{&occurrenceMetric, &hourlyValueNumericStatsReport}, true, eventVectorBufferMax},
 
-		{args{&integerMetric, &uniqueDeviceHistogramsReport}, true, eventCodeBufferMax},
-		{args{&integerMetric, &hourlyValueHistogramsReport}, true, eventCodeBufferMax},
-		{args{&integerMetric, &fleetwideHistogramsForIntegerReport}, true, eventCodeBufferMax * uint64(numLinearBuckets)},
-		{args{&integerMetric, &fleetwideMeansReport}, true, eventCodeBufferMax * 2},
-		{args{&integerMetric, &uniqueDeviceNumericStatsReport}, true, eventCodeBufferMax},
-		{args{&integerMetric, &hourlyValueNumericStatsReport}, true, eventCodeBufferMax},
+		{args{&integerMetric, &uniqueDeviceHistogramsReport}, true, eventVectorBufferMax},
+		{args{&integerMetric, &hourlyValueHistogramsReport}, true, eventVectorBufferMax},
+		{args{&integerMetric, &fleetwideHistogramsForIntegerReport}, true, eventVectorBufferMax * uint64(numLinearBuckets)},
+		{args{&integerMetric, &fleetwideMeansReport}, true, eventVectorBufferMax * 2},
+		{args{&integerMetric, &uniqueDeviceNumericStatsReport}, true, eventVectorBufferMax},
+		{args{&integerMetric, &hourlyValueNumericStatsReport}, true, eventVectorBufferMax},
 
 		{args{&integerHistogramMetric, &fleetwideHistogramsForIntHistogramReport}, true,
-			eventCodeBufferMax * uint64(numLinearBuckets)},
+			eventVectorBufferMax * uint64(numLinearBuckets)},
 
-		{args{&stringMetricNoStringBufferMax, &stringCountsReport}, true, eventCodeBufferMax * numCellsPerHash * numHashes},
-		{args{&stringMetricWithStringBufferMax, &stringCountsReport}, true, eventCodeBufferMax * uint64(stringBufferMax) * numHashes},
+		{args{&stringMetricNoStringBufferMax, &stringCountsReport}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
+		{args{&stringMetricWithStringBufferMax, &stringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
 
 		// Invalid input:
 		// This report does not have a report type set.
@@ -592,7 +607,7 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		t.Errorf("NewPrivacyEncodingParamsCalculatorForTesting failed with valid input. Error message: %v", err)
 	}
 
-	var eventCodeBufferMax uint64 = 5
+	var eventVectorBufferMax uint64 = 5
 	var minValue int64 = 0
 	var smallMaxValue int64 = 1
 	var largeMaxValue int64 = 100
@@ -607,12 +622,10 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 
 	// Metrics
 	occurrenceMetric := config.MetricDefinition{
-		MetricType:         config.MetricDefinition_OCCURRENCE,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
 	integerMetric := config.MetricDefinition{
-		MetricType:         config.MetricDefinition_INTEGER,
-		EventCodeBufferMax: eventCodeBufferMax,
+		MetricType: config.MetricDefinition_INTEGER,
 	}
 
 	// Reports
@@ -621,47 +634,54 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		PrivacyLevel:              config.ReportDefinition_HIGH_PRIVACY,
 		LocalAggregationProcedure: config.ReportDefinition_AT_LEAST_ONCE,
+		EventVectorBufferMax:      eventVectorBufferMax,
 	}
 	lowPrivacySelectFirstReport := config.ReportDefinition{
 		ReportName:                "LowPrivacySelectFirstReport",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		PrivacyLevel:              config.ReportDefinition_LOW_PRIVACY,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		EventVectorBufferMax:      eventVectorBufferMax,
 	}
 	smallRangeSizeFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "smallRangeSizeFleetwideOccurrenceCountsReport",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
-		MinValue:     minValue,
-		MaxValue:     smallMaxValue,
+		ReportName:           "smallRangeSizeFleetwideOccurrenceCountsReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_LOW_PRIVACY,
+		MinValue:             minValue,
+		MaxValue:             smallMaxValue,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	noMaxValueFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "noMaxValueFleetwideOccurrenceCountsReport",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
-		MinValue:     0,
-		MaxValue:     0,
+		ReportName:           "noMaxValueFleetwideOccurrenceCountsReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_LOW_PRIVACY,
+		MinValue:             0,
+		MaxValue:             0,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	largeRangeSizeFleetwideOccurrenceCountsReport := config.ReportDefinition{
-		ReportName:   "largeRangeSizeFleetwideOccurrenceCountsReport",
-		ReportType:   config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
-		MinValue:     minValue,
-		MaxValue:     largeMaxValue,
+		ReportName:           "largeRangeSizeFleetwideOccurrenceCountsReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_LOW_PRIVACY,
+		MinValue:             minValue,
+		MaxValue:             largeMaxValue,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	smallRangeSizeFleetwideHistogramsReport := config.ReportDefinition{
-		ReportName:   "smallRangeSizeFleetwideHistogramsReport",
-		ReportType:   config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		IntBuckets:   &buckets,
-		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
-		MaxCount:     smallMaxCount,
+		ReportName:           "smallRangeSizeFleetwideHistogramsReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:           &buckets,
+		PrivacyLevel:         config.ReportDefinition_LOW_PRIVACY,
+		MaxCount:             smallMaxCount,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	largeRangeSizeFleetwideHistogramsReport := config.ReportDefinition{
-		ReportName:   "largeRangeSizeFleetwideHistogramsReport",
-		ReportType:   config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
-		IntBuckets:   &buckets,
-		PrivacyLevel: config.ReportDefinition_LOW_PRIVACY,
-		MaxCount:     largeMaxCount,
+		ReportName:           "largeRangeSizeFleetwideHistogramsReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:           &buckets,
+		PrivacyLevel:         config.ReportDefinition_LOW_PRIVACY,
+		MaxCount:             largeMaxCount,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	unsetReportTypeReport := config.ReportDefinition{
 		ReportName: "UnsetReportTypeReport",

@@ -15,6 +15,8 @@ import (
 var _ = glog.Info
 
 func TestEstimateWithEpsilon(t *testing.T) {
+	eventVectorBufferMax := uint64(5)
+
 	privacyParamsCalculator, err := NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
 		t.Fatal("Failed to create PrivacyEncodingParamsCalculator")
@@ -25,16 +27,17 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		MetricName: "Occurrence",
 		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
-	testMetricWithBufferMax := config.MetricDefinition{
-		MetricName:         "OccurrenceWithBufferMax",
-		MetricType:         config.MetricDefinition_OCCURRENCE,
-		EventCodeBufferMax: 5,
-	}
 
 	uniqueDeviceCount := config.ReportDefinition{
 		ReportName:                "UniqueDeviceCounts",
 		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+	}
+	uniqueDeviceCountWithBufferMax := config.ReportDefinition{
+		ReportName:                "UniqueDeviceCountsWithBufferMax",
+		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
+		EventVectorBufferMax:      eventVectorBufferMax,
 	}
 	uniqueDeviceHistogram := config.ReportDefinition{
 		ReportName: "UniqueDeviceHistograms",
@@ -62,6 +65,13 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		MaxValue:   -1,
 		MinValue:   -5,
 	}
+	fleetwideOccurrenceCountWithBufferMax := config.ReportDefinition{
+		ReportName:           "FleetwideOccurrenceCountsWithBufferMax",
+		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		MaxValue:             5,
+		MinValue:             1,
+		EventVectorBufferMax: eventVectorBufferMax,
+	}
 	fleetwideHistogram := config.ReportDefinition{
 		ReportName: "FleetwideHistograms",
 		ReportType: config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
@@ -78,15 +88,22 @@ func TestEstimateWithEpsilon(t *testing.T) {
 		MinValue:   0,
 		MaxValue:   1,
 	}
+	uniqueDeviceNumericStatsWithBufferMax := config.ReportDefinition{
+		ReportName:           "UniqueDeviceNumericStatsWithBufferMax",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		MinValue:             0,
+		MaxValue:             1,
+		EventVectorBufferMax: eventVectorBufferMax,
+	}
+	uniqueDeviceNumericStatsMissingMaxValue := config.ReportDefinition{
+		ReportName: "UniqueDeviceNumericStatsMissingMaxValue",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+	}
 	hourlyValueNumericStats := config.ReportDefinition{
 		ReportName: "HourlyValueNumericStats",
 		ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		MinValue:   0,
 		MaxValue:   1,
-	}
-	uniqueDeviceNumericStatsMissingMaxValue := config.ReportDefinition{
-		ReportName: "UniqueDeviceNumericStatsMissingMaxValue",
-		ReportType: config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 	}
 	fleetwideMeans := config.ReportDefinition{
 		ReportName: "FleetwideMeans",
@@ -113,6 +130,14 @@ func TestEstimateWithEpsilon(t *testing.T) {
 	fleetwideOccurrenceCountMissingMaxValue := config.ReportDefinition{
 		ReportName: "FleetwideOccurrenceCounts",
 		ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+	}
+	fleetwideMeansWithBufferMax := config.ReportDefinition{
+		ReportName:           "FleetwideMeansWithBufferMax",
+		ReportType:           config.ReportDefinition_FLEETWIDE_MEANS,
+		MinValue:             0,
+		MaxValue:             5,
+		MaxCount:             5,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	unsupportedReport := config.ReportDefinition{
 		ReportName: "UnsupportedReport",
@@ -173,11 +198,11 @@ func TestEstimateWithEpsilon(t *testing.T) {
 
 		{args{&testMetric, &uniqueDeviceCount, 0, 100000, 0}, true, 0},
 
-		// Metric with EventBufferMax set.
-		{args{&testMetricWithBufferMax, &uniqueDeviceCount, 1, 10000, 0}, true, 4.935511431266572},
-		{args{&testMetricWithBufferMax, &fleetwideOccurrenceCount, 1, 10000, 0}, true, 386.4795472694349},
-		{args{&testMetricWithBufferMax, &uniqueDeviceNumericStats, 1, 10000, 500}, true, 0.03372677729859206},
-		{args{&testMetricWithBufferMax, &fleetwideMeans, 1, 10000, 500}, true, 2470.4301734178152},
+		// Reports with EventVectorBufferMax set.
+		{args{&testMetric, &uniqueDeviceCountWithBufferMax, 1, 10000, 0}, true, 4.935511431266572},
+		{args{&testMetric, &fleetwideOccurrenceCountWithBufferMax, 1, 10000, 0}, true, 386.4795472694349},
+		{args{&testMetric, &uniqueDeviceNumericStatsWithBufferMax, 1, 10000, 500}, true, 0.03372677729859206},
+		{args{&testMetric, &fleetwideMeansWithBufferMax, 1, 10000, 500}, true, 2470.4301734178152},
 
 		// Invalid input
 		{args{&testMetric, &uniqueDeviceNumericStats, 1, 10000, 0}, false, 0},

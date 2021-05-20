@@ -45,7 +45,6 @@ type jsonMetric struct {
 	Semantics           []string     `json:"metric_semantics"`
 	Units               string       `json:"metric_units"`
 	UnitsOther          string       `json:"metric_units_other"`
-	EventCodeBufferMax  uint64       `json:"event_code_buffer_max"`
 	StringCandidateFile string       `json:"string_candidate_file"`
 	StringBufferMax     uint32       `json:"string_buffer_max"`
 	ProtoName           string       `json:"proto_name"`
@@ -65,6 +64,7 @@ type jsonReport struct {
 	ErrorEstimates                       jsonError `json:"error_estimates"`
 	CandidateFile                        string    `json:"candidate_file"`
 	CandidateList                        []string  `json:"candidate_list"`
+	EventVectorBufferMax                 uint64    `json:"event_vector_buffer_max"`
 	SystemProfileField                   []string  `json:"system_profile_field"`
 	AggregationType                      string    `json:"aggregation_type"`
 	WindowSize                           []string  `json:"window_size"`
@@ -160,6 +160,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		ErrorEstimates:                       estimates,
 		CandidateFile:                        report.GetCandidateFile(),
 		CandidateList:                        report.GetCandidateList(),
+		EventVectorBufferMax:                 report.GetEventVectorBufferMax(),
 		SystemProfileField:                   systemProfileField,
 		AggregationType:                      report.GetAggregationType().String(),
 		WindowSize:                           windowSize,
@@ -208,7 +209,6 @@ func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMet
 		Semantics:           semantics,
 		Units:               metric.GetMetricUnits().String(),
 		UnitsOther:          metric.GetMetricUnitsOther(),
-		EventCodeBufferMax:  metric.GetEventCodeBufferMax(),
 		StringCandidateFile: metric.GetStringCandidateFile(),
 		StringBufferMax:     metric.GetStringBufferMax(),
 		ProtoName:           metric.GetProtoName(),

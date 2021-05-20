@@ -136,8 +136,8 @@ class AggregationProcedure {
   EventCodeAggregate *GetEventCodeAggregate(const logger::EventRecord &event_record,
                                             ReportAggregate *aggregate) const;
 
-  void SetEventCodeBufferMax(uint64_t event_code_buffer_max) {
-    event_code_buffer_max_ = event_code_buffer_max;
+  void SetEventVectorBufferMax(uint64_t event_vector_buffer_max) {
+    event_vector_buffer_max_ = event_vector_buffer_max;
   }
 
  private:
@@ -155,15 +155,15 @@ class AggregationProcedure {
   AggregateData *GetAggregateData(const logger::EventRecord &event_record,
                                   EventCodeAggregate *aggregate) const;
 
-  // Returns a set containing the first |event_code_buffer_max_| event vectors which were logged for
-  // |aggregates|. The |aggregates| should be ordered from earliest to latest.
+  // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
+  // for |aggregates|. The |aggregates| should be ordered from earliest to latest.
   std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
       const std::vector<EventCodeAggregate *> &aggregates) const;
 
   OnDeviceAggregationWindow window_;
   MetricDefinition::MetricType metric_type_;
   ReportDefinition::ReportType report_type_;
-  uint64_t event_code_buffer_max_;
+  uint64_t event_vector_buffer_max_;
 };
 
 class UnimplementedAggregationProcedure : public AggregationProcedure {

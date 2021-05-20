@@ -74,10 +74,10 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
 AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
                                            const ReportDefinition &report)
     : metric_type_(metric.metric_type()), report_type_(report.report_type()) {
-  if (metric.event_code_buffer_max() > 0) {
-    event_code_buffer_max_ = metric.event_code_buffer_max();
+  if (report.event_vector_buffer_max() > 0) {
+    event_vector_buffer_max_ = report.event_vector_buffer_max();
   } else {
-    event_code_buffer_max_ = logger::GetNumEventVectors(metric.metric_dimensions());
+    event_vector_buffer_max_ = logger::GetNumEventVectors(metric.metric_dimensions());
   }
   // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been switched to
   // OnDeviceAggregationWindow.
@@ -146,7 +146,7 @@ AggregateData *AggregationProcedure::GetAggregateData(const logger::EventRecord 
       return aggregate_data.mutable_data();
     }
   }
-  if (aggregate->by_event_code_size() < event_code_buffer_max_) {
+  if (aggregate->by_event_code_size() < event_vector_buffer_max_) {
     EventCodesAggregateData *aggregate_data = aggregate->add_by_event_code();
     aggregate_data->mutable_event_codes()->CopyFrom(event_codes);
     return aggregate_data->mutable_data();
@@ -229,7 +229,7 @@ std::set<std::vector<uint32_t>> AggregationProcedure::SelectEventVectorsForObser
   std::set<std::vector<uint32_t>> event_vectors;
   for (const auto &aggregate : aggregates) {
     for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
-      if (event_vectors.size() == event_code_buffer_max_) {
+      if (event_vectors.size() == event_vector_buffer_max_) {
         break;
       }
       event_vectors.insert(

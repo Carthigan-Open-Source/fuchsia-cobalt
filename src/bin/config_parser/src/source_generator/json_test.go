@@ -97,10 +97,11 @@ func TestMakeJSONReport(t *testing.T) {
 	jo := constructTestJsonOutputter(t)
 	name := "test_name"
 	id := uint32(123456789)
-	candidate_file := "test_file_name"
-	candidate_list := []string{"candidate1", "candidate2"}
-	system_profile := []config.SystemProfileField{config.SystemProfileField_OS, config.SystemProfileField_ARCH}
-	aggregation_percentile := uint32(80)
+	candidateFile := "test_file_name"
+	candidateList := []string{"candidate1", "candidate2"}
+	systemProfile := []config.SystemProfileField{config.SystemProfileField_OS, config.SystemProfileField_ARCH}
+	aggregationPercentile := uint32(80)
+	eventVectorBufferMax := uint64(10)
 
 	r := config.ReportDefinition{
 		ReportName:                           name,
@@ -108,14 +109,15 @@ func TestMakeJSONReport(t *testing.T) {
 		ReportType:                           config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
 		LocalPrivacyNoiseLevel:               config.ReportDefinition_NOISE_LEVEL_UNSET,
 		PrivacyLevel:                         config.ReportDefinition_LOW_PRIVACY,
-		CandidateFile:                        candidate_file,
-		CandidateList:                        candidate_list,
-		SystemProfileField:                   system_profile,
+		CandidateFile:                        candidateFile,
+		CandidateList:                        candidateList,
+		EventVectorBufferMax:                 eventVectorBufferMax,
+		SystemProfileField:                   systemProfile,
 		AggregationType:                      config.ReportDefinition_SUM,
 		WindowSize:                           []config.WindowSize{config.WindowSize_WINDOW_7_DAYS},
 		LocalAggregationPeriod:               config.WindowSize_WINDOW_7_DAYS,
 		LocalAggregationProcedure:            config.ReportDefinition_SUM_PROCEDURE,
-		LocalAggregationProcedurePercentileN: aggregation_percentile,
+		LocalAggregationProcedurePercentileN: aggregationPercentile,
 	}
 	m := config.MetricDefinition{
 		MetricName: name,
@@ -131,14 +133,15 @@ func TestMakeJSONReport(t *testing.T) {
 		LocalPrivacyNoiseLevel:               "NOISE_LEVEL_UNSET",
 		PrivacyLevel:                         "LOW_PRIVACY",
 		ErrorEstimates:                       nil,
-		CandidateFile:                        candidate_file,
-		CandidateList:                        candidate_list,
+		CandidateFile:                        candidateFile,
+		CandidateList:                        candidateList,
+		EventVectorBufferMax:                 eventVectorBufferMax,
 		SystemProfileField:                   []string{"OS", "ARCH"},
 		AggregationType:                      "SUM",
 		WindowSize:                           []string{"WINDOW_7_DAYS"},
 		LocalAggregationPeriod:               7,
 		LocalAggregationProcedure:            "SUM_PROCEDURE",
-		LocalAggregationProcedurePercentileN: aggregation_percentile,
+		LocalAggregationProcedurePercentileN: aggregationPercentile,
 	}
 
 	got := jo.makeJSONReport(&r, &m)
@@ -164,7 +167,6 @@ func TestMakeJSONMetric(t *testing.T) {
 			MaxEventCode: 3,
 		},
 	}
-	eventCode := uint32(987654321)
 	metricUnitOther := "test_metric_unit"
 	candidateFile := "test_candidate_file_string"
 	stringBufferMax := uint32(1234)
@@ -183,7 +185,6 @@ func TestMakeJSONMetric(t *testing.T) {
 		},
 		MetricUnits:         config.MetricUnits_NANOSECONDS,
 		MetricUnitsOther:    metricUnitOther,
-		EventCodeBufferMax:  uint64(eventCode),
 		StringCandidateFile: candidateFile,
 		StringBufferMax:     stringBufferMax,
 		ProtoName:           protoName,
@@ -203,7 +204,6 @@ func TestMakeJSONMetric(t *testing.T) {
 		Semantics:           []string{"CPU", "DATA_SIZE"},
 		Units:               "NANOSECONDS",
 		UnitsOther:          metricUnitOther,
-		EventCodeBufferMax:  uint64(eventCode),
 		StringCandidateFile: candidateFile,
 		StringBufferMax:     stringBufferMax,
 		ProtoName:           protoName,

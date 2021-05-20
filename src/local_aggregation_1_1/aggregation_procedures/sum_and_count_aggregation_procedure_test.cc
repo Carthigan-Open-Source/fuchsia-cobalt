@@ -15,12 +15,12 @@ class SumAndCountAggregationProcedureTest : public testing::TestAggregationProce
 
 TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
   uint32_t metric_id = kIntegerMetricMetricId;
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(metric_id, kIntegerMetricFleetwideMeansReportReportIndex);
+  uint32_t report_index = kIntegerMetricFleetwideMeansReportReportIndex;
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const int64_t kValue = 42;
   const uint32_t kHourId = 1;
@@ -41,12 +41,12 @@ TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
 
 TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kIntegerMetricMetricId;
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(metric_id, kIntegerMetricFleetwideMeansReportReportIndex);
+  uint32_t report_index = kIntegerMetricFleetwideMeansReportReportIndex;
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
-  ASSERT_GE(GetMetricDef(metric_id).event_code_buffer_max(), kNumEventCodes);
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const int64_t kValue = 42;
   const uint32_t kEndHourId = 11;

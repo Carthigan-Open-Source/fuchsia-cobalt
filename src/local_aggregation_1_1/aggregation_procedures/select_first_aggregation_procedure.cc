@@ -14,7 +14,7 @@ SelectFirstAggregationProcedure::SelectFirstAggregationProcedure(const MetricDef
                                                                  const ReportDefinition &report)
     : AggregationProcedure(metric, report) {
   // Record only the first event vector that is logged for each aggregation period.
-  SetEventCodeBufferMax(1);
+  SetEventVectorBufferMax(1);
 }
 
 void SelectFirstAggregationProcedure::UpdateAggregateData(
