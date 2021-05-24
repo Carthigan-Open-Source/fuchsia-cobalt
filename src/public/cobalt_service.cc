@@ -124,12 +124,12 @@ CobaltService::CobaltService(CobaltConfig cfg)
     LOG(ERROR) << "The global_registry provided does not include the expected internal metrics "
                   "project. Cobalt-measuring-cobalt will be disabled.";
   } else {
-    // This sets up internal metrics for both the ShippingManager and the ClearcutUploader.
+    // Set up internal metrics for various components.
     shipping_manager_->ResetInternalMetrics(internal_logger_.get());
-    // And this sets it up for the ObservationStore.
     observation_store_->ResetInternalMetrics(internal_logger_.get());
-    // And this sets it up for SystemData.
     system_data_.ResetInternalMetrics(internal_logger_.get());
+    event_aggregator_manager_.ResetInternalMetrics(internal_logger_.get());
+    local_aggregation_.ResetInternalMetrics(internal_logger_.get());
   }
   if (start_worker_threads_) {
     shipping_manager_->Start();

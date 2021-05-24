@@ -182,4 +182,16 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
   ASSERT_EQ(logger.call_count(), 0);
 }
 
+TEST_F(InternalMetricsImplTest, TrackDiskUsageWorks) {
+  testing::FakeLogger logger;
+  InternalMetricsImpl metrics(&logger);
+
+  metrics.TrackDiskUsage(InternalMetrics::StorageClass::ObservationStore, 90, 100);
+  ASSERT_EQ(logger.call_count(), 2);
+  ASSERT_TRUE(logger.nth_event_logged(0).has_integer_event());
+  ASSERT_EQ(logger.nth_event_logged(0).integer_event().value(), 90);
+  ASSERT_TRUE(logger.nth_event_logged(1).has_integer_event());
+  ASSERT_EQ(logger.nth_event_logged(1).integer_event().value(), 900);
+}
+
 }  // namespace cobalt::logger

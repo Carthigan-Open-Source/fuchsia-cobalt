@@ -44,7 +44,7 @@ Status FakeLogger::LogEvent(uint32_t metric_id, uint32_t event_code) {
   Event event;
   event.set_metric_id(metric_id);
   event.mutable_event_occurred_event()->set_event_code(event_code);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -60,7 +60,7 @@ Status FakeLogger::LogEventCount(uint32_t metric_id, const std::vector<uint32_t>
   CopyEventCodesAndComponent(event_codes, component, event_count_event);
   event_count_event->set_period_duration_micros(period_duration_micros);
   event_count_event->set_count(count);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -74,7 +74,7 @@ Status FakeLogger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t
   auto* elapsed_time_event = event.mutable_elapsed_time_event();
   CopyEventCodesAndComponent(event_codes, component, elapsed_time_event);
   elapsed_time_event->set_elapsed_micros(elapsed_micros);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -89,7 +89,7 @@ Status FakeLogger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>&
   CopyEventCodesAndComponent(event_codes, component, frame_rate_event);
   // NOLINTNEXTLINE readability-magic-numbers
   frame_rate_event->set_frames_per_1000_seconds(std::round(fps * 1000.0));
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -103,7 +103,7 @@ Status FakeLogger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t
   auto* memory_usage_event = event.mutable_memory_usage_event();
   CopyEventCodesAndComponent(event_codes, component, memory_usage_event);
   memory_usage_event->set_bytes(bytes);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -117,7 +117,7 @@ Status FakeLogger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_
   auto* int_histogram_event = event.mutable_int_histogram_event();
   CopyEventCodesAndComponent(event_codes, component, int_histogram_event);
   int_histogram_event->mutable_buckets()->Swap(histogram.get());
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -131,7 +131,7 @@ Status FakeLogger::LogOccurrence(uint32_t metric_id, uint64_t count,
   auto* occurrence_event = event.mutable_occurrence_event();
   CopyEventCodes(event_codes, occurrence_event);
   occurrence_event->set_count(count);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -145,7 +145,7 @@ Status FakeLogger::LogInteger(uint32_t metric_id, int64_t value,
   auto* integer_event = event.mutable_integer_event();
   CopyEventCodes(event_codes, integer_event);
   integer_event->set_value(value);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -159,7 +159,7 @@ Status FakeLogger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogra
   auto* integer_histogram_event = event.mutable_integer_histogram_event();
   CopyEventCodes(event_codes, integer_histogram_event);
   integer_histogram_event->mutable_buckets()->Swap(histogram.get());
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -173,7 +173,7 @@ Status FakeLogger::LogString(uint32_t metric_id, const std::string& string_value
   auto* string_event = event.mutable_string_event();
   CopyEventCodes(event_codes, string_event);
   string_event->set_string_value(string_value);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
@@ -184,7 +184,7 @@ Status FakeLogger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_value
   Event event;
   event.set_metric_id(metric_id);
   event.mutable_custom_event()->mutable_values()->swap(*event_values);
-  last_event_logged_ = event;
+  TrackEvent(event);
 
   return Status::kOK;
 }
