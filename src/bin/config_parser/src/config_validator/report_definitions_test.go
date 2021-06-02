@@ -737,6 +737,14 @@ func TestValidateHasNoCobalt11OnlyFields(t *testing.T) {
 	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
 		t.Error("Accepted non-Cobalt 1.1 report with local_aggregation_period set.")
 	}
+
+	r = config.ReportDefinition{
+		ReportingThreshold: 2,
+	}
+
+	if err := validateHasNoCobalt11OnlyFields(r); err == nil {
+		t.Error("Accepted non-Cobalt 1.1 report with reporting_threshold set.")
+	}
 }
 
 func TestValidateHasNoFieldsDeprecatedInCobalt11(t *testing.T) {

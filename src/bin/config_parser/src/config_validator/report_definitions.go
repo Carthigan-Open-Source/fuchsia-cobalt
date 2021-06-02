@@ -532,6 +532,10 @@ func validateHasNoCobalt11OnlyFields(r config.ReportDefinition) error {
 		return fmt.Errorf("The local_aggregation_period field cannot be set for reports of type %s", rt)
 	}
 
+	if r.ReportingThreshold != 0 {
+		return fmt.Errorf("the reporting_threshold filed cannot be set for reports of type %s", rt)
+	}
+
 	return nil
 }
 
