@@ -54,6 +54,18 @@ message EncryptedMessage {
   // This is used to facilitate key rotation.
   bytes public_key_fingerprint = 2;
 
+  //  The |contribution_id| field is a cryptographically-secure random number
+  //  generated and attached by the Cobalt client. The shuffler counts the
+  //  number of unique ids to determine the contribution count per report.
+  //
+  //  This field should only be set when the |ciphertext| contains a
+  //  cobalt.Observation that should be counted towards the shuffler threshold.
+  //  All other encrypted messages should not receive a |contribution_id|.
+  //
+  //  Once an observation is encrypted and assigned a |contribution_id| it
+  //  should never be given another id or stored unencrypted.
+  bytes contribution_id = 5;
+
   // The |ciphertext| field contains the bytes of the encryption of the standard
   // serialization of one of the following types of proto messages:
   //
