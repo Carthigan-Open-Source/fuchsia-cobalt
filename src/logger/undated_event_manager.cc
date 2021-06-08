@@ -12,6 +12,7 @@
 #include "src/lib/util/clock.h"
 #include "src/logger/event_loggers.h"
 #include "src/logger/event_record.h"
+#include "src/logger/internal_metrics.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::logger {
@@ -66,8 +67,7 @@ Status UndatedEventManager::Save(std::unique_ptr<EventRecord> event_record) {
 }
 
 Status UndatedEventManager::Flush(util::SystemClockInterface* system_clock,
-                                  LoggerInterface* internal_logger) {
-  // Lock for the entire flush process. This could take a while, but there
+                                  InternalMetrics* internal_metrics) {
   // should no longer be incoming records to save as the clock is now accurate.
   auto lock = protected_saved_records_fields_.lock();
 
@@ -89,8 +89,10 @@ Status UndatedEventManager::Flush(util::SystemClockInterface* system_clock,
                              << log_details;
     }
   }
-
-  auto internal_metrics = std::make_unique<InternalMetricsImpl>(internal_logger);
+  NoOpInternalMetrics noop_internal_metrics;
+  if (!internal_metrics) {
+    internal_metrics = &noop_internal_metrics;
+  }
 
   // Record that we saved records due to clock inaccuracy.
   for (auto cached_events : lock->num_events_cached_) {

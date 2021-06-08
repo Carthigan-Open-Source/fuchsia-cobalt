@@ -70,8 +70,8 @@ class LocalAggregation {
 
   void DeleteData() { aggregate_storage_->DeleteData(); }
 
-  void ResetInternalMetrics(logger::LoggerInterface *internal_logger) {
-    aggregate_storage_->ResetInternalMetrics(internal_logger);
+  void ResetInternalMetrics(logger::InternalMetrics *internal_metrics) {
+    aggregate_storage_->ResetInternalMetrics(internal_metrics);
   }
 
  private:

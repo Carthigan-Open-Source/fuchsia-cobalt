@@ -15,6 +15,7 @@
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation_1_1/local_aggregation.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logger/logger.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context.h"
@@ -152,6 +153,7 @@ class CobaltService : public CobaltServiceInterface {
   std::shared_ptr<logger::UndatedEventManager> undated_event_manager_;
   util::ValidatedClockInterface *validated_clock_;
   std::unique_ptr<logger::LoggerInterface> internal_logger_;
+  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool start_worker_threads_;
 };

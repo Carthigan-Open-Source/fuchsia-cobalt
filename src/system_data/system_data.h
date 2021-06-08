@@ -58,7 +58,7 @@ class SystemDataInterface {
   [[nodiscard]] virtual const ReleaseStage& release_stage() const = 0;
 
   // Resets the internal metrics to use the provided logger.
-  virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
+  virtual void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) = 0;
 
   virtual void OnChange(std::function<void()> callback) = 0;
 };
@@ -122,7 +122,7 @@ class SystemData : public SystemDataInterface {
 
   const ReleaseStage& release_stage() const override { return release_stage_; }
 
-  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override;
+  void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) override;
 
   void OnChange(std::function<void()> callback) override;
 
@@ -134,7 +134,7 @@ class SystemData : public SystemDataInterface {
   void NotifyChange();
 
   SystemProfile system_profile_;
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
+  logger::InternalMetricsPtr internal_metrics_;
   struct UnprotectedExperiments {
     std::vector<Experiment> experiments;
   };

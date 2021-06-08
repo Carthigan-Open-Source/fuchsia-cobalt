@@ -66,14 +66,14 @@ class Logger : public LoggerInterface {
   //
   // |system_data| A pointer to a SystemDataInterface.
   //
-  // |internal_logger| An instance of LoggerInterface, used internally by the
-  // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such
-  // internal logging will be performed by this Logger.
+  // |internal_metrics| An instance of InternalMetrics, used internally by the
+  // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
+  // logging will be performed by this Logger.
   Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
          local_aggregation::EventAggregator* event_aggregator,
          local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
-         bool enable_replacement_metrics = false, LoggerInterface* internal_logger = nullptr);
+         bool enable_replacement_metrics = false, InternalMetrics* internal_metrics = nullptr);
 
   // Constructor for a Logger when the clock is not yet accurate.
   //
@@ -106,16 +106,16 @@ class Logger : public LoggerInterface {
   // |undated_event_manager| An instance of UndatedEventManager to use to save events until the
   // clock becomes accurate.
   //
-  // |internal_logger| An instance of LoggerInterface, used internally by the
-  // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such
-  // internal logging will be performed by this Logger.
+  // |internal_metrics| An instance of InternalMetrics, used internally by the
+  // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
+  // logging will be performed by this Logger.
   Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
          local_aggregation::EventAggregator* event_aggregator,
          local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          util::ValidatedClockInterface* validated_clock,
          std::weak_ptr<UndatedEventManager> undated_event_manager,
-         bool enable_replacement_metrics = false, LoggerInterface* internal_logger = nullptr);
+         bool enable_replacement_metrics = false, InternalMetrics* internal_metrics = nullptr);
 
   ~Logger() override = default;
 
@@ -181,7 +181,7 @@ class Logger : public LoggerInterface {
   // every call to Logger along with which method was called and the project
   // that called it.
   void RecordLoggerCall(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod method) override {
-    internal_metrics_->LoggerCalled(method, project_context_->project());
+    internal_metrics_.LoggerCalled(method, project_context_->project());
   }
 
   // Pauses Cobalt's internal metrics collection.
@@ -216,7 +216,7 @@ class Logger : public LoggerInterface {
   bool is_internal_logger_;
   const bool enable_replacement_metrics_;
 
-  std::unique_ptr<InternalMetrics> internal_metrics_;
+  InternalMetricsPauseWrapper internal_metrics_;
 };
 
 }  // namespace logger

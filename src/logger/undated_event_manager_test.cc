@@ -20,7 +20,9 @@
 #include "src/local_aggregation_1_1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
+#include "src/logger/logger_interface.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/status.h"
@@ -90,6 +92,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
                                                             observation_writer_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
+    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get());
 
     mock_system_clock_ =
         std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
@@ -109,6 +112,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<UndatedEventManager> undated_event_manager_;
   std::unique_ptr<testing::FakeLogger> internal_logger_;
+  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
   std::unique_ptr<ObservationWriter> observation_writer_;
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
@@ -146,7 +150,7 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   EXPECT_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // Flush the saved events, this will generate immediate observations.
-  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_logger_.get()));
+  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get()));
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be an observation.
@@ -154,6 +158,7 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   // Monotonic clock was not advanced, so the day index is the current one.
   EXPECT_EQ(kDayIndex, observation_store_->metadata_received[0]->day_index());
   // One internal metric call for the number of cached events.
+  internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
   EXPECT_EQ(kInaccurateClockEventsCachedMetricId,
             internal_logger_->last_event_logged().metric_id());
@@ -175,7 +180,7 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   EXPECT_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // Flush the saved events, this will generate immediate observations.
-  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_logger_.get()));
+  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get()));
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be an observation.
@@ -183,6 +188,7 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   // Monotonic clock was not advanced, so the day index is the current one.
   EXPECT_EQ(kDayIndex, observation_store_->metadata_received[0]->day_index());
   // One internal metric call for the number of cached events.
+  internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
   EXPECT_EQ(kInaccurateClockEventsCachedMetricId,
             internal_logger_->last_event_logged().metric_id());
@@ -206,7 +212,7 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   // One day later, the clock is finally accurate, flush the saved events, this will generate
   // observations.
   mock_steady_clock_->increment_by(std::chrono::hours(24));
-  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_logger_.get()));
+  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get()));
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be an observation.
@@ -214,6 +220,7 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   // Day index is from the previous day, due to the monotonic time advancing one day.
   EXPECT_EQ(kDayIndex - 1, observation_store_->metadata_received[0]->day_index());
   // One internal metric call for the number of cached events.
+  internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
   EXPECT_EQ(kInaccurateClockEventsCachedMetricId,
             internal_logger_->last_event_logged().metric_id());
@@ -261,7 +268,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   EXPECT_EQ(kMaxSavedEvents, undated_event_manager_->NumSavedEvents());
 
   // Flush the saved events, this will generate immediate observations.
-  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_logger_.get()));
+  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get()));
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be the maximum cache size of observation.
@@ -274,6 +281,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
     EXPECT_EQ(kDayIndex - (kMaxSavedEvents - 1) + i,
               observation_store_->metadata_received[i]->day_index());
   }
+  internal_metrics_->Flush();
   // Two internal metric calls for the number of cached and dropped events.
   EXPECT_EQ(2, internal_logger_->call_count());
   EXPECT_EQ(kInaccurateClockEventsDroppedMetricId,
@@ -285,7 +293,7 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
       GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
 
   // Flush the empty manager, this will not generate any observations.
-  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_logger_.get()));
+  ASSERT_EQ(kOK, undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get()));
   EXPECT_EQ(0, observation_store_->num_observations_added());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
@@ -306,6 +314,7 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   EXPECT_EQ(1, observation_store_->num_observations_added());
   // Day index is from the previous day, due to the monotonic time advancing one day.
   EXPECT_EQ(kDayIndex + 1, observation_store_->metadata_received[0]->day_index());
+  internal_metrics_->Flush();
   // No internal metric calls for the number of cached events.
   EXPECT_EQ(0, internal_logger_->call_count());
 }

@@ -35,6 +35,7 @@ TEST_F(InternalMetricsImplTest, LoggerCalled) {
 
   metrics.LoggerCalled(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod::LogMemoryUsage,
                        GetTestProject());
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 2);
   ASSERT_TRUE(logger.last_event_logged().has_event_count_event());
@@ -43,7 +44,8 @@ TEST_F(InternalMetricsImplTest, LoggerCalled) {
 
 TEST_F(InternalMetricsImplTest, LoggerCalledPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
@@ -51,6 +53,7 @@ TEST_F(InternalMetricsImplTest, LoggerCalledPauseWorks) {
                          GetTestProject());
   }
   metrics.ResumeLogging();
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 0);
 }
@@ -61,6 +64,7 @@ TEST_F(InternalMetricsImplTest, BytesUploaded) {
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus::Attempted, kNumBytes);
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 2);
   ASSERT_TRUE(logger.last_event_logged().has_occurrence_event());
@@ -70,13 +74,15 @@ TEST_F(InternalMetricsImplTest, BytesUploaded) {
 
 TEST_F(InternalMetricsImplTest, BytesUploadedPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
     metrics.BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus::Attempted, kNumBytes);
   }
   metrics.ResumeLogging();
+  metrics.Flush();
   ASSERT_EQ(logger.call_count(), 0);
 }
 
@@ -87,6 +93,7 @@ TEST_F(InternalMetricsImplTest, MegaBytesUploaded) {
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus::Attempted, kNumBytes,
                         kTestCustomerId, kTestProjectId);
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 1);
   ASSERT_TRUE(logger.last_event_logged().has_event_count_event());
@@ -95,7 +102,8 @@ TEST_F(InternalMetricsImplTest, MegaBytesUploaded) {
 
 TEST_F(InternalMetricsImplTest, MegaBytesUploadedPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
@@ -103,6 +111,7 @@ TEST_F(InternalMetricsImplTest, MegaBytesUploadedPauseWorks) {
                           kTestCustomerId, kTestProjectId);
   }
   metrics.ResumeLogging();
+  metrics.Flush();
   ASSERT_EQ(logger.call_count(), 0);
 }
 
@@ -113,6 +122,7 @@ TEST_F(InternalMetricsImplTest, BytesStored) {
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesStored(PerProjectBytesStoredMetricDimensionStatus::Attempted, kNumBytes,
                       kTestCustomerId, kTestProjectId);
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 1);
   ASSERT_TRUE(logger.last_event_logged().has_memory_usage_event());
@@ -121,7 +131,8 @@ TEST_F(InternalMetricsImplTest, BytesStored) {
 
 TEST_F(InternalMetricsImplTest, BytesStoredPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
@@ -129,6 +140,7 @@ TEST_F(InternalMetricsImplTest, BytesStoredPauseWorks) {
                         kTestCustomerId, kTestProjectId);
   }
   metrics.ResumeLogging();
+  metrics.Flush();
   ASSERT_EQ(logger.call_count(), 0);
 }
 
@@ -138,6 +150,7 @@ TEST_F(InternalMetricsImplTest, IdleObservationUploadWorks) {
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState_Active);
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 1);
   ASSERT_TRUE(logger.last_event_logged().has_event_count_event());
@@ -146,13 +159,15 @@ TEST_F(InternalMetricsImplTest, IdleObservationUploadWorks) {
 
 TEST_F(InternalMetricsImplTest, IdleObservationUploadPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
     metrics.IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState_Active);
   }
   metrics.ResumeLogging();
+  metrics.Flush();
   ASSERT_EQ(logger.call_count(), 0);
 }
 
@@ -163,6 +178,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
   ASSERT_EQ(logger.call_count(), 0);
   metrics.SetSoftwareDistributionInfoCalled(
       {SetSoftwareDistributionInfoCalledMetricDimensionNewRealm::Valid});
+  metrics.Flush();
 
   ASSERT_EQ(logger.call_count(), 1);
   ASSERT_TRUE(logger.last_event_logged().has_event_count_event());
@@ -171,7 +187,8 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
 
 TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
@@ -179,6 +196,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
         {SetSoftwareDistributionInfoCalledMetricDimensionNewRealm::Valid});
   }
   metrics.ResumeLogging();
+  metrics.Flush();
   ASSERT_EQ(logger.call_count(), 0);
 }
 
@@ -187,6 +205,8 @@ TEST_F(InternalMetricsImplTest, TrackDiskUsageWorks) {
   InternalMetricsImpl metrics(&logger);
 
   metrics.TrackDiskUsage(InternalMetrics::StorageClass::ObservationStore, 90, 100);
+  metrics.Flush();
+
   ASSERT_EQ(logger.call_count(), 2);
   ASSERT_TRUE(logger.nth_event_logged(0).has_integer_event());
   ASSERT_EQ(logger.nth_event_logged(0).integer_event().value(), 90);

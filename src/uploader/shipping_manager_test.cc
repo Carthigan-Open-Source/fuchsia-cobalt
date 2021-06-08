@@ -16,6 +16,7 @@
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/logger/fake_logger.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logging.h"
 #include "src/observation_store/memory_observation_store.h"
 #include "src/observation_store/observation_store.h"
@@ -275,7 +276,8 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
   Init(kMaxSeconds, std::chrono::seconds::zero());
 
   FakeLogger logger;
-  shipping_manager_->ResetInternalMetrics(&logger);
+  auto metrics = logger::InternalMetrics::NewWithLogger(&logger);
+  shipping_manager_->ResetInternalMetrics(metrics.get());
 
   EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
   shipping_manager_->RequestSendSoon();
@@ -287,6 +289,7 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
   EXPECT_EQ(util::OK, shipping_manager_->last_send_status().error_code());
   CheckCallCount(1, 1);
 
+  metrics->Flush();
   // Attempt and Succeed in the Shipping Manager for a project (2), Attempt and Succeed in Clearcut
   // Uploader with both 1.0 and 1.1 metrics (4), and a IdleObservationUpload when the envelopes are
   // sent (1).
@@ -332,7 +335,8 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   Init(kMaxSeconds, std::chrono::seconds::zero());
 
   FakeLogger logger;
-  shipping_manager_->ResetInternalMetrics(&logger);
+  auto metrics = logger::InternalMetrics::NewWithLogger(&logger);
+  shipping_manager_->ResetInternalMetrics(metrics.get());
 
   EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
   EXPECT_EQ(ObservationStore::kOk, AddObservation(40));
@@ -347,6 +351,7 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   EXPECT_EQ(util::OK, shipping_manager_->last_send_status().error_code());
   CheckCallCount(1, 2);
 
+  metrics->Flush();
   // Attempt and Succeed in the Shipping Manager (2), Attempt and Succeed in Clearcut Uploader for
   // the envelope with both 1.0 and 1.1 metrics (4), and an IdleObservationUpload when the envelopes
   // are sent (1).

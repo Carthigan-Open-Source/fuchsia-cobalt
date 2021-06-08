@@ -9,6 +9,7 @@
 #include <regex>
 #include <utility>
 
+#include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
@@ -39,13 +40,13 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
                                            size_t max_bytes_per_envelope, size_t max_bytes_total,
                                            FileSystem *fs, std::string root_directory,
                                            std::string name,
-                                           logger::LoggerInterface *internal_logger)
+                                           logger::InternalMetrics *internal_metrics)
     : ObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total),
       fs_(fs),
       root_directory_(std::move(root_directory)),
       active_file_name_(FullPath(kActiveFileName)),
-      name_(std::move(name)),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(internal_logger)) {
+      name_(std::move(name)) {
+  ResetInternalMetrics(internal_metrics);
   CHECK(fs_);
 
   // Check if root_directory_ already exists.
@@ -160,10 +161,10 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
                        .report_id = report_id}]++;
   internal_metrics_->BytesStored(logger::PerProjectBytesStoredMetricDimensionStatus::Succeeded,
                                  obs_size, metadata->customer_id(), metadata->project_id());
-  // Cannot cause a loop, since AsyncTrackDiskUsage doesn't actually do anything.
-  internal_metrics_->AsyncTrackDiskUsage(logger::InternalMetrics::StorageClass::ObservationStore,
-                                         static_cast<int64_t>(estimated_new_byte_count),
-                                         static_cast<int64_t>(max_bytes_total_));
+  // Cannot cause a loop, since TrackDiskUsage is handled asynchronously.
+  internal_metrics_->TrackDiskUsage(logger::InternalMetrics::StorageClass::ObservationStore,
+                                    static_cast<int64_t>(estimated_new_byte_count),
+                                    static_cast<int64_t>(max_bytes_total_));
 
   return kOk;
 }

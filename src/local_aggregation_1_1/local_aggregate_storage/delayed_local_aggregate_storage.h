@@ -64,8 +64,8 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // Blocks for |max_wait| milliseconds or until the writeback thread has begun to write data.
   bool WaitUntilSaveStart(std::chrono::milliseconds max_wait);
 
-  void ResetInternalMetrics(logger::LoggerInterface *internal_logger) override {
-    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
+  void ResetInternalMetrics(logger::InternalMetrics *internal_metrics) override {
+    internal_metrics_.reset(internal_metrics);
   }
 
  protected:
@@ -97,7 +97,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
 
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
+  logger::InternalMetricsPtr internal_metrics_;
 
   // This mutex only guards aggregates_ and its lock is passed into the MetricAggregateRef returned
   // from GetMetricAggregate. If this lock is needed in addition to a lock on state_, this lock

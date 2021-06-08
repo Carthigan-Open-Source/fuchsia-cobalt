@@ -138,7 +138,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
   // Resets the internal metrics for the ShippingManager and the ClearcutUploader to use the
   // provided logger.
-  virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
+  virtual void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) = 0;
 
   enum Impl {
     OTHER = 0,
@@ -156,7 +156,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   friend class LocalShippingManager;
 
   util::EncryptedMessageMaker* encrypt_to_analyzer_;
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
+  logger::InternalMetricsPtr internal_metrics_;
 
   // Has the ShippingManager been shut down?
   bool shut_down() const;
@@ -298,12 +298,14 @@ class ClearcutV1ShippingManager : public ShippingManager {
 
   // Resets the internal metrics for the ShippingManager and the ClearcutUploader to use the
   // provided logger.
-  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override;
+  void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) override;
 
   Impl impl() const override { return CLEARCUTV1; }
 
   const logger::InternalMetrics* internal_metrics() const { return internal_metrics_.get(); };
-  const lib::clearcut::ClearcutUploaderInterface* clearcut_uploader() const { return clearcut_.get(); }
+  const lib::clearcut::ClearcutUploaderInterface* clearcut_uploader() const {
+    return clearcut_.get();
+  }
 
  private:
   std::unique_ptr<observation_store::ObservationStore::EnvelopeHolder> SendEnvelopeToBackend(
@@ -356,7 +358,7 @@ class LocalShippingManager : public ShippingManager {
   ~LocalShippingManager() override { ShutDownAndJoin(); }
 
   // We don't want to track internal metrics for LocalShippingManager
-  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override {}
+  void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) override {}
 
  private:
   std::unique_ptr<observation_store::ObservationStore::EnvelopeHolder> SendEnvelopeToBackend(

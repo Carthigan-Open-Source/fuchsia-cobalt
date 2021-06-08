@@ -20,6 +20,7 @@
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/fake_logger.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/privacy_encoder.h"
@@ -326,7 +327,8 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
   observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(),
                                                     test_folder() + "/obs_store");
   BasicLogger logger(this);
-  obs_store.ResetInternalMetrics(&logger);
+  logger::InternalMetricsImpl internal_metrics(&logger);
+  obs_store.ResetInternalMetrics(&internal_metrics);
 
   const uint32_t kMaxHourId = 101;
 

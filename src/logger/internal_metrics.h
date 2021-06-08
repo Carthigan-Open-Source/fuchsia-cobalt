@@ -9,6 +9,7 @@
 #include <queue>
 #include <string>
 
+#include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
 #include "src/registry/project.pb.h"
@@ -81,24 +82,9 @@ class InternalMetrics {
   void TrackDiskUsage(StorageClass storage_class, int64_t bytes) {
     TrackDiskUsage(storage_class, bytes, -1);
   }
-  // The Async version of this method is used in cases where locks are held to avoid deadlocks.
-  // The event logged in AsyncTrackDiskUsage will be flushed the next time TrackDiskUsage is called.
-  //
-  // TrackDiskUsage is expected to be called fairly frequently, as it is called every time
-  // DelayedLocalAggregateStore is flushed to disk.
-  virtual void AsyncTrackDiskUsage(StorageClass storage_class, int64_t bytes,
-                                   int64_t max_bytes) = 0;
-  void AsyncTrackDiskUsage(StorageClass storage_class, int64_t bytes) {
-    AsyncTrackDiskUsage(storage_class, bytes, -1);
-  }
 
-  // After PauseLogging is called, all calls to log internal metrics will be
-  // ignored.
-  virtual void PauseLogging() = 0;
-
-  // Once ResumeLogging is called, calls to log internal metrics are will no
-  // longer be ignored.
-  virtual void ResumeLogging() = 0;
+  // Flush queued internal metrics.
+  virtual void Flush() = 0;
 
   // Returns true if this is an instance of the real implementation of
   // InternalMetrics that will really do internal logging and false if this
@@ -137,11 +123,9 @@ class NoOpInternalMetrics : public InternalMetrics {
   void SetSoftwareDistributionInfoCalled(
       SetSoftwareDistributionInfoCalledEventCodes event_codes) override {}
 
-  void AsyncTrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override {}
   void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override {}
 
-  void PauseLogging() override {}
-  void ResumeLogging() override {}
+  void Flush() override {}
 
   [[nodiscard]] bool IsRealImpl() const override { return false; }
 
@@ -178,20 +162,133 @@ class InternalMetricsImpl : public InternalMetrics {
   void SetSoftwareDistributionInfoCalled(
       SetSoftwareDistributionInfoCalledEventCodes event_codes) override;
 
-  void AsyncTrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override;
   void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override;
 
-  void PauseLogging() override { paused_ = true; }
-  void ResumeLogging() override { paused_ = false; }
+  void Flush() override;
 
   [[nodiscard]] bool IsRealImpl() const override { return true; }
 
   ~InternalMetricsImpl() override = default;
 
  private:
-  bool paused_;
-  std::queue<std::tuple<StorageClass, int64_t, int64_t>> queued_track_disk_usage_;
+  struct Protected {
+    std::vector<std::function<void()>> queued_lambdas;
+  };
+  util::ProtectedFields<Protected> fields_;
   LoggerInterface* logger_;  // not owned
+};
+
+// InternalMetricsPtr holds either a pointer to an InternalMetrics implementation, or a pointer to
+// an instance of NoOpInternalMetrics. This class guarantees that the pointer is always valid.
+class InternalMetricsPtr {
+ public:
+  InternalMetricsPtr() { reset(nullptr); }
+  explicit InternalMetricsPtr(InternalMetrics* internal_metrics) { reset(internal_metrics); }
+
+  void reset(InternalMetrics* internal_metrics) {
+    if (internal_metrics) {
+      ptr_ = internal_metrics;
+    } else {
+      ptr_ = &noop_internal_metrics_;
+    }
+  }
+
+  [[nodiscard]] InternalMetrics* get() const { return ptr_; }
+  InternalMetrics* operator->() const { return ptr_; }
+  InternalMetrics& operator*() const { return *ptr_; }
+
+ private:
+  NoOpInternalMetrics noop_internal_metrics_;
+  InternalMetrics* ptr_;
+};
+
+// InternalMetricsPauseWrapper wraps an instance of InternalMetrics, and adds the ability to pause
+// logging. This is important to support pausing logging during batch logging to cobalt.
+class InternalMetricsPauseWrapper : public InternalMetrics {
+ public:
+  explicit InternalMetricsPauseWrapper(InternalMetrics* internal_metrics)
+      : wrapped_internal_metrics_(internal_metrics), paused_(false) {}
+
+  void LoggerCalled(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod method,
+                    const Project& project) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->LoggerCalled(method, project);
+    }
+  }
+
+  void BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus upload_status,
+                     int64_t byte_count) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->BytesUploaded(upload_status, byte_count);
+    }
+  }
+
+  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, int64_t byte_count,
+                     uint32_t customer_id, uint32_t project_id) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->BytesUploaded(upload_status, byte_count, customer_id, project_id);
+    }
+  }
+
+  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, int64_t byte_count,
+                   uint32_t customer_id, uint32_t project_id) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->BytesStored(upload_status, byte_count, customer_id, project_id);
+    }
+  }
+
+  void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->IdleObservationUpload(state);
+    }
+  }
+
+  void InaccurateClockEventsCached(int64_t event_count, uint32_t customer_id,
+                                   uint32_t project_id) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->InaccurateClockEventsCached(event_count, customer_id, project_id);
+    }
+  }
+
+  void InaccurateClockEventsDropped(int64_t event_count, uint32_t customer_id,
+                                    uint32_t project_id) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->InaccurateClockEventsDropped(event_count, customer_id, project_id);
+    }
+  }
+
+  void SetSoftwareDistributionInfoCalled(
+      SetSoftwareDistributionInfoCalledEventCodes event_codes) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->SetSoftwareDistributionInfoCalled(event_codes);
+    }
+  }
+
+  void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->TrackDiskUsage(storage_class, bytes, max_bytes);
+    }
+  }
+
+  // After PauseLogging is called, all calls to log internal metrics will be
+  // ignored.
+  void PauseLogging() { paused_ = true; }
+
+  // Once ResumeLogging is called, calls to log internal metrics are will no
+  // longer be ignored.
+  void ResumeLogging() { paused_ = false; }
+
+  void Flush() override { wrapped_internal_metrics_->Flush(); }
+
+  [[nodiscard]] bool IsRealImpl() const override { return wrapped_internal_metrics_->IsRealImpl(); }
+
+  void reset(InternalMetrics* internal_metrics) {
+    wrapped_internal_metrics_.reset(internal_metrics);
+  }
+
+ private:
+  InternalMetricsPtr wrapped_internal_metrics_;
+  bool paused_;
 };
 
 }  // namespace cobalt::logger

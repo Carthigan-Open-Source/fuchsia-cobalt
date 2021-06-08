@@ -119,17 +119,18 @@ CobaltService::CobaltService(CobaltConfig cfg)
           (global_project_context_factory_)
               ? NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false)
               : nullptr),
+      internal_metrics_(logger::InternalMetrics::NewWithLogger(internal_logger_.get())),
       start_worker_threads_(cfg.start_worker_threads) {
   if (!internal_logger_) {
     LOG(ERROR) << "The global_registry provided does not include the expected internal metrics "
                   "project. Cobalt-measuring-cobalt will be disabled.";
   } else {
     // Set up internal metrics for various components.
-    shipping_manager_->ResetInternalMetrics(internal_logger_.get());
-    observation_store_->ResetInternalMetrics(internal_logger_.get());
-    system_data_.ResetInternalMetrics(internal_logger_.get());
-    event_aggregator_manager_.ResetInternalMetrics(internal_logger_.get());
-    local_aggregation_.ResetInternalMetrics(internal_logger_.get());
+    shipping_manager_->ResetInternalMetrics(internal_metrics_.get());
+    observation_store_->ResetInternalMetrics(internal_metrics_.get());
+    system_data_.ResetInternalMetrics(internal_metrics_.get());
+    event_aggregator_manager_.ResetInternalMetrics(internal_metrics_.get());
+    local_aggregation_.ResetInternalMetrics(internal_metrics_.get());
   }
   if (start_worker_threads_) {
     shipping_manager_->Start();
@@ -160,24 +161,25 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
     return nullptr;
   }
 
-  auto logger = include_internal_logger ? internal_logger_.get() : nullptr;
+  cobalt::logger::InternalMetrics *metrics =
+      include_internal_logger ? internal_metrics_.get() : nullptr;
   if (undated_event_manager_) {
     return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
                                             event_aggregator_manager_.GetEventAggregator(),
                                             &local_aggregation_, &observation_writer_,
                                             &system_data_, validated_clock_, undated_event_manager_,
-                                            enable_replacement_metrics_, logger);
+                                            enable_replacement_metrics_, metrics);
   }
   return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
                                           event_aggregator_manager_.GetEventAggregator(),
                                           &local_aggregation_, &observation_writer_, &system_data_,
-                                          enable_replacement_metrics_, logger);
+                                          enable_replacement_metrics_, metrics);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,
                                           bool start_event_aggregator_worker) {
   if (undated_event_manager_) {
-    undated_event_manager_->Flush(system_clock.get(), internal_logger_.get());
+    undated_event_manager_->Flush(system_clock.get(), internal_metrics_.get());
     undated_event_manager_.reset();
   }
 

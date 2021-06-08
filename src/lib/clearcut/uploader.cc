@@ -32,7 +32,6 @@ ClearcutUploader::ClearcutUploader(std::string url, std::unique_ptr<HTTPClient> 
       pause_uploads_until_(steady_clock_->now())  // Set this to now() so that we
                                                   // can immediately upload.
 {
-  internal_metrics_ = logger::InternalMetrics::NewWithLogger(nullptr);
   CHECK(steady_clock_);
   CHECK(sleeper_);
 }

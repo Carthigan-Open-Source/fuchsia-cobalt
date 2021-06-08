@@ -27,7 +27,6 @@ DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::chrono::milliseconds writeback_frequency)
     : proto_store_(std::move(base_directory), fs),
       global_project_context_factory_(global_project_context_factory),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
       writeback_frequency_(writeback_frequency) {
   ReadPersistentStore();
   DeleteOutdatedMetrics();

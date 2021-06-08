@@ -96,8 +96,7 @@ void PopulateBoardName(SystemProfile* profile) {}
 SystemData::SystemData(const std::string& product_name, const std::string& board_name_suggestion,
                        ReleaseStage release_stage, const std::string& version,
                        SystemProfile::BuildType build_type)
-    : internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
-      release_stage_(release_stage) {
+    : release_stage_(release_stage) {
   system_profile_.set_product_name(product_name);
   system_profile_.set_board_name(board_name_suggestion);
   system_profile_.set_system_version(version);
@@ -168,8 +167,8 @@ void SystemData::OverrideSystemProfile(const SystemProfile& profile) {
   NotifyChange();
 }
 
-void SystemData::ResetInternalMetrics(logger::LoggerInterface* internal_logger) {
-  internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
+void SystemData::ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {
+  internal_metrics_.reset(internal_metrics);
 };
 
 void SystemData::OnChange(std::function<void()> callback) {

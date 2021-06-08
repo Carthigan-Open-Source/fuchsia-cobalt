@@ -106,9 +106,9 @@ class EventAggregatorManager {
     TriggerBackups();
   }
 
-  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) {
-    internal_logger_ = internal_logger;
-    aggregate_store_->ResetInternalMetrics(internal_logger);
+  void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {
+    internal_metrics_ = internal_metrics;
+    aggregate_store_->ResetInternalMetrics(internal_metrics_);
   }
 
  private:
@@ -168,7 +168,7 @@ class EventAggregatorManager {
 
   const logger::Encoder* encoder_;
   const logger::ObservationWriter* observation_writer_;
-  logger::LoggerInterface* internal_logger_ = nullptr;
+  logger::InternalMetrics* internal_metrics_ = nullptr;
   size_t backfill_days_ = 0;
   std::chrono::seconds aggregate_backup_interval_;
   std::chrono::seconds generate_obs_interval_;

@@ -66,7 +66,7 @@ class FakeSystemData : public SystemDataInterface {
 
   const ReleaseStage& release_stage() const override { return release_stage_; }
 
-  void ResetInternalMetrics(logger::LoggerInterface* internal_logger) override{};
+  void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) override {}
 
   void OnChange(std::function<void()> callback) override {
     change_callbacks_.push_back(std::move(callback));

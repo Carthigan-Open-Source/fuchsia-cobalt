@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "src/logger/fake_logger.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logging.h"
 #include "src/pb/common.pb.h"
 #include "src/pb/observation_batch.pb.h"
@@ -93,7 +94,8 @@ TEST(SystemDataTest, SetRealmTest) {
 TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {
   SystemData system_data("test_product", "", ReleaseStage::DEBUG, "test_version");
   logger::testing::FakeLogger logger;
-  system_data.ResetInternalMetrics(&logger);
+  logger::InternalMetricsImpl internal_metrics(&logger);
+  system_data.ResetInternalMetrics(&internal_metrics);
 
   EXPECT_EQ(system_data.channel(), "<unset>");
   EXPECT_EQ(system_data.realm(), "<unset>");

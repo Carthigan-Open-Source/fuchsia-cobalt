@@ -121,16 +121,16 @@ class FileObservationStore : public ObservationStore {
   FileObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
                        size_t max_bytes_total, util::FileSystem *fs, std::string root_directory,
                        std::string name = "FileObservationStore",
-                       logger::LoggerInterface *internal_logger = nullptr);
+                       logger::InternalMetrics *internal_metrics = nullptr);
 
   // DEPRECATED: Use non-owned FileSystem
   FileObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
                        size_t max_bytes_total, std::unique_ptr<util::FileSystem> owned_fs,
                        std::string root_directory, std::string name = "FileObservationStore",
-                       logger::LoggerInterface *internal_logger = nullptr)
+                       logger::InternalMetrics *internal_metrics = nullptr)
       : FileObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total,
                              owned_fs.get(), std::move(root_directory), std::move(name),
-                             internal_logger) {
+                             internal_metrics) {
     owned_fs_ = std::move(owned_fs);
   }
 
@@ -145,8 +145,8 @@ class FileObservationStore : public ObservationStore {
 
   void DeleteData() override;
 
-  void ResetInternalMetrics(logger::LoggerInterface *internal_logger) override {
-    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
+  void ResetInternalMetrics(logger::InternalMetrics *internal_metrics) override {
+    internal_metrics_.reset(internal_metrics);
   }
 
   const logger::InternalMetrics *internal_metrics() const override {
@@ -202,8 +202,7 @@ class FileObservationStore : public ObservationStore {
   const std::string active_file_name_;
   const std::string name_;
   FilenameGenerator filename_generator_;
-
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
+  logger::InternalMetricsPtr internal_metrics_;
 };
 
 }  // namespace cobalt::observation_store

@@ -59,7 +59,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                    uint32_t metric_id) override;
 
-  void ResetInternalMetrics(logger::LoggerInterface *internal_logger) override {}
+  void ResetInternalMetrics(logger::InternalMetrics *internal_metrics) override {}
 
  private:
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes

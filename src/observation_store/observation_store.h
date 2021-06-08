@@ -197,7 +197,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
   virtual void ReturnEnvelopeHolder(std::unique_ptr<EnvelopeHolder> envelope) = 0;
 
   // Resets the internal metrics to use the provided logger.
-  virtual void ResetInternalMetrics(logger::LoggerInterface* internal_logger) = 0;
+  virtual void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) = 0;
 
   [[nodiscard]] virtual const logger::InternalMetrics* internal_metrics() const = 0;
 

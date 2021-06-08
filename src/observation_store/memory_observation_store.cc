@@ -20,12 +20,13 @@ constexpr float kSendThresholdPercent = 0.6;
 MemoryObservationStore::MemoryObservationStore(size_t max_bytes_per_observation,
                                                size_t max_bytes_per_envelope,
                                                size_t max_bytes_total,
-                                               logger::LoggerInterface* internal_logger)
+                                               logger::InternalMetrics* internal_metrics)
     : ObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total),
       envelope_send_threshold_size_(size_t(kSendThresholdPercent * max_bytes_per_envelope_)),
       current_envelope_(new EnvelopeMaker(max_bytes_per_observation, max_bytes_per_envelope)),
-      finalized_envelopes_size_(0),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(internal_logger)) {}
+      finalized_envelopes_size_(0) {
+  ResetInternalMetrics(internal_metrics);
+}
 
 ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
     std::unique_ptr<StoredObservation> observation, std::unique_ptr<ObservationMetadata> metadata) {

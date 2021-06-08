@@ -104,6 +104,7 @@ class LoggerTest : public util::testing::TestWithFiles {
                                                             metadata_builder_.get(), fs(),
                                                             observation_writer_.get());
     internal_logger_ = std::make_unique<testing::FakeLogger>();
+    internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get());
 
     // Create a mock clock which does not increment by default when called.
     // Set the time to 1 year after the start of Unix time so that the start
@@ -121,7 +122,7 @@ class LoggerTest : public util::testing::TestWithFiles {
                                        event_aggregator_mgr_->GetEventAggregator(),
                                        local_aggregation_.get(), observation_writer_.get(),
                                        system_data_.get(), validated_clock_.get(),
-                                       undated_event_manager_, true, internal_logger_.get());
+                                       undated_event_manager_, true, internal_metrics_.get());
   }
 
   void TearDown() override {
@@ -152,6 +153,7 @@ class LoggerTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<Logger> logger_;
   std::unique_ptr<testing::FakeLogger> internal_logger_;
+  std::unique_ptr<InternalMetrics> internal_metrics_;
   std::unique_ptr<ObservationWriter> observation_writer_;
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<FakeValidatedClock> validated_clock_;
@@ -920,7 +922,7 @@ TEST_F(LoggerTest, AlreadyDeletedRaceCondition) {
 TEST_F(LoggerTest, AlreadyFlushedError) {
   validated_clock_->SetAccurate(false);
   IncrementingSystemClock system_clock;
-  undated_event_manager_->Flush(&system_clock, internal_logger_.get());
+  undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
   ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
   // Check that one immediate Observation was generated, and no events are cached.
   CHECK_EQ(1, observation_store_->num_observations_added());
@@ -933,7 +935,7 @@ TEST_F(LoggerTest, ClockBecomesAccurateRaceCondition) {
   // Clock is initially invalid, but becomes valid on subsequent attempts.
   validated_clock_->SetAccurate({false, true});
   IncrementingSystemClock system_clock;
-  undated_event_manager_->Flush(&system_clock, internal_logger_.get());
+  undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
   ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
   // Check that an immediate Observation is generated, and no events are cached after Flush.
   CHECK_EQ(1, observation_store_->num_observations_added());

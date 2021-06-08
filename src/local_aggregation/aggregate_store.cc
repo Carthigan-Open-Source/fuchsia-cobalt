@@ -179,8 +179,7 @@ AggregateStore::AggregateStore(const Encoder* encoder, const ObservationWriter* 
     : encoder_(encoder),
       observation_writer_(observation_writer),
       local_aggregate_proto_store_(local_aggregate_proto_store),
-      obs_history_proto_store_(obs_history_proto_store),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)) {
+      obs_history_proto_store_(obs_history_proto_store) {
   CHECK_LE(backfill_days, kMaxAllowedBackfillDays)
       << "backfill_days must be less than or equal to " << kMaxAllowedBackfillDays;
   backfill_days_ = backfill_days;

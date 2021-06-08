@@ -45,10 +45,10 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
                EventAggregator* event_aggregator,
                local_aggregation::LocalAggregation* local_aggregation,
                ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
-               bool enable_replacement_metrics, LoggerInterface* internal_logger)
+               bool enable_replacement_metrics, InternalMetrics* internal_metrics)
     : Logger(std::move(project_context), encoder, event_aggregator, local_aggregation,
              observation_writer, system_data, nullptr, std::weak_ptr<UndatedEventManager>(),
-             enable_replacement_metrics, internal_logger) {}
+             enable_replacement_metrics, internal_metrics) {}
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
                EventAggregator* event_aggregator,
@@ -56,7 +56,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
                ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
                util::ValidatedClockInterface* validated_clock,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
-               bool enable_replacement_metrics, LoggerInterface* internal_logger)
+               bool enable_replacement_metrics, InternalMetrics* internal_metrics)
     : project_context_(std::move(project_context)),
       encoder_(encoder),
       event_aggregator_(event_aggregator),
@@ -65,7 +65,8 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
       system_data_(system_data),
       validated_clock_(validated_clock),
       undated_event_manager_(std::move(undated_event_manager)),
-      enable_replacement_metrics_(enable_replacement_metrics) {
+      enable_replacement_metrics_(enable_replacement_metrics),
+      internal_metrics_(internal_metrics) {
   CHECK(project_context_);
   CHECK(encoder_);
   CHECK(event_aggregator_);
@@ -76,15 +77,8 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
         std::make_unique<util::AlwaysAccurateClock>(std::make_unique<util::SystemClock>());
     validated_clock_ = local_validated_clock_.get();
   }
-  if (internal_logger) {
-    // If we were passed an internal Logger then we are not an internal Logger.
-    is_internal_logger_ = false;
-    internal_metrics_ = std::make_unique<InternalMetricsImpl>(internal_logger);
-  } else {
-    // If we were not passed an internal Logger then we are an internal Logger.
-    is_internal_logger_ = true;
-    internal_metrics_ = std::make_unique<NoOpInternalMetrics>();
-  }
+  // If we were passed an internal Logger then we are not an internal Logger.
+  is_internal_logger_ = !internal_metrics;
   if (event_aggregator_->UpdateAggregationConfigs(*project_context_) != kOK) {
     LOG(ERROR) << "Failed to provide aggregation configurations to the "
                   "EventAggregator.";
@@ -117,7 +111,7 @@ Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
     }
     ResumeInternalLogging();
   }
-  internal_metrics_->LoggerCalled(LoggerMethod::LogEvent, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogEvent, project_context_->project());
   auto* event_occurred_event = event_record->event()->mutable_event_occurred_event();
   event_occurred_event->set_event_code(event_code);
   Status status = Log(metric_id, MetricDefinition::EVENT_OCCURRED, std::move(event_record));
@@ -130,7 +124,7 @@ Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
 Status Logger::LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                              const std::string& component, int64_t period_duration_micros,
                              uint32_t count) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogEventCount, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogEventCount, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
   if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
@@ -195,7 +189,7 @@ const int64_t kMicrosecondsPerSecond = kMicrosecondsPerMillisecond * 1000;
 const int64_t kMicrosecondsPerMinute = kMicrosecondsPerSecond * 60;
 Status Logger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                               const std::string& component, int64_t elapsed_micros) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogElapsedTime, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogElapsedTime, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
   if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
@@ -255,7 +249,7 @@ Status Logger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& e
 
 Status Logger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                             const std::string& component, float fps) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogFrameRate, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogFrameRate, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
   if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
@@ -297,7 +291,7 @@ Status Logger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& eve
 
 Status Logger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                               const std::string& component, int64_t bytes) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogMemoryUsage, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogMemoryUsage, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
   if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
@@ -336,7 +330,7 @@ Status Logger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& e
 
 Status Logger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                                const std::string& component, HistogramPtr histogram) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogIntHistogram, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogIntHistogram, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   Status replacement_status = kOK;
   if (event_record->metric()->replacement_metric_id() != 0 && enable_replacement_metrics_) {
@@ -378,7 +372,7 @@ Status Logger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& 
 
 Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
                              const std::vector<uint32_t>& event_codes) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogOccurrence, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogOccurrence, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   OccurrenceEvent* occurrence_event = event_record->event()->mutable_occurrence_event();
   CopyEventCodes(event_codes, occurrence_event);
@@ -388,7 +382,7 @@ Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
 
 Status Logger::LogInteger(uint32_t metric_id, int64_t value,
                           const std::vector<uint32_t>& event_codes) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogInteger, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogInteger, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   IntegerEvent* integer_event = event_record->event()->mutable_integer_event();
   CopyEventCodes(event_codes, integer_event);
@@ -398,7 +392,7 @@ Status Logger::LogInteger(uint32_t metric_id, int64_t value,
 
 Status Logger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
                                    const std::vector<uint32_t>& event_codes) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogIntegerHistogram, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogIntegerHistogram, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   IntegerHistogramEvent* integer_histogram_event =
       event_record->event()->mutable_integer_histogram_event();
@@ -409,7 +403,7 @@ Status Logger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
 
 Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
                          const std::vector<uint32_t>& event_codes) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogString, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogString, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   StringEvent* string_event = event_record->event()->mutable_string_event();
   CopyEventCodes(event_codes, string_event);
@@ -418,7 +412,7 @@ Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
 }
 
 Status Logger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogCustomEvent, project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogCustomEvent, project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   auto* custom_event = event_record->event()->mutable_custom_event();
   custom_event->mutable_values()->swap(*event_values);
@@ -427,8 +421,8 @@ Status Logger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
 
 Status Logger::LogSerializedCustomEvent(uint32_t metric_id,
                                         std::unique_ptr<std::string> serialized_proto) {
-  internal_metrics_->LoggerCalled(LoggerMethod::LogSerializedCustomEvent,
-                                  project_context_->project());
+  internal_metrics_.LoggerCalled(LoggerMethod::LogSerializedCustomEvent,
+                                 project_context_->project());
   auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
   auto* custom_event = event_record->event()->mutable_custom_event();
   custom_event->mutable_serialized_proto()->swap(*serialized_proto);
@@ -471,10 +465,14 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
     }
   }
 
-  return event_logger->Log(std::move(event_record), *now);
+  Status result = event_logger->Log(std::move(event_record), *now);
+
+  // Flush queued internal metrics.
+  internal_metrics_.Flush();
+  return result;
 }
 
-void Logger::PauseInternalLogging() { internal_metrics_->PauseLogging(); }
-void Logger::ResumeInternalLogging() { internal_metrics_->ResumeLogging(); }
+void Logger::PauseInternalLogging() { internal_metrics_.PauseLogging(); }
+void Logger::ResumeInternalLogging() { internal_metrics_.ResumeLogging(); }
 
 }  // namespace cobalt::logger

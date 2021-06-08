@@ -69,8 +69,8 @@ class UndatedEventManager {
   // Flush all the saved events now that the system clock is accurate.
   //
   // |system_clock| The system clock that can now be used to log events.
-  // |internal_logger| The Logger instance used to send metrics about Cobalt to Cobalt.
-  Status Flush(util::SystemClockInterface* system_clock, LoggerInterface* internal_logger);
+  // |internal_metrics| A (possible nullptr) instance of InternalMetrics.
+  Status Flush(util::SystemClockInterface* system_clock, InternalMetrics* internal_metrics);
 
   // Get the current number of events that are being saved.
   int NumSavedEvents() const;

@@ -168,7 +168,7 @@ void EventAggregatorManager::Reset() {
   aggregate_store_ = std::make_unique<AggregateStore>(
       encoder_, observation_writer_, owned_local_aggregate_proto_store_.get(),
       owned_obs_history_proto_store_.get(), backfill_days_);
-  aggregate_store_->ResetInternalMetrics(internal_logger_);
+  aggregate_store_->ResetInternalMetrics(internal_metrics_);
 
   event_aggregator_ = std::make_unique<EventAggregator>(aggregate_store_.get());
   steady_clock_ = std::make_unique<SteadyClock>();

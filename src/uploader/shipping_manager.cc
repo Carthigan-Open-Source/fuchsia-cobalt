@@ -38,7 +38,6 @@ ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
                                  util::EncryptedMessageMaker* encrypt_to_analyzer,
                                  std::unique_ptr<ActivityListenerInterface> activity_listener)
     : encrypt_to_analyzer_(encrypt_to_analyzer),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(nullptr)),
       upload_scheduler_(upload_scheduler),
       next_scheduled_send_time_(std::chrono::system_clock::now() + upload_scheduler_.Interval()),
       activity_listener_(std::move(activity_listener)),
@@ -374,9 +373,9 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
       encrypt_to_shuffler_(encrypt_to_shuffler),
       log_source_id_(log_source_id) {}
 
-void ClearcutV1ShippingManager::ResetInternalMetrics(logger::LoggerInterface* internal_logger) {
-  internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
-  clearcut_->ResetInternalMetrics(internal_logger);
+void ClearcutV1ShippingManager::ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {
+  internal_metrics_.reset(internal_metrics);
+  clearcut_->ResetInternalMetrics(internal_metrics);
 }
 
 std::unique_ptr<EnvelopeHolder> ClearcutV1ShippingManager::SendEnvelopeToBackend(

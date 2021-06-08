@@ -36,8 +36,8 @@ class ClearcutUploaderInterface {
   Status UploadEvents(LogRequest *log_request) { return UploadEvents(log_request, kMaxRetries); }
 
   // Resets the internal metrics to use the provided logger.
-  void ResetInternalMetrics(logger::LoggerInterface *internal_logger = nullptr) {
-    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger);
+  void ResetInternalMetrics(logger::InternalMetrics *internal_metrics = nullptr) {
+    internal_metrics_.reset(internal_metrics);
   }
 
   [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
@@ -46,7 +46,7 @@ class ClearcutUploaderInterface {
 
  protected:
   // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
+  logger::InternalMetricsPtr internal_metrics_;
 };
 
 // A ClearcutUploader sends events to clearcut using the given HTTPClient.

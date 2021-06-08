@@ -35,6 +35,7 @@ source_set("tests") {
     "$cobalt_root/src/local_aggregation_1_1/testing:test_registry",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/logger:fake_logger",
+    "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/logger:logger_test_utils",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/system_data:client_secret",

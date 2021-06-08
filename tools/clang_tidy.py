@@ -54,7 +54,7 @@ def main(only_directories=[], all_files=False):
     except:
       status += 1
 
-  clang_tidy_command = [CLANG_TIDY, '-quiet', '-p', OUT_DIR]
+  clang_tidy_command = ['/usr/bin/env', 'python3', CLANG_TIDY, '-quiet', '-p', OUT_DIR]
   print('Running clang-tidy on %d source files' % len(clang_tidy_files))
   if clang_tidy_files:
     try:
