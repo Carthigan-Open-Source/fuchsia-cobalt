@@ -55,7 +55,8 @@ class EnvelopeMakerTest : public ::testing::Test {
   // batch, including the new Observation.
   void AddObservation(size_t num_bytes, uint32_t metric_id, int expected_num_batches,
                       size_t expected_this_batch_index, int expected_this_batch_size,
-                      ObservationStore::StoreStatus expected_status) {
+                      ObservationStore::StoreStatus expected_status,
+                      const std::string& contribution_id = std::string()) {
     // Create an EncryptedMessage and an ObservationMetadata
     auto message = std::make_unique<EncryptedMessage>();
     // We subtract 1 from |num_bytes| because EnvelopeMaker adds one
@@ -72,6 +73,7 @@ class EnvelopeMakerTest : public ::testing::Test {
     // Add the Observation to the EnvelopeMaker
     size_t size_before_add = envelope_maker_->Size();
     auto m = std::make_unique<StoredObservation>();
+    m->set_contribution_id(contribution_id);
     m->set_allocated_encrypted(message.release());
     ASSERT_EQ(expected_status,
               envelope_maker_->StoreObservation(std::move(m), std::move(metadata)));
@@ -347,6 +349,7 @@ TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
   auto unencrypted = observation->mutable_unencrypted();
   unencrypted->set_random_id("test123");
   unencrypted->mutable_basic_rappor()->set_data("test");
+  observation->set_contribution_id("12345678");
 
   auto metadata = std::make_unique<ObservationMetadata>();
   metadata->set_customer_id(kCustomerId);
@@ -386,6 +389,7 @@ TEST_F(EnvelopeMakerTest, CanReadUnencrypted) {
 TEST_F(EnvelopeMakerTest, CanReadWriteUnencrypted) {
   auto observation = std::make_unique<StoredObservation>();
   auto unencrypted = observation->mutable_unencrypted();
+  observation->set_contribution_id("123456789");
   unencrypted->set_random_id("test123");
   unencrypted->mutable_basic_rappor()->set_data("test");
 
@@ -409,6 +413,7 @@ TEST_F(EnvelopeMakerTest, CanReadWriteUnencrypted) {
 
   // Verify that we got the observation we expected.
   ASSERT_EQ(read_env.batch(0).encrypted_observation(0).ciphertext(), encrypted_obs->ciphertext());
+  ASSERT_EQ(read_env.batch(0).encrypted_observation(0).contribution_id(), "123456789");
 }
 
 }  // namespace cobalt::observation_store

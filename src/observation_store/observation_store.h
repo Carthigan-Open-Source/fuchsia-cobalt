@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "src/lib/crypto_util/random.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
@@ -33,6 +34,9 @@ struct ReportSpec {
            std::tie(o.customer_id, o.project_id, o.metric_id, o.report_id);
   }
 };
+
+// The expected size in bytes of an EncryptedMessage's |contribution_id| field.
+constexpr size_t kContributionIdSize = 8u;
 
 // ObservationStoreWriterInterface is an abstract interface to a store
 // of Observations, to be used by code that writes to this store. This is
@@ -64,21 +68,34 @@ class ObservationStoreWriterInterface {
   // The first two are convenience methods that wrap around the third.
 
   StoreStatus StoreObservation(std::unique_ptr<EncryptedMessage> observation,
-                               std::unique_ptr<ObservationMetadata> metadata) {
+                               std::unique_ptr<ObservationMetadata> metadata,
+                               bool is_contribution) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_encrypted(observation.release());
+    if (is_contribution) {
+      obs->set_allocated_contribution_id(new std::string(kContributionIdSize, 0));
+      random_.RandomString(obs->mutable_contribution_id());
+    }
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
   StoreStatus StoreObservation(std::unique_ptr<Observation> observation,
-                               std::unique_ptr<ObservationMetadata> metadata) {
+                               std::unique_ptr<ObservationMetadata> metadata,
+                               bool is_contribution) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_unencrypted(observation.release());
+    if (is_contribution) {
+      obs->set_allocated_contribution_id(new std::string(kContributionIdSize, 0));
+      random_.RandomString(obs->mutable_contribution_id());
+    }
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
   virtual StoreStatus StoreObservation(std::unique_ptr<StoredObservation> observation,
                                        std::unique_ptr<ObservationMetadata> metadata) = 0;
+
+ private:
+  mutable crypto::Random random_;
 };
 
 // ObservationStore is an abstract interface to an underlying store of encrypted observations and

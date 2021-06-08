@@ -135,17 +135,21 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
                                 privacy_encoder_->MaybeMakePrivateObservations(
                                     std::move(observation), *metric, report));
 
+            bool is_contribution = true;
             for (const std::unique_ptr<Observation>& observation : observations) {
               if (observation == nullptr) {
                 continue;
               }
               logger::Status status = observation_writer_->WriteObservation(
-                  observation, metadata_builder_->Build(metric_ref, report, time_info.day_index,
-                                                        time_info.hour_id));
+                  observation,
+                  metadata_builder_->Build(metric_ref, report, time_info.day_index,
+                                           time_info.hour_id),
+                  is_contribution);
               if (status != logger::kOK) {
                 return util::Status(util::StatusCode::INTERNAL,
                                     absl::StrCat("Unable to write observation: ", status));
               }
+              is_contribution = false;
             }
 
             procedure->SetLastTimeInfo(report_aggregate, time_info);

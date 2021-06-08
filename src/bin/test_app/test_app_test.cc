@@ -96,7 +96,7 @@ bool TestLoggerFactory::GenerateAggregatedObservations(uint32_t day_index) {
     for (int i = 0; i < kNumAggregatedObservations; i++) {
       if (observation_store::ObservationStore::kOk !=
           observation_store_->StoreObservation(std::make_unique<EncryptedMessage>(),
-                                               std::make_unique<ObservationMetadata>())) {
+                                               std::make_unique<ObservationMetadata>(), false)) {
         return false;
       }
     }

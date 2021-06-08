@@ -51,6 +51,7 @@ source_set("observation_store") {
     ":observation_store_internal_proto",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
+    "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/util:encrypted_message_util",
     "$cobalt_root/src/pb",
   ]

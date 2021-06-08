@@ -151,7 +151,7 @@ class ShippingManagerTest : public ::testing::Test {
 
   ObservationStore::StoreStatus AddObservation(size_t num_bytes) {
     auto retval = observation_store_.StoreObservation(CreateObservationMessage(num_bytes),
-                                                      CreateObservationMetadata());
+                                                      CreateObservationMetadata(), false);
     shipping_manager_->NotifyObservationsAdded();
     return retval;
   }
@@ -794,7 +794,7 @@ class LocalShippingManagerTest : public ::testing::Test {
 
   ObservationStore::StoreStatus AddObservation(size_t num_bytes) {
     auto retval = observation_store_.StoreObservation(CreateObservationMessage(num_bytes),
-                                                      CreateObservationMetadata());
+                                                      CreateObservationMetadata(), false);
     shipping_manager_->NotifyObservationsAdded();
     return retval;
   }

@@ -69,6 +69,7 @@ const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypte
           LOG_FIRST_N(ERROR, 10) << "ERROR: Unable to encrypt observation on read.";
         }
       }
+      obs_out->set_contribution_id(obs.contribution_id());
     }
   }
 

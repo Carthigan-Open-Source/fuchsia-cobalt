@@ -130,6 +130,7 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
   }
 
   FileObservationStoreRecord stored_message;
+  stored_message.set_contribution_id(observation->contribution_id());
   if (observation->has_encrypted()) {
     stored_message.mutable_encrypted_observation()->Swap(observation->mutable_encrypted());
   } else if (observation->has_unencrypted()) {
@@ -389,12 +390,14 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
           batch_map[serialized_metadata] = current_batch;
         }
       } else if (stored.has_encrypted_observation()) {
+        stored.mutable_encrypted_observation()->set_contribution_id(stored.contribution_id());
         current_batch->add_encrypted_observation()->Swap(stored.mutable_encrypted_observation());
       } else if (stored.has_unencrypted_observation()) {
-        if (!encrypter->Encrypt(stored.unencrypted_observation(),
-                                current_batch->add_encrypted_observation())) {
+        auto *encrypted = current_batch->add_encrypted_observation();
+        if (!encrypter->Encrypt(stored.unencrypted_observation(), encrypted)) {
           LOG_FIRST_N(ERROR, 10) << "ERROR: Unable to encrypt observation on read.";
         }
+        encrypted->set_contribution_id(stored.contribution_id());
       } else {
         clean_eof = false;
         break;

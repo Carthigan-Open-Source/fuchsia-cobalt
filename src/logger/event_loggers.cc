@@ -435,7 +435,7 @@ Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& re
     return kOK;
   }
   return observation_writer_->WriteObservation(encoder_result.observation,
-                                               std::move(encoder_result.metadata));
+                                               std::move(encoder_result.metadata), false);
 }
 
 // The default implementation of MaybeEncodeImmediateObservation does
