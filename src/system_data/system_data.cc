@@ -77,7 +77,7 @@ void PopulateBoardName(SystemProfile* profile) {
   }
 }
 
-#elif defined(__aarch64__)
+#elif defined(__aarch64__) || defined(__arm__)
 
 void PopulateBoardName(SystemProfile* profile) {
   if (profile->board_name() == "") {
