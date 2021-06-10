@@ -32,8 +32,8 @@ option go_package = "src/registry;config";
 //
 // Next ID: 25
 message MetricDefinition {
-  reserved 6, 7, 9;
-  reserved "event_codes", "max_event_code", "parts";
+  reserved 6, 7, 9, 17;
+  reserved "event_codes", "max_event_code", "parts", "event_code_buffer_max";
 
   // Unique name for this Metric within its owning project.
   // The name must obey the syntax of a C variable name and must have length
@@ -349,29 +349,6 @@ message MetricDefinition {
   //
   // This field is used in most Metric types.
   repeated MetricDimension metric_dimensions = 16;
-
-  // DEPRECATED: use the event_vector_buffer_max field of report_definition.proto
-  // instead.
-  //
-  // The maximum number of distinct event vectors for which an instance
-  // of the Cobalt client should produce an observation, for a given
-  // local aggregation period. Event vectors are prioritized in order of
-  // first arrival during the aggregation period.
-  //
-  // For example, if a metric has an event_code_buffer_max of 10, and 12
-  // distinct event vectors are logged for this metric over an aggregation
-  // period, then Cobalt will send observations of the first 10 event vectors
-  // for that aggregation period and drop the last 2.
-  //
-  // The metric's project will be charged against a resource budget for this
-  // value so project owners are encouraged to set this as small as possible.
-  // For example, the metric may include a metric dimension with thousands of
-  // event codes, but it is expected that any one device will log only a few
-  // of these event_codes per day. We may set event_code_buffer_max to a
-  // relatively small number, say 20. For reports which use differential
-  // privacy, setting event_code_buffer_max to a smaller number will improve
-  // the signal for event vectors which are included in observations.
-  uint64 event_code_buffer_max = 17;
 
   // For metrics of types INTEGER and INTEGER_HISTOGRAM, specifies the units of
   // the integer. Either metric_units or metric_units_other must be specified.
