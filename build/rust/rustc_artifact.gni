@@ -308,7 +308,7 @@ template("rustc_artifact") {
     shared_rflags += [
       "-L",
       sysroot + "/lib",
-      "-Clinker=" + clang_prefix_rebased + "/lld",
+      "-Clinker=$clang_prefix/lld",
       "-Clink-arg=--pack-dyn-relocs=relr",
       "-Clink-arg=--sysroot=" + sysroot,
       "-Clink-arg=-L" + sysroot + "/lib",
@@ -321,7 +321,7 @@ template("rustc_artifact") {
       shared_rflags += [ "-Clink-arg=--fix-cortex-a53-843419" ]
     }
   } else {
-    shared_rflags += [ "-Clinker=" + clang_prefix_rebased + "/clang" ]
+    shared_rflags += [ "-Clinker=$clang_prefix/clang" ]
     if (current_cpu == "arm64") {
       shared_rflags += [ "-Clink-arg=-Wl,--fix-cortex-a53-843419" ]
     }
