@@ -214,6 +214,11 @@ func (so *sourceOutputter) writeEnum(entry EnumEntry, projectName string, allEnu
 	}
 
 	projectNamePrefix := projectName
+	for _, name := range entry.names {
+		if name.prefix == projectNamePrefix {
+			projectNamePrefix = projectNamePrefix + " project"
+		}
+	}
 
 	for i, name := range entry.names {
 		if i == 0 || !so.language.supportsTypeAlias() {

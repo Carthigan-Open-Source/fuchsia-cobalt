@@ -379,6 +379,12 @@ def _test(args):
       failure_list.append('%s (%s)' % (test_dir, this_failure_list))
 
   print('')
+  print('***** Testing Source Generator for all Projects *****')
+
+  import src.bin.config_parser.test_source_generator_for_all_projects as test_source_generator_for_all_projects
+  failure_list.extend(test_source_generator_for_all_projects.main())
+
+  print('')
   if failure_list:
     print('******************* SOME TESTS FAILED *******************')
     print('failures = %s' % failure_list)

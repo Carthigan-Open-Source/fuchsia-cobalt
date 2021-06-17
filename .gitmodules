@@ -75,3 +75,6 @@
 [submodule "build/secondary/third_party/protobuf"]
 	path = build/secondary/third_party/protobuf
 	url = https://fuchsia.googlesource.com/protobuf-gn
+[submodule "third_party/pyyaml"]
+	path = third_party/pyyaml
+	url = https://fuchsia.googlesource.com/third_party/pyyaml
