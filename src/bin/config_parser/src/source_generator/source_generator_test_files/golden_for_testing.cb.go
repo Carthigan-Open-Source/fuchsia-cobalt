@@ -77,9 +77,9 @@ const ExponentialBucketsReportReportIndex uint32 = 0;
 type TheOtherMetricNameMetricDimension0 uint32
 const (
 _ TheOtherMetricNameMetricDimension0 = iota
-  AnEvent = 0
-  AnotherEvent = 1
-  AThirdEvent = 2
+  TheOtherMetricNameMetricDimension0_AnEvent = 0
+  TheOtherMetricNameMetricDimension0_AnotherEvent = 1
+  TheOtherMetricNameMetricDimension0_AThirdEvent = 2
 )
 
 // Alias for event groups (Metric Dimension The First Group) which has the same event codes
@@ -89,10 +89,10 @@ type EventGroupsMetricDimensionTheFirstGroup = TheOtherMetricNameMetricDimension
 type TheProjectMetricDimensionASecondGroup uint32
 const (
 _ TheProjectMetricDimensionASecondGroup = iota
-  This = 1
-  Is = 2
-  Another = 3
-  Test = 4
+  TheProjectMetricDimensionASecondGroup_This = 1
+  TheProjectMetricDimensionASecondGroup_Is = 2
+  TheProjectMetricDimensionASecondGroup_Another = 3
+  TheProjectMetricDimensionASecondGroup_Test = 4
 )
 // Alias for event groups (Metric Dimension A second group) which has the same event codes
 type EventGroupsMetricDimensionASecondGroup = TheProjectMetricDimensionASecondGroup
@@ -101,9 +101,9 @@ type EventGroupsMetricDimensionASecondGroup = TheProjectMetricDimensionASecondGr
 type TheProjectMetricDimension2 uint32
 const (
 _ TheProjectMetricDimension2 = iota
-  ThisMetric = 0
-  HasNo = 2
-  Name = 4
+  TheProjectMetricDimension2_ThisMetric = 0
+  TheProjectMetricDimension2_HasNo = 2
+  TheProjectMetricDimension2_Name = 4
 )
 // Alias for event groups (Metric Dimension 2) which has the same event codes
 type EventGroupsMetricDimension2 = TheProjectMetricDimension2
@@ -112,10 +112,10 @@ type EventGroupsMetricDimension2 = TheProjectMetricDimension2
 type TheProjectMetricDimensionFirst uint32
 const (
 _ TheProjectMetricDimensionFirst = iota
-  A = 1
-  Set = 2
-  OfEvent = 3
-  Codes = 4
+  TheProjectMetricDimensionFirst_A = 1
+  TheProjectMetricDimensionFirst_Set = 2
+  TheProjectMetricDimensionFirst_OfEvent = 3
+  TheProjectMetricDimensionFirst_Codes = 4
 )
 // Alias for metric (Metric Dimension First) which has the same event codes
 type MetricMetricDimensionFirst = TheProjectMetricDimensionFirst
@@ -127,10 +127,10 @@ type SecondMetricMetricDimensionFirst = TheProjectMetricDimensionFirst
 type TheProjectMetricDimensionSecond uint32
 const (
 _ TheProjectMetricDimensionSecond = iota
-  Some = 0
-  More = 4
-  Event = 8
-  Codes = 16
+  TheProjectMetricDimensionSecond_Some = 0
+  TheProjectMetricDimensionSecond_More = 4
+  TheProjectMetricDimensionSecond_Event = 8
+  TheProjectMetricDimensionSecond_Codes = 16
 )
 // Alias for metric (Metric Dimension Second) which has the same event codes
 type MetricMetricDimensionSecond = TheProjectMetricDimensionSecond

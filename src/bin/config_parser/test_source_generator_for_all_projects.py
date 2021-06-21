@@ -26,6 +26,7 @@ PRIVACY_ENCODING_PARAMS_FILE = os.path.join(SRC_ROOT_DIR, 'src', 'algorithms',
 SYSROOT_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin')
 CLANG = os.path.join(SYSROOT_BIN, 'clang++')
 RUSTC = os.path.join(SYSROOT_BIN, 'rustc')
+GO_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'golang', 'bin', 'go')
 
 
 def main():
@@ -49,36 +50,45 @@ def main():
           ]
           if format == 'go':
             cmd.append('-go_package')
-            cmd.append('gopkg')
-          out1 = subprocess.run(cmd, capture_output=True).stdout
+            cmd.append('%s_%s' % (customer['customer_name'], project['project_name']))
+          out1 = subprocess.run(cmd, capture_output=True, check=True).stdout
           if format == 'cpp':
             src = tempfile.NamedTemporaryFile(suffix='.hpp')
             src.write(out1)
-            subprocess.run([CLANG, src.name])
+            src.flush()
+            subprocess.run([CLANG, src.name], check=True)
           elif format == 'rust':
             src = tempfile.NamedTemporaryFile(
                 prefix=project['project_name'], suffix='.rs')
             src.write(out1)
+            src.flush()
             tmpdir = tempfile.TemporaryDirectory()
             subprocess.run([
                 RUSTC, '--out-dir', tmpdir.name, '--edition=2018',
                 '--crate-type=lib', '--crate-name=cobalt_client',
                 os.path.join(SRC_ROOT_DIR, 'src', 'lib', 'client', 'rust',
                              'src', 'lib.rs')
-            ])
+            ], check=True)
             subprocess.run([
                 RUSTC, '--out-dir', tmpdir.name, '--edition=2018', '--extern',
                 'cobalt_client=%s/libcobalt_client.rlib' % tmpdir.name,
                 '--crate-type=lib', src.name
-            ])
+            ], check=True)
+          elif format == 'go':
+            src = tempfile.NamedTemporaryFile(suffix='.go')
+            src.write(out1)
+            src.flush()
+            subprocess.run([GO_BIN, 'build', '-a', src.name], check=True)
         except BaseException as e:
           failures.append(
               'Failed to compile generated source for project: %s/%s (language: %s)'
               % (customer['customer_name'], project['project_name'], format))
-          print('Failed to generate/build ', customer_id, project_id, format, e)
 
   return failures
 
 
 if __name__ == '__main__':
-  sys.exit(len(main()))
+  errors = main()
+  for error in errors:
+    print(error)
+  sys.exit(len(errors))
