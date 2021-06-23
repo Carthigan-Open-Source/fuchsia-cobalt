@@ -34,55 +34,72 @@ def main():
   with open(os.path.join(CONFIG_DIR, 'projects.yaml'), 'r') as stream:
     customers = yaml.safe_load(stream)
 
-  failures = []
+  running_compiles = []
   for customer in customers:
     customer_id = customer['customer_id']
     for project in customer['projects']:
       project_id = project['project_id']
       for format in ['cpp', 'rust', 'go', 'dart', 'json']:
-        try:
-          cmd = [
-              CONFIG_PARSER_BIN, '-config_dir', CONFIG_DIR, '-out_format',
-              format, '-privacy_encoding_params_file',
-              PRIVACY_ENCODING_PARAMS_FILE, '-customer_id',
-              str(customer_id), '-project_id',
-              str(project_id)
-          ]
-          if format == 'go':
-            cmd.append('-go_package')
-            cmd.append('%s_%s' % (customer['customer_name'], project['project_name']))
-          out1 = subprocess.run(cmd, capture_output=True, check=True).stdout
-          if format == 'cpp':
-            src = tempfile.NamedTemporaryFile(suffix='.hpp')
-            src.write(out1)
-            src.flush()
-            subprocess.run([CLANG, src.name], check=True)
-          elif format == 'rust':
-            src = tempfile.NamedTemporaryFile(
-                prefix=project['project_name'], suffix='.rs')
-            src.write(out1)
-            src.flush()
-            tmpdir = tempfile.TemporaryDirectory()
-            subprocess.run([
-                RUSTC, '--out-dir', tmpdir.name, '--edition=2018',
-                '--crate-type=lib', '--crate-name=cobalt_client',
-                os.path.join(SRC_ROOT_DIR, 'src', 'lib', 'client', 'rust',
-                             'src', 'lib.rs')
-            ], check=True)
-            subprocess.run([
-                RUSTC, '--out-dir', tmpdir.name, '--edition=2018', '--extern',
-                'cobalt_client=%s/libcobalt_client.rlib' % tmpdir.name,
-                '--crate-type=lib', src.name
-            ], check=True)
-          elif format == 'go':
-            src = tempfile.NamedTemporaryFile(suffix='.go')
-            src.write(out1)
-            src.flush()
-            subprocess.run([GO_BIN, 'build', '-a', src.name], check=True)
-        except BaseException as e:
-          failures.append(
-              'Failed to compile generated source for project: %s/%s (language: %s)'
-              % (customer['customer_name'], project['project_name'], format))
+        cmd = [
+            CONFIG_PARSER_BIN, '-config_dir', CONFIG_DIR, '-out_format', format,
+            '-privacy_encoding_params_file', PRIVACY_ENCODING_PARAMS_FILE,
+            '-customer_id',
+            str(customer_id), '-project_id',
+            str(project_id)
+        ]
+        if format == 'go':
+          cmd.append('-go_package')
+          cmd.append('%s_%s' %
+                     (customer['customer_name'], project['project_name']))
+        out1 = subprocess.run(cmd, capture_output=True, check=True).stdout
+        compile = None
+        src = None
+        tmpdir = None
+        if format == 'cpp':
+          src = tempfile.NamedTemporaryFile(suffix='.hpp')
+          src.write(out1)
+          src.flush()
+          compile = subprocess.Popen([CLANG, src.name])
+        elif format == 'rust':
+          src = tempfile.NamedTemporaryFile(
+              prefix=project['project_name'], suffix='.rs')
+          src.write(out1)
+          src.flush()
+          tmpdir = tempfile.TemporaryDirectory()
+          subprocess.run([
+              RUSTC, '--out-dir', tmpdir.name, '--edition=2018',
+              '--crate-type=lib', '--crate-name=cobalt_client',
+              os.path.join(SRC_ROOT_DIR, 'src', 'lib', 'client', 'rust', 'src',
+                           'lib.rs')
+          ],
+                         check=True)
+          compile = subprocess.Popen([
+              RUSTC, '--out-dir', tmpdir.name, '--edition=2018', '--extern',
+              'cobalt_client=%s/libcobalt_client.rlib' % tmpdir.name,
+              '--crate-type=lib', src.name
+          ],
+                                     stderr=subprocess.STDOUT,
+                                     stdout=subprocess.PIPE)
+        elif format == 'go':
+          src = tempfile.NamedTemporaryFile(suffix='.go')
+          src.write(out1)
+          src.flush()
+          compile = subprocess.Popen([GO_BIN, 'build', '-a', src.name])
+        if compile:
+          running_compiles.append(
+              (customer['customer_name'], project['project_name'], format, src,
+               tmpdir, compile))
+
+  failures = []
+  for running_compile in running_compiles:
+    customer_name, project_name, format, src, tmpdir, compile = running_compile
+    compile.wait()
+    if compile.returncode != 0:
+      stdout, _ = compile.communicate()
+      print(stdout)
+      failures.append(
+          'Failed to compile generated source for project: %s/%s (language: %s)'
+          % (customer_name, project_name, format))
 
   return failures
 
