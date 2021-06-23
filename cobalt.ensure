@@ -9,6 +9,9 @@ fuchsia/sysroot/linux-amd64 git_revision:a4aaacde9d37ccf91a0f8dc8267cb7ad5d9be28
 # Rust
 fuchsia/rust/${platform} git_revision:be493fe8cc40c3d3f6030a1313c1ff747fce770d
 
+# dart
+fuchsia/dart-sdk/${platform} git_revision:cd41b767a29dbb1cbf4f2b66e7a45b5ac822448f
+
 # Ninja
 @Subdir bin
 infra/ninja/${platform} version:1.9.0

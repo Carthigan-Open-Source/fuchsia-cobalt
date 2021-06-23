@@ -37,7 +37,7 @@ func (_ Dart) writeEnumEnd(so *sourceOutputter, name ...string) {
 func (_ Dart) writeEnumExport(so *sourceOutputter, enumName, name []string) {
 	enum := toPascalCase(enumName...)
 	variant := toPascalCase(name...)
-	so.writeLineFmt("const int %s_%s = %s::%s;", enum, variant, enum, variant)
+	so.writeLineFmt("const int %s_%s = %s.%s;", enum, variant, enum, variant)
 }
 
 func (_ Dart) writeTypeAlias(so *sourceOutputter, from, to []string)                                {}
@@ -63,7 +63,7 @@ func (_ Dart) writeStructBegin(so *sourceOutputter, name ...string) {
 }
 
 func (_ Dart) writeStructField(so *sourceOutputter, name, typeName []string) {
-	so.writeLineFmt("  int %s;", toSnakeCase(name...))
+	so.writeLineFmt("  int %s = 0;", toSnakeCase(name...))
 }
 
 func (_ Dart) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {

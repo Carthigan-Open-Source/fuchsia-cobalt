@@ -111,9 +111,9 @@ class TheOtherMetricNameMetricDimension0 {
   static const int AnotherEvent = 1;
   static const int AThirdEvent = 2;
 }
-const int TheOtherMetricNameMetricDimension0_AnEvent = TheOtherMetricNameMetricDimension0::AnEvent;
-const int TheOtherMetricNameMetricDimension0_AnotherEvent = TheOtherMetricNameMetricDimension0::AnotherEvent;
-const int TheOtherMetricNameMetricDimension0_AThirdEvent = TheOtherMetricNameMetricDimension0::AThirdEvent;
+const int TheOtherMetricNameMetricDimension0_AnEvent = TheOtherMetricNameMetricDimension0.AnEvent;
+const int TheOtherMetricNameMetricDimension0_AnotherEvent = TheOtherMetricNameMetricDimension0.AnotherEvent;
+const int TheOtherMetricNameMetricDimension0_AThirdEvent = TheOtherMetricNameMetricDimension0.AThirdEvent;
 
 // Enum for event groups (Metric Dimension The First Group)
 class EventGroupsMetricDimensionTheFirstGroup {
@@ -121,9 +121,9 @@ class EventGroupsMetricDimensionTheFirstGroup {
   static const int AnotherEvent = 1;
   static const int AThirdEvent = 2;
 }
-const int EventGroupsMetricDimensionTheFirstGroup_AnEvent = EventGroupsMetricDimensionTheFirstGroup::AnEvent;
-const int EventGroupsMetricDimensionTheFirstGroup_AnotherEvent = EventGroupsMetricDimensionTheFirstGroup::AnotherEvent;
-const int EventGroupsMetricDimensionTheFirstGroup_AThirdEvent = EventGroupsMetricDimensionTheFirstGroup::AThirdEvent;
+const int EventGroupsMetricDimensionTheFirstGroup_AnEvent = EventGroupsMetricDimensionTheFirstGroup.AnEvent;
+const int EventGroupsMetricDimensionTheFirstGroup_AnotherEvent = EventGroupsMetricDimensionTheFirstGroup.AnotherEvent;
+const int EventGroupsMetricDimensionTheFirstGroup_AThirdEvent = EventGroupsMetricDimensionTheFirstGroup.AThirdEvent;
 
 // Enum for event groups (Metric Dimension A second group)
 class EventGroupsMetricDimensionASecondGroup {
@@ -132,10 +132,10 @@ class EventGroupsMetricDimensionASecondGroup {
   static const int Another = 3;
   static const int Test = 4;
 }
-const int EventGroupsMetricDimensionASecondGroup_This = EventGroupsMetricDimensionASecondGroup::This;
-const int EventGroupsMetricDimensionASecondGroup_Is = EventGroupsMetricDimensionASecondGroup::Is;
-const int EventGroupsMetricDimensionASecondGroup_Another = EventGroupsMetricDimensionASecondGroup::Another;
-const int EventGroupsMetricDimensionASecondGroup_Test = EventGroupsMetricDimensionASecondGroup::Test;
+const int EventGroupsMetricDimensionASecondGroup_This = EventGroupsMetricDimensionASecondGroup.This;
+const int EventGroupsMetricDimensionASecondGroup_Is = EventGroupsMetricDimensionASecondGroup.Is;
+const int EventGroupsMetricDimensionASecondGroup_Another = EventGroupsMetricDimensionASecondGroup.Another;
+const int EventGroupsMetricDimensionASecondGroup_Test = EventGroupsMetricDimensionASecondGroup.Test;
 
 // Enum for event groups (Metric Dimension 2)
 class EventGroupsMetricDimension2 {
@@ -144,10 +144,10 @@ class EventGroupsMetricDimension2 {
   static const int Name = 4;
   static const int Alias = HasNo;
 }
-const int EventGroupsMetricDimension2_ThisMetric = EventGroupsMetricDimension2::ThisMetric;
-const int EventGroupsMetricDimension2_HasNo = EventGroupsMetricDimension2::HasNo;
-const int EventGroupsMetricDimension2_Name = EventGroupsMetricDimension2::Name;
-const int EventGroupsMetricDimension2_Alias = EventGroupsMetricDimension2::Alias;
+const int EventGroupsMetricDimension2_ThisMetric = EventGroupsMetricDimension2.ThisMetric;
+const int EventGroupsMetricDimension2_HasNo = EventGroupsMetricDimension2.HasNo;
+const int EventGroupsMetricDimension2_Name = EventGroupsMetricDimension2.Name;
+const int EventGroupsMetricDimension2_Alias = EventGroupsMetricDimension2.Alias;
 
 // Enum for metric (Metric Dimension First)
 class MetricMetricDimensionFirst {
@@ -156,10 +156,10 @@ class MetricMetricDimensionFirst {
   static const int OfEvent = 3;
   static const int Codes = 4;
 }
-const int MetricMetricDimensionFirst_A = MetricMetricDimensionFirst::A;
-const int MetricMetricDimensionFirst_Set = MetricMetricDimensionFirst::Set;
-const int MetricMetricDimensionFirst_OfEvent = MetricMetricDimensionFirst::OfEvent;
-const int MetricMetricDimensionFirst_Codes = MetricMetricDimensionFirst::Codes;
+const int MetricMetricDimensionFirst_A = MetricMetricDimensionFirst.A;
+const int MetricMetricDimensionFirst_Set = MetricMetricDimensionFirst.Set;
+const int MetricMetricDimensionFirst_OfEvent = MetricMetricDimensionFirst.OfEvent;
+const int MetricMetricDimensionFirst_Codes = MetricMetricDimensionFirst.Codes;
 
 // Enum for second metric (Metric Dimension First)
 class SecondMetricMetricDimensionFirst {
@@ -168,10 +168,10 @@ class SecondMetricMetricDimensionFirst {
   static const int OfEvent = 3;
   static const int Codes = 4;
 }
-const int SecondMetricMetricDimensionFirst_A = SecondMetricMetricDimensionFirst::A;
-const int SecondMetricMetricDimensionFirst_Set = SecondMetricMetricDimensionFirst::Set;
-const int SecondMetricMetricDimensionFirst_OfEvent = SecondMetricMetricDimensionFirst::OfEvent;
-const int SecondMetricMetricDimensionFirst_Codes = SecondMetricMetricDimensionFirst::Codes;
+const int SecondMetricMetricDimensionFirst_A = SecondMetricMetricDimensionFirst.A;
+const int SecondMetricMetricDimensionFirst_Set = SecondMetricMetricDimensionFirst.Set;
+const int SecondMetricMetricDimensionFirst_OfEvent = SecondMetricMetricDimensionFirst.OfEvent;
+const int SecondMetricMetricDimensionFirst_Codes = SecondMetricMetricDimensionFirst.Codes;
 
 // Enum for metric (Metric Dimension Second)
 class MetricMetricDimensionSecond {
@@ -180,10 +180,10 @@ class MetricMetricDimensionSecond {
   static const int Event = 8;
   static const int Codes = 16;
 }
-const int MetricMetricDimensionSecond_Some = MetricMetricDimensionSecond::Some;
-const int MetricMetricDimensionSecond_More = MetricMetricDimensionSecond::More;
-const int MetricMetricDimensionSecond_Event = MetricMetricDimensionSecond::Event;
-const int MetricMetricDimensionSecond_Codes = MetricMetricDimensionSecond::Codes;
+const int MetricMetricDimensionSecond_Some = MetricMetricDimensionSecond.Some;
+const int MetricMetricDimensionSecond_More = MetricMetricDimensionSecond.More;
+const int MetricMetricDimensionSecond_Event = MetricMetricDimensionSecond.Event;
+const int MetricMetricDimensionSecond_Codes = MetricMetricDimensionSecond.Codes;
 
 // Enum for second metric (Metric Dimension Second)
 class SecondMetricMetricDimensionSecond {
@@ -192,15 +192,15 @@ class SecondMetricMetricDimensionSecond {
   static const int Event = 8;
   static const int Codes = 16;
 }
-const int SecondMetricMetricDimensionSecond_Some = SecondMetricMetricDimensionSecond::Some;
-const int SecondMetricMetricDimensionSecond_More = SecondMetricMetricDimensionSecond::More;
-const int SecondMetricMetricDimensionSecond_Event = SecondMetricMetricDimensionSecond::Event;
-const int SecondMetricMetricDimensionSecond_Codes = SecondMetricMetricDimensionSecond::Codes;
+const int SecondMetricMetricDimensionSecond_Some = SecondMetricMetricDimensionSecond.Some;
+const int SecondMetricMetricDimensionSecond_More = SecondMetricMetricDimensionSecond.More;
+const int SecondMetricMetricDimensionSecond_Event = SecondMetricMetricDimensionSecond.Event;
+const int SecondMetricMetricDimensionSecond_Codes = SecondMetricMetricDimensionSecond.Codes;
 
 class EventGroupsEventCodes {
-  int the_first_group;
-  int a_second_group;
-  int dimension_2;
+  int the_first_group = 0;
+  int a_second_group = 0;
+  int dimension_2 = 0;
 
   List<int> toList() {
     return [
@@ -212,8 +212,8 @@ class EventGroupsEventCodes {
 }
 
 class MetricEventCodes {
-  int first;
-  int second;
+  int first = 0;
+  int second = 0;
 
   List<int> toList() {
     return [
@@ -224,8 +224,8 @@ class MetricEventCodes {
 }
 
 class SecondMetricEventCodes {
-  int first;
-  int second;
+  int first = 0;
+  int second = 0;
 
   List<int> toList() {
     return [

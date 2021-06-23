@@ -27,6 +27,7 @@ SYSROOT_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin')
 CLANG = os.path.join(SYSROOT_BIN, 'clang++')
 RUSTC = os.path.join(SYSROOT_BIN, 'rustc')
 GO_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'golang', 'bin', 'go')
+DART = os.path.join(SYSROOT_BIN, 'dart')
 
 
 def main():
@@ -85,6 +86,12 @@ def main():
           src.write(out1)
           src.flush()
           compile = subprocess.Popen([GO_BIN, 'build', '-a', src.name])
+        elif format == 'dart':
+          src = tempfile.NamedTemporaryFile(suffix='.dart')
+          src.write(out1)
+          src.flush()
+          compile = subprocess.Popen([DART, 'analyze', src.name],
+                                     stdout=subprocess.DEVNULL)
         if compile:
           running_compiles.append(
               (customer['customer_name'], project['project_name'], format, src,
