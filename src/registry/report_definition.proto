@@ -35,7 +35,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 28
+// Next ID: 29
 message ReportDefinition {
   reserved 5, 6, 7, 12;
   reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
@@ -820,6 +820,20 @@ message ReportDefinition {
   // to a smaller number will improve the signal for event vectors which are included in
   // observations.
   uint64 event_vector_buffer_max = 26;
+
+  // This field will soon replace the `string_buffer_max` field of MetricDefinition
+  // as a required field for reports of type STRING_COUNTS. Do not use it yet.
+  //
+  // The maximum number of distinct strings that Cobalt must keep in its in-memory buffer
+  // on any single device. During local aggregation for reports of type STRING_COUNTS,
+  // Cobalt will keep track of this many distinct strings per aggregation period. The report's
+  // project will be charged against a resource budget for this value so project owners are
+  // encouraged to set this as small as possible. A STRING metric includes a file of candidate
+  // strings that may contain many thousands of strings. But it is expected that any one device
+  // will log only a few of these strings per day. We may set string_buffer_max to a relatively
+  // small number, say 20.
+  uint32 string_buffer_max = 28;
+
 
   ///////////////////  Fields used by all report types ///////////////////
   // Next id: 103
