@@ -325,7 +325,7 @@ template("metrics_registry") {
     }
 
     copy(copy_options_target_name) {
-      sources = [ "//topaz/tools/analysis_options.yaml" ]
+      sources = [ "//build/dart/analysis_options.yaml" ]
 
       outputs = [ "$dart_out_dir/analysis_options.yaml" ]
     }
