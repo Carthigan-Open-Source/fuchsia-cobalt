@@ -127,6 +127,8 @@ class EventLogger {
                                                           bool may_invalidate,
                                                           EventRecord* event_record);
 
+  [[nodiscard]] virtual bool IsOnePointOne() const { return false; };
+
   // Traces an |event_record| into a string if the metric is tagged with
   // also_log_locally. If not, it will return the empty string.
   static std::string TraceEvent(const EventRecord& event_record);
@@ -266,8 +268,7 @@ class OccurrenceEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
+  [[nodiscard]] bool IsOnePointOne() const override { return true; };
 };
 
 // Implementation of EventLogger for metrics of type INTEGER.
@@ -278,8 +279,7 @@ class IntegerEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
+  [[nodiscard]] bool IsOnePointOne() const override { return true; };
 };
 
 // Implementation of EventLogger for metrics of type INTEGER_HISTOGRAM.
@@ -290,8 +290,7 @@ class IntegerHistogramEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
+  [[nodiscard]] bool IsOnePointOne() const override { return true; };
 };
 
 // Implementation of EventLogger for metrics of type STRING.
@@ -302,8 +301,7 @@ class StringEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
+  [[nodiscard]] bool IsOnePointOne() const override { return true; };
 };
 
 // Implementation of EventLogger for metrics of type CUSTOM.
