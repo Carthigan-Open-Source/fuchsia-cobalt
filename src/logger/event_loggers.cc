@@ -288,26 +288,38 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
   // useful information.
   auto trace = TraceEvent(*event_record);
 
-  for (const auto& report : event_record->metric()->reports()) {
-    auto status = MaybeUpdateLocalAggregation(report, *event_record);
-    if (status != kOK) {
-      TraceLogFailure(status, *event_record, trace, report);
+  Status status;
+  if (IsOnePointOne()) {
+    const cobalt::util::Status cobalt_status = local_aggregation()->AddEvent(*event_record);
+    status = FromStatus(cobalt_status);
+    if (!cobalt_status.ok()) {
+      LOG(ERROR) << "Error occurred while locally aggregating event: "
+                 << cobalt_status.error_message();
+      TraceLogFailure(status, *event_record, trace, event_record->metric()->reports(0));
       return status;
     }
+  } else {
+    for (const auto& report : event_record->metric()->reports()) {
+      status = MaybeUpdateLocalAggregation(report, *event_record);
+      if (status != kOK) {
+        TraceLogFailure(status, *event_record, trace, report);
+        return status;
+      }
 
-    // If we are processing the final report, then we set may_invalidate
-    // to true in order to allow data to be moved out of |event_record|
-    // instead of being copied. One example where this is useful is when
-    // creating an immediate Observation of type Histogram. In that case
-    // we can move the histogram from the Event to the Observation and
-    // avoid copying. Since the |event_record| is invalidated, any other
-    // operation on the |event_record| must be performed before this for
-    // loop.
-    bool may_invalidate = ++report_index == num_reports;
-    status = MaybeGenerateImmediateObservation(report, may_invalidate, event_record.get());
-    if (status != kOK) {
-      TraceLogFailure(status, *event_record, trace, report);
-      return status;
+      // If we are processing the final report, then we set may_invalidate
+      // to true in order to allow data to be moved out of |event_record|
+      // instead of being copied. One example where this is useful is when
+      // creating an immediate Observation of type Histogram. In that case
+      // we can move the histogram from the Event to the Observation and
+      // avoid copying. Since the |event_record| is invalidated, any other
+      // operation on the |event_record| must be performed before this for
+      // loop.
+      bool may_invalidate = ++report_index == num_reports;
+      status = MaybeGenerateImmediateObservation(report, may_invalidate, event_record.get());
+      if (status != kOK) {
+        TraceLogFailure(status, *event_record, trace, report);
+        return status;
+      }
     }
   }
 
@@ -419,6 +431,10 @@ Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
 // and returns OK.
 Status EventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& /*report*/,
                                                 const EventRecord& /*event_record*/) {
+  // In Cobalt 1.1 calling MaybeUpdateLocalAggregation is considered an error.
+  if (IsOnePointOne()) {
+    return kOther;
+  }
   return kOK;
 }
 
@@ -426,6 +442,10 @@ Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& re
                                                       bool may_invalidate,
                                                       EventRecord* event_record) {
   TRACE_DURATION("cobalt_core", "EventLogger::MaybeGenerateImmediateObservation");
+  // In Cobalt 1.1 calling MaybeGenerateImmediateObservation is considered an error.
+  if (IsOnePointOne()) {
+    return kOther;
+  }
 
   auto encoder_result = MaybeEncodeImmediateObservation(report, may_invalidate, event_record);
   if (encoder_result.status != kOK) {
@@ -820,27 +840,6 @@ Status OccurrenceEventLogger::ValidateEvent(const EventRecord& event_record) {
                             event_record.project_context()->FullMetricName(metric));
 }
 
-Status OccurrenceEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                          const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
-    case ReportDefinition::UNIQUE_DEVICE_COUNTS:
-    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
-    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
-    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS: {
-      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
-      if (!status.ok()) {
-        LOG(ERROR) << "Error occurred while locally aggregating Occurrence event: "
-                   << status.error_message();
-      }
-      return FromStatus(status);
-    }
-    default:
-      return Status::kInvalidArguments;
-  }
-}
-
 ///////////// IntegerEventLogger method implementations //////////////////////////
 
 Status IntegerEventLogger::ValidateEvent(const EventRecord& event_record) {
@@ -857,27 +856,6 @@ Status IntegerEventLogger::ValidateEvent(const EventRecord& event_record) {
   const MetricDefinition& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->integer_event().event_code(),
                             event_record.project_context()->FullMetricName(metric));
-}
-
-Status IntegerEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                       const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
-    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
-    case ReportDefinition::FLEETWIDE_HISTOGRAMS:
-    case ReportDefinition::FLEETWIDE_MEANS:
-    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS: {
-      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
-      if (!status.ok()) {
-        LOG(ERROR) << "Error occurred while locally aggregating Integer event: "
-                   << status.error_message();
-      }
-      return FromStatus(status);
-    }
-    default:
-      return Status::kInvalidArguments;
-  }
 }
 
 ///////////// IntegerHistogramEventLogger method implementations //////////////////////////
@@ -944,22 +922,6 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
   return kOK;
 }
 
-Status IntegerHistogramEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                                const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
-      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
-      if (!status.ok()) {
-        LOG(ERROR) << "Error occurred while locally aggregating IntegerHistogram event: "
-                   << status.error_message();
-      }
-      return FromStatus(status);
-    }
-    default:
-      return Status::kInvalidArguments;
-  }
-}
-
 ///////////// StringEventLogger method implementations //////////////////////////
 
 Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
@@ -976,22 +938,6 @@ Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
   const MetricDefinition& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->string_event().event_code(),
                             event_record.project_context()->FullMetricName(metric));
-}
-
-Status StringEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                      const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::STRING_COUNTS: {
-      const cobalt::util::Status status = local_aggregation()->AddEvent(event_record);
-      if (!status.ok()) {
-        LOG(ERROR) << "Error occurred while locally aggregating String event: "
-                   << status.error_message();
-      }
-      return FromStatus(status);
-    }
-    default:
-      return Status::kInvalidArguments;
-  }
 }
 
 /////////////// CustomEventLogger method implementations ///////////////////////

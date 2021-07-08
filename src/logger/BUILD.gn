@@ -184,6 +184,7 @@ source_set("event_loggers") {
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/local_aggregation:event_aggregator",
     "$cobalt_root/src/local_aggregation_1_1:local_aggregation",
+    "$cobalt_root/src/local_aggregation_1_1:proto",
   ]
 }
 

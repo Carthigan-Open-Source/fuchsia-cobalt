@@ -14,6 +14,24 @@
 
 namespace cobalt::local_aggregation {
 
+bool CountAggregationProcedure::IsDaily() const {
+  switch (report_type()) {
+    case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
+      return false;
+
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+      return true;
+
+    default:
+      LOG(ERROR) << "Unexpected report_type for CountAggregationProcedure: " << report_type()
+                 << ". Defaulting to IsDaily=true.";
+      return true;
+  }
+}
+
 void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &event_record,
                                                     AggregateData *aggregate_data,
                                                     EventCodeAggregate * /*aggregate*/) {
@@ -22,14 +40,30 @@ void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &e
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-CountAggregationProcedure::GenerateHourlyObservation(EventCodeAggregate *aggregate) {
-  std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
-  data.reserve(aggregate->by_event_code_size());
+CountAggregationProcedure::GenerateSingleObservation(
+    const std::vector<EventCodeAggregate *> &aggregates,
+    const std::set<std::vector<uint32_t>> &event_vectors) {
+  std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
+  for (const EventCodeAggregate *aggregate : aggregates) {
+    for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+      std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
+                                         aggregate_data.event_codes().end());
+      if (!event_vectors.count(event_vector)) {
+        continue;
+      }
+      aggregates_by_event_code[event_vector].push_back(&aggregate_data.data());
+    }
+  }
 
-  for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
-    std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
-                                      aggregate_data.event_codes().end());
-    data.emplace_back(std::make_tuple(event_codes, aggregate_data.data().count()));
+  std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
+  data.reserve(aggregates_by_event_code.size());
+
+  for (auto [event_codes, aggregates] : aggregates_by_event_code) {
+    int64_t count = 0;
+    for (const AggregateData *aggregate : aggregates) {
+      count += aggregate->count();
+    }
+    data.emplace_back(std::make_tuple(event_codes, count));
   }
 
   if (data.empty()) {

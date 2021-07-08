@@ -25,6 +25,9 @@ metric_definitions:
     - report_name: "SettingsChanged_UniqueDeviceHistograms"
       id: 1
       report_type: UNIQUE_DEVICE_HISTOGRAMS
+    - report_name: "SettingsChanged_UniqueDeviceHistograms_Two"
+      id: 2
+      report_type: UNIQUE_DEVICE_HISTOGRAMS
 
 - id: 2
   metric_name: "StreamingTime"
@@ -39,6 +42,9 @@ metric_definitions:
   reports:
     - report_name: "StreamingTime_Aggregation"
       id: 1
+      report_type: FLEETWIDE_MEANS
+    - report_name: "StreamingTime_Aggregation_Two"
+      id: 2
       report_type: FLEETWIDE_MEANS
 
 - id: 3
@@ -62,6 +68,14 @@ metric_definitions:
           floor: 0
           num_buckets: 120
           step_size: 1000
+    - report_name: "FileSystemWriteTimes_Histogram_Two"
+      id: 2
+      report_type: FLEETWIDE_HISTOGRAMS
+      int_buckets:
+        linear:
+          floor: 0
+          num_buckets: 120
+          step_size: 1000
 
 - id: 4
   metric_name: "Component"
@@ -73,4 +87,7 @@ metric_definitions:
   reports:
     - report_name: "Component_Histogram"
       id: 1
+      report_type: STRING_COUNTS
+    - report_name: "Component_Histogram_Two"
+      id: 2
       report_type: STRING_COUNTS

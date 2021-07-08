@@ -12,17 +12,19 @@
 
 namespace cobalt::local_aggregation {
 
-class CountAggregationProcedure : public HourlyAggregationProcedure {
+class CountAggregationProcedure : public AggregationProcedure {
  public:
   CountAggregationProcedure(const MetricDefinition &metric, const ReportDefinition &report)
-      : HourlyAggregationProcedure(metric, report) {}
+      : AggregationProcedure(metric, report) {}
 
-  void UpdateAggregateData(const logger::EventRecord & /*event_record*/,
-                           AggregateData *aggregate_data,
-                           EventCodeAggregate * /*aggregate*/) override;
+  [[nodiscard]] bool IsDaily() const override;
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
-      EventCodeAggregate *aggregates) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
+                           EventCodeAggregate *aggregate) override;
+
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
+      const std::vector<EventCodeAggregate *> &aggregates,
+      const std::set<std::vector<uint32_t>> &event_vectors) override;
 
   [[nodiscard]] std::string DebugString() const override;
 };
