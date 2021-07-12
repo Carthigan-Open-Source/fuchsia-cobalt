@@ -36,6 +36,7 @@ out_of_tree_visibility_whitelist = {
     '//src/cobalt/bin/testapp:cobalt_testapp': [
         '//src/lib/util:datetime_util',
         '//src/registry:cobalt_registry_proto',
+        '//src/registry:cobalt_registry_proto_protoc_outputs',
     ],
     '//src/cobalt/bin/utils:fuchsia_http_client': [
         '//src/lib/statusor:statusor',
