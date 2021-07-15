@@ -12,9 +12,12 @@ fuchsia/rust/${platform} git_revision:be493fe8cc40c3d3f6030a1313c1ff747fce770d
 # dart
 fuchsia/dart-sdk/${platform} git_revision:cd41b767a29dbb1cbf4f2b66e7a45b5ac822448f
 
+# python
+infra/3pp/tools/cpython3/${platform} version:3.8.6.chromium.10
+
 # Ninja
 @Subdir bin
-infra/ninja/${platform} version:1.9.0
+fuchsia/third_party/ninja/${platform} git_revision:c8f8f2a9e3016ab7a9ecb2e8b084cf441f3ae88e
 
 # GN
 gn/gn/${platform} git_revision:239533d2d91a04b3317ca9101cf7189f4e651e4d
@@ -22,7 +25,7 @@ fuchsia/tools/buildidtool/${platform} git_revision:5c546d2e55ae0a2afe565333c6118
 
 # Goma
 @Subdir goma
-fuchsia/third_party/goma/client/${platform} git_revision:9c15a8cecf525a4fbc7d4a11685e7dbd61cdc830
+fuchsia/third_party/goma/client/${platform} git_revision:a73a64a6e613a91fb5df0ec85c0a4ab94a4bd148
 
 # Go
 @Subdir golang
