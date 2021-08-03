@@ -25,6 +25,7 @@
 #include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
+#include "src/public/diagnostics_interface.h"
 #include "src/public/lib/http_client.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/system_data.h"
@@ -141,6 +142,7 @@ class CobaltService : public CobaltServiceInterface {
   std::unique_ptr<util::FileSystem> fs_;
   system_data::SystemData system_data_;
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
+  std::unique_ptr<DiagnosticsInterface> diagnostics_;
   std::unique_ptr<observation_store::ObservationStore> observation_store_;
   std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_analyzer_;
   std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_shuffler_;

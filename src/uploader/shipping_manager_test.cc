@@ -136,7 +136,8 @@ class ShippingManagerTest : public ::testing::Test {
 
  protected:
   void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
-            std::unique_ptr<FakeActivityListener> listener = nullptr) {
+            std::unique_ptr<FakeActivityListener> listener = nullptr,
+            DiagnosticsInterface* diagnostics = nullptr) {
     UploadScheduler upload_scheduler(schedule_interval, min_interval);
     auto http_client = std::make_unique<FakeHTTPClient>();
     http_client_ = http_client.get();
@@ -145,7 +146,7 @@ class ShippingManagerTest : public ::testing::Test {
         encrypt_to_analyzer_.get(),
         std::make_unique<lib::clearcut::ClearcutUploader>("https://test.com",
                                                           std::move(http_client)),
-        std::move(listener),
+        std::move(listener), diagnostics,
         /*log_source_id=*/11, /*max_attempts_per_upload=*/1);
     shipping_manager_->Start();
   }

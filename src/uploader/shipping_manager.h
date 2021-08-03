@@ -24,6 +24,7 @@
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/public/activity_listener_interface.h"
+#include "src/public/diagnostics_interface.h"
 #include "src/system_data/configuration_data.h"
 #include "src/uploader/upload_scheduler.h"
 
@@ -288,6 +289,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
       util::EncryptedMessageMaker* encrypt_to_analyzer,
       std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
       std::unique_ptr<ActivityListenerInterface> activity_listener,
+      DiagnosticsInterface* diagnostics,
       int32_t log_source_id = system_data::defaultConfigurationData.GetLogSourceId(),
       size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,
       std::string api_key = "cobalt-default-api-key");
@@ -320,6 +322,11 @@ class ClearcutV1ShippingManager : public ShippingManager {
 
   std::mutex clearcut_mutex_;
   std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut_;
+
+  // Interface for sending diagnostic information about the functioning of the Cobalt Core library.
+  // Not owned.
+  DiagnosticsInterface* diagnostics_;
+
   const std::string api_key_;
   util::EncryptedMessageMaker* encrypt_to_shuffler_;
   const int32_t log_source_id_;

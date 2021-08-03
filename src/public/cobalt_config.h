@@ -14,6 +14,7 @@
 #include "src/logger/project_context.h"
 #include "src/pb/common.pb.h"
 #include "src/public/activity_listener_interface.h"
+#include "src/public/diagnostics_interface.h"
 #include "src/public/lib/http_client.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/system_data/client_secret.h"
@@ -261,6 +262,10 @@ struct CobaltConfig {
 
   // |activity_listener|: The interface to receive information on the current device state.
   std::unique_ptr<ActivityListenerInterface> activity_listener;
+
+  // |diagnostics|: The implementation to send diagnostic information about the functioning of the
+  // Cobalt Core library.
+  std::unique_ptr<DiagnosticsInterface> diagnostics;
 
   // |enable_replacement_metrics|: Determines wether or not replacement_metric_id should be honored
   bool enable_replacement_metrics = false;

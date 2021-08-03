@@ -23,14 +23,14 @@ namespace cobalt {
 
 namespace {
 
-std::unique_ptr<observation_store::ObservationStore> NewObservationStore(const CobaltConfig &cfg,
-                                                                         util::FileSystem *fs) {
+std::unique_ptr<observation_store::ObservationStore> NewObservationStore(
+    const CobaltConfig &cfg, util::FileSystem *fs, DiagnosticsInterface *diagnostics) {
   if (cfg.use_memory_observation_store) {
     return std::make_unique<observation_store::MemoryObservationStore>(
         cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total);
   }
   return std::make_unique<observation_store::FileObservationStore>(
-      cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total, fs,
+      cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total, fs, diagnostics,
       cfg.observation_store_directory, "V1 FileObservationStore");
 }
 
@@ -64,7 +64,7 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
 
 std::unique_ptr<uploader::ShippingManager> NewShippingManager(
     CobaltConfig *cfg, util::FileSystem *fs, observation_store::ObservationStore *observation_store,
-    util::EncryptedMessageMaker *encrypt_to_analyzer,
+    DiagnosticsInterface *diagnostics, util::EncryptedMessageMaker *encrypt_to_analyzer,
     const std::unique_ptr<util::EncryptedMessageMaker> &encrypt_to_shuffler) {
   if (cfg->target_pipeline->environment() == system_data::Environment::LOCAL) {
     return std::make_unique<uploader::LocalShippingManager>(observation_store,
@@ -81,7 +81,7 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
   auto shipping_manager = std::make_unique<uploader::ClearcutV1ShippingManager>(
       uploader::UploadScheduler(cfg->upload_schedule_cfg), observation_store,
       encrypt_to_shuffler.get(), encrypt_to_analyzer, std::move(clearcut_uploader),
-      std::move(cfg->activity_listener),
+      std::move(cfg->activity_listener), diagnostics,
       system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
       cfg->target_pipeline->clearcut_max_retries(), cfg->api_key);
 
@@ -99,11 +99,13 @@ CobaltService::CobaltService(CobaltConfig cfg)
           cfg.global_registry
               ? std::make_unique<logger::ProjectContextFactory>(std::move(cfg.global_registry))
               : nullptr),
-      observation_store_(NewObservationStore(cfg, fs_.get())),
+      diagnostics_(std::move(cfg.diagnostics)),
+      observation_store_(NewObservationStore(cfg, fs_.get(), diagnostics_.get())),
       encrypt_to_analyzer_(GetEncryptToAnalyzer(&cfg)),
       encrypt_to_shuffler_(GetEncryptToShuffler(cfg.target_pipeline.get())),
       shipping_manager_(NewShippingManager(&cfg, fs_.get(), observation_store_.get(),
-                                           encrypt_to_analyzer_.get(), encrypt_to_shuffler_)),
+                                           diagnostics_.get(), encrypt_to_analyzer_.get(),
+                                           encrypt_to_shuffler_)),
       metadata_builder_(&system_data_, cfg.validated_clock, cfg.system_data_cache_path, fs_.get()),
       logger_encoder_(cfg.client_secret, &metadata_builder_),
       observation_writer_(observation_store_.get(), shipping_manager_.get(),

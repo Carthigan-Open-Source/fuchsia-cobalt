@@ -324,7 +324,7 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
   aggregate_storage_ =
       LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Delayed, test_folder(),
                                  fs(), project_context_factory_.get());
-  observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(),
+  observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(), nullptr,
                                                     test_folder() + "/obs_store");
   BasicLogger logger(this);
   logger::InternalMetricsImpl internal_metrics(&logger);

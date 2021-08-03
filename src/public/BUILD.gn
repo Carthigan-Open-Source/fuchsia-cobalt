@@ -12,6 +12,7 @@ source_set("cobalt_config") {
 
   public_deps = [
     ":activity_listener_interface",
+    ":diagnostics_interface",
     "$cobalt_root/src/lib/clearcut",
     "$cobalt_root/src/lib/util:file_system",
     "$cobalt_root/src/local_aggregation_1_1/local_aggregate_storage",
@@ -27,17 +28,22 @@ source_set("activity_listener_interface") {
   configs += [ "$cobalt_root:cobalt_config" ]
 }
 
+source_set("diagnostics_interface") {
+  sources = [ "diagnostics_interface.h" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [ ":cobalt_service_interface" ]
+  public_deps = [ "$cobalt_root/src/lib/util:status" ]
+}
+
 source_set("cobalt_service_interface") {
   sources = [ "cobalt_service_interface.h" ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
 
   deps = [
-    ":activity_listener_interface",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/logger:project_context",
-    "$cobalt_root/src/observation_store",
     "$cobalt_root/src/system_data",
   ]
 }
@@ -53,6 +59,7 @@ source_set("cobalt_service") {
   deps = [
     ":cobalt_config",
     ":cobalt_service_interface",
+    ":diagnostics_interface",
     "$cobalt_root/src/local_aggregation:event_aggregator_mgr",
     "$cobalt_root/src/local_aggregation_1_1:local_aggregation",
     "$cobalt_root/src/local_aggregation_1_1/aggregation_procedures",

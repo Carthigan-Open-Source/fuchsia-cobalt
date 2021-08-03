@@ -8,13 +8,22 @@
 #include "src/lib/util/clock.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
-#include "src/observation_store/observation_store.h"
-#include "src/public/activity_listener_interface.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt {
 
-using ReportSpec = observation_store::ReportSpec;
+// A specification to identify a single Cobalt report.
+struct ReportSpec {
+  uint32_t customer_id;
+  uint32_t project_id;
+  uint32_t metric_id;
+  uint32_t report_id;
+
+  bool operator<(const ReportSpec& o) const {
+    return std::tie(customer_id, project_id, metric_id, report_id) <
+           std::tie(o.customer_id, o.project_id, o.metric_id, o.report_id);
+  }
+};
 
 // CobaltService is the primary public interface for Cobalt on client platforms.
 class CobaltServiceInterface {

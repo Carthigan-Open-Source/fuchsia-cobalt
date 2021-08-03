@@ -38,11 +38,12 @@ constexpr uint64_t kMaxRandomNumber = 9999999999;
 
 FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
                                            size_t max_bytes_per_envelope, size_t max_bytes_total,
-                                           FileSystem *fs, std::string root_directory,
-                                           std::string name,
+                                           FileSystem *fs, DiagnosticsInterface *diagnostics,
+                                           std::string root_directory, std::string name,
                                            logger::InternalMetrics *internal_metrics)
     : ObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total),
       fs_(fs),
+      diagnostics_(diagnostics),
       root_directory_(std::move(root_directory)),
       active_file_name_(FullPath(kActiveFileName)),
       name_(std::move(name)) {
@@ -155,6 +156,11 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
     }
   }
 
+  if (diagnostics_ != nullptr) {
+    diagnostics_->ObservationStoreUpdated(num_obs_per_report_,
+                                          static_cast<int64_t>(estimated_new_byte_count),
+                                          static_cast<int64_t>(max_bytes_total_));
+  }
   num_obs_per_report_[{.customer_id = metadata->customer_id(),
                        .project_id = metadata->project_id(),
                        .metric_id = metadata->metric_id(),

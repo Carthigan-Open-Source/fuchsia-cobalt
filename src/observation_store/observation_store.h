@@ -18,22 +18,9 @@
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/envelope.pb.h"
 #include "src/pb/observation_batch.pb.h"
+#include "src/public/cobalt_service_interface.h"
 
-namespace cobalt {
-namespace observation_store {
-
-// A specification to identify a single Cobalt report.
-struct ReportSpec {
-  uint32_t customer_id;
-  uint32_t project_id;
-  uint32_t metric_id;
-  uint32_t report_id;
-
-  bool operator<(const ReportSpec& o) const {
-    return std::tie(customer_id, project_id, metric_id, report_id) <
-           std::tie(o.customer_id, o.project_id, o.metric_id, o.report_id);
-  }
-};
+namespace cobalt::observation_store {
 
 // The expected size in bytes of an EncryptedMessage's |contribution_id| field.
 constexpr size_t kContributionIdSize = 8u;
@@ -142,7 +129,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
     virtual const Envelope& GetEnvelope(util::EncryptedMessageMaker* encrypter) = 0;
 
     // Returns an estimated size on the wire of the resulting Envelope owned by
-    // thes EnvelopeHolder.
+    // this EnvelopeHolder.
     virtual size_t Size() = 0;
 
    private:
@@ -208,7 +195,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
   // Returns an approximation of the size of all the data in the store.
   [[nodiscard]] virtual size_t Size() const = 0;
 
-  // Returns wether or not the store is entirely empty.
+  // Returns whether or not the store is entirely empty.
   [[nodiscard]] virtual bool Empty() const = 0;
 
   // Returns the number of Observations that have been added to the
@@ -252,7 +239,6 @@ class ObservationStore : public ObservationStoreWriterInterface {
   bool is_disabled_ = false;
 };
 
-}  // namespace observation_store
-}  // namespace cobalt
+}  // namespace cobalt::observation_store
 
 #endif  // COBALT_SRC_OBSERVATION_STORE_OBSERVATION_STORE_H_

@@ -20,6 +20,7 @@
 #include "src/logger/internal_metrics.h"
 #include "src/observation_store/envelope_maker.h"
 #include "src/observation_store/observation_store.h"
+#include "src/public/diagnostics_interface.h"
 #include "third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.h"
 
 namespace cobalt::observation_store {
@@ -119,20 +120,10 @@ class FileObservationStore : public ObservationStore {
   // |name| is used in log messages to distinguish this instance of
   // FileObservationStore.
   FileObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
-                       size_t max_bytes_total, util::FileSystem *fs, std::string root_directory,
+                       size_t max_bytes_total, util::FileSystem *fs,
+                       DiagnosticsInterface *diagnostics, std::string root_directory,
                        std::string name = "FileObservationStore",
                        logger::InternalMetrics *internal_metrics = nullptr);
-
-  // DEPRECATED: Use non-owned FileSystem
-  FileObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
-                       size_t max_bytes_total, std::unique_ptr<util::FileSystem> owned_fs,
-                       std::string root_directory, std::string name = "FileObservationStore",
-                       logger::InternalMetrics *internal_metrics = nullptr)
-      : FileObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total,
-                             owned_fs.get(), std::move(root_directory), std::move(name),
-                             internal_metrics) {
-    owned_fs_ = std::move(owned_fs);
-  }
 
   using ObservationStore::StoreObservation;
   StoreStatus StoreObservation(std::unique_ptr<StoredObservation> observation,
@@ -196,8 +187,8 @@ class FileObservationStore : public ObservationStore {
   google::protobuf::io::ZeroCopyOutputStream *GetActiveFile(
       util::ProtectedFields<Fields>::LockedFieldsPtr *fields);
 
-  std::unique_ptr<util::FileSystem> owned_fs_;
   util::FileSystem *fs_;
+  DiagnosticsInterface *diagnostics_;
   const std::string root_directory_;
   const std::string active_file_name_;
   const std::string name_;

@@ -363,12 +363,13 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
     std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
-    std::unique_ptr<ActivityListenerInterface> activity_listener, int32_t log_source_id,
-    size_t max_attempts_per_upload, std::string api_key)
+    std::unique_ptr<ActivityListenerInterface> activity_listener, DiagnosticsInterface* diagnostics,
+    int32_t log_source_id, size_t max_attempts_per_upload, std::string api_key)
     : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer,
                       std::move(activity_listener)),
       max_attempts_per_upload_(max_attempts_per_upload),
       clearcut_(std::move(clearcut)),
+      diagnostics_(diagnostics),
       api_key_(std::move(api_key)),
       encrypt_to_shuffler_(encrypt_to_shuffler),
       log_source_id_(log_source_id) {}
@@ -384,6 +385,9 @@ std::unique_ptr<EnvelopeHolder> ClearcutV1ShippingManager::SendEnvelopeToBackend
   envelope.set_api_key(api_key_);
 
   util::Status status = SendEnvelopeToClearcutDestination(envelope, envelope_to_send->Size());
+  if (diagnostics_ != nullptr) {
+    diagnostics_->SentObservationResult(status);
+  }
   if (!status.ok()) {
     VLOG(4) << name() << ": Cobalt send to Shuffler failed: (" << status.error_code() << ") "
             << status.error_message() << ". Observations have been re-enqueued for later.";
