@@ -99,12 +99,14 @@ go_library("privacy") {
   source_dir = target_name
 
   sources = [
+    "accounting.go",
     "error_calculator.go",
     "privacy_encoding_params.go",
   ]
 
   # Add test files
   sources += [
+    "accounting_test.go",
     "error_calculator_test.go",
     "privacy_encoding_params_test.go",
   ]
