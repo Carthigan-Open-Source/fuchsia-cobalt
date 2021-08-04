@@ -834,13 +834,20 @@ message ReportDefinition {
   // small number, say 20.
   uint32 string_buffer_max = 28;
 
-
   ///////////////////  Fields used by all report types ///////////////////
-  // Next id: 103
+  // Next id: 105
 
   // The list of SystemProfileFields to include in each row of the report.
   // Optional.
   repeated SystemProfileField system_profile_field = 100;
+
+  // The list of Experiments to include in each row of the report.
+  //
+  // Each report row lists the intersection of the experiment ids active on the device and
+  // experiment ids specified in this field.
+  //
+  // The specified experiment ids must be found in one of the project's experiments_namespaces.
+  repeated int64 experiment_id = 104;
 
   // Configuration of differentially private release for this report.
   DifferentialPrivacyConfig dp_release_config = 101;

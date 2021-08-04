@@ -24,6 +24,10 @@ message CustomerConfig {
   string customer_name = 1;
   uint32 customer_id = 2;
   repeated ProjectConfig projects = 3;
+
+  // If no experiments_namespaces are specified for individual projects, the
+  // customer's experiments namespaces are used as default.
+  repeated string experiments_namespaces = 4;
 }
 
 // Configuration for a Cobalt 1.0 project.
@@ -32,6 +36,9 @@ message ProjectConfig {
   uint32 project_id = 2;
   repeated MetricDefinition metrics = 3;
   string project_contact = 4;
+
+  // Experiment namespaces supported for experiment ids in this project.
+  repeated string experiments_namespaces = 5;
 }
 
 // CobaltRegistry holds a set of metrics and reports registered with Cobalt.
