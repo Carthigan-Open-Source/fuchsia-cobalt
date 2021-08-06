@@ -189,3 +189,61 @@ func TestGetDeltaForPrivacyLossDistributionDecreasingValues(t *testing.T) {
 		}
 	}
 }
+
+func TestRootMeanSquaredError(t *testing.T) {
+	rmse := rootMeanSquaredError(0.4, 30, 6)
+	if !equalWithError(127.9843, rmse, 0.001) {
+		t.Errorf("Incorrect result of rootMeanSquaredError: expected error to be %f got %f", 127.9843, rmse)
+	}
+	rmse = rootMeanSquaredError(0.3, 100, 4)
+	if !equalWithError(62.7495, rmse, 0.001) {
+		t.Errorf("Incorrect result of rootMeanSquaredError: expected error to be %f got %f", 62.7495, rmse)
+	}
+}
+
+func TestRealSumRMSE(t *testing.T) {
+	rmse := realSumRMSE(0.4, 35, 5)
+	if !equalWithError(21.5023, rmse, 0.001) {
+		t.Errorf("Incorrect result of realSumRMSE: expected error to be %f got %f", 21.5023, rmse)
+	}
+	rmse = realSumRMSE(0.2, 150, 9)
+	if !equalWithError(15.3307, rmse, 0.001) {
+		t.Errorf("Incorrect result of realSumRMSE: expected error to be %f got %f", 15.3307, rmse)
+	}
+}
+
+func TestPyramidNumber(t *testing.T) {
+	number := pyramidNumber(5.0)
+	if !equalWithError(55.0, number, 0.001) {
+		t.Errorf("Incorrect result of pyramidNumber: expected to get %f got %f", 55.0, number)
+	}
+	number = pyramidNumber(0.0)
+	if !equalWithError(0.0, number, 0.001) {
+		t.Errorf("Incorrect result of pyramidNumber: expected to get %f got %f", 0.0, number)
+	}
+}
+
+func TestFindOptimalDiscretization(t *testing.T) {
+	discretization := findOptimalDiscretization(0.1, 1000)
+	if 2 != discretization {
+		t.Errorf("Incorrect result of findOptimalDiscretization: expected discretization to be %d got %d", 2, discretization)
+	}
+	discretization = findOptimalDiscretization(0.01, 1000)
+	if 5 != discretization {
+		t.Errorf("Incorrect result of findOptimalDiscretization: expected discretization to be %d got %d", 5, discretization)
+	}
+}
+
+func TestFindPrivacyEncodingParameters(t *testing.T) {
+	p, discretization, err := FindPrivacyEncodingParameters(1.0, 50, 5)
+	if err != nil {
+		t.Errorf("FindPrivacyEncodingParameters returned error: %s", err.Error())
+		return
+	}
+	if !equalWithError(p, 0.223, 0.001) {
+		t.Errorf("Incorrectly computed optimal bit-flip probability: expected %f, got %f", 0.223, p)
+	}
+	if discretization != 2 {
+		t.Errorf("Incorrectly computed optimal discretization: expected %d, got %d", 2, discretization)
+	}
+}

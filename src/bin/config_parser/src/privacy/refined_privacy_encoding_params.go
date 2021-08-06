@@ -160,3 +160,54 @@ func findOptimalBitFlipProbability(epsilon float64, delta float64, population ui
 
 	return float64(p) * increment, nil
 }
+
+// pyramidNumber computes the sum of squares of the integer from 0 to n, inclusive.
+func pyramidNumber(n float64) float64 {
+	if n < 1 {
+		return 0
+	}
+	// the number in the numerator is always divisible by 6
+	return (n * (n + 1.0) * (2*n + 1.0)) / 6
+}
+
+// rootMeanSquaredError computes RMSE of the fragmented RAPPOR privacy encoding algorithms used in Cobalt.
+func rootMeanSquaredError(p float64, population uint64, discretization uint64) float64 {
+	rmsePer2dBucket := math.Sqrt(float64(population)*p*(1.0-p)) / (1.0 - 2.0*p)
+	return math.Sqrt(pyramidNumber(float64(discretization))) * rmsePer2dBucket
+}
+
+// realSumRMSE computes an upper bound on RMSE of the probabilistic rounding encoding algorithm.
+func realSumRMSE(p float64, population uint64, discretization uint64) float64 {
+	return math.Sqrt(math.Pow(rootMeanSquaredError(p, population, discretization), 2.0)+float64(population)/4.0) / float64(discretization)
+}
+
+// findOptimalDiscretization copmutes the discretization parameter
+// for which error from probabilistic rounding is roughly equal to the error we get from privacy encoding algorithm.
+func findOptimalDiscretization(p float64, population uint64) uint64 {
+	var discretization uint64 = 1
+	minDiscretization := discretization
+	scaledPerBucketRMSE := rootMeanSquaredError(p, population, discretization) / float64(discretization)
+	minRealSumRMSE := realSumRMSE(p, population, discretization)
+
+	for discretization = 2; scaledPerBucketRMSE <= minRealSumRMSE; discretization++ {
+		realSumRMSE := realSumRMSE(p, population, discretization)
+		if realSumRMSE < minRealSumRMSE {
+			minRealSumRMSE = realSumRMSE
+			minDiscretization = discretization
+		}
+		scaledPerBucketRMSE = rootMeanSquaredError(p, population, discretization) / float64(discretization)
+	}
+
+	return minDiscretization
+}
+
+// FindPrivacyEncodingParameters computes optimal bit-flip probability and discretization for privacy encoding.
+func FindPrivacyEncodingParameters(epsilon float64, population uint64, sparsity uint64) (float64, uint64, error) {
+	delta := 1.0 / float64(population)
+	bitFlipProbability, err := findOptimalBitFlipProbability(epsilon, delta, population, sparsity, 0.001, 0.001)
+	if err != nil {
+		return 0, 0, err
+	}
+	discretization := findOptimalDiscretization(bitFlipProbability, population)
+	return bitFlipProbability, discretization, err
+}
