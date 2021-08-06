@@ -102,6 +102,7 @@ go_library("privacy") {
     "accounting.go",
     "error_calculator.go",
     "privacy_encoding_params.go",
+    "refined_privacy_encoding_params.go",
   ]
 
   # Add test files
@@ -109,6 +110,7 @@ go_library("privacy") {
     "accounting_test.go",
     "error_calculator_test.go",
     "privacy_encoding_params_test.go",
+    "refined_privacy_encoding_params_test.go",
   ]
 
   deps = [

@@ -91,6 +91,21 @@ func TestConvolve3Times(t *testing.T) {
 	}
 }
 
+func TestConvolve1000Times(t *testing.T) {
+	distr1 := make(ProbabilityMassFunction)
+	distr1[1.0] = 1
+	result, err := convolveHomogeneousDistributions(distr1, 1000, 1e-5)
+	if err != nil {
+		t.Errorf("ConvolveHomogeneousDistributions returned error: %s", err.Error())
+	}
+	expectedDistr := make(ProbabilityMassFunction)
+	expectedDistr[1000] = 1
+
+	if !deepEqualWithError(expectedDistr, result, 1e-10) {
+		t.Errorf("Incorrect result of 3-convolution computation: expected %v, got %v", expectedDistr, result)
+	}
+}
+
 func TestComputeKConvolutionTruncationParams(t *testing.T) {
 	distrArray := make([]float64, 3)
 	distrArray[0] = 0.1
@@ -335,5 +350,23 @@ func TestPLDSelfComposition(t *testing.T) {
 	}
 	if !equalWithError(0.3439, result.infiniteMass, 0.0001) {
 		t.Errorf("Incorrect result of PLD self-composition: expected infinite mass %f got %f", 0.3439, result.infiniteMass)
+	}
+}
+
+func TestGetDeltaForPrivacyLossDistribution(t *testing.T) {
+	pmf := make(ProbabilityMassFunction)
+	pmf[1824] = 0.6
+	pmf[-2231] = 0.4
+	infMass := 0.0
+
+	pld := PrivacyLossDistribution{
+		discretization:        0.0001,
+		infiniteMass:          infMass,
+		pmf:                   pmf,
+		pessimisticEstimation: false}
+
+	divergence := pld.getDeltaForPrivacyLossDistribution(0.0)
+	if !equalWithError(0.1, divergence, 0.0001) {
+		t.Errorf("Incorrect result of getDeltaForPrivacyLossDistribution: expected divergence value to be %f got %f", 0.1, divergence)
 	}
 }
