@@ -28,6 +28,7 @@
 #include "src/pb/metadata_builder.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/registry/project_configs.h"
+#include "src/system_data/fake_system_data.h"
 
 namespace cobalt::local_aggregation {
 
@@ -47,7 +48,6 @@ using logger::testing::MakeAggregationConfig;
 using logger::testing::MakeAggregationKey;
 using logger::testing::TestUpdateRecipient;
 using system_data::ClientSecret;
-using system_data::SystemDataInterface;
 using util::EncryptedMessageMaker;
 using util::IncrementingSteadyClock;
 using util::IncrementingSystemClock;
@@ -102,7 +102,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<Encoder>(system_data::ClientSecret::GenerateNewSecret(),
                                          metadata_builder_.get());
     ResetEventAggregator();
@@ -689,7 +689,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   uint32_t day_store_created_ = 0u;
 
  private:
-  std::unique_ptr<system_data::SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
 };  // namespace logger
 
 // Creates an EventAggregator and provides it with a ProjectContext generated

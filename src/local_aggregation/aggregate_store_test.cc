@@ -28,12 +28,12 @@
 #include "src/pb/metadata_builder.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/registry/project_configs.h"
+#include "src/system_data/fake_system_data.h"
 
 namespace cobalt {
 
 using config::PackEventCodes;
 using encoder::ClientSecret;
-using encoder::SystemDataInterface;
 using logger::Encoder;
 using logger::EventRecord;
 using logger::kInvalidArguments;
@@ -196,7 +196,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     ResetEventAggregator();
@@ -896,7 +896,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   uint32_t day_store_created_ = 0u;
 
  private:
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
 };
 
 // Creates an EventAggregator and provides it with a ProjectContext generated

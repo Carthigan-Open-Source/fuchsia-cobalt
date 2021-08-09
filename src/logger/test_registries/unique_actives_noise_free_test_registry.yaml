@@ -26,6 +26,8 @@ metric_definitions:
       local_privacy_noise_level: NONE
       window_size:
         - 1
+  meta_data: &meta_data
+    max_release_stage: GA
 
 - id: 2
   metric_name: "FeaturesActive"
@@ -43,6 +45,7 @@ metric_definitions:
         - 7
         - 28
         - 30
+  meta_data: *meta_data
 
 - id: 3
   metric_name: "EventsOccurred"
@@ -63,3 +66,4 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data

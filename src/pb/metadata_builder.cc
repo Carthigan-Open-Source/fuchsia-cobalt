@@ -24,9 +24,9 @@ MetadataBuilder::MetadataBuilder(system_data::SystemDataInterface* system_data,
                                  util::ValidatedClockInterface* validated_clock,
                                  std::string system_profile_cache_dir, util::FileSystem* fs)
     : system_data_(system_data), validated_clock_(validated_clock) {
-  if (system_data_) {
-    system_data_->OnChange([this]() { SnapshotSystemData(); });
-  }
+  CHECK(system_data_) << "SystemDataInterface must be non-null";
+  system_data_->OnChange([this]() { SnapshotSystemData(); });
+
   if (!validated_clock_) {
     owned_clock_ =
         std::make_unique<util::AlwaysAccurateClock>(std::make_unique<util::SystemClock>());
@@ -177,9 +177,7 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::Metric
 
 void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
                                             SystemProfile* profile_out) const {
-  if (system_data_) {
-    FilteredSystemProfile(report, system_data_->system_profile(), profile_out);
-  }
+  FilteredSystemProfile(report, system_data_->system_profile(), profile_out);
 }
 
 void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
@@ -216,11 +214,6 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
 }
 
 void MetadataBuilder::SnapshotSystemData() {
-  if (!system_data_) {
-    // If there is no valid system_data_, we can do nothing.
-    return;
-  }
-
   std::optional<std::chrono::system_clock::time_point> now = validated_clock_->now();
   if (!now) {
     // The system clock is not accurate, we will wait for this method to be called again by

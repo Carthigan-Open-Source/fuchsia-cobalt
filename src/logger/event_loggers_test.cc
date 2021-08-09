@@ -35,6 +35,7 @@
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
+#include "src/system_data/fake_system_data.h"
 
 using ::google::protobuf::RepeatedField;
 #ifndef PROTO_LITE
@@ -48,7 +49,6 @@ using internal::EventLogger;
 using local_aggregation::LocalAggregation;
 using local_aggregation::TestEventAggregatorManager;
 using system_data::ClientSecret;
-using system_data::SystemDataInterface;
 using testing::CheckNumericEventObservations;
 using testing::CheckUniqueActivesObservations;
 using testing::ExpectedAggregationParams;
@@ -96,7 +96,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
@@ -121,7 +121,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
     logger_ = std::make_unique<EventLoggerClass>(
         encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
-        observation_writer_.get(), system_data_.get());
+        observation_writer_.get(), &system_data_);
   }
 
   void TearDown() override {
@@ -280,7 +280,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::shared_ptr<ProjectContext> project_context_;
@@ -1362,7 +1362,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     project_context_factory_ =
@@ -1460,7 +1460,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
   std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::shared_ptr<ProjectContext> project_context_;
@@ -1599,7 +1599,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     project_context_factory_ =
@@ -1706,7 +1706,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
   std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::shared_ptr<ProjectContext> project_context_;

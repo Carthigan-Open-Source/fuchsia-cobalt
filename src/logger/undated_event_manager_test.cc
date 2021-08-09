@@ -31,13 +31,13 @@
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
+#include "src/system_data/fake_system_data.h"
 
 namespace cobalt::logger {
 
 using local_aggregation::EventAggregatorManager;
 using local_aggregation::LocalAggregation;
 using system_data::ClientSecret;
-using system_data::SystemDataInterface;
 using testing::FakeObservationStore;
 using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
@@ -73,7 +73,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
@@ -101,7 +101,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
         encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
-        observation_writer_.get(), system_data_.get(), kMaxSavedEvents);
+        observation_writer_.get(), &system_data_, kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }
 
@@ -126,7 +126,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<EventAggregatorManager> event_aggregator_mgr_;
   std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
 };
 
 // Test that the UndatedEventManager can outlive the source of the ProjectContext.

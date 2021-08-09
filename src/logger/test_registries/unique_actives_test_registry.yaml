@@ -26,6 +26,8 @@ metric_definitions:
       local_privacy_noise_level: SMALL
       window_size:
         - 1
+  meta_data: &meta_data
+    max_release_stage: GA
 
 - id: 2
   metric_name: "FeaturesActive"
@@ -41,6 +43,7 @@ metric_definitions:
       window_size:
         - 7
         - 30
+  meta_data: *meta_data
 
 - id: 3
   metric_name: "NetworkActivity"
@@ -73,3 +76,4 @@ metric_definitions:
         - days: 7
         - days: 28
         - days: 30
+  meta_data: *meta_data

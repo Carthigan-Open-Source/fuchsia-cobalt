@@ -21,6 +21,8 @@ metric_definitions:
       id: 1
       report_type: SIMPLE_OCCURRENCE_COUNT
       local_privacy_noise_level: SMALL
+  meta_data: &meta_data
+    max_release_stage: GA
 
 - id: 2
   metric_name: "ReadCacheHits"
@@ -39,6 +41,7 @@ metric_definitions:
     - report_name: "ReadCacheHitStats"
       id: 4
       report_type: NUMERIC_AGGREGATION
+  meta_data: *meta_data
 
 - id: 3
   metric_name: "ModuleLoadTime"
@@ -51,6 +54,7 @@ metric_definitions:
     - report_name: "ModuleLoadTime_Histogram"
       id: 6
       report_type: INT_RANGE_HISTOGRAM
+  meta_data: *meta_data
 
 - id: 4
   metric_name: "LoginModuleFrameRate"
@@ -75,6 +79,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data
 
 - id: 5
   metric_name: "LedgerMemoryUsage"
@@ -105,6 +110,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data
 
 - id: 6
   metric_name: "FileSystemWriteTimes"
@@ -121,6 +127,7 @@ metric_definitions:
     - report_name: "FileSystemWriteTimes_Histogram"
       id: 15
       report_type: INT_RANGE_HISTOGRAM
+  meta_data: *meta_data
 
 - id: 8
   metric_name: "ModuleInstalls"
@@ -129,6 +136,7 @@ metric_definitions:
     - report_name: "ModuleInstalls_DetailedData"
       id: 18
       report_type: CUSTOM_RAW_DUMP
+  meta_data: *meta_data
 
 - id: 9
   metric_name: "DeviceBoots"
@@ -142,6 +150,7 @@ metric_definitions:
       local_privacy_noise_level: SMALL
       window_size:
         - 1
+  meta_data: *meta_data
 
 - id: 10
   metric_name: "FeaturesActive"
@@ -157,6 +166,7 @@ metric_definitions:
         - 1
         - 7
         - 30
+  meta_data: *meta_data
 
 - id: 11
   metric_name: "EventsOccurred"
@@ -175,6 +185,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data
 
 - id: 12
   metric_name: "SettingsChanged"
@@ -192,6 +203,7 @@ metric_definitions:
       window_size:
         - 7
         - 30
+  meta_data: *meta_data
 
 - id: 13
   metric_name: "ConnectionFailures"
@@ -211,6 +223,7 @@ metric_definitions:
       aggregation_type: SUM
       window_size:
         - 1
+  meta_data: *meta_data
 
 - id: 14
   metric_name: "StreamingTime"
@@ -242,6 +255,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data
 
 - id: 15
   metric_name: "NewReadCacheHits"
@@ -260,6 +274,7 @@ metric_definitions:
     - report_name: "NewReadCacheHitStats"
       id: 3
       report_type: HOURLY_VALUE_NUMERIC_STATS
+  meta_data: *meta_data
 
 - id: 16
   metric_name: "NewStreamingTime"
@@ -275,6 +290,7 @@ metric_definitions:
     - report_name: "NewStreamingTime_PerDeviceTotal"
       id: 1
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+  meta_data: *meta_data
 
 - id: 16
   metric_name: "NewLoginModuleFrameRate"
@@ -302,6 +318,7 @@ metric_definitions:
     - report_name: "NewLoginModuleFrameRate_PerDevice"
       id: 3
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+  meta_data: *meta_data
 
 - id: 17
   metric_name: "NewFileSystemWriteTimes"
@@ -324,6 +341,7 @@ metric_definitions:
           floor: 0
           num_buckets: 120
           step_size: 1000
+  meta_data: *meta_data
 
 - id: 18
   metric_name: "NewComponent"
@@ -336,3 +354,4 @@ metric_definitions:
     - report_name: "NewComponent_Histogram"
       id: 1
       report_type: STRING_COUNTS
+  meta_data: *meta_data

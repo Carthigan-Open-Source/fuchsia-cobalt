@@ -36,6 +36,8 @@ metric_definitions:
       aggregation_window:
         - days: 7
         - days: 30
+  meta_data: &meta_data
+    max_release_stage: GA
 
 - id: 2
   metric_name: "ConnectionFailures"
@@ -57,6 +59,7 @@ metric_definitions:
       aggregation_type: SUM
       window_size:
         - 1
+  meta_data: *meta_data
 
 - id: 3
   metric_name: "StreamingTime"
@@ -91,6 +94,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data
 
 - id: 4
   metric_name: "LoginModuleFrameRate"
@@ -114,6 +118,7 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data
 
 - id: 5
   metric_name: "LedgerMemoryUsage"
@@ -141,3 +146,4 @@ metric_definitions:
       window_size:
         - 1
         - 7
+  meta_data: *meta_data

@@ -31,6 +31,7 @@
 #include "src/pb/observation.pb.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
+#include "src/system_data/fake_system_data.h"
 
 #ifndef PROTO_LITE
 using ::google::protobuf::util::MessageDifferencer;
@@ -42,7 +43,6 @@ using local_aggregation::EventAggregatorManager;
 using local_aggregation::LocalAggregation;
 using local_aggregation::TestEventAggregatorManager;
 using system_data::ClientSecret;
-using system_data::SystemDataInterface;
 using testing::CheckNumericEventObservations;
 using testing::ExpectedAggregationParams;
 using testing::ExpectedPerDeviceNumericObservations;
@@ -85,7 +85,7 @@ class LoggerTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
 
@@ -116,12 +116,12 @@ class LoggerTest : public util::testing::TestWithFiles {
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
         encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
-        observation_writer_.get(), system_data_.get());
+        observation_writer_.get(), &system_data_);
 
     logger_ = std::make_unique<Logger>(GetTestProject(registry_base64), encoder_.get(),
                                        event_aggregator_mgr_->GetEventAggregator(),
                                        local_aggregation_.get(), observation_writer_.get(),
-                                       system_data_.get(), validated_clock_.get(),
+                                       &system_data_, validated_clock_.get(),
                                        undated_event_manager_, true, internal_metrics_.get());
   }
 
@@ -167,7 +167,7 @@ class LoggerTest : public util::testing::TestWithFiles {
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
   std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
 };
 
@@ -952,7 +952,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_.get(), system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
@@ -975,7 +975,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     logger_ = std::make_unique<Logger>(
         GetTestProject(testing::all_report_types::kCobaltRegistryBase64), encoder_.get(),
         event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
-        observation_writer_.get(), system_data_.get(), internal_logger_.get());
+        observation_writer_.get(), &system_data_, internal_logger_.get());
   }
 
   void TearDown() override {
@@ -996,7 +996,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
   std::unique_ptr<EventAggregatorManager> event_aggregator_mgr_;
   std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
-  std::unique_ptr<SystemDataInterface> system_data_;
+  system_data::FakeSystemData system_data_;
 };
 
 // Tests the events are logged to the event loggers.

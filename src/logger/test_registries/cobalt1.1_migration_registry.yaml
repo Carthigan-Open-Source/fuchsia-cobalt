@@ -25,7 +25,7 @@ metric_definitions:
         2: Chartreuse
       max_event_code: 7
   meta_data: &meta_data
-    max_release_stage: DEBUG
+    max_release_stage: GA
     expiration_date: "2021/11/01"
 
 - id: 101
