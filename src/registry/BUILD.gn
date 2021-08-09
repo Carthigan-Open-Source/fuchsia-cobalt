@@ -52,11 +52,7 @@ go_library("cobalt_registry_proto_go") {
   foreach(name, _registry_protos) {
     sources += [ "${name}.pb.go" ]
   }
-  deps = [
-    # TODO(https://fxbug.dev/70570): Remove this when we're on protoc 3.14.0 or higher.
-    "//third_party/golibs:github.com/golang/protobuf",
-    "//third_party/golibs:google.golang.org/protobuf",
-  ]
+  deps = [ "//third_party/golibs:google.golang.org/protobuf" ]
 }
 
 source_set("project_configs") {

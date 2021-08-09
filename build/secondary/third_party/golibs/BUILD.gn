@@ -13,11 +13,6 @@ template("golib") {
   }
 }
 
-# TODO(https://fxbug.dev/70570): Remove this when we're on protoc 3.14.0 or higher.
-golib("github.com/golang/protobuf") {
-  deps = [ ":google.golang.org/protobuf" ]
-}
-
 golib("gopkg.in/yaml.v2") {
 }
 
