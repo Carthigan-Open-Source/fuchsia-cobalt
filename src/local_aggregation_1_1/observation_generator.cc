@@ -125,34 +125,10 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
         if (procedure && aggregate.aggregate()->mutable_by_report_id()->count(report.id())) {
           ReportAggregate* report_aggregate =
               &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
-          for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
-                   procedure->GetLastTimeInfo(*report_aggregate), end_time_info,
-                   metric->time_zone_policy(), procedure->IsDaily())) {
-            CB_ASSIGN_OR_RETURN(std::unique_ptr<Observation> observation,
-                                procedure->GenerateObservation(time_info, report_aggregate));
-
-            CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> observations,
-                                privacy_encoder_->MaybeMakePrivateObservations(
-                                    std::move(observation), *metric, report));
-
-            bool is_contribution = true;
-            for (const std::unique_ptr<Observation>& observation : observations) {
-              if (observation == nullptr) {
-                continue;
-              }
-              logger::Status status = observation_writer_->WriteObservation(
-                  observation,
-                  metadata_builder_->Build(metric_ref, report, time_info.day_index,
-                                           time_info.hour_id),
-                  is_contribution);
-              if (status != logger::kOK) {
-                return util::Status(util::StatusCode::INTERNAL,
-                                    absl::StrCat("Unable to write observation: ", status));
-              }
-              is_contribution = false;
-            }
-
-            procedure->SetLastTimeInfo(report_aggregate, time_info);
+          util::Status status = GenerateObservationsForReportAggregate(
+              report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report);
+          if (!status.ok()) {
+            return status;
           }
         }
       }
@@ -163,6 +139,42 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
 
   metadata_builder_->CleanupBefore(kOneDay * kBackfillManagerDays + kOneDay * WindowSize_MAX +
                                    kOneDay);
+
+  return util::Status::OK;
+}
+
+util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
+    ReportAggregate* report_aggregate, AggregationProcedure* procedure,
+    util::TimeInfo end_time_info, const MetricDefinition* metric,
+    const logger::MetricRef& metric_ref, const ReportDefinition& report) {
+  for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
+           procedure->GetLastTimeInfo(*report_aggregate), end_time_info, metric->time_zone_policy(),
+           procedure->IsDaily())) {
+    CB_ASSIGN_OR_RETURN(std::unique_ptr<Observation> observation,
+                        procedure->GenerateObservation(time_info, report_aggregate));
+
+    CB_ASSIGN_OR_RETURN(
+        std::vector<std::unique_ptr<Observation>> observations,
+        privacy_encoder_->MaybeMakePrivateObservations(std::move(observation), *metric, report));
+
+    bool is_contribution = true;
+    for (const std::unique_ptr<Observation>& observation : observations) {
+      if (observation == nullptr) {
+        continue;
+      }
+      logger::Status status = observation_writer_->WriteObservation(
+          observation,
+          metadata_builder_->Build(metric_ref, report, time_info.day_index, time_info.hour_id),
+          is_contribution);
+      if (status != logger::kOK) {
+        return util::Status(util::StatusCode::INTERNAL,
+                            absl::StrCat("Unable to write observation: ", status));
+      }
+      is_contribution = false;
+    }
+
+    procedure->SetLastTimeInfo(report_aggregate, time_info);
+  }
 
   return util::Status::OK;
 }
