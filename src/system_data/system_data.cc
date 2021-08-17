@@ -18,7 +18,7 @@ namespace cobalt::system_data {
 
 namespace {
 
-#if defined(__x86_64__)
+#if defined(__x86_64__) || defined(__i386__)
 
 // This identifies board names for x86 Systems.
 // If the signature of the CPU matches a known signature, then we use the name,
