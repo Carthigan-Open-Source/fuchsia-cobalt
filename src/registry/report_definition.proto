@@ -892,6 +892,8 @@ enum SystemProfileField {
   CHANNEL = 5;
   REALM = 6;
   BUILD_TYPE = 7;
+  EXPERIMENT_TOKENS = 8;
+  EXPERIMENT_IDS = 9;
 }
 
 // ExponentialIntegerBuckets is used to define a partition of the integers into

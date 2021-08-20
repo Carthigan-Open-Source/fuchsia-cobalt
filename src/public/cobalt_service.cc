@@ -94,7 +94,7 @@ CobaltService::CobaltService(CobaltConfig cfg)
     : enable_replacement_metrics_(cfg.enable_replacement_metrics),
       fs_(std::move(cfg.file_system)),
       system_data_(cfg.product_name, cfg.board_name_suggestion, cfg.release_stage, cfg.version,
-                   cfg.build_type),
+                   cfg.build_type, cfg.experiment_tokens, cfg.experiment_ids),
       global_project_context_factory_(
           cfg.global_registry
               ? std::make_unique<logger::ProjectContextFactory>(std::move(cfg.global_registry))
