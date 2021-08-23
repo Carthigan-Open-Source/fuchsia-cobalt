@@ -7,6 +7,7 @@ package cobalt;
 option java_multiple_files = true;
 option java_package = "com.google.cobalt";
 
+option go_api_flag = "OPEN_TO_OPAQUE_HYBRID";  // See http://go/go-api-flag.
 
 ////////////////////////////////////////////////////////////////////////////////
 // NOTE: This file is used by the Cobalt client and the Cobalt servers.
