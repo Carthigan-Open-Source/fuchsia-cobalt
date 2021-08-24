@@ -4,8 +4,6 @@ package cobalt;
 
 import "src/pb/common.proto";
 
-option go_api_flag = "OPEN_TO_OPAQUE_HYBRID";  // See http://go/go-api-flag.
-
 ////////////////////////////////////////////////////////////////////////////////
 // NOTE: This file is used by the Cobalt server and not by the client. It is
 // included in the client repo only for reference. The canonical version of this
