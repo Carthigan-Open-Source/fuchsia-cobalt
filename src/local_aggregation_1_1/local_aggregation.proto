@@ -6,6 +6,8 @@ syntax = "proto3";
 
 package cobalt.local_aggregation;
 
+import "src/pb/common.proto";
+
 message GlobalAggregates {
   map<uint32, CustomerAggregates> by_customer_id = 1;
 }
@@ -22,6 +24,15 @@ message MetricAggregate {
   uint32 version = 1;
 
   // Map from report_id to ReportAggregate
+  map<uint32, ReportAggregate> by_report_id = 2;
+
+  // Map from SystemProfile to report aggregates
+  repeated SystemProfileAggregate by_system_profile = 3;
+}
+
+message SystemProfileAggregate {
+  SystemProfile profile = 1;
+
   map<uint32, ReportAggregate> by_report_id = 2;
 }
 

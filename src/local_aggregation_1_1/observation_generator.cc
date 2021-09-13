@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation_1_1/observation_generator.h"
 
+#include <optional>
 #include <thread>
 
 #include "absl/strings/str_cat.h"
@@ -122,13 +123,29 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
         std::unique_ptr<AggregationProcedure> procedure =
             AggregationProcedure::Get(*metric, report);
 
-        if (procedure && aggregate.aggregate()->mutable_by_report_id()->count(report.id())) {
-          ReportAggregate* report_aggregate =
-              &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
-          util::Status status = GenerateObservationsForReportAggregate(
-              report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report);
-          if (!status.ok()) {
-            return status;
+        if (procedure) {
+          if (aggregate.aggregate()->mutable_by_report_id()->count(report.id())) {
+            ReportAggregate* report_aggregate =
+                &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
+
+            util::Status status = GenerateObservationsForReportAggregate(
+                report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report);
+            if (!status.ok()) {
+              return status;
+            }
+          }
+
+          for (SystemProfileAggregate& sp_agg :
+               *aggregate.aggregate()->mutable_by_system_profile()) {
+            if (sp_agg.mutable_by_report_id()->count(report.id())) {
+              ReportAggregate* report_aggregate = &sp_agg.mutable_by_report_id()->at(report.id());
+              util::Status status = GenerateObservationsForReportAggregate(
+                  report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report,
+                  &sp_agg.profile());
+              if (!status.ok()) {
+                return status;
+              }
+            }
           }
         }
       }
@@ -146,7 +163,8 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
 util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
     ReportAggregate* report_aggregate, AggregationProcedure* procedure,
     util::TimeInfo end_time_info, const MetricDefinition* metric,
-    const logger::MetricRef& metric_ref, const ReportDefinition& report) {
+    const logger::MetricRef& metric_ref, const ReportDefinition& report,
+    std::optional<const SystemProfile*> profile) {
   for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
            procedure->GetLastTimeInfo(*report_aggregate), end_time_info, metric->time_zone_policy(),
            procedure->IsDaily())) {
@@ -164,7 +182,10 @@ util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
       }
       logger::Status status = observation_writer_->WriteObservation(
           observation,
-          metadata_builder_->Build(metric_ref, report, time_info.day_index, time_info.hour_id),
+          profile ? MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
+                                                      *profile.value())
+                  : metadata_builder_->Build(metric_ref, report, time_info.day_index,
+                                             time_info.hour_id),
           is_contribution);
       if (status != logger::kOK) {
         return util::Status(util::StatusCode::INTERNAL,

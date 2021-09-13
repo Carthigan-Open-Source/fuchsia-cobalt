@@ -873,6 +873,9 @@ enum SystemProfileSelectionPolicy {
 
   // Always report the first SystemProfile seen in the aggregation_window.
   SELECT_FIRST = 2;
+
+  // Report all system profiles in the aggregation_window.
+  REPORT_ALL = 3;
 }
 
 message DifferentialPrivacyConfig {

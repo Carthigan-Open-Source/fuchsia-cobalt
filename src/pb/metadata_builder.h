@@ -27,13 +27,33 @@ class MetadataBuilder {
                   util::ValidatedClockInterface *validated_clock,
                   std::string system_profile_cache_dir, util::FileSystem *fs);
 
+  // Build constructs an ObservationMetadata instance based on the time-based SystemProfile selected
+  // by the SystemProfileSelectionPolicy.
+  //
+  // Note: This only works with SystemProfileSelectionPolicies SELECT_FIRT and SELECT_LAST.
+  // REPORT_ALL will panic.
   [[nodiscard]] std::unique_ptr<ObservationMetadata> Build(const logger::MetricRef &metric,
                                                            const ReportDefinition &report,
                                                            uint32_t day_index,
                                                            uint32_t hour_id) const;
 
+  // BuildFromProfile constructs an ObservationMetadata instance based on the provided
+  // SystemProfile.
+  static std::unique_ptr<ObservationMetadata> BuildFromProfile(const logger::MetricRef &metric,
+                                                               const ReportDefinition &report,
+                                                               uint32_t day_index,
+                                                               const SystemProfile &profile);
+
+  // SnapshotSystemData signals to MetadataBuilder that the SystemProfile may have changed, and
+  // should be snapshotted.
   void SnapshotSystemData();
+
+  // CleanupBefore is used to clean up SystemProfile snapshots that are no longer useful.
   void CleanupBefore(std::chrono::hours hours_ago);
+
+  // CurrentSystemProfile returns a SystemProfile that has been filtered by the SystemProfileFields
+  // in the given ReportDefinition.
+  SystemProfile CurrentSystemProfile(const ReportDefinition &report) const;
 
  private:
   void FilteredSystemProfile(const ReportDefinition &report, SystemProfile *profile_out) const;

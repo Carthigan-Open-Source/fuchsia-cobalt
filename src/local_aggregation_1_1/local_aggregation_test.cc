@@ -12,6 +12,8 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1_1/testing/report_all_test_registry_default_system_profile_selection.cb.h"
+#include "src/local_aggregation_1_1/testing/report_all_test_registry_with_report_all_set.cb.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
 #include "src/logger/logger_test_utils.h"
@@ -30,9 +32,9 @@ using TimeInfo = util::TimeInfo;
 
 namespace {
 
-std::unique_ptr<CobaltRegistry> GetRegistry() {
+std::unique_ptr<CobaltRegistry> GetRegistry(const std::string& registryBase64) {
   std::string bytes;
-  if (!absl::Base64Unescape(kCobaltRegistryBase64, &bytes)) {
+  if (!absl::Base64Unescape(registryBase64, &bytes)) {
     LOG(ERROR) << "Unable to decode Base64 String";
     return nullptr;
   }
@@ -53,7 +55,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
   void SetUp() override {
     TestWithFiles::SetUp();
     global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(GetRegistry());
+        std::make_unique<logger::ProjectContextFactory>(GetRegistry(kCobaltRegistryBase64));
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
   }
@@ -68,13 +70,19 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
                                               metadata_builder_.get(), fs(), observation_writer);
   }
 
+  void OverrideRegistry(const std::string& registryBase64) {
+    global_project_context_factory_ =
+        std::make_unique<logger::ProjectContextFactory>(GetRegistry(registryBase64));
+  }
+
   std::shared_ptr<const logger::ProjectContext> GetProjectContext() {
     return global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId);
   }
 
+  system_data::FakeSystemData system_data_;
+
  private:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
-  system_data::FakeSystemData system_data_;
   std::unique_ptr<MetadataBuilder> metadata_builder_;
 };
 
@@ -154,6 +162,113 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   ASSERT_TRUE(last_observation.has_integer());
   ASSERT_GT(last_observation.integer().values_size(), 0);
   ASSERT_EQ(last_observation.integer().values(0).value(), 4);
+}
+
+TEST_F(LocalAggregationTest, MigrateToReportAll) {
+  OverrideRegistry(report_all_test::default_system_profile_selection::kRegistryBase64);
+  std::shared_ptr<const logger::ProjectContext> project_context = GetProjectContext();
+  system_data_.SetChannel(absl::StrCat("Channel 1"));
+
+  logger::testing::FakeObservationStore test_writer;
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation(&observation_writer);
+
+  {
+    logger::EventRecord record(
+        project_context,
+        report_all_test::default_system_profile_selection::kOccurrenceMetricReportAllMetricId);
+    record.event()->mutable_occurrence_event()->set_count(1);
+    record.event()->set_day_index(1);
+    record.event()->set_hour_id(1);
+
+    system_data_.SetChannel(absl::StrCat("Channel 1"));
+    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    system_data_.SetChannel(absl::StrCat("Channel 2"));
+    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+  }
+
+  OverrideRegistry(report_all_test::with_report_all_set::kRegistryBase64);
+  project_context = GetProjectContext();
+  aggregation = MakeLocalAggregation(&observation_writer);
+  {
+    logger::EventRecord record(
+        project_context, report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId);
+    record.event()->mutable_occurrence_event()->set_count(1);
+    record.event()->set_day_index(1);
+    record.event()->set_hour_id(1);
+
+    system_data_.SetChannel(absl::StrCat("Channel 1"));
+    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    system_data_.SetChannel(absl::StrCat("Channel 2"));
+    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+  }
+
+  aggregation->GenerateAggregatedObservations(TimeInfo::FromDayIndex(1), TimeInfo::FromDayIndex(1));
+
+  EXPECT_EQ(test_writer.num_observations_added(), 2);
+  EXPECT_EQ(test_writer.metadata_received[0]->customer_id(), kCustomerId);
+  size_t i = 0;
+  for (const std::unique_ptr<observation_store::StoredObservation>& obs :
+       test_writer.messages_received) {
+    ASSERT_TRUE(obs->has_unencrypted());
+
+    Observation observation = obs->unencrypted();
+    ASSERT_TRUE(observation.has_integer());
+    ASSERT_GT(observation.integer().values_size(), 0);
+    std::string chan = test_writer.metadata_received[i]->system_profile().channel();
+    if (chan == "Channel 1") {
+      // The first two metrics will be logged to the non partitioned data portion. When the
+      // migration happens, those two will be moved to whatever value the SystemProfile currently
+      // holds. Thus 2 ungrouped + 1 grouped = 3
+      EXPECT_EQ(observation.integer().values(0).value(), 3);
+    } else if (chan == "Channel 2") {
+      EXPECT_EQ(observation.integer().values(0).value(), 1);
+    } else {
+      FAIL() << "Saw unexpected channel name: " << chan;
+    }
+    ++i;
+  }
+}
+
+TEST_F(LocalAggregationTest, ReportAllWorks) {
+  const int32_t kNumPartitions = 15;
+  OverrideRegistry(report_all_test::with_report_all_set::kRegistryBase64);
+  std::shared_ptr<const logger::ProjectContext> project_context = GetProjectContext();
+
+  logger::testing::FakeObservationStore test_writer;
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation(&observation_writer);
+
+  logger::EventRecord record(
+      project_context, report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId);
+  record.event()->mutable_occurrence_event()->set_count(1);
+  record.event()->set_day_index(1);
+  record.event()->set_hour_id(1);
+  for (int32_t i = 1; i <= kNumPartitions; i++) {
+    for (int32_t j = i; j <= kNumPartitions; j++) {
+      system_data_.SetChannel(absl::StrCat("Channel ", j));
+      ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    }
+  }
+
+  aggregation->GenerateAggregatedObservations(TimeInfo::FromDayIndex(1), TimeInfo::FromDayIndex(1));
+
+  ASSERT_EQ(test_writer.num_observations_added(), kNumPartitions);
+  ASSERT_EQ(test_writer.metadata_received[0]->customer_id(), kCustomerId);
+  size_t i = 0;
+  for (const std::unique_ptr<observation_store::StoredObservation>& obs :
+       test_writer.messages_received) {
+    ASSERT_TRUE(obs->has_unencrypted());
+
+    Observation observation = obs->unencrypted();
+    ASSERT_TRUE(observation.has_integer());
+    ASSERT_GT(observation.integer().values_size(), 0);
+
+    std::string channel = test_writer.metadata_received[i]->system_profile().channel();
+    int channel_number = std::stoi(channel.substr(channel.find(' ')));
+    ASSERT_EQ(observation.integer().values(0).value(), channel_number);
+    ++i;
+  }
 }
 
 }  // namespace cobalt::local_aggregation

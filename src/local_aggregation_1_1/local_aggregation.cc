@@ -15,6 +15,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation_batch.pb.h"
+#include "src/registry/report_definition.pb.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {
@@ -47,6 +48,30 @@ util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record)
     if (procedure) {
       google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
           aggregate.aggregate()->mutable_by_report_id();
+      if (report.system_profile_selection() == SystemProfileSelectionPolicy::REPORT_ALL) {
+        google::protobuf::Map<uint32_t, ReportAggregate> *single_by_report_id = by_report_id;
+        by_report_id = nullptr;
+        SystemProfile current_profile = metadata_builder_->CurrentSystemProfile(report);
+        for (SystemProfileAggregate &sp_agg : *aggregate.aggregate()->mutable_by_system_profile()) {
+          if (sp_agg.profile().SerializeAsString() == current_profile.SerializeAsString()) {
+            by_report_id = sp_agg.mutable_by_report_id();
+            break;
+          }
+        }
+
+        if (by_report_id == nullptr) {
+          SystemProfileAggregate *sp_agg = aggregate.aggregate()->add_by_system_profile();
+          sp_agg->mutable_profile()->Swap(&current_profile);
+          // When aggregating with REPORT_ALL for the first time, check if we already have data
+          // collected for this report from the non-partitioned data set.
+          if (single_by_report_id->contains(report.id())) {
+            (*sp_agg->mutable_by_report_id())[report.id()].Swap(
+                &single_by_report_id->at(report.id()));
+            single_by_report_id->erase(report.id());
+          }
+          by_report_id = sp_agg->mutable_by_report_id();
+        }
+      }
       ReportAggregate &report_aggregate = (*by_report_id)[report.id()];
       procedure->UpdateAggregate(event_record, &report_aggregate);
     }

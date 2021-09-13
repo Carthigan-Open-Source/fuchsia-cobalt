@@ -70,12 +70,11 @@ class ObservationGenerator {
 
   // GenerateObservationsForReportAggregate generates all needed observations for a given
   // ReportAggregate, returning a Status::OK if all observations were generated.
-  util::Status GenerateObservationsForReportAggregate(ReportAggregate* report_aggregate,
-                                                      AggregationProcedure* procedure,
-                                                      util::TimeInfo end_time_info,
-                                                      const MetricDefinition* metric,
-                                                      const logger::MetricRef& metric_ref,
-                                                      const ReportDefinition& report);
+  util::Status GenerateObservationsForReportAggregate(
+      ReportAggregate* report_aggregate, AggregationProcedure* procedure,
+      util::TimeInfo end_time_info, const MetricDefinition* metric,
+      const logger::MetricRef& metric_ref, const ReportDefinition& report,
+      std::optional<const SystemProfile*> profile = std::nullopt);
 
   LocalAggregateStorage* aggregate_storage_;
   const logger::ProjectContextFactory* global_project_context_factory_;
