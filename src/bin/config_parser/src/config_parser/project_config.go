@@ -26,13 +26,15 @@ const (
 
 // Represents the configuration of a single project.
 type ProjectConfig struct {
-	CustomerName  string
-	CustomerId    uint32
-	ProjectName   string
-	ProjectId     uint32
-	Contact       string
-	CobaltVersion CobaltVersion
-	ProjectConfig *config.ProjectConfigFile
+	CustomerName                  string
+	CustomerId                    uint32
+	ProjectName                   string
+	ProjectId                     uint32
+	Contact                       string
+	CobaltVersion                 CobaltVersion
+	CustomerExperimentsNamespaces []interface{}
+	ProjectExperimentsNamespaces  []interface{}
+	ProjectConfig                 *config.ProjectConfigFile
 }
 
 // Parse the configuration for one project from the yaml string provided into

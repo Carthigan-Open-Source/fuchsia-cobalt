@@ -289,8 +289,17 @@ func MergeConfigs(l []ProjectConfig) (s config.CobaltRegistry) {
 		}
 
 		if _, ok := customers[c.CustomerId]; !ok {
-			s.Customers = append(s.Customers, &config.CustomerConfig{
-				CustomerName: c.CustomerName, CustomerId: c.CustomerId})
+			customer := &config.CustomerConfig{
+				CustomerName:          c.CustomerName,
+				CustomerId:            c.CustomerId,
+				ExperimentsNamespaces: make([]string, len(c.CustomerExperimentsNamespaces)),
+			}
+
+			for i, n := range c.CustomerExperimentsNamespaces {
+				customer.ExperimentsNamespaces[i] = n.(string)
+			}
+
+			s.Customers = append(s.Customers, customer)
 			customers[c.CustomerId] = len(s.Customers) - 1
 		}
 		cidx := customers[c.CustomerId]
@@ -319,6 +328,11 @@ func v1ProjectConfig(c ProjectConfig) *config.ProjectConfig {
 	p.ProjectContact = c.Contact
 	if c.ProjectConfig != nil {
 		p.Metrics = c.ProjectConfig.MetricDefinitions
+	}
+
+	p.ExperimentsNamespaces = make([]string, len(c.ProjectExperimentsNamespaces))
+	for i, n := range c.ProjectExperimentsNamespaces {
+		p.ExperimentsNamespaces[i] = n.(string)
 	}
 
 	// In order to ensure that we output a stable order in the binary protobuf, we

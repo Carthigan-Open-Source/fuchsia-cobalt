@@ -21,30 +21,67 @@ func TestParseCustomerList(t *testing.T) {
   - project_name: ledger
     project_contact: ben
     project_id: 10
+    experiments_namespaces: ["red.green.yellow", "blue.green.yellow"]
 - customer_name: test_project
   customer_id: 25
+  experiments_namespaces: ["black.green.yellow"]
   projects:
   - project_name: ledger
     project_id: 10
     project_contact: ben
+- customer_name: test_project2
+  customer_id: 26
+  experiments_namespaces: ["white.green.yellow"]
+  projects:
+  - project_name: ledger2
+    project_id: 11
+    project_contact: maria
+    experiments_namespaces: ["red.green.yellow", "blue.green.yellow"]
+  - project_name: ledger3
+    project_id: 12
+    project_contact: maria
 `
 
 	e := []ProjectConfig{
 		{
-			CustomerName:  "fuchsia",
-			CustomerId:    20,
-			ProjectName:   "ledger",
-			ProjectId:     10,
-			Contact:       "ben",
-			CobaltVersion: CobaltVersion1,
+			CustomerName:                  "fuchsia",
+			CustomerId:                    20,
+			ProjectName:                   "ledger",
+			ProjectId:                     10,
+			Contact:                       "ben",
+			CobaltVersion:                 CobaltVersion1,
+			CustomerExperimentsNamespaces: []interface{}{},
+			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
 		},
 		{
-			CustomerName:  "test_project",
-			CustomerId:    25,
-			ProjectName:   "ledger",
-			ProjectId:     10,
-			Contact:       "ben",
-			CobaltVersion: CobaltVersion1,
+			CustomerName:                  "test_project",
+			CustomerId:                    25,
+			ProjectName:                   "ledger",
+			ProjectId:                     10,
+			Contact:                       "ben",
+			CobaltVersion:                 CobaltVersion1,
+			CustomerExperimentsNamespaces: []interface{}{"black.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{},
+		},
+		{
+			CustomerName:                  "test_project2",
+			CustomerId:                    26,
+			ProjectName:                   "ledger2",
+			ProjectId:                     11,
+			Contact:                       "maria",
+			CobaltVersion:                 CobaltVersion1,
+			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
+		},
+		{
+			CustomerName:                  "test_project2",
+			CustomerId:                    26,
+			ProjectName:                   "ledger3",
+			ProjectId:                     12,
+			Contact:                       "maria",
+			CobaltVersion:                 CobaltVersion1,
+			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{},
 		},
 	}
 
@@ -216,16 +253,18 @@ func TestPopulateProjectList(t *testing.T) {
 
 	e := []ProjectConfig{
 		{
-			ProjectName:   "ledger",
-			ProjectId:     10,
-			Contact:       "ben,etienne",
-			CobaltVersion: CobaltVersion1,
+			ProjectName:                  "ledger",
+			ProjectId:                    10,
+			Contact:                      "ben,etienne",
+			CobaltVersion:                CobaltVersion1,
+			ProjectExperimentsNamespaces: []interface{}{},
 		},
 		{
-			ProjectName:   "zircon",
-			ProjectId:     20,
-			Contact:       "yvonne",
-			CobaltVersion: CobaltVersion1,
+			ProjectName:                  "zircon",
+			ProjectId:                    20,
+			Contact:                      "yvonne",
+			CobaltVersion:                CobaltVersion1,
+			ProjectExperimentsNamespaces: []interface{}{},
 		},
 	}
 	if !cmp.Equal(e, l, cmp.Comparer(proto.Equal)) {
