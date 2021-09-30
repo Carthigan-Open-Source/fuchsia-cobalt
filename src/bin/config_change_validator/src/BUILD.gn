@@ -17,6 +17,7 @@ go_library("validator") {
     "metrics.go",
     "projects.go",
     "registries.go",
+    "reports.go",
   ]
 
   # Test files
@@ -24,6 +25,7 @@ go_library("validator") {
     "escape_hatch_test.go",
     "metrics_test.go",
     "projects_test.go",
+    "reports_test.go",
   ]
 }
 

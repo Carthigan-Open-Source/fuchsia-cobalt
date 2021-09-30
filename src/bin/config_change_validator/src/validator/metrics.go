@@ -46,6 +46,27 @@ func CompareMetrics(oldMetric, newMetric *config.MetricDefinition, ignoreCompatC
 		}
 	}
 
+	oldReports := map[string]*config.ReportDefinition{}
+	newReports := map[string]*config.ReportDefinition{}
+
+	for _, report := range oldMetric.Reports {
+		oldReports[report.ReportName] = report
+	}
+
+	for _, report := range newMetric.Reports {
+		newReports[report.ReportName] = report
+	}
+
+	for name, oldReport := range oldReports {
+		newReport, ok := newReports[name]
+		if ok {
+			err := CompareReports(oldReport, newReport, ignoreCompatChecks)
+			if err != nil {
+				return fmt.Errorf("for report named '%s': %v", name, err)
+			}
+		}
+	}
+
 	return nil
 }
 
