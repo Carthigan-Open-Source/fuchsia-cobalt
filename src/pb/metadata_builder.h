@@ -32,10 +32,9 @@ class MetadataBuilder {
   //
   // Note: This only works with SystemProfileSelectionPolicies SELECT_FIRT and SELECT_LAST.
   // REPORT_ALL will panic.
-  [[nodiscard]] std::unique_ptr<ObservationMetadata> Build(const logger::MetricRef &metric,
-                                                           const ReportDefinition &report,
-                                                           uint32_t day_index,
-                                                           uint32_t hour_id) const;
+  [[nodiscard]] lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> Build(
+      const logger::MetricRef &metric, const ReportDefinition &report, uint32_t day_index,
+      uint32_t hour_id) const;
 
   // BuildFromProfile constructs an ObservationMetadata instance based on the provided
   // SystemProfile.

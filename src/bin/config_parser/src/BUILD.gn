@@ -31,6 +31,7 @@ go_library("config_parser") {
     "cobalt11_types.go",
     "config_parser.go",
     "config_reader.go",
+    "expand_defaults.go",
     "filter.go",
     "git.go",
     "populate_privacy_params.go",
@@ -41,6 +42,7 @@ go_library("config_parser") {
   # Add test files
   sources += [
     "config_reader_test.go",
+    "expand_defaults_test.go",
     "filter_test.go",
     "populate_privacy_params_test.go",
     "project_config_test.go",

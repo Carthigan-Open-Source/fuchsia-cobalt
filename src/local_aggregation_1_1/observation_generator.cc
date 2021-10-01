@@ -180,13 +180,17 @@ util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
       if (observation == nullptr) {
         continue;
       }
-      logger::Status status = observation_writer_->WriteObservation(
-          observation,
-          profile ? MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
-                                                      *profile.value())
-                  : metadata_builder_->Build(metric_ref, report, time_info.day_index,
-                                             time_info.hour_id),
-          is_contribution);
+      std::unique_ptr<ObservationMetadata> metadata;
+      if (!profile) {
+        CB_ASSIGN_OR_RETURN(
+            metadata,
+            metadata_builder_->Build(metric_ref, report, time_info.day_index, time_info.hour_id));
+      } else {
+        metadata = MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
+                                                     *profile.value());
+      }
+      logger::Status status =
+          observation_writer_->WriteObservation(observation, std::move(metadata), is_contribution);
       if (status != logger::kOK) {
         return util::Status(util::StatusCode::INTERNAL,
                             absl::StrCat("Unable to write observation: ", status));
