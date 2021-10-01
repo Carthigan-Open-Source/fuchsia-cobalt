@@ -96,9 +96,10 @@ TEST_F(LocalAggregationTest, AddEventWorks) {
                   .ConsumeValueOrDie(),
               Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
 
-  logger::EventRecord record(GetProjectContext(), kOccurrenceMetricMetricId);
-  record.event()->mutable_occurrence_event();
-  aggregation->AddEvent(record);
+  auto record = logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId)
+                    .ValueOrDie();
+  record->event()->mutable_occurrence_event();
+  aggregation->AddEvent(*record);
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
                                            kProjectId))
@@ -118,9 +119,10 @@ TEST_F(LocalAggregationTest, DisableWorks) {
                   .ConsumeValueOrDie(),
               Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
 
-  logger::EventRecord record(GetProjectContext(), kOccurrenceMetricMetricId);
-  record.event()->mutable_occurrence_event();
-  aggregation->AddEvent(record);
+  auto record = logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId)
+                    .ValueOrDie();
+  record->event()->mutable_occurrence_event();
+  aggregation->AddEvent(*record);
 
   // Check that the data still isn't present.
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
@@ -141,14 +143,15 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   logger::ObservationWriter observation_writer(&test_writer, nullptr);
   auto aggregation = MakeLocalAggregation(&observation_writer);
 
-  logger::EventRecord record(project_context, kOccurrenceMetricMetricId);
-  record.event()->mutable_occurrence_event()->set_count(1);
-  record.event()->set_day_index(1);
-  record.event()->set_hour_id(1);
-  ASSERT_TRUE(aggregation->AddEvent(record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(record).ok());
+  auto record =
+      logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).ValueOrDie();
+  record->event()->mutable_occurrence_event()->set_count(1);
+  record->event()->set_day_index(1);
+  record->event()->set_hour_id(1);
+  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
 
   aggregation->GenerateAggregatedObservations(TimeInfo::FromHourId(1), TimeInfo::FromHourId(1));
 
@@ -174,33 +177,37 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation(&observation_writer);
 
   {
-    logger::EventRecord record(
-        project_context,
-        report_all_test::default_system_profile_selection::kOccurrenceMetricReportAllMetricId);
-    record.event()->mutable_occurrence_event()->set_count(1);
-    record.event()->set_day_index(1);
-    record.event()->set_hour_id(1);
+    auto record =
+        logger::EventRecord::MakeEventRecord(
+            project_context,
+            report_all_test::default_system_profile_selection::kOccurrenceMetricReportAllMetricId)
+            .ValueOrDie();
+    record->event()->mutable_occurrence_event()->set_count(1);
+    record->event()->set_day_index(1);
+    record->event()->set_hour_id(1);
 
     system_data_.SetChannel(absl::StrCat("Channel 1"));
-    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    ASSERT_TRUE(aggregation->AddEvent(*record).ok());
     system_data_.SetChannel(absl::StrCat("Channel 2"));
-    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    ASSERT_TRUE(aggregation->AddEvent(*record).ok());
   }
 
   OverrideRegistry(report_all_test::with_report_all_set::kRegistryBase64);
   project_context = GetProjectContext();
   aggregation = MakeLocalAggregation(&observation_writer);
   {
-    logger::EventRecord record(
-        project_context, report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId);
-    record.event()->mutable_occurrence_event()->set_count(1);
-    record.event()->set_day_index(1);
-    record.event()->set_hour_id(1);
+    auto record = logger::EventRecord::MakeEventRecord(
+                      project_context,
+                      report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId)
+                      .ValueOrDie();
+    record->event()->mutable_occurrence_event()->set_count(1);
+    record->event()->set_day_index(1);
+    record->event()->set_hour_id(1);
 
     system_data_.SetChannel(absl::StrCat("Channel 1"));
-    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    ASSERT_TRUE(aggregation->AddEvent(*record).ok());
     system_data_.SetChannel(absl::StrCat("Channel 2"));
-    ASSERT_TRUE(aggregation->AddEvent(record).ok());
+    ASSERT_TRUE(aggregation->AddEvent(*record).ok());
   }
 
   aggregation->GenerateAggregatedObservations(TimeInfo::FromDayIndex(1), TimeInfo::FromDayIndex(1));
@@ -239,15 +246,17 @@ TEST_F(LocalAggregationTest, ReportAllWorks) {
   logger::ObservationWriter observation_writer(&test_writer, nullptr);
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation(&observation_writer);
 
-  logger::EventRecord record(
-      project_context, report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId);
-  record.event()->mutable_occurrence_event()->set_count(1);
-  record.event()->set_day_index(1);
-  record.event()->set_hour_id(1);
+  auto record =
+      logger::EventRecord::MakeEventRecord(
+          project_context, report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId)
+          .ValueOrDie();
+  record->event()->mutable_occurrence_event()->set_count(1);
+  record->event()->set_day_index(1);
+  record->event()->set_hour_id(1);
   for (int32_t i = 1; i <= kNumPartitions; i++) {
     for (int32_t j = i; j <= kNumPartitions; j++) {
       system_data_.SetChannel(absl::StrCat("Channel ", j));
-      ASSERT_TRUE(aggregation->AddEvent(record).ok());
+      ASSERT_TRUE(aggregation->AddEvent(*record).ok());
     }
   }
 

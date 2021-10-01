@@ -19,8 +19,8 @@ namespace cobalt::local_aggregation {
 
 class SelectFirstAggregationProcedureTest : public testing::TestAggregationProcedure {
  protected:
-  logger::EventRecord GetEventRecord(uint32_t metric_id) {
-    return logger::EventRecord(GetProjectContext(), metric_id);
+  std::unique_ptr<logger::EventRecord> GetEventRecord(uint32_t metric_id) {
+    return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).ValueOrDie();
   }
 
   std::unique_ptr<AggregationProcedure> GetProcedure(uint32_t metric_id, uint32_t report_index) {
@@ -37,7 +37,7 @@ TEST_F(SelectFirstAggregationProcedureTest, UpdateAggregate1DayReport) {
 
   const uint32_t kDayIndex = 10000;
   auto record = GetEventRecord(metric_id);
-  record.event()->set_day_index(kDayIndex);
+  record->event()->set_day_index(kDayIndex);
 
   uint32_t kNumEventCodes = 2;
 

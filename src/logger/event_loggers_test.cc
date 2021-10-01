@@ -150,7 +150,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   }
 
   Status LogEvent(uint32_t metric_id, uint32_t event_code) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
     Status valid;
     if (kOK != (valid = logger_->PrepareAndValidateEvent(
@@ -163,7 +163,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                        const std::string& component, int64_t period_duration_micros,
                        uint32_t count) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
     event_count_event->set_period_duration_micros(period_duration_micros);
@@ -180,7 +180,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
   Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                         const std::string& component, int64_t elapsed_micros) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
     elapsed_time_event->set_elapsed_micros(elapsed_micros);
@@ -196,7 +196,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
   Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                       const std::string& component, int64_t frames_per_1000_seconds) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
@@ -212,7 +212,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
   Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                         const std::string& component, int64_t bytes) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
     memory_usage_event->set_bytes(bytes);
@@ -229,7 +229,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                          const std::string& component, const std::vector<uint32_t>& indices,
                          const std::vector<uint32_t>& counts) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* int_histogram_event = event_record->event()->mutable_int_histogram_event();
     int_histogram_event->set_component(component);
     int_histogram_event->mutable_buckets()->Swap(testing::NewHistogram(indices, counts).get());
@@ -245,7 +245,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
   Status LogCustomEvent(uint32_t metric_id, const std::vector<std::string>& dimension_names,
                         const std::vector<CustomDimensionValue>& values) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* custom_event = event_record->event()->mutable_custom_event();
     custom_event->mutable_values()->swap(*testing::NewCustomEvent(dimension_names, values));
     Status valid;
@@ -257,7 +257,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
   }
 
   Status LogSerializedCustomEvent(uint32_t metric_id, const std::string& serialized_proto) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* custom_event = event_record->event()->mutable_custom_event();
     custom_event->set_serialized_proto(serialized_proto);
     Status valid;
@@ -1397,7 +1397,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<EventRecord> GetEventRecordWithMetricType(
       uint32_t metric_id, MetricDefinition::MetricType metric_type) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
 
     switch (metric_type) {
       case (MetricDefinition::EVENT_COUNT): {
@@ -1654,7 +1654,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<EventRecord> GetEventRecordWithMetricType(
       uint32_t metric_id, MetricDefinition::MetricType metric_type) {
-    auto event_record = std::make_unique<EventRecord>(project_context_, metric_id);
+    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
 
     switch (metric_type) {
       case (MetricDefinition::OCCURRENCE): {

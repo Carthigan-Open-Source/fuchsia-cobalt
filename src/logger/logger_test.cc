@@ -439,6 +439,12 @@ TEST_F(LoggerTest, LogOccurrence) {
   //                                           observation_store_.get(), update_recipient_.get()));
 }
 
+TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {
+  // Use no event codes when the metric has one dimension. Expect kOk.
+  EXPECT_NE(kOK, logger_->LogOccurrence(100000 /* A metric id that doesn't exist */, 303,
+                                        std::vector<uint32_t>({})));
+}
+
 TEST_F(LoggerTest, LogInteger) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateAggregatedReportId,

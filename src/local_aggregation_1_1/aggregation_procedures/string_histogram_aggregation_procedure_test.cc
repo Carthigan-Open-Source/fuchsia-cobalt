@@ -22,14 +22,15 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
   void LogStringEvents(uint32_t hour_id, uint32_t num_event_codes,
                        const std::vector<std::string>& strings, AggregationProcedure* procedure,
                        ReportAggregate* aggregate) {
-    logger::EventRecord record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
-    StringEvent* event = record.event()->mutable_string_event();
+    std::unique_ptr<logger::EventRecord> record =
+        MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
+    StringEvent* event = record->event()->mutable_string_event();
     event->add_event_code(0);
     for (int i = 0; i < num_event_codes; i++) {
       event->set_event_code(0, i);
       for (const auto& str : strings) {
         event->set_string_value(str);
-        procedure->UpdateAggregate(record, aggregate);
+        procedure->UpdateAggregate(*record, aggregate);
       }
     }
   }

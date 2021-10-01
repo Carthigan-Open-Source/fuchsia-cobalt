@@ -30,16 +30,16 @@ class NumericStatAggregationProcedureTest
  public:
   void LogIntegerSequence(const std::vector<int64_t> &values, util::TimeInfo time_info,
                           AggregationProcedure *procedure, ReportAggregate *aggregate) {
-    logger::EventRecord record = MakeEventRecord(time_info);
-    IntegerEvent *event = record.event()->mutable_integer_event();
+    std::unique_ptr<logger::EventRecord> record = MakeEventRecord(time_info);
+    IntegerEvent *event = record->event()->mutable_integer_event();
     for (int64_t value : values) {
       event->set_value(value);
-      procedure->UpdateAggregate(record, aggregate);
+      procedure->UpdateAggregate(*record, aggregate);
     }
     event->add_event_code(1);
     for (int64_t value : values) {
       event->set_value(value);
-      procedure->UpdateAggregate(record, aggregate);
+      procedure->UpdateAggregate(*record, aggregate);
     }
   }
 };

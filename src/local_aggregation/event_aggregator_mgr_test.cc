@@ -135,11 +135,13 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
                                       std::shared_ptr<const ProjectContext> project_context,
                                       const MetricReportId& metric_report_id, uint32_t day_index,
                                       uint32_t event_code) {
-    EventRecord event_record(std::move(project_context), metric_report_id.first);
-    event_record.event()->set_day_index(day_index);
-    event_record.event()->mutable_event_occurred_event()->set_event_code(event_code);
+    auto event_record =
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
+            .ValueOrDie();
+    event_record->event()->set_day_index(day_index);
+    event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
     return event_aggregator_mgr->GetEventAggregator()->AddUniqueActivesEvent(
-        metric_report_id.second, event_record);
+        metric_report_id.second, *event_record);
   }
 
   static uint32_t GetNumberOfUniqueActivesAggregates(EventAggregatorManager* event_aggregator_mgr) {

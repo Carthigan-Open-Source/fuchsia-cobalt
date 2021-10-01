@@ -28,12 +28,17 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
   }
 
   MetricDefinition GetMetricDef(uint32_t metric_id) {
+    current_metric_id_ = metric_id;
+
     auto project_context =
         global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId);
     return *project_context->GetMetric(metric_id);
   }
 
   ReportDefinition GetReportDef(uint32_t metric_id, uint32_t report_index) {
+    current_metric_id_ = metric_id;
+    current_report_index_ = report_index;
+
     return GetMetricDef(metric_id).reports(report_index);
   }
 
@@ -48,13 +53,14 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     return AggregationProcedure::Get(metric, report);
   }
 
-  logger::EventRecord MakeEventRecord(util::TimeInfo time_info) {
-    logger::EventRecord record(
-        global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId),
-        current_metric_id_);
+  std::unique_ptr<logger::EventRecord> MakeEventRecord(util::TimeInfo time_info) {
+    auto record = logger::EventRecord::MakeEventRecord(
+                      global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId),
+                      current_metric_id_)
+                      .ValueOrDie();
 
-    record.event()->set_day_index(time_info.day_index);
-    record.event()->set_hour_id(time_info.hour_id);
+    record->event()->set_day_index(time_info.day_index);
+    record->event()->set_hour_id(time_info.hour_id);
 
     return record;
   }
@@ -68,14 +74,14 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
                                           AggregationProcedure* procedure,
                                           ReportAggregate* aggregate) {
     auto record = MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
-    auto* event = record.event()->mutable_occurrence_event();
+    auto* event = record->event()->mutable_occurrence_event();
     event->add_event_code(0);
     event->set_count(count);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
       for (uint32_t j = 0; j < i; j++) {
-        procedure->UpdateAggregate(record, aggregate);
+        procedure->UpdateAggregate(*record, aggregate);
       }
     }
   }
@@ -89,29 +95,29 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
                                            AggregationProcedure* procedure,
                                            ReportAggregate* aggregate) {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
-    auto* event = record.event()->mutable_occurrence_event();
+    auto* event = record->event()->mutable_occurrence_event();
     event->add_event_code(0);
     event->set_count(count);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
       for (uint32_t j = 0; j < i; j++) {
-        procedure->UpdateAggregate(record, aggregate);
+        procedure->UpdateAggregate(*record, aggregate);
       }
     }
   }
 
   void AddIntegerEvents(uint32_t num_events, int64_t value, uint32_t hour_id,
                         AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    logger::EventRecord record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
-    IntegerEvent* event = record.event()->mutable_integer_event();
+    auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
+    IntegerEvent* event = record->event()->mutable_integer_event();
     event->add_event_code(0);
     event->set_value(value);
 
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
       for (uint32_t j = 0; j < i; j++) {
-        procedure->UpdateAggregate(record, aggregate);
+        procedure->UpdateAggregate(*record, aggregate);
       }
     }
   }

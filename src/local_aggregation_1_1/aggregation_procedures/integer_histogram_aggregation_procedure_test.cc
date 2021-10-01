@@ -17,21 +17,23 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
  public:
   void LogIntegerEvents(uint32_t hour_id, uint32_t num_event_codes, AggregationProcedure* procedure,
                         ReportAggregate* aggregate) {
-    logger::EventRecord record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
-    IntegerEvent* event = record.event()->mutable_integer_event();
+    std::unique_ptr<logger::EventRecord> record =
+        MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
+    IntegerEvent* event = record->event()->mutable_integer_event();
     event->add_event_code(0);
     for (int i = 0; i < num_event_codes; i++) {
       event->set_event_code(0, i);
       event->set_value(i);
-      procedure->UpdateAggregate(record, aggregate);
+      procedure->UpdateAggregate(*record, aggregate);
     }
   }
 
   void LogIntegerHistogramEvents(uint32_t hour_id, uint32_t num_event_codes,
                                  const std::map<uint32_t, uint64_t>& histogram,
                                  AggregationProcedure* procedure, ReportAggregate* aggregate) {
-    logger::EventRecord record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
-    IntegerHistogramEvent* event = record.event()->mutable_integer_histogram_event();
+    std::unique_ptr<logger::EventRecord> record =
+        MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
+    IntegerHistogramEvent* event = record->event()->mutable_integer_histogram_event();
     for (auto [index, count] : histogram) {
       HistogramBucket* bucket = event->add_buckets();
       bucket->set_index(index);
@@ -40,7 +42,7 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
     event->add_event_code(0);
     for (int i = 0; i < num_event_codes; i++) {
       event->set_event_code(0, i);
-      procedure->UpdateAggregate(record, aggregate);
+      procedure->UpdateAggregate(*record, aggregate);
     }
   }
 };

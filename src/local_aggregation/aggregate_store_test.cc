@@ -393,16 +393,18 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   Status AddUniqueActivesEvent(std::shared_ptr<const ProjectContext> project_context,
                                const MetricReportId& metric_report_id, uint32_t day_index,
                                uint32_t event_code, LoggedActivity* logged_activity = nullptr) {
-    EventRecord event_record(std::move(project_context), metric_report_id.first);
-    event_record.event()->set_day_index(day_index);
-    event_record.event()->mutable_event_occurred_event()->set_event_code(event_code);
+    auto event_record =
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
+            .ValueOrDie();
+    event_record->event()->set_day_index(day_index);
+    event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
     auto status = event_aggregator_mgr_->GetEventAggregator()->AddUniqueActivesEvent(
-        metric_report_id.second, event_record);
+        metric_report_id.second, *event_record);
     if (logged_activity == nullptr) {
       return status;
     }
     std::string key;
-    if (!SerializeToBase64(MakeAggregationKey(*event_record.project_context(), metric_report_id),
+    if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
       return kInvalidArguments;
     }
@@ -420,19 +422,21 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
                                      const MetricReportId& metric_report_id, uint32_t day_index,
                                      const std::string& component, uint32_t event_code,
                                      int64_t count, LoggedValues* logged_values = nullptr) {
-    EventRecord event_record(std::move(project_context), metric_report_id.first);
-    event_record.event()->set_day_index(day_index);
-    auto event_count_event = event_record.event()->mutable_event_count_event();
+    auto event_record =
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
+            .ValueOrDie();
+    event_record->event()->set_day_index(day_index);
+    auto event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
     event_count_event->add_event_code(event_code);
     event_count_event->set_count(count);
     auto status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
-        metric_report_id.second, event_record);
+        metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
     }
     std::string key;
-    if (!SerializeToBase64(MakeAggregationKey(*event_record.project_context(), metric_report_id),
+    if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
       return kInvalidArguments;
     }
@@ -450,19 +454,21 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
                                       const MetricReportId& metric_report_id, uint32_t day_index,
                                       const std::string& component, uint32_t event_code,
                                       int64_t micros, LoggedValues* logged_values = nullptr) {
-    EventRecord event_record(std::move(project_context), metric_report_id.first);
-    event_record.event()->set_day_index(day_index);
-    auto elapsed_time_event = event_record.event()->mutable_elapsed_time_event();
+    auto event_record =
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
+            .ValueOrDie();
+    event_record->event()->set_day_index(day_index);
+    auto elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
     elapsed_time_event->add_event_code(event_code);
     elapsed_time_event->set_elapsed_micros(micros);
     auto status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
-        metric_report_id.second, event_record);
+        metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
     }
     std::string key;
-    if (!SerializeToBase64(MakeAggregationKey(*event_record.project_context(), metric_report_id),
+    if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
       return kInvalidArguments;
     }
@@ -480,20 +486,22 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
                                     const MetricReportId& metric_report_id, uint32_t day_index,
                                     const std::string& component, uint32_t event_code, float fps,
                                     LoggedValues* logged_values = nullptr) {
-    EventRecord event_record(std::move(project_context), metric_report_id.first);
-    event_record.event()->set_day_index(day_index);
-    auto frame_rate_event = event_record.event()->mutable_frame_rate_event();
+    auto event_record =
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
+            .ValueOrDie();
+    event_record->event()->set_day_index(day_index);
+    auto frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
     frame_rate_event->add_event_code(event_code);
     int64_t frames_per_1000_seconds = std::round(fps * 1000.0);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
     auto status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
-        metric_report_id.second, event_record);
+        metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
     }
     std::string key;
-    if (!SerializeToBase64(MakeAggregationKey(*event_record.project_context(), metric_report_id),
+    if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
       return kInvalidArguments;
     }
@@ -512,21 +520,23 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
                                       const std::string& component,
                                       const std::vector<uint32_t>& event_codes, int64_t bytes,
                                       LoggedValues* logged_values = nullptr) {
-    EventRecord event_record(std::move(project_context), metric_report_id.first);
-    event_record.event()->set_day_index(day_index);
-    auto memory_usage_event = event_record.event()->mutable_memory_usage_event();
+    auto event_record =
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
+            .ValueOrDie();
+    event_record->event()->set_day_index(day_index);
+    auto memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
     for (auto event_code : event_codes) {
       memory_usage_event->add_event_code(event_code);
     }
     memory_usage_event->set_bytes(bytes);
     auto status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
-        metric_report_id.second, event_record);
+        metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
     }
     std::string key;
-    if (!SerializeToBase64(MakeAggregationKey(*event_record.project_context(), metric_report_id),
+    if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
       return kInvalidArguments;
     }
