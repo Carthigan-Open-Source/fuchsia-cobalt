@@ -6,8 +6,8 @@
 	# for this submodule so it doesn't always show up as modified.
 	ignore = dirty
 [submodule "third_party/googletest"]
-	path = third_party/googletest
-	url = https://fuchsia.googlesource.com/third_party/googletest/
+	path = third_party/googletest/src
+	url = https://fuchsia.googlesource.com/third_party/github.com/google/googletest
 [submodule "third_party/go/src/github.com/golang/glog"]
 	path = third_party/go/src/github.com/golang/glog
 	url = https://fuchsia.googlesource.com/third_party/golang/glog

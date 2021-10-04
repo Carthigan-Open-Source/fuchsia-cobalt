@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ElementTree
 import subprocess
 import os
 import re
+import shutil
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, '..'))
@@ -159,7 +160,20 @@ def update_submodules(integration_repo, manifest_files, make_commit=False):
         print()
         print()
 
+def sync_files_from_fuchsia(fuchsia_repo, files_to_copy):
+  """Checks out the fuchsia repo and copies specified files."""
+  with tempfile.TemporaryDirectory(
+      prefix='fuchsia-repo-') as fuchsia_dir:
+    print('Checking out fuchsia repo...')
+    subprocess.check_call(['git', 'clone', '--depth', '1', fuchsia_repo, fuchsia_dir])
+    print()
+
+    for filename in files_to_copy:
+      print(f'Copying {filename}')
+      shutil.copy2(os.path.join(fuchsia_dir, filename), os.path.join(ROOT_DIR, filename))
+
 
 if __name__ == '__main__':
+  sync_files_from_fuchsia('http://fuchsia.googlesource.com/fuchsia', ['third_party/googletest/BUILD.gn'])
   update_submodules('http://fuchsia.googlesource.com/integration',
                     ['third_party/flower', 'third_party/boringssl/boringssl'])

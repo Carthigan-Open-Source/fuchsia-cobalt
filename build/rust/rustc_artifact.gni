@@ -313,7 +313,6 @@ template("rustc_artifact") {
       "-Clink-arg=--sysroot=" + sysroot,
       "-Clink-arg=-L" + sysroot + "/lib",
       "-Clink-arg=-L" + clang_resource_dir + "/" + target + "/lib",
-      "-Clink-arg=--threads",
       "-Clink-arg=-dynamic-linker=ld.so.1",
       "-Clink-arg=--icf=all",
     ]
@@ -330,7 +329,6 @@ template("rustc_artifact") {
     }
     if (current_os != "mac") {
       shared_rflags += [
-        "-Clink-arg=-Wl,--threads",
         "-Clink-arg=-Wl,--icf=all",
       ]
     }

@@ -100,6 +100,7 @@ def _update_config(args):
 
 
 def _update_submodules(args):
+  update_submodules.sync_files_from_fuchsia(args.fuchsia_repo, args.files_to_copy)
   update_submodules.update_submodules(args.integration_repo, args.manifest,
                                       args.make_commit)
 
@@ -563,6 +564,16 @@ def main():
       '--integration_repo',
       help='The integration repo to download manifests from.',
       default='http://fuchsia.googlesource.com/integration')
+  sub_parser.add_argument(
+      '--fuchsia_repo',
+      help='The integration repo to download manifests from.',
+      default='http://fuchsia.googlesource.com/fuchsia')
+  sub_parser.add_argument(
+      '--files_to_copy',
+      help='Which files to copy from fuchsia_repo. Can be specified more than once',
+      action='append',
+      default=['third_party/googletest/BUILD.gn']
+  )
   sub_parser.add_argument(
       '--manifest',
       help='Which manifest to read from. Can be specified more than once',

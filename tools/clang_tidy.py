@@ -16,8 +16,8 @@ from tools import get_files
 THIS_DIR = os.path.dirname(__file__)
 SRC_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir))
 OUT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir, 'out'))
-CLANG_TIDY = os.path.join(SRC_ROOT_DIR, 'sysroot', 'share', 'clang',
-                          'run-clang-tidy.py')
+CLANG_TIDY = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin', 'run-clang-tidy')
+CLANG_TIDY_BINARY = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin', 'clang-tidy')
 CHECK_HEADER_GUARDS = os.path.join(SRC_ROOT_DIR, 'tools', 'style',
                                    'check-header-guards.py')
 
@@ -54,7 +54,7 @@ def main(only_directories=[], all_files=False):
     except:
       status += 1
 
-  clang_tidy_command = ['/usr/bin/env', 'python3', CLANG_TIDY, '-quiet', '-p', OUT_DIR]
+  clang_tidy_command = ['/usr/bin/env', 'python3', CLANG_TIDY, '-clang-tidy-binary', CLANG_TIDY_BINARY, '-quiet', '-p', OUT_DIR]
   print('Running clang-tidy on %d source files' % len(clang_tidy_files))
   if clang_tidy_files:
     try:

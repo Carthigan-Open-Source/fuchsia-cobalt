@@ -2,24 +2,51 @@
 Checks: >
   -*,
   bugprone-*,
+
   clang-diagnostic-*,
   -clang-diagnostic-unused-command-line-argument,
+
   google-*,
   -google-runtime-references,
+
   misc-*,
   -misc-noexcept*,
+  -misc-unused-parameters,
+
   modernize-*,
+  -modernize-avoid-c-arrays,
   -modernize-deprecated-headers,
   -modernize-raw-string-literal,
   -modernize-return-braced-init-list,
+  -modernize-use-auto,
   -modernize-use-equals-delete,
   -modernize-use-trailing-return-type,
-  -modernize-avoid-c-arrays,
+
   performance-*,
   readability-*,
+  -readability-function-cognitive-complexity,
+  -readability-identifier-length,
   -readability-implicit-bool-conversion,
   -readability-isolate-declaration,
   -readability-uppercase-literal-suffix,
+  -readability-identifier-length,
+
+
+
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-narrowing-conversions,
+  -misc-no-recursion,
+  -modernize-avoid-bind,
+  -modernize-concat-nested-namespaces,
+  -performance-no-automatic-move,
+  -readability-container-data-pointer,
+  -readability-make-member-function-const,
+  -readability-qualified-auto,
+  -readability-redundant-string-init,
+
+
+
 WarningsAsErrors: '*'
 AnalyzeTemporaryDtors: false
 FormatStyle:     file
@@ -48,6 +75,8 @@ CheckOptions:
   - key:             modernize-replace-auto-ptr.IncludeStyle
     value:           llvm
   - key:             modernize-use-default-member-init.UseAssignment
+    value:           '1'
+  - key:             modernize-use-emplace.IgnoreImplicitConstructors
     value:           '1'
   - key:             modernize-use-nullptr.NullMacros
     value:           'NULL'

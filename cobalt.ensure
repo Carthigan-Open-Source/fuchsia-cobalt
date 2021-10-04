@@ -3,8 +3,8 @@
 # found in the LICENSE file.
 
 # Clang
-fuchsia/clang/${platform} goma
-fuchsia/sysroot/linux-amd64 git_revision:a4aaacde9d37ccf91a0f8dc8267cb7ad5d9be283
+fuchsia/third_party/clang/${platform} git_revision:92904cc68fbc1d000387b30accc8b05b3fe95daa
+fuchsia/third_party/sysroot/linux git_revision:c5efd58bb42b7c7ac763306ff7653d4e3edd922f
 
 # Rust
 fuchsia/rust/${platform} git_revision:be493fe8cc40c3d3f6030a1313c1ff747fce770d
