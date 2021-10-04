@@ -23,7 +23,7 @@ class SelectMostCommonAggregationProcedureTest : public testing::TestAggregation
     return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).ValueOrDie();
   }
 
-  std::unique_ptr<AggregationProcedure> GetProcedure(uint32_t metric_id, uint32_t report_index) {
+  std::unique_ptr<AggregationProcedure> GetProcedure(uint32_t metric_id, int report_index) {
     return std::make_unique<SelectMostCommonAggregationProcedure>(
         GetMetricDef(metric_id), GetReportDef(metric_id, report_index));
   }
@@ -31,7 +31,7 @@ class SelectMostCommonAggregationProcedureTest : public testing::TestAggregation
 
 TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
+  int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
 
   auto report = GetReportDef(metric_id, report_index);
   auto procedure = GetProcedure(metric_id, report_index);
@@ -52,7 +52,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
 
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNoEvents) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
+  int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
@@ -72,7 +72,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNo
 
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
+  int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
@@ -104,7 +104,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
 
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  uint32_t report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportIndex;
+  int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportIndex;
   auto procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;

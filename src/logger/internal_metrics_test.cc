@@ -12,7 +12,7 @@
 
 namespace cobalt::logger {
 
-constexpr int64_t kNumBytes = 123;
+constexpr size_t kNumBytes = 123;
 constexpr uint32_t kTestCustomerId = 1;
 constexpr uint32_t kTestProjectId = 2;
 constexpr uint32_t kMany = 100;

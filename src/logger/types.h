@@ -15,8 +15,7 @@
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
-namespace cobalt {
-namespace logger {
+namespace cobalt::logger {
 
 // A HistogramPtr provides a moveable way of passing the buckets of a Histogram.
 using HistogramPtr = std::unique_ptr<google::protobuf::RepeatedPtrField<HistogramBucket>>;
@@ -25,7 +24,6 @@ using HistogramPtr = std::unique_ptr<google::protobuf::RepeatedPtrField<Histogra
 // custom event.
 using EventValuesPtr = std::unique_ptr<google::protobuf::Map<std::string, CustomDimensionValue>>;
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_TYPES_H_

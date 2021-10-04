@@ -15,7 +15,7 @@ EnvelopeMaker::EnvelopeMaker(size_t max_bytes_each_observation, size_t max_num_b
     : max_bytes_each_observation_(max_bytes_each_observation), max_num_bytes_(max_num_bytes) {}
 
 ObservationStore::StoreStatus EnvelopeMaker::CanAddObservation(
-    const StoredObservation& observation) {
+    const StoredObservation& observation) const {
   size_t obs_size = observation.ByteSizeLong();
   if (obs_size > max_bytes_each_observation_) {
     VLOG(1) << "WARNING: An Observation that was too big was passed in to "
@@ -50,18 +50,18 @@ ObservationStore::StoreStatus EnvelopeMaker::StoreObservation(
 const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypter) {
   envelope_.Clear();
 
-  auto num_batches = batch_map_.size();
-  for (auto i = 0; i < num_batches; i++) {
+  int num_batches = static_cast<int>(batch_map_.size());
+  for (int i = 0; i < num_batches; i++) {
     envelope_.add_batch();
   }
 
-  auto i = num_batches;
+  int i = num_batches;
   for (const auto& batch : batch_map_) {
     i -= 1;
     ObservationBatch* observation_batch = envelope_.mutable_batch(i);
     *observation_batch->mutable_meta_data() = batch.second->meta_data();
-    for (const auto& obs : batch.second->observation()) {
-      auto obs_out = observation_batch->add_encrypted_observation();
+    for (const StoredObservation& obs : batch.second->observation()) {
+      EncryptedMessage* obs_out = observation_batch->add_encrypted_observation();
       if (obs.has_encrypted()) {
         *obs_out = obs.encrypted();
       } else if (obs.has_unencrypted()) {

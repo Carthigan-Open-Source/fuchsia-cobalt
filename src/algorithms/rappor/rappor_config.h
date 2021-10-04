@@ -65,7 +65,7 @@ struct BasicRapporConfig {
       return strings_;
     }
 
-    void set_int_range(uint32_t first, uint32_t last) {
+    void set_int_range(int32_t first, int32_t last) {
       case_ = kIntRangeCategories;
       int_range_.first = first;
       int_range_.last = last;

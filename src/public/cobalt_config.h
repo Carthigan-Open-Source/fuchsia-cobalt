@@ -153,17 +153,17 @@ struct UploadScheduleConfig {
 
 struct CobaltConfig {
   // |product_name|: The value to use for the |product_name| field of the SystemProfile.
-  std::string product_name = "";
+  std::string product_name;
 
   // |board_name_suggestion|: A suggestion for the value to use for the |board_name| field of the
   // SystemProfile. This may be ignored if SystemData is able to determine the board name directly.
   // A value of "" indicates that the caller has no information about board name, so one should be
   // guessed.
-  std::string board_name_suggestion = "";
+  std::string board_name_suggestion;
 
   // |version|: The version of the running system. The use of this field is system-specific. For
   // example on Fuchsia a possible value for |version| is "20190220_01_RC00".
-  std::string version = "";
+  std::string version;
 
   // |build_type|: The build type of the running system. The use of this field
   // is system-specific. Fuchsia can have possible values of "eng", "user", and

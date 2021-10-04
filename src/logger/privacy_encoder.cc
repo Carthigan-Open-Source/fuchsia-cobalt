@@ -371,8 +371,8 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
 
     auto count_min = CountMin<uint64_t>::MakeSketch(num_cells_per_hash, num_hashes);
     for (int i = 0; i < string_histogram.bucket_indices_size(); ++i) {
-      std::string string_hash =
-          observation.string_histogram().string_hashes(string_histogram.bucket_indices(i));
+      std::string string_hash = observation.string_histogram().string_hashes(
+          static_cast<int>(string_histogram.bucket_indices(i)));
       count_min.Increment(string_hash, string_histogram.bucket_counts(i));
     }
 

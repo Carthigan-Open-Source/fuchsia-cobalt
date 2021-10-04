@@ -38,17 +38,17 @@ class InternalMetrics {
   // Clearcut Uploader attempts or succeeds to upload observations from the
   // device.
   virtual void BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus upload_status,
-                             int64_t byte_count) = 0;
+                             size_t byte_count) = 0;
 
   // cobalt_internal::metrics::per_project_bytes_uploaded is logged when the
   // Shipping Manager attempts or succeeds to store observations on the device.
   virtual void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status,
-                             int64_t byte_count, uint32_t customer_id, uint32_t project_id) = 0;
+                             size_t byte_count, uint32_t customer_id, uint32_t project_id) = 0;
 
   // cobalt_internal::metrics::per_project_bytes_stored is logged when the
   // Observation Store attempts or succeeds to store observations on the device.
   virtual void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status,
-                           int64_t byte_count, uint32_t customer_id, uint32_t project_id) = 0;
+                           size_t byte_count, uint32_t customer_id, uint32_t project_id) = 0;
 
   // cobalt_internal::metrics::idle_observation_upload is logged when the
   // Shipping Manager encrypts and uploads observations.
@@ -78,8 +78,8 @@ class InternalMetrics {
 
   // cobalt_internal::metrics::storage_usage is used to track how much data is stored per-class on
   // disk.
-  virtual void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) = 0;
-  void TrackDiskUsage(StorageClass storage_class, int64_t bytes) {
+  virtual void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) = 0;
+  void TrackDiskUsage(StorageClass storage_class, size_t bytes) {
     TrackDiskUsage(storage_class, bytes, -1);
   }
 
@@ -104,12 +104,12 @@ class NoOpInternalMetrics : public InternalMetrics {
                     const Project& project) override {}
 
   void BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus upload_status,
-                     int64_t byte_count) override {}
+                     size_t byte_count) override {}
 
-  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, int64_t byte_count,
+  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, size_t byte_count,
                      uint32_t customer_id, uint32_t project_id) override {}
 
-  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, int64_t byte_count,
+  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, size_t byte_count,
                    uint32_t customer_id, uint32_t project_id) override {}
 
   void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) override {}
@@ -123,7 +123,7 @@ class NoOpInternalMetrics : public InternalMetrics {
   void SetSoftwareDistributionInfoCalled(
       SetSoftwareDistributionInfoCalledEventCodes event_codes) override {}
 
-  void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override {}
+  void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {}
 
   void Flush() override {}
 
@@ -143,12 +143,12 @@ class InternalMetricsImpl : public InternalMetrics {
                     const Project& project) override;
 
   void BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus upload_status,
-                     int64_t byte_count) override;
+                     size_t byte_count) override;
 
-  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, int64_t byte_count,
+  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, size_t byte_count,
                      uint32_t customer_id, uint32_t project_id) override;
 
-  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, int64_t byte_count,
+  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, size_t byte_count,
                    uint32_t customer_id, uint32_t project_id) override;
 
   void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) override;
@@ -162,7 +162,7 @@ class InternalMetricsImpl : public InternalMetrics {
   void SetSoftwareDistributionInfoCalled(
       SetSoftwareDistributionInfoCalledEventCodes event_codes) override;
 
-  void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override;
+  void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override;
 
   void Flush() override;
 
@@ -217,20 +217,20 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
   }
 
   void BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus upload_status,
-                     int64_t byte_count) override {
+                     size_t byte_count) override {
     if (!paused_) {
       wrapped_internal_metrics_->BytesUploaded(upload_status, byte_count);
     }
   }
 
-  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, int64_t byte_count,
+  void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, size_t byte_count,
                      uint32_t customer_id, uint32_t project_id) override {
     if (!paused_) {
       wrapped_internal_metrics_->BytesUploaded(upload_status, byte_count, customer_id, project_id);
     }
   }
 
-  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, int64_t byte_count,
+  void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, size_t byte_count,
                    uint32_t customer_id, uint32_t project_id) override {
     if (!paused_) {
       wrapped_internal_metrics_->BytesStored(upload_status, byte_count, customer_id, project_id);
@@ -264,7 +264,7 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
     }
   }
 
-  void TrackDiskUsage(StorageClass storage_class, int64_t bytes, int64_t max_bytes) override {
+  void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {
     if (!paused_) {
       wrapped_internal_metrics_->TrackDiskUsage(storage_class, bytes, max_bytes);
     }

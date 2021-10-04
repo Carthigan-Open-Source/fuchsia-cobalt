@@ -5,8 +5,7 @@
 #ifndef COBALT_SRC_LOGGER_STATUS_H_
 #define COBALT_SRC_LOGGER_STATUS_H_
 
-namespace cobalt {
-namespace logger {
+namespace cobalt::logger {
 
 // Status codes returned by various methods in the logger package.
 enum Status {
@@ -29,7 +28,6 @@ enum Status {
   kOther = 5
 };
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_STATUS_H_

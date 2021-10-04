@@ -11,8 +11,7 @@
 
 #include "src/logging.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 // Given a proto message, populates a string with the base64 encoding of the
 // serialized message and returns |true| on success. Logs an error and returns
@@ -20,7 +19,6 @@ namespace util {
 bool SerializeToBase64(const ::google::protobuf::MessageLite& message,
                        std::string* encoded_message);
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_PROTO_UTIL_H_

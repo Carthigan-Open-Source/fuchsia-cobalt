@@ -49,7 +49,7 @@ std::string BinaryStringToData(const std::string& binary_string) {
   uint8_t bit_mask = 1 << (bits_per_byte - 1);
   for (char c : binary_string) {
     if (c == '1') {
-      result[byte_index] |= bit_mask;
+      result[byte_index] = static_cast<char>(static_cast<uint8_t>(result[byte_index]) | bit_mask);
     }
     bit_mask >>= 1;
     if (bit_mask == 0) {

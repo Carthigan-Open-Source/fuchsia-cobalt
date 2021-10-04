@@ -34,18 +34,6 @@ Checks: >
 
 
   -bugprone-easily-swappable-parameters,
-  -bugprone-implicit-widening-of-multiplication-result,
-  -bugprone-narrowing-conversions,
-  -misc-no-recursion,
-  -modernize-avoid-bind,
-  -modernize-concat-nested-namespaces,
-  -performance-no-automatic-move,
-  -readability-container-data-pointer,
-  -readability-make-member-function-const,
-  -readability-qualified-auto,
-  -readability-redundant-string-init,
-
-
 
 WarningsAsErrors: '*'
 AnalyzeTemporaryDtors: false

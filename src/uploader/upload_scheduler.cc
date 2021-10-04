@@ -37,7 +37,7 @@ std::chrono::seconds UploadScheduler::Interval() {
       current_interval_ = target_interval_;
     }
   }
-  int interval_count = std::chrono::duration_cast<std::chrono::seconds>(interval).count();
+  int64_t interval_count = std::chrono::duration_cast<std::chrono::seconds>(interval).count();
   if (interval_count == 0) {
     return interval;
   }

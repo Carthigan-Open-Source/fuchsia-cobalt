@@ -26,7 +26,9 @@ using TimeInfo = util::TimeInfo;
 class NumericStatAggregationProcedureTest
     : public testing::TestAggregationProcedure,
       public ::testing::WithParamInterface<
-          std::tuple<std::string, int64_t, int64_t, std::vector<int64_t>, int64_t>> {
+          std::tuple<std::string /* test name */, int /* 7-day report index */,
+                     int /* hourly-value report index */, std::vector<int64_t> /* value sequence */,
+                     int64_t /* expected value */>> {
  public:
   void LogIntegerSequence(const std::vector<int64_t> &values, util::TimeInfo time_info,
                           AggregationProcedure *procedure, ReportAggregate *aggregate) {
@@ -157,9 +159,9 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
   ReportAggregate report_aggregate;
   const uint32_t kDayIndex = 7;
 
-  uint32_t window_size = integer_sequence.size() / kDayIndex;
+  int64_t window_size = static_cast<int64_t>(integer_sequence.size()) / kDayIndex;
   std::vector<int64_t> window;
-  for (uint32_t day = 0; day < kDayIndex; day++) {
+  for (int64_t day = 0; day < kDayIndex; day++) {
     if (day != kDayIndex - 1) {
       window.assign(integer_sequence.begin() + (window_size * day),
                     integer_sequence.begin() + (window_size * (day + 1)));

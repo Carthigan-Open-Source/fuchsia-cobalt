@@ -42,8 +42,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace cobalt {
-namespace config {
+namespace cobalt::config {
 
 // This is the mask for pulling event codes out of packed event codes.
 constexpr uint64_t kEventCodeMask = 0b1111111111;
@@ -120,7 +119,6 @@ uint64_t PackEventCodes(const Iterator& event_codes) {
   return packed_event_codes;
 }
 
-}  // namespace config
-}  // namespace cobalt
+}  // namespace cobalt::config
 
 #endif  // COBALT_SRC_REGISTRY_PACKED_EVENT_CODES_H_

@@ -151,13 +151,15 @@ uint32_t CalendarDateToDayIndex(const CalendarDate& calendar_date) {
   return era * kNumDaysPerEra + doe - kEpochOffset;
 }
 
-time_t MidnightUtcFromDayIndex(uint32_t day_index) { return day_index * kNumUnixSecondsPerDay; }
+time_t MidnightUtcFromDayIndex(uint32_t day_index) {
+  return static_cast<time_t>(day_index) * kNumUnixSecondsPerDay;
+}
 
 CalendarDate DayIndexToCalendarDate(uint32_t day_index) {
   // This function is an inverse to CalendarDateToDayIndex.
   // But because gmtime_r is a standard function unlike timegm, we
   // use the more straightforward implementation in this direction.
-  time_t unix_time = day_index * kNumUnixSecondsPerDay;
+  time_t unix_time = static_cast<time_t>(day_index) * kNumUnixSecondsPerDay;
   TimeStruct time_struct;
   gmtime_r(&unix_time, &time_struct);
   return TimeStructToCalendarDate(time_struct);
@@ -205,7 +207,9 @@ int64_t ToUnixSeconds(std::chrono::system_clock::time_point t) {
   return (std::chrono::duration_cast<std::chrono::seconds>(t.time_since_epoch())).count();
 }
 
-int64_t DayIndexToUnixSeconds(uint32_t day_index) { return day_index * kNumUnixSecondsPerDay; }
+int64_t DayIndexToUnixSeconds(uint32_t day_index) {
+  return static_cast<int64_t>(day_index) * kNumUnixSecondsPerDay;
+}
 
 // Returns the given number of seconds since the Unix epoch as a time_point.
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds) {

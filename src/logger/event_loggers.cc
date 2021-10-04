@@ -108,7 +108,7 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
     return "";
   }
 
-  auto event = event_record.event();
+  Event* event = event_record.event();
 
   std::stringstream ss;
   ss << "Day index: " << event->day_index() << std::endl;
@@ -778,8 +778,8 @@ Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
   // overflow buckets.
   num_valid_buckets += 2;
 
-  size_t num_provided_buckets = int_histogram_event.buckets_size();
-  for (auto i = 0u; i < num_provided_buckets; i++) {
+  int num_provided_buckets = int_histogram_event.buckets_size();
+  for (int i = 0; i < num_provided_buckets; i++) {
     if (int_histogram_event.buckets(i).index() >= num_valid_buckets) {
       LOG(ERROR) << "The provided histogram is invalid. The index value of "
                  << int_histogram_event.buckets(i).index() << " in position " << i
@@ -908,8 +908,8 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
   // overflow buckets.
   num_valid_buckets += 2;
 
-  size_t num_provided_buckets = integer_histogram_event.buckets_size();
-  for (auto i = 0u; i < num_provided_buckets; ++i) {
+  int num_provided_buckets = integer_histogram_event.buckets_size();
+  for (int i = 0; i < num_provided_buckets; ++i) {
     if (integer_histogram_event.buckets(i).index() >= num_valid_buckets) {
       LOG(ERROR) << "The provided histogram is invalid. The index value of "
                  << integer_histogram_event.buckets(i).index() << " in position " << i

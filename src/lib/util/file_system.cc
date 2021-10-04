@@ -8,6 +8,7 @@
 
 namespace cobalt::util {
 
+// NOLINTNEXTLINE(misc-no-recursion)
 bool FileSystem::DeleteRecursive(const std::string &directory) {
   auto children = ListFiles(directory).ConsumeValueOr({});
   for (const auto &child : children) {

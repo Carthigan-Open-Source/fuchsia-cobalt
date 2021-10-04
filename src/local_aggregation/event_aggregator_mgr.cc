@@ -44,9 +44,7 @@ EventAggregatorManager::EventAggregatorManager(const CobaltConfig& cfg, util::Fi
 void EventAggregatorManager::Start(std::unique_ptr<util::SystemClockInterface> clock) {
   auto locked = protected_worker_thread_controller_.lock();
   locked->shut_down = false;
-  std::thread t(std::bind(
-      [this](std::unique_ptr<util::SystemClockInterface>& clock) { this->Run(std::move(clock)); },
-      std::move(clock)));
+  std::thread t([this, clock = std::move(clock)]() mutable { this->Run(std::move(clock)); });
   worker_thread_ = std::move(t);
 }
 

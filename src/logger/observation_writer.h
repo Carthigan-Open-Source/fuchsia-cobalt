@@ -14,8 +14,7 @@
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/pb/observation.pb.h"
 
-namespace cobalt {
-namespace logger {
+namespace cobalt::logger {
 
 // The ObservationWriter encrypts Observations and writes them to the
 // ObservationStore.
@@ -65,7 +64,6 @@ class ObservationWriter {
   mutable crypto::Random random_;
 };
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_OBSERVATION_WRITER_H_

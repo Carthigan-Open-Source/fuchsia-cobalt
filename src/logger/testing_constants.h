@@ -32,9 +32,7 @@
 // Namespace: cobalt::logger::testing::cobalt_1_1_migration
 #include "src/logger/test_registries/cobalt1.1_migration_registry.cb.h"
 
-namespace cobalt {
-namespace logger {
-namespace testing {
+namespace cobalt::logger::testing {
 
 // Constants specific to the registry defined in
 // test_registries/all_report_types_test_registry.yaml
@@ -300,8 +298,6 @@ constexpr MetricReportId kComponentMetricReportId =
 
 }  // namespace cobalt_new
 
-}  // namespace testing
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger::testing
 
 #endif  // COBALT_SRC_LOGGER_TESTING_CONSTANTS_H_

@@ -133,7 +133,7 @@ Status UndatedEventManager::FlushSavedRecord(
 }
 
 int UndatedEventManager::NumSavedEvents() const {
-  return protected_saved_records_fields_.const_lock()->saved_records_.size();
+  return static_cast<int>(protected_saved_records_fields_.const_lock()->saved_records_.size());
 }
 
 }  // namespace cobalt::logger

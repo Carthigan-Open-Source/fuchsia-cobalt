@@ -612,7 +612,7 @@ TEST_F(IntHistogramEventLoggerTest, Log) {
   EXPECT_EQ(47u, histogram_observation.event_code());
   EXPECT_EQ(histogram_observation.component_name_hash().size(), 32u);
   EXPECT_EQ(static_cast<size_t>(histogram_observation.buckets_size()), indices.size());
-  for (auto i = 0u; i < indices.size(); i++) {
+  for (int i = 0; i < indices.size(); i++) {
     const auto& bucket = histogram_observation.buckets(i);
     EXPECT_EQ(bucket.index(), indices[i]);
     EXPECT_EQ(bucket.count(), counts[i]);
@@ -1401,26 +1401,26 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
 
     switch (metric_type) {
       case (MetricDefinition::EVENT_COUNT): {
-        auto event = event_record->event()->mutable_event_count_event();
+        EventCountEvent* event = event_record->event()->mutable_event_count_event();
         event->set_component("test");
         event->set_period_duration_micros(10);
         event->set_count(1);
         break;
       }
       case (MetricDefinition::ELAPSED_TIME): {
-        auto event = event_record->event()->mutable_elapsed_time_event();
+        ElapsedTimeEvent* event = event_record->event()->mutable_elapsed_time_event();
         event->set_component("test");
         event->set_elapsed_micros(10);
         break;
       }
       case (MetricDefinition::MEMORY_USAGE): {
-        auto event = event_record->event()->mutable_memory_usage_event();
+        MemoryUsageEvent* event = event_record->event()->mutable_memory_usage_event();
         event->set_component("test");
         event->set_bytes(10);
         break;
       }
       case (MetricDefinition::FRAME_RATE): {
-        auto event = event_record->event()->mutable_frame_rate_event();
+        FrameRateEvent* event = event_record->event()->mutable_frame_rate_event();
         event->set_component("test");
         event->set_frames_per_1000_seconds(10);
         break;
@@ -1658,23 +1658,23 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
 
     switch (metric_type) {
       case (MetricDefinition::OCCURRENCE): {
-        auto event = event_record->event()->mutable_occurrence_event();
+        OccurrenceEvent* event = event_record->event()->mutable_occurrence_event();
         event->set_count(1);
         break;
       }
       case (MetricDefinition::INTEGER): {
-        auto event = event_record->event()->mutable_integer_event();
+        IntegerEvent* event = event_record->event()->mutable_integer_event();
         event->set_value(10);
         break;
       }
       case (MetricDefinition::INTEGER_HISTOGRAM): {
-        auto event = event_record->event()->mutable_integer_histogram_event();
+        IntegerHistogramEvent* event = event_record->event()->mutable_integer_histogram_event();
         event->mutable_buckets()->Swap(
             testing::NewHistogram({0, 1, 2, 3}, {100, 101, 102, 103}).get());
         break;
       }
       case (MetricDefinition::STRING): {
-        auto event = event_record->event()->mutable_string_event();
+        StringEvent* event = event_record->event()->mutable_string_event();
         event->set_string_value("component4");
         break;
       }

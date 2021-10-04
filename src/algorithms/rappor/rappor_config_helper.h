@@ -10,8 +10,7 @@
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
-namespace cobalt {
-namespace rappor {
+namespace cobalt::rappor {
 
 class RapporConfigHelper {
  public:
@@ -37,7 +36,6 @@ class RapporConfigHelper {
   static size_t BasicRapporNumCategories(const MetricDefinition& metric_definition);
 };
 
-}  // namespace rappor
-}  // namespace cobalt
+}  // namespace cobalt::rappor
 
 #endif  // COBALT_SRC_ALGORITHMS_RAPPOR_RAPPOR_CONFIG_HELPER_H_

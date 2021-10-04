@@ -5,6 +5,7 @@
 #include "src/lib/clearcut/uploader.h"
 
 #include <chrono>
+#include <cstddef>
 #include <thread>
 
 #include <gtest/gtest.h>
@@ -25,7 +26,7 @@ using std::chrono::steady_clock;
 namespace {
 
 constexpr char kFakeClearcutURL[] = "http://test.com";
-constexpr int64_t kUploadTimeoutMillis = 31 * 1000;
+constexpr int64_t kUploadTimeoutMillis = static_cast<const int64_t>(31 * 1000);
 constexpr int64_t kInitialBackoffMillisForTest = 250;
 constexpr std::chrono::milliseconds kFakeClockIncrement(1);
 
@@ -46,7 +47,7 @@ class FakeHttpClient : public HTTPClient {
 
     LogRequest req;
     req.ParseFromString(request.body);
-    for (auto &event : req.log_event()) {
+    for (const LogEvent &event : req.log_event()) {
       seen_event_codes.insert(event.event_code());
     }
 
@@ -98,7 +99,7 @@ class UploaderTest : public ::testing::Test {
   void SetUp() override { DoSetUp(kUploadTimeoutMillis); }
 
  public:
-  Status UploadClearcutDemoEvent(uint32_t event_code, int32_t max_retries = 1) {
+  [[nodiscard]] Status UploadClearcutDemoEvent(int32_t event_code, int32_t max_retries = 1) const {
     LogRequest request;
     constexpr int32_t kClearcutDemoSource = 12345;
     request.set_log_source(kClearcutDemoSource);
@@ -107,11 +108,11 @@ class UploaderTest : public ::testing::Test {
     return status;
   }
 
-  std::chrono::steady_clock::time_point get_pause_uploads_until() {
+  [[nodiscard]] std::chrono::steady_clock::time_point get_pause_uploads_until() const {
     return uploader->pause_uploads_until_;
   }
 
-  bool SawEventCode(uint32_t event_code) {
+  [[nodiscard]] bool SawEventCode(uint32_t event_code) const {
     return client->seen_event_codes.find(event_code) != client->seen_event_codes.end();
   }
 

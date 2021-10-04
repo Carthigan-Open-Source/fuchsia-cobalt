@@ -49,7 +49,7 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
 
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
   uint32_t metric_id = kIntegerMetricMetricId;
-  uint32_t report_index = kIntegerMetricFleetwideHistogramsReportIndex;
+  int report_index = kIntegerMetricFleetwideHistogramsReportIndex;
   auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
@@ -65,7 +65,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
 
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHistogram) {
   uint32_t metric_id = kIntegerHistogramMetricMetricId;
-  uint32_t report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
+  int report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
   auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
@@ -82,7 +82,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHist
 
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger) {
   uint32_t metric_id = kIntegerMetricMetricId;
-  uint32_t report_index = kIntegerMetricFleetwideHistogramsReportIndex;
+  int report_index = kIntegerMetricFleetwideHistogramsReportIndex;
   auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
@@ -113,7 +113,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
 
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksIntegerHistogram) {
   uint32_t metric_id = kIntegerHistogramMetricMetricId;
-  uint32_t report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
+  int report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
   auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
@@ -138,7 +138,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
   ASSERT_EQ(observation->index_histogram().index_histograms_size(), kNumEventCodes);
 
   for (const auto& value : observation->index_histogram().index_histograms()) {
-    for (uint32_t i = 0; i < value.bucket_indices_size(); i++) {
+    for (int i = 0; i < value.bucket_indices_size(); i++) {
       uint64_t expected_value = kLoggedHistogram.at(value.bucket_indices(i));
       ASSERT_EQ(expected_value, value.bucket_counts(i));
     }

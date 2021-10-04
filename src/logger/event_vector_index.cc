@@ -93,7 +93,7 @@ lib::statusor::StatusOr<uint64_t> EventVectorToIndex(std::vector<uint32_t> event
     CB_ASSIGN_OR_RETURN(uint32_t index, EventCodeToIndexForDimension(
                                             event_vector[i], metric_def.metric_dimensions(i)));
     result += index * multiplier;
-    multiplier *= GetNumEventCodes(metric_def.metric_dimensions(i));
+    multiplier *= GetNumEventCodes(metric_def.metric_dimensions(static_cast<int>(i)));
   }
 
   return result;
@@ -108,7 +108,7 @@ lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
     divisor *= GetNumEventCodes(dim);
   }
 
-  for (int64_t i = static_cast<int64_t>(metric_dimensions.size()) - 1; i >= 0; --i) {
+  for (int i = metric_dimensions.size() - 1; i >= 0; --i) {
     divisor /= GetNumEventCodes(metric_dimensions[i]);
     CB_ASSIGN_OR_RETURN(uint32_t decoded_event_code,
                         EventCodeFromIndexForDimension(index / divisor, metric_dimensions[i]));

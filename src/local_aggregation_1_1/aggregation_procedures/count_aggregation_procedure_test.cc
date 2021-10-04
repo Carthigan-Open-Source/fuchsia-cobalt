@@ -51,7 +51,7 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
 
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  uint32_t report_index = kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex;
+  int report_index = kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex;
   auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;
@@ -82,7 +82,7 @@ TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
 
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorksCountAsInt) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  uint32_t report_index = kOccurrenceMetricHourlyDeviceHistogramsReportIndex;
+  int report_index = kOccurrenceMetricHourlyDeviceHistogramsReportIndex;
   auto procedure = GetProcedureFor(metric_id, report_index);
 
   ReportAggregate aggregate;

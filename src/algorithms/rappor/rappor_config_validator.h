@@ -13,8 +13,7 @@
 #include "src/algorithms/rappor/rappor_config.h"
 #include "src/pb/observation.pb.h"
 
-namespace cobalt {
-namespace rappor {
+namespace cobalt::rappor {
 
 class RapporConfigValidator {
  public:
@@ -23,13 +22,13 @@ class RapporConfigValidator {
 
   ~RapporConfigValidator() = default;
 
-  float prob_0_becomes_1() { return prob_0_becomes_1_; }
+  [[nodiscard]] float prob_0_becomes_1() const { return prob_0_becomes_1_; }
 
-  float prob_1_stays_1() { return prob_1_stays_1_; }
+  [[nodiscard]] float prob_1_stays_1() const { return prob_1_stays_1_; }
 
-  bool valid() { return valid_; }
+  [[nodiscard]] bool valid() const { return valid_; }
 
-  uint32_t num_bits() { return num_bits_; }
+  [[nodiscard]] uint32_t num_bits() const { return num_bits_; }
 
   // Returns the bit-index of |category| or -1 if |category| is not one of the
   // basic RAPPOR categories.
@@ -57,7 +56,6 @@ class RapporConfigValidator {
   std::vector<ValuePart> categories_;
 };
 
-}  // namespace rappor
-}  // namespace cobalt
+}  // namespace cobalt::rappor
 
 #endif  // COBALT_SRC_ALGORITHMS_RAPPOR_RAPPOR_CONFIG_VALIDATOR_H_

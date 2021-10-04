@@ -59,7 +59,7 @@ static Status MakeError(const char* filename, int line, cobalt::util::StatusCode
     LOG(ERROR) << "Cannot create error with status OK";
     code = cobalt::util::StatusCode::UNKNOWN;
   }
-  const Status status = MakeStatus(code, message);
+  Status status = MakeStatus(code, message);
   if (should_log) {
     LogError(status, filename, line, log_severity, should_log_stack_trace);
   }

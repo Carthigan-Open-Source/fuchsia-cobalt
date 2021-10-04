@@ -217,7 +217,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
 
   // IsDisabled returns true if the ObservationStore is disabled and should ignore incoming
   // observations, by returning kOk and not storing the data.
-  bool IsDisabled() { return is_disabled_; }
+  bool IsDisabled() const { return is_disabled_; }
 
   // DeleteData removes all stored Observations from the device. After this method is called, a call
   // to Size() or TakeNextEnvelopeHolder() will return 0 and nullptr respectively.

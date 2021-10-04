@@ -62,7 +62,7 @@ TEST(GetNumEventCodesTest, MaxEventCode) {
 TEST(GetNumEventVectorsTest, AllDimensionTypes) {
   google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> metric_dimensions;
 
-  auto dimension = metric_dimensions.Add();
+  MetricDefinition::MetricDimension *dimension = metric_dimensions.Add();
   dimension->set_dimension("dimension_consecutive");
   (*dimension->mutable_event_codes())[0] = "dim_0";
   (*dimension->mutable_event_codes())[1] = "dim_1";
@@ -212,14 +212,14 @@ TEST(EventCodeFromIndexForDimensionTest, InvalidIndexMaxEventCode) {
 TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   MetricDefinition metric_def;
   // A dimension with no max_event_code and consecutive enumerated event codes.
-  auto dim_0 = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim_0 = metric_def.add_metric_dimensions();
   dim_0->set_dimension("dimension_consecutive");
   (*dim_0->mutable_event_codes())[0] = "code_0";
   (*dim_0->mutable_event_codes())[1] = "code_1";
   (*dim_0->mutable_event_codes())[2] = "code_2";
 
   // A dimension with no max_event_code and consecutive enumerated event codes.
-  auto dim_1 = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim_1 = metric_def.add_metric_dimensions();
   dim_1->set_dimension("dimension_non_consecutive");
   (*dim_1->mutable_event_codes())[0] = "code_0";
   (*dim_1->mutable_event_codes())[100] = "code_1";
@@ -229,7 +229,7 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   std::vector<uint32_t> non_consecutive_codes = {0, 100, 200, 300};
 
   // A dimension with a max_event_code.
-  auto dim_2 = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim_2 = metric_def.add_metric_dimensions();
   dim_2->set_dimension("dimension_max_event_code");
   dim_2->set_max_event_code(10);
   (*dim_2->mutable_event_codes())[1] = "code_0";
@@ -265,7 +265,7 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
 // supplied event vector is not equal to the number of metric dimensions.
 TEST(EventVectorToIndexTest, WrongEventVectorSize) {
   MetricDefinition metric_def;
-  auto dimension = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dimension = metric_def.add_metric_dimensions();
   dimension->set_dimension("dimension_consecutive");
   (*dimension->mutable_event_codes())[0] = "dim_0";
   (*dimension->mutable_event_codes())[1] = "dim_1";
@@ -293,7 +293,7 @@ TEST(EventVectorToIndexTest, WrongEventVectorSize) {
 // definition.
 TEST(EventVectorFromIndexTest, InvalidEventVectorIndex) {
   MetricDefinition metric_def;
-  auto dimension = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dimension = metric_def.add_metric_dimensions();
   dimension->set_dimension("dimension_consecutive");
   (*dimension->mutable_event_codes())[0] = "dim_0";
   (*dimension->mutable_event_codes())[1] = "dim_1";

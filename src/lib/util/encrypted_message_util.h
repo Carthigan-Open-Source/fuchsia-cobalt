@@ -21,8 +21,7 @@
 #include "src/lib/statusor/statusor.h"
 #include "src/pb/encrypted_message.pb.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 // EncryptedMessageMaker is used by the Encoder to encrypt protocol buffer
 // messages before sending them to the Shuffler (and then to the Analyzer).
@@ -75,7 +74,6 @@ class UnencryptedMessageMaker : public EncryptedMessageMaker {
   }
 };
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_ENCRYPTED_MESSAGE_UTIL_H_

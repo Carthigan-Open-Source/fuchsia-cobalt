@@ -272,7 +272,7 @@ TEST_F(EncoderTest, EncodeHistogramObservation) {
   EXPECT_EQ(kEventCode, obs.event_code());
   EXPECT_TRUE(obs.component_name_hash().empty());
   EXPECT_EQ(static_cast<size_t>(obs.buckets_size()), indices.size());
-  for (auto i = 0u; i < indices.size(); i++) {
+  for (auto i = 0; i < indices.size(); i++) {
     const auto& bucket = obs.buckets(i);
     EXPECT_EQ(bucket.index(), indices[i]);
     EXPECT_EQ(bucket.count(), counts[i]);

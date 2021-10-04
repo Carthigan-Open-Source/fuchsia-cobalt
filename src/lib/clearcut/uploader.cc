@@ -92,7 +92,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
   // us later. Here we keep an escaped copy of the request body just in case we need to use it
   // in an error log message later.
   std::string escaped_request_body;
-  uint32_t request_body_size;  // Needed for metrics on successful requests after Post() move.
+  size_t request_body_size;  // Needed for metrics on successful requests after Post() move.
   {
     HTTPRequest request(url_);
     if (!log_request->SerializeToString(&request.body)) {

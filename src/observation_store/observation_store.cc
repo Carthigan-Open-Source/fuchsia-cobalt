@@ -21,7 +21,8 @@ ObservationStore::ObservationStore(size_t max_bytes_per_observation, size_t max_
     : max_bytes_per_observation_(max_bytes_per_observation),
       max_bytes_per_envelope_(max_bytes_per_envelope),
       max_bytes_total_(max_bytes_total),
-      almost_full_threshold_(kAlmostFullThreshold * max_bytes_total_) {
+      almost_full_threshold_(
+          std::lround(kAlmostFullThreshold * static_cast<float>(max_bytes_total_))) {
   CHECK_LE(max_bytes_per_observation_, max_bytes_per_envelope_);
   CHECK_LE(max_bytes_per_envelope_, max_bytes_total_);
   CHECK_LE(0, max_bytes_per_envelope_);

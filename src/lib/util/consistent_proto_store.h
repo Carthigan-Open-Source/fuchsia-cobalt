@@ -13,8 +13,7 @@
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/status.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 // ConsistentProtoStore is a persistent store of a single protocol buffer
 // message that guarantees consistent updates.
@@ -67,7 +66,6 @@ class ConsistentProtoStore {
   FileSystem *fs_;
 };
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_CONSISTENT_PROTO_STORE_H_

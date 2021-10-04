@@ -5,14 +5,10 @@
 #ifndef COBALT_SRC_LIB_CRYPTO_UTIL_TYPES_H_
 #define COBALT_SRC_LIB_CRYPTO_UTIL_TYPES_H_
 
-namespace cobalt {
-
-namespace crypto {
+namespace cobalt::crypto {
 
 using byte = unsigned char;
 
-}  // namespace crypto
-
-}  // namespace cobalt
+}  // namespace cobalt::crypto
 
 #endif  // COBALT_SRC_LIB_CRYPTO_UTIL_TYPES_H_

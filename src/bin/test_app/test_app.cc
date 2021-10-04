@@ -91,9 +91,9 @@ DEFINE_string(aggregated_obs_history_backup_file, "",
 
 namespace {
 
-constexpr size_t kMaxBytesPerObservation = 100 * 1024;
-constexpr size_t kMaxBytesPerEnvelope = 1024 * 1024;
-constexpr size_t kMaxBytesTotal = 10 * 1024 * 1024;
+constexpr size_t kMaxBytesPerObservation = size_t{100} * 1024;
+constexpr size_t kMaxBytesPerEnvelope = size_t{1024} * 1024;
+constexpr size_t kMaxBytesTotal = size_t{10} * 1024 * 1024;
 const std::chrono::seconds kDeadlinePerSendAttempt(60);
 
 // Prints help for the interactive mode.
@@ -479,7 +479,7 @@ TestApp::TestApp(std::unique_ptr<LoggerFactory> logger_factory,
 }
 
 bool TestApp::SetMetric(const std::string& metric_name) {
-  auto metric = logger_factory_->project_context()->GetMetric(metric_name);
+  const MetricDefinition* metric = logger_factory_->project_context()->GetMetric(metric_name);
   if (!metric) {
     (*ostream_) << "There is no metric named '" << metric_name << "' in  project "
                 << logger_factory_->project_context()->DebugString() << "." << std::endl

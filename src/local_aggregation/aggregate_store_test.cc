@@ -426,11 +426,11 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto event_count_event = event_record->event()->mutable_event_count_event();
+    EventCountEvent* event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
     event_count_event->add_event_code(event_code);
     event_count_event->set_count(count);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -458,11 +458,11 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
+    ElapsedTimeEvent* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
     elapsed_time_event->add_event_code(event_code);
     elapsed_time_event->set_elapsed_micros(micros);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -490,12 +490,12 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto frame_rate_event = event_record->event()->mutable_frame_rate_event();
+    FrameRateEvent* frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
     frame_rate_event->add_event_code(event_code);
-    int64_t frames_per_1000_seconds = std::round(fps * 1000.0);
+    int64_t frames_per_1000_seconds = std::lround(fps * 1000.0);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -524,13 +524,13 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto memory_usage_event = event_record->event()->mutable_memory_usage_event();
+    MemoryUsageEvent* memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
     for (auto event_code : event_codes) {
       memory_usage_event->add_event_code(event_code);
     }
     memory_usage_event->set_bytes(bytes);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -1087,7 +1087,7 @@ TEST_F(AggregateStoreTest, MaybeUpgradeLocalAggregateStoreUnsupported) {
 // should be moved to aggregation_window, preserving their order.
 TEST_F(AggregateStoreTest, MaybeUpgradeLocalAggregateStoreFromV0) {
   const uint32_t kVersionZero = 0;
-  const std::vector<uint32_t> kWindowSizes = {1, 7, 30};
+  const std::vector<int32_t> kWindowSizes = {1, 7, 30};
   const std::string kKey = "some_report_key";
 
   // Make a v0 LocalAggregateStore with one report.
@@ -1101,7 +1101,7 @@ TEST_F(AggregateStoreTest, MaybeUpgradeLocalAggregateStoreFromV0) {
   // Make the expected upgraded store.
   auto expected_store = MakeNewLocalAggregateStore(kCurrentLocalAggregateStoreVersion);
   ReportAggregates expected_report_aggregates;
-  for (auto window_size : kWindowSizes) {
+  for (int32_t window_size : kWindowSizes) {
     *expected_report_aggregates.mutable_aggregation_config()->add_aggregation_window() =
         MakeDayWindow(window_size);
   }

@@ -87,23 +87,23 @@ bool ValidateEventType(Event::TypeCase expected_event_type, const Event& event) 
 }  // namespace
 
 Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id, const EventRecord& event_record) {
-  auto* event = event_record.event();
+  Event* event = event_record.event();
   if (!ValidateEventType(Event::kEventOccurredEvent, *event)) {
     return kInvalidArguments;
   }
-  auto* metric = event_record.metric();
+  const MetricDefinition* metric = event_record.metric();
   return aggregate_store_->SetActive(metric->customer_id(), metric->project_id(), metric->id(),
                                      report_id, event->event_occurred_event().event_code(),
                                      event->day_index());
 }
 
 Status EventAggregator::AddEventCountEvent(uint32_t report_id, const EventRecord& event_record) {
-  auto* event = event_record.event();
+  Event* event = event_record.event();
   if (!ValidateEventType(Event::kEventCountEvent, *event)) {
     return kInvalidArguments;
   }
 
-  auto* metric = event_record.metric();
+  const MetricDefinition* metric = event_record.metric();
   const EventCountEvent& event_count_event = event->event_count_event();
 
   return aggregate_store_->UpdateNumericAggregate(
@@ -113,12 +113,12 @@ Status EventAggregator::AddEventCountEvent(uint32_t report_id, const EventRecord
 }
 
 Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id, const EventRecord& event_record) {
-  auto* event = event_record.event();
+  Event* event = event_record.event();
   if (!ValidateEventType(Event::kElapsedTimeEvent, *event)) {
     return kInvalidArguments;
   }
 
-  auto* metric = event_record.metric();
+  const MetricDefinition* metric = event_record.metric();
   const ElapsedTimeEvent& elapsed_time_event = event->elapsed_time_event();
 
   return aggregate_store_->UpdateNumericAggregate(
@@ -128,11 +128,11 @@ Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id, const EventRecor
 }
 
 Status EventAggregator::AddFrameRateEvent(uint32_t report_id, const EventRecord& event_record) {
-  auto* event = event_record.event();
+  Event* event = event_record.event();
   if (!ValidateEventType(Event::kFrameRateEvent, *event)) {
     return kInvalidArguments;
   }
-  auto* metric = event_record.metric();
+  const MetricDefinition* metric = event_record.metric();
   const FrameRateEvent& frame_rate_event = event->frame_rate_event();
 
   return aggregate_store_->UpdateNumericAggregate(
@@ -142,12 +142,12 @@ Status EventAggregator::AddFrameRateEvent(uint32_t report_id, const EventRecord&
 }
 
 Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id, const EventRecord& event_record) {
-  auto* event = event_record.event();
+  Event* event = event_record.event();
   if (!ValidateEventType(Event::kMemoryUsageEvent, *event)) {
     return kInvalidArguments;
   }
 
-  auto* metric = event_record.metric();
+  const MetricDefinition* metric = event_record.metric();
   const MemoryUsageEvent& memory_usage_event = event->memory_usage_event();
 
   return aggregate_store_->UpdateNumericAggregate(

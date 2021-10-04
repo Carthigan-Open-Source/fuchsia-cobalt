@@ -171,7 +171,7 @@ class FileObservationStore : public ObservationStore {
   // GetOldestFinalizedFile returns a file name for the oldest file in the
   // store.
   lib::statusor::StatusOr<std::string> GetOldestFinalizedFile(
-      util::ProtectedFields<Fields>::LockedFieldsPtr *fields);
+      util::ProtectedFields<Fields>::LockedFieldsPtr *fields) const;
 
   // FullPath returns the absolute path to the filename by prefixing the file
   // name with the root directory.

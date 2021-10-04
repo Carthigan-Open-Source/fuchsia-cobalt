@@ -4,12 +4,26 @@
 
 #include "src/lib/crypto_util/hash.h"
 
+#include <string>
+
 #include <openssl/sha.h>
 
 namespace cobalt::crypto::hash {
 
-bool Hash(const byte *data, const size_t data_len, byte out[DIGEST_SIZE]) {
-  return nullptr != SHA256(const_cast<uint8_t *>(data), data_len, static_cast<uint8_t *>(out));
+bool Hash(const std::string &data, std::string *out) {
+  out->resize(SHA256_DIGEST_LENGTH);
+  return Hash(data, reinterpret_cast<byte *>(&out->front()));
+}
+
+bool Hash(const std::string &data, byte out[SHA256_DIGEST_LENGTH]) {
+  SHA256_CTX sha256;
+  if (SHA256_Init(&sha256) != 1) {
+    return false;
+  }
+  if (SHA256_Update(&sha256, data.c_str(), data.size()) != 1) {
+    return false;
+  }
+  return SHA256_Final(out, &sha256) == 1;
 }
 
 }  // namespace cobalt::crypto::hash

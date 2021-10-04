@@ -91,7 +91,7 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
   internal_metrics_->BytesStored(logger::PerProjectBytesStoredMetricDimensionStatus::Attempted,
                                  obs_size, metadata->customer_id(), metadata->project_id());
 
-  auto active_file = GetActiveFile(&fields);
+  google::protobuf::io::ZeroCopyOutputStream *active_file = GetActiveFile(&fields);
   if (active_file == nullptr) {
     return kWriteFailed;
   }
@@ -259,7 +259,7 @@ std::vector<std::string> FileObservationStore::ListFinalizedFiles() const {
 }
 
 StatusOr<std::string> FileObservationStore::GetOldestFinalizedFile(
-    util::ProtectedFields<Fields>::LockedFieldsPtr *fields) {
+    util::ProtectedFields<Fields>::LockedFieldsPtr *fields) const {
   auto &f = *fields;
 
   std::string found_file_name;

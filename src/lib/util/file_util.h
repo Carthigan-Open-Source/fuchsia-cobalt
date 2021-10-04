@@ -8,8 +8,7 @@
 
 #include "src/lib/statusor/statusor.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 lib::statusor::StatusOr<std::string> ReadTextFile(const std::string& file_path);
 
@@ -19,6 +18,5 @@ lib::statusor::StatusOr<std::string> ReadHexFile(const std::string& file_path);
 
 std::string ReadHexFileOrDefault(const std::string& file_path, const std::string& default_string);
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 #endif  // COBALT_SRC_LIB_UTIL_FILE_UTIL_H_

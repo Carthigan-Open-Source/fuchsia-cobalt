@@ -65,7 +65,7 @@ std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateLinear(int64_t f
   }
 
   std::vector<int64_t> floors(num_buckets + 1);
-  for (uint32_t i = 0; i < num_buckets + 1; i++) {
+  for (int64_t i = 0; i < num_buckets + 1; i++) {
     floors[i] = floor + i * step_size;
   }
 
@@ -92,7 +92,7 @@ std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateExponential(
   std::vector<int64_t> floors(num_buckets + 1);
 
   floors[0] = floor;
-  uint64_t offset = initial_step;
+  int64_t offset = initial_step;
   for (uint32_t i = 1; i < num_buckets + 1; i++) {
     floors[i] = floor + offset;
     offset *= step_multiplier;

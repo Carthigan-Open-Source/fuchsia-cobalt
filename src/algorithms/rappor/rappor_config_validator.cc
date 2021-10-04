@@ -41,7 +41,7 @@ constexpr int64_t max_num_categories = 1024;
 bool ExtractCategories(const BasicRapporConfig& config, std::vector<ValuePart>* categories) {
   switch (config.categories.categories_case()) {
     case BasicRapporConfig::kStringCategories: {
-      int64_t num_categories = config.categories.strings().size();
+      size_t num_categories = config.categories.strings().size();
       if (num_categories <= 1 || num_categories >= max_num_categories) {
         return false;
       }

@@ -17,8 +17,8 @@
 namespace cobalt::crypto {
 
 // Returns the number of bits of the size bytes in x that are set to one.
-int NumBitsSet(byte* x, std::size_t size) {
-  int count = 0;
+size_t NumBitsSet(byte* x, std::size_t size) {
+  size_t count = 0;
   for (std::size_t i = 0; i < size; i++) {
     std::bitset<8> bit_set(x[i]);
     count += bit_set.count();
@@ -31,7 +31,7 @@ int NumBitsSet(byte* x, std::size_t size) {
 // Uses DeterministicRandom in order to ensure reproducibility.
 float AverageNumBitsSet(float p) {
   std::unique_ptr<Random> rand(new DeterministicRandom());
-  int cumulative_num_bits_set = 0;
+  size_t cumulative_num_bits_set = 0;
   std::size_t size = 10;
   auto random_bits = std::make_unique<byte[]>(size);
   for (int i = 0; i < 100; i++) {

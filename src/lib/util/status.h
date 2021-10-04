@@ -9,8 +9,7 @@
 
 #include "src/lib/util/status_codes.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 class Status {
  public:
@@ -45,7 +44,6 @@ class Status {
   std::string error_details_;
 };
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_STATUS_H_

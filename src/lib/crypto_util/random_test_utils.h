@@ -9,8 +9,7 @@
 
 #include "src/lib/crypto_util/random.h"
 
-namespace cobalt {
-namespace crypto {
+namespace cobalt::crypto {
 
 // DeterministicRandom is a subclass of Random that overrides RandomBytes()
 // to use a deterministic PRNG.
@@ -42,7 +41,6 @@ class DeterministicRandom : public Random {
   uint64_t num_calls_ = 0;
 };
 
-}  // namespace crypto
-}  // namespace cobalt
+}  // namespace cobalt::crypto
 
 #endif  // COBALT_SRC_LIB_CRYPTO_UTIL_RANDOM_TEST_UTILS_H_

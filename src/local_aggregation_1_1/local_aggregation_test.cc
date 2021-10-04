@@ -132,16 +132,16 @@ TEST_F(LocalAggregationTest, DisableWorks) {
 }
 
 TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
-  auto project_context = GetProjectContext();
-  auto metric = project_context->GetMetric(kOccurrenceMetricMetricId);
+  std::shared_ptr<const logger::ProjectContext> project_context = GetProjectContext();
+  const MetricDefinition* metric = project_context->GetMetric(kOccurrenceMetricMetricId);
   // This test assumes that this metric has no reports with added privacy.
-  for (const auto& report : metric->reports()) {
+  for (const ReportDefinition& report : metric->reports()) {
     ASSERT_EQ(ReportDefinition::NO_ADDED_PRIVACY, report.privacy_level());
   }
 
   logger::testing::FakeObservationStore test_writer;
   logger::ObservationWriter observation_writer(&test_writer, nullptr);
-  auto aggregation = MakeLocalAggregation(&observation_writer);
+  std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation(&observation_writer);
 
   auto record =
       logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).ValueOrDie();

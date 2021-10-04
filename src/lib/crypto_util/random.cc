@@ -22,7 +22,7 @@ constexpr size_t kBytesPerU64 = 8;
 void Random::RandomBytes(byte* buf, std::size_t num) { RAND_bytes(buf, num); }
 
 void Random::RandomString(std::string* buf) {
-  RandomBytes(reinterpret_cast<byte*>(&((*buf)[0])), buf->size());
+  RandomBytes(reinterpret_cast<byte*>(buf->data()), buf->size());
 }
 
 uint32_t Random::RandomUint32() {

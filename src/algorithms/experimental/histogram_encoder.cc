@@ -103,7 +103,7 @@ TwoDimRapporHistogramSumEstimator::TwoDimRapporHistogramSumEstimator(uint32_t nu
 
 std::vector<double> TwoDimRapporHistogramSumEstimator::ComputeSum(
     const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-    uint64_t num_participants) {
+    uint64_t num_participants) const {
   // Compute the number of occurrences of each bit ID in |encoded_histograms|.
   std::map<std::pair<uint32_t, uint64_t>, uint64_t> raw_bit_counts;
   for (const auto& hist : encoded_histograms) {
@@ -209,7 +209,7 @@ SinglePassTwoDimRapporHistogramSumEstimator::SinglePassTwoDimRapporHistogramSumE
 
 std::vector<double> SinglePassTwoDimRapporHistogramSumEstimator::ComputeSum(
     const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-    uint64_t num_participants) {
+    uint64_t num_participants) const {
   // Compute the number of occurrences of each bit ID in |encoded_histograms|.
   std::map<std::pair<uint32_t, uint64_t>, uint64_t> raw_bit_counts;
   for (const auto& hist : encoded_histograms) {
@@ -283,7 +283,7 @@ TwoDimBinomialHistogramSumEstimator::TwoDimBinomialHistogramSumEstimator(uint32_
 
 std::vector<double> TwoDimBinomialHistogramSumEstimator::ComputeSum(
     const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-    uint64_t num_participants) {
+    uint64_t num_participants) const {
   // Compute the number of occurrences of each bit ID in |encoded_histograms|.
   std::map<std::pair<uint32_t, uint64_t>, uint64_t> raw_bit_counts;
   for (const auto& hist : encoded_histograms) {

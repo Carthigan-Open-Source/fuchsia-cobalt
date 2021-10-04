@@ -83,7 +83,8 @@ util::Status DecodePrivateIndexAsDouble(
       !validate_value_index.ok()) {
     return validate_value_index;
   }
-  *double_value = DoubleFromIndex(value_index, min_value, max_value, num_index_points);
+  *double_value = DoubleFromIndex(value_index, static_cast<double>(min_value),
+                                  static_cast<double>(max_value), num_index_points);
   return util::Status::OK;
 }
 

@@ -7,8 +7,7 @@
 
 #include <string>
 
-namespace cobalt {
-namespace crypto {
+namespace cobalt::crypto {
 
 // Returns the error message corresponding to the last error from the
 // this crypto library that occurred on this thread. After
@@ -18,8 +17,6 @@ namespace crypto {
 // human-readable description of the error.
 std::string GetLastErrorMessage();
 
-}  // namespace crypto
-
-}  // namespace cobalt
+}  // namespace cobalt::crypto
 
 #endif  // COBALT_SRC_LIB_CRYPTO_UTIL_ERRORS_H_

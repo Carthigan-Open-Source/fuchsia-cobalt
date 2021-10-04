@@ -52,8 +52,7 @@
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 static const uint32_t kNumUnixSecondsPerHour = 60L * 60L;
 
@@ -186,7 +185,6 @@ struct TimeInfo {
 // Stream operator useful for logging TimeInfo objects.
 std::ostream& operator<<(std::ostream& o, const TimeInfo& a);
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_DATETIME_UTIL_H_

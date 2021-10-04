@@ -11,8 +11,7 @@
 
 #include "src/lib/util/clock.h"
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 // Allows us to mock out sleeping for tests.
 class SleeperInterface {
@@ -72,7 +71,6 @@ class FakeSleeper : public SleeperInterface {
   cobalt::util::IncrementingSteadyClock* incrementing_steady_clock_ = nullptr;
 };
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_SLEEPER_H_

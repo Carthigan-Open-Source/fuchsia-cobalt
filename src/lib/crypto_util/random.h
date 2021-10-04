@@ -11,9 +11,7 @@
 
 #include "src/lib/crypto_util/types.h"
 
-namespace cobalt {
-
-namespace crypto {
+namespace cobalt::crypto {
 
 // An instance of Random provides some utility functions for retrieving
 // randomness.
@@ -44,8 +42,6 @@ class Random {
   bool RandomBits(float p, byte* buffer, std::size_t size);
 };
 
-}  // namespace crypto
-
-}  // namespace cobalt
+}  // namespace cobalt::crypto
 
 #endif  // COBALT_SRC_LIB_CRYPTO_UTIL_RANDOM_H_

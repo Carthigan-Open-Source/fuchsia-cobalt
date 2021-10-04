@@ -132,9 +132,9 @@ class TwoDimRapporHistogramSumEstimator {
   // TwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users contributing
   // to the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum() returns an
   // unbiased estimate of the sum of the counts in the n-th buckets of the encoded histograms.
-  std::vector<double> ComputeSum(
+  [[nodiscard]] std::vector<double> ComputeSum(
       const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-      uint64_t num_participants);
+      uint64_t num_participants) const;
 
  private:
   uint32_t num_buckets_;
@@ -187,9 +187,9 @@ class SinglePassTwoDimRapporHistogramSumEstimator {
   // contributing to the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum()
   // returns an unbiased estimate of the sum of the counts in the n-th buckets of the encoded
   // histograms.
-  std::vector<double> ComputeSum(
+  [[nodiscard]] std::vector<double> ComputeSum(
       const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-      uint64_t num_participants);
+      uint64_t num_participants) const;
 
  private:
   uint32_t num_buckets_;
@@ -241,9 +241,9 @@ class TwoDimBinomialHistogramSumEstimator {
   // the report. For each index n in the range [0, |num_buckets| - 1], ComputeSum()
   // returns an unbiased estimate of the sum of the counts in the n-th buckets of the encoded
   // histograms.
-  std::vector<double> ComputeSum(
+  [[nodiscard]] std::vector<double> ComputeSum(
       const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-      uint64_t num_participants);
+      uint64_t num_participants) const;
 
  private:
   uint32_t num_buckets_;

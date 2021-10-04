@@ -19,8 +19,7 @@
 #include "src/registry/project.pb.h"
 #include "src/registry/project_configs.h"
 
-namespace cobalt {
-namespace logger {
+namespace cobalt::logger {
 
 // A pair (metric ID, report ID).
 using MetricReportId = std::pair<uint32_t, uint32_t>;
@@ -163,7 +162,6 @@ class ProjectContext {
   std::map<const uint32_t, const MetricDefinition*> metrics_by_id_;
 };
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_PROJECT_CONTEXT_H_

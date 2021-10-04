@@ -44,7 +44,7 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
       ::google::protobuf::Map<uint32_t, int64_t> *histogram =
           aggregate_data->mutable_integer_histogram()->mutable_histogram();
       for (const HistogramBucket &bucket : int_histogram_event.buckets()) {
-        (*histogram)[bucket.index()] += bucket.count();
+        (*histogram)[bucket.index()] += static_cast<int64_t>(bucket.count());
       }
     } break;
     default:

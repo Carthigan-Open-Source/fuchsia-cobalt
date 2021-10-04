@@ -13,8 +13,7 @@
 #include "src/registry/project.pb.h"
 #include "src/registry/project_configs.h"
 
-namespace cobalt {
-namespace logger {
+namespace cobalt::logger {
 
 // A ProjectContextFactory is used in a Cobalt client application in order
 // to obtain one or more ProjectContexts based on a given a CobaltRegistry.
@@ -105,7 +104,6 @@ class ProjectContextFactory {
   std::unique_ptr<config::ProjectConfigs> project_configs_;
 };
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_PROJECT_CONTEXT_FACTORY_H_

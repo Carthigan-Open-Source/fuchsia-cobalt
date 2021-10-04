@@ -166,15 +166,15 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsNullObservation) {
 TEST_F(PrivacyEncoderTest, UniqueDeviceCount) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
   std::vector<uint64_t> expected_indices = {2, 4, 6};
   Observation observation;
-  auto integer_obs = observation.mutable_integer();
+  IntegerObservation *integer_obs = observation.mutable_integer();
   for (uint64_t index : expected_indices) {
-    auto val = integer_obs->add_values();
+    IntegerObservation::Value *val = integer_obs->add_values();
     val->add_event_codes(index);
     val->set_value(1);
   }
@@ -187,7 +187,7 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCount) {
 TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
@@ -201,7 +201,7 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
 TEST_F(PrivacyEncoderTest, PerDeviceInteger) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
@@ -212,9 +212,9 @@ TEST_F(PrivacyEncoderTest, PerDeviceInteger) {
 
   std::vector<uint64_t> expected_indices = {14, 40};
   Observation observation;
-  auto integer_obs = observation.mutable_integer();
+  IntegerObservation *integer_obs = observation.mutable_integer();
 
-  auto val = integer_obs->add_values();
+  IntegerObservation::Value *val = integer_obs->add_values();
   val->add_event_codes(3u);
   val->set_value(-2);
 
@@ -222,7 +222,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceInteger) {
   val->add_event_codes(7u);
   val->set_value(2);
 
-  auto status_or_indices =
+  lib::statusor::StatusOr<std::vector<uint64_t>> status_or_indices =
       PrepareIndexVectorForPerDeviceIntegerReport(observation, metric_def, report_def);
   ASSERT_TRUE(status_or_indices.ok());
   EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
@@ -242,7 +242,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceIntegerInvalidObservationType) {
 TEST_F(PrivacyEncoderTest, FleetwideMeans) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
@@ -254,9 +254,9 @@ TEST_F(PrivacyEncoderTest, FleetwideMeans) {
 
   std::vector<uint64_t> expected_indices = {14, 91};
   Observation observation;
-  auto sum_and_count_obs = observation.mutable_sum_and_count();
+  SumAndCountObservation *sum_and_count_obs = observation.mutable_sum_and_count();
 
-  auto val = sum_and_count_obs->add_sums_and_counts();
+  SumAndCountObservation::SumAndCount *val = sum_and_count_obs->add_sums_and_counts();
   val->add_event_codes(3u);
   val->set_sum(-2);
   val->set_count(4);
@@ -282,7 +282,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceHistograms) {
   // |metric_def| has 11 valid event vectors.
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
@@ -297,12 +297,12 @@ TEST_F(PrivacyEncoderTest, PerDeviceHistograms) {
 
   std::vector<uint64_t> expected_indices = {14, 40};
   Observation observation;
-  auto integer_obs = observation.mutable_integer();
+  IntegerObservation *integer_obs = observation.mutable_integer();
 
   // Add a value for event code 3 and bucket index 1.
   // The expected index is:
   // num_event_vectors * bucket_index + event_code = 11 * 1 + 3 = 14.
-  auto val = integer_obs->add_values();
+  IntegerObservation::Value *val = integer_obs->add_values();
   val->add_event_codes(3u);
   val->set_value(0);
 
@@ -334,7 +334,7 @@ TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerMetric) {
   // |metric_def| has 11 valid event vectors.
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::INTEGER);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
@@ -389,7 +389,7 @@ TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerHistogramMetric) {
   // |metric_def| has 11 valid event vectors.
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(10);
 
@@ -450,7 +450,7 @@ TEST_F(PrivacyEncoderTest, StringCounts) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::STRING);
   metric_def.set_string_buffer_max(10);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(max_event_code);
 
@@ -520,7 +520,7 @@ TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
   // Use a 1x1 CountMin sketch so that all strings hash to the same cell.
   size_t num_cells_per_hash = 1;
   size_t num_hashes = 1;
-  uint32_t max_count = 2;
+  int64_t max_count = 2;
   uint32_t num_index_points = max_count + 1;
   uint32_t max_event_code = 1;
 
@@ -528,7 +528,7 @@ TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::STRING);
   metric_def.set_string_buffer_max(10);
-  auto metric_dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(max_event_code);
 
@@ -591,7 +591,7 @@ TEST_F(PrivacyEncoderTest, ObservationsFromIndices) {
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
   MetricDefinition metric_def;
   uint32_t max_event_code = 10;
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
 
@@ -608,7 +608,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
 TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
   MetricDefinition metric_def;
   uint32_t max_event_code = 10;
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
 
@@ -635,7 +635,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
 TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideMeans) {
   MetricDefinition metric_def;
   uint32_t max_event_code = 10;
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
 
@@ -654,7 +654,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideMeans) {
 TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceHistogram) {
   MetricDefinition metric_def;
   uint32_t max_event_code = 10;
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
 
@@ -697,7 +697,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerMetric) {
   metric_def.set_metric_type(MetricDefinition::INTEGER);
 
   uint32_t max_event_code = 10;
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
 
@@ -736,7 +736,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerHistogramM
   metric_def.set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
 
   uint32_t max_event_code = 10;
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
 
@@ -771,7 +771,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerHistogramM
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportStringCounts) {
-  uint32_t max_event_code = 9;
+  uint64_t max_event_code = 9;
   uint32_t num_index_points = 6;
 
   // |metric_def| has 10 valid event vectors.
@@ -840,7 +840,7 @@ TEST_F(PrivacyEncoderTest, AddNoiseIndexOutOfRange) {
   ReportDefinition report_def;
   uint32_t max_event_code = 10;
   report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
   std::vector<uint64_t> indices = {max_event_code + 1};
@@ -857,7 +857,7 @@ TEST_F(PrivacyEncoderTest, AddNoise) {
   ReportDefinition report_def;
   uint32_t max_event_code = 10;
   report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
-  auto dim = metric_def.add_metric_dimensions();
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
   dim->set_dimension("dimension 1");
   dim->set_max_event_code(max_event_code);
   std::vector<uint64_t> indices = {1, 2, 3};

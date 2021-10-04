@@ -61,8 +61,8 @@ class FrequencyEstimator {
  private:
   // Given the frequency of each bucket index in the input encoded values, compute an unbiased
   // estimate of the true frequency of each bucket index.
-  std::vector<double> GetDebiasedFrequencies(const std::vector<uint64_t>& raw_frequencies,
-                                             uint64_t input_size);
+  [[nodiscard]] std::vector<double> GetDebiasedFrequencies(
+      const std::vector<uint64_t>& raw_frequencies, uint64_t input_size) const;
 
   uint32_t max_index_;
   double p_;

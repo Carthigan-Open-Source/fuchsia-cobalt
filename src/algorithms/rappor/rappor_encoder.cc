@@ -61,7 +61,7 @@ Status FlipBits(float p, float q, crypto::Random* random, std::string* data) {
   }
 
   for (size_t i = 0; i < data->size(); i++) {
-    data->at(i) = (p_mask[i] & ~data->at(i)) | (q_mask[i] & data->at(i));
+    data->at(i) = static_cast<char>((p_mask[i] & ~data->at(i)) | (q_mask[i] & data->at(i)));
   }
 
   return kOK;

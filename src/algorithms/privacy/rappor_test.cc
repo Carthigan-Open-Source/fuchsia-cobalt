@@ -41,7 +41,7 @@ TEST_F(RapporNoiseTest, PIsOne) {
 TEST_F(RapporNoiseTest, NumIndicesChanged) {
   std::vector<uint64_t> indices;
   uint64_t num_trials = 1000;
-  int total_indices_changed = 0;
+  size_t total_indices_changed = 0;
 
   uint64_t max_index = 99;
   double p = 0.1;

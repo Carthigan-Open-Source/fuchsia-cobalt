@@ -54,7 +54,7 @@ class EnvelopeMakerTest : public ::testing::Test {
   // |expected_this_batch_size| The expected number of Observations in the
   // batch, including the new Observation.
   void AddObservation(size_t num_bytes, uint32_t metric_id, int expected_num_batches,
-                      size_t expected_this_batch_index, int expected_this_batch_size,
+                      int expected_this_batch_index, int expected_this_batch_size,
                       ObservationStore::StoreStatus expected_status,
                       const std::string& contribution_id = std::string()) {
     // Create an EncryptedMessage and an ObservationMetadata
@@ -117,7 +117,7 @@ class EnvelopeMakerTest : public ::testing::Test {
   // expected_this_batch_size: What is the expected number of Observations in
   //  the current batch *before* the first add.
   void AddManyObservations(int first, int limit, uint32_t metric_id, int expected_num_batches,
-                           size_t expected_this_batch_index, int expected_this_batch_size) {
+                           int expected_this_batch_index, int expected_this_batch_size) {
     for (int i = first; i < limit; i++) {
       AddObservation(10 + i, metric_id, expected_num_batches, expected_this_batch_index,
                      ++expected_this_batch_size, ObservationStore::kOk);
@@ -128,9 +128,9 @@ class EnvelopeMakerTest : public ::testing::Test {
   // the EnvelopeMaker behaves correctly.
   void DoTest() {
     // Add 10 observations for metric 1
-    size_t expected_num_batches = 1;
-    size_t expected_this_batch_index = 0;
-    size_t expected_batch0_size = 0;
+    int expected_num_batches = 1;
+    int expected_this_batch_index = 0;
+    int expected_batch0_size = 0;
     AddManyObservations(10, 20, kFirstMetricId, expected_num_batches, expected_this_batch_index,
                         expected_batch0_size);
     expected_batch0_size += 10;
@@ -142,7 +142,7 @@ class EnvelopeMakerTest : public ::testing::Test {
     // Add 5 observations for metric 2
     expected_num_batches = 2;
     expected_this_batch_index = 1;
-    size_t expected_batch1_size = 0;
+    int expected_batch1_size = 0;
     AddManyObservations(15, 20, kSecondMetricId, expected_num_batches, expected_this_batch_index,
                         expected_batch1_size);
     expected_batch1_size += 5;
@@ -206,7 +206,7 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
   // Add metric 1 batch to EnvelopeMaker 1 with strings 0..9
   uint32_t metric_id = kFirstMetricId;
   int expected_num_batches = 1;
-  size_t expected_this_batch_index = 0;
+  int expected_this_batch_index = 0;
   int expected_this_batch_size = 0;
   AddManyObservations(10, 20, metric_id, expected_num_batches, expected_this_batch_index,
                       expected_this_batch_size);
@@ -248,11 +248,11 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
   ASSERT_EQ(3, envelope_maker1->GetEnvelope(encrypt_.get()).batch_size());
 
   // Iterate through each of the batches and check it.
-  for (uint index = 0; index < 3; index++) {
+  for (int index = 0; index < 3; index++) {
     // Batch 0 and 2 should have 10 encrypted observations and batch
     // 1 should have 20 because batch 1 from EnvelopeMaker 2 was merged
     // into batch 1 of EnvelopeMaker 1.
-    auto& batch = envelope_maker1->GetEnvelope(encrypt_.get()).batch(index);
+    const ObservationBatch& batch = envelope_maker1->GetEnvelope(encrypt_.get()).batch(index);
     EXPECT_EQ(index + 1, batch.meta_data().metric_id());
     auto expected_num_observations = (index == 1 ? 20 : 10);
     ASSERT_EQ(expected_num_observations, batch.encrypted_observation_size());
@@ -283,9 +283,9 @@ TEST_F(EnvelopeMakerTest, ObservationTooBig) {
   // Set max_bytes_each_observation = 105.
   ResetEnvelopeMaker(105);
 
-  size_t expected_num_batches = 1;
-  size_t expected_this_batch_index = 0;
-  size_t expected_this_batch_size = 1;
+  int expected_num_batches = 1;
+  int expected_this_batch_index = 0;
+  int expected_this_batch_size = 1;
 
   // Add an observation that is not too big.
   AddObservation(105, kFirstMetricId, expected_num_batches, expected_this_batch_index,
@@ -316,7 +316,7 @@ TEST_F(EnvelopeMakerTest, EnvelopeFull) {
 
   int expected_this_batch_size = 1;
   int expected_num_batches = 1;
-  size_t expected_this_batch_index = 0;
+  int expected_this_batch_index = 0;
   for (int i = 0; i < 19; i++) {
     // Add 19 observations of size 50 for a total of 950 bytes
     AddObservation(50, kFirstMetricId, expected_num_batches, expected_this_batch_index,
@@ -346,7 +346,7 @@ TEST_F(EnvelopeMakerTest, EnvelopeFull) {
 
 TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
   auto observation = std::make_unique<StoredObservation>();
-  auto unencrypted = observation->mutable_unencrypted();
+  Observation* unencrypted = observation->mutable_unencrypted();
   unencrypted->set_random_id("test123");
   unencrypted->mutable_basic_rappor()->set_data("test");
   observation->set_contribution_id("12345678");
@@ -388,7 +388,7 @@ TEST_F(EnvelopeMakerTest, CanReadUnencrypted) {
 
 TEST_F(EnvelopeMakerTest, CanReadWriteUnencrypted) {
   auto observation = std::make_unique<StoredObservation>();
-  auto unencrypted = observation->mutable_unencrypted();
+  Observation* unencrypted = observation->mutable_unencrypted();
   observation->set_contribution_id("123456789");
   unencrypted->set_random_id("test123");
   unencrypted->mutable_basic_rappor()->set_data("test");

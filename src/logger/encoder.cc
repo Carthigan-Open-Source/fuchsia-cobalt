@@ -22,8 +22,6 @@
 namespace cobalt::logger {
 
 using ::cobalt::config::IntegerBucketConfig;
-using ::cobalt::crypto::byte;
-using ::cobalt::crypto::hash::DIGEST_SIZE;
 using ::cobalt::rappor::BasicRapporEncoder;
 using ::cobalt::rappor::RapporConfigHelper;
 using ::cobalt::system_data::ClientSecret;
@@ -42,9 +40,7 @@ bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash
     hash_out->resize(0);
     return true;
   }
-  hash_out->resize(DIGEST_SIZE);
-  return cobalt::crypto::hash::Hash(reinterpret_cast<const byte*>(component.data()),
-                                    component.size(), reinterpret_cast<byte*>(&hash_out->front()));
+  return cobalt::crypto::hash::Hash(component, hash_out);
 }
 
 // Translates a rappor::Status |status| into a logger::Status and prints a debug
@@ -220,7 +216,7 @@ Encoder::Result Encoder::EncodePerDeviceHistogramObservation(
     result.status = kOther;
     return result;
   }
-  auto bucket = histogram_observation->add_buckets();
+  HistogramBucket* bucket = histogram_observation->add_buckets();
   bucket->set_index(integer_bucket_config->BucketIndex(value));
   bucket->set_count(1);
 

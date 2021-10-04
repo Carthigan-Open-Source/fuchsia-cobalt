@@ -81,15 +81,15 @@ class ProjectConfigs {
 
   // Returns whether or not this instance of ProjectConfigs contains data for
   // exactly one project.
-  bool is_single_project() { return is_single_project_; }
+  [[nodiscard]] bool is_single_project() const { return is_single_project_; }
 
   // Returns whether or not this instance of ProjectConfigs contains no
   // project data.
-  bool is_empty() { return is_empty_; }
+  [[nodiscard]] bool is_empty() const { return is_empty_; }
 
   // If is_single_project() is true then this returns the customer ID of
   // the single project. Otherwise the return value is undefined.
-  uint32_t single_customer_id() { return single_customer_id_; }
+  [[nodiscard]] uint32_t single_customer_id() const { return single_customer_id_; }
 
   // If is_single_project() is true then this returns the customer name of
   // the single project. Otherwise the return value is undefined.
@@ -97,7 +97,7 @@ class ProjectConfigs {
 
   // If is_single_project() is true then this returns the project ID of
   // the single project. Otherwise the return value is undefined.
-  uint32_t single_project_id() { return single_project_id_; }
+  [[nodiscard]] uint32_t single_project_id() const { return single_project_id_; }
 
   // If is_single_project() is true then this returns the project name of
   // the single project. Otherwise the return value is undefined.

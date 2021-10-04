@@ -219,11 +219,11 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto event_count_event = event_record->event()->mutable_event_count_event();
+    EventCountEvent* event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
     event_count_event->add_event_code(event_code);
     event_count_event->set_count(count);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -251,11 +251,11 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
+    ElapsedTimeEvent* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
     elapsed_time_event->add_event_code(event_code);
     elapsed_time_event->set_elapsed_micros(micros);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -283,12 +283,12 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto frame_rate_event = event_record->event()->mutable_frame_rate_event();
+    FrameRateEvent* frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
     frame_rate_event->add_event_code(event_code);
-    int64_t frames_per_1000_seconds = std::round(fps * 1000.0);
+    int64_t frames_per_1000_seconds = std::lround(fps * 1000.0);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -317,13 +317,13 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
-    auto memory_usage_event = event_record->event()->mutable_memory_usage_event();
+    MemoryUsageEvent* memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
     for (auto event_code : event_codes) {
       memory_usage_event->add_event_code(event_code);
     }
     memory_usage_event->set_bytes(bytes);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
+    logger::Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;

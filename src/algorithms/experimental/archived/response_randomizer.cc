@@ -51,7 +51,7 @@ std::vector<double> ArchivedFrequencyEstimator::GetFrequenciesFromHistograms(
 }
 
 std::vector<double> ArchivedFrequencyEstimator::GetDebiasedFrequencies(
-    const std::vector<uint64_t>& raw_frequencies, uint64_t input_size) {
+    const std::vector<uint64_t>& raw_frequencies, uint64_t input_size) const {
   double shift = (static_cast<double>(input_size) * p_) / (static_cast<double>(max_index_ + 1));
   double scale = (1.0 - p_);
   std::vector<double> debiased_frequencies(max_index_ + 1);

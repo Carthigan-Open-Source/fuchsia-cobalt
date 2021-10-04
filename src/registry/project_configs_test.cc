@@ -32,7 +32,7 @@ std::string ReportNameForId(uint32_t id) { return NameForId("Report-", id); }
 std::string MetricNameForId(uint32_t id) { return NameForId("Metric-", id); }
 
 // We create 3n projects for customer n.
-size_t NumProjectsForCustomer(uint32_t customer_id) { return 3 * customer_id; }
+size_t NumProjectsForCustomer(uint32_t customer_id) { return size_t{3} * customer_id; }
 
 void SetupReport(uint32_t report_id, ReportDefinition* report) {
   report->set_id(report_id);
@@ -156,7 +156,7 @@ class ProjectConfigsTest : public ::testing::Test {
         }
 
         // Check using an invalid project_id.
-        auto* project =
+        const ProjectConfig* project =
             project_configs.GetProjectConfig(customer_id, expected_num_projects + project_id);
         EXPECT_EQ(nullptr, project);
         if (project != nullptr) {

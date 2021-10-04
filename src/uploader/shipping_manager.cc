@@ -424,7 +424,7 @@ util::Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const 
   util::Status status;
   {
     std::lock_guard<std::mutex> lock(clearcut_mutex_);
-    status = clearcut_->UploadEvents(&request, max_attempts_per_upload_);
+    status = clearcut_->UploadEvents(&request, static_cast<int32_t>(max_attempts_per_upload_));
   }
   {
     auto locked = protected_fields_.lock();

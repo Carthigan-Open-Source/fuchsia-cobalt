@@ -43,7 +43,7 @@ ArchivedTwoDimRapporHistogramSumEstimator::ArchivedTwoDimRapporHistogramSumEstim
 
 std::vector<double> ArchivedTwoDimRapporHistogramSumEstimator::ComputeSum(
     const std::vector<std::vector<std::pair<uint32_t, uint64_t>>>& encoded_histograms,
-    uint64_t num_participants) {
+    uint64_t num_participants) const {
   // Compute the number of occurrences of each bit ID in |encoded_histograms|.
   std::map<std::pair<uint32_t, uint64_t>, uint64_t> raw_bit_counts;
   for (const auto& hist : encoded_histograms) {

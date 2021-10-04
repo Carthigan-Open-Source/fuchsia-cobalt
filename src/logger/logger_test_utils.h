@@ -27,9 +27,7 @@
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/registry/project_configs.h"
 
-namespace cobalt {
-namespace logger {
-namespace testing {
+namespace cobalt::logger::testing {
 
 // A container for information about the set of all locally aggregated reports
 // in a registry. This is used by tests to check the output of the
@@ -107,7 +105,7 @@ class FakeObservationStore : public ::cobalt::observation_store::ObservationStor
       messages_received;                                                // NOLINT
   std::vector<std::unique_ptr<ObservationMetadata>> metadata_received;  // NOLINT
 
-  size_t num_observations_added() { return num_observations_added_; }
+  size_t num_observations_added() const { return num_observations_added_; }
 
   void ResetObservationCounter() { num_observations_added_ = 0; }
 
@@ -278,8 +276,6 @@ bool CheckPerDeviceNumericObservations(
     ExpectedReportParticipationObservations expected_report_participation_obs,
     FakeObservationStore* observation_store, TestUpdateRecipient* update_recipient);
 
-}  // namespace testing
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger::testing
 
 #endif  // COBALT_SRC_LOGGER_LOGGER_TEST_UTILS_H_

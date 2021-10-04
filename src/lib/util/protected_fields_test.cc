@@ -26,7 +26,7 @@ TEST(ProtectedFields, StressTest) {
   std::vector<std::thread> threads;
   struct SafeFields {
     int protected_int = 0;
-    std::string protected_str = "";
+    std::string protected_str;
   };
   ProtectedFields<SafeFields> protected_fields;
 

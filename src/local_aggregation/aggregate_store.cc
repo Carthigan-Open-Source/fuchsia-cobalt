@@ -16,6 +16,7 @@
 #include "src/lib/util/status.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/internal_metrics.h"
+#include "src/registry/aggregation_window.pb.h"
 #include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {
@@ -64,19 +65,19 @@ bool GetSortedAggregationWindowsFromReport(const ReportDefinition& report,
     LOG(ERROR) << "Report must have at least one window size or aggregation window.";
     return false;
   }
-  std::vector<uint32_t> aggregation_days;
-  std::vector<uint32_t> aggregation_hours;
-  for (const uint32_t window_size : report.window_size()) {
+  std::vector<int32_t> aggregation_days;
+  std::vector<int32_t> aggregation_hours;
+  for (const int32_t window_size : report.window_size()) {
     if (window_size == 0 || window_size > kMaxAllowedAggregationDays) {
       LOG(ERROR) << "Window size must be positive and cannot exceed " << kMaxAllowedAggregationDays;
       return false;
     }
     aggregation_days.push_back(window_size);
   }
-  for (const auto& window : report.aggregation_window()) {
+  for (const OnDeviceAggregationWindow& window : report.aggregation_window()) {
     switch (window.units_case()) {
       case OnDeviceAggregationWindow::kDays: {
-        uint32_t num_days = window.days();
+        int32_t num_days = window.days();
         if (num_days == 0 || num_days > kMaxAllowedAggregationDays) {
           LOG(ERROR) << "Daily windows must contain at least 1 and no more than "
                      << kMaxAllowedAggregationDays << " days";
@@ -86,7 +87,7 @@ bool GetSortedAggregationWindowsFromReport(const ReportDefinition& report,
         break;
       }
       case OnDeviceAggregationWindow::kHours: {
-        uint32_t num_hours = window.hours();
+        int32_t num_hours = window.hours();
         if (num_hours == 0 || num_hours > kMaxAllowedAggregationHours) {
           LOG(ERROR) << "Hourly windows must contain at least 1 and no more than "
                      << kMaxAllowedAggregationHours << " hours";
@@ -150,14 +151,14 @@ bool PopulateReportAggregates(const ProjectContext& project_context, const Metri
 // |window_size| values.
 void ConvertWindowSizesToAggregationDays(LocalAggregateStore* store) {
   for (auto [key, aggregates] : store->by_report_key()) {
-    auto config = (*store->mutable_by_report_key())[key].mutable_aggregation_config();
+    AggregationConfig* config = (*store->mutable_by_report_key())[key].mutable_aggregation_config();
     if (config->window_size_size() > 0 && config->aggregation_window_size() > 0) {
       LOG(ERROR) << "Config has both a window_size and an aggregation_window; discarding all "
                     "aggregation_windows";
       config->clear_aggregation_window();
     }
-    for (auto window_size : config->window_size()) {
-      *config->add_aggregation_window() = MakeDayWindow(window_size);
+    for (const uint32_t& window_size : config->window_size()) {
+      *config->add_aggregation_window() = MakeDayWindow(static_cast<int>(window_size));
     }
     config->clear_window_size();
   }
@@ -327,12 +328,13 @@ Status AggregateStore::UpdateNumericAggregate(uint32_t customer_id, uint32_t pro
     return kInvalidArguments;
   }
 
-  auto aggregates_by_day =
+  ::google::protobuf::Map<uint32_t, DailyAggregate>* aggregates_by_day =
       (*(*aggregates->second.mutable_numeric_aggregates()->mutable_by_component())[component]
             .mutable_by_event_code())[event_code]
           .mutable_by_day_index();
   bool has_stored_aggregate = ((*aggregates_by_day).find(day_index) != aggregates_by_day->end());
-  auto day_aggregate = (*aggregates_by_day)[day_index].mutable_numeric_daily_aggregate();
+  NumericDailyAggregate* day_aggregate =
+      (*aggregates_by_day)[day_index].mutable_numeric_daily_aggregate();
 
   auto [status, updated_value] = GetUpdatedAggregate(
       aggregates->second.aggregation_config().report().aggregation_type(),
@@ -395,9 +397,11 @@ namespace {
 void GarbageCollectUniqueActivesReportAggregates(uint32_t day_index, uint32_t max_aggregation_days,
                                                  uint32_t backfill_days,
                                                  UniqueActivesReportAggregates* report_aggregates) {
-  auto map_by_event_code = report_aggregates->mutable_by_event_code();
+  google::protobuf::Map<unsigned int, DailyAggregates>* map_by_event_code =
+      report_aggregates->mutable_by_event_code();
   for (auto event_code = map_by_event_code->begin(); event_code != map_by_event_code->end();) {
-    auto map_by_day = event_code->second.mutable_by_day_index();
+    google::protobuf::Map<unsigned int, DailyAggregate>* map_by_day =
+        event_code->second.mutable_by_day_index();
     for (auto day = map_by_day->begin(); day != map_by_day->end();) {
       if (day->first <= day_index - backfill_days - max_aggregation_days) {
         day = map_by_day->erase(day);
@@ -416,11 +420,14 @@ void GarbageCollectUniqueActivesReportAggregates(uint32_t day_index, uint32_t ma
 void GarbageCollectNumericReportAggregates(uint32_t day_index, uint32_t max_aggregation_days,
                                            uint32_t backfill_days,
                                            PerDeviceNumericAggregates* report_aggregates) {
-  auto map_by_component = report_aggregates->mutable_by_component();
+  google::protobuf::Map<std::string, EventCodeAggregates>* map_by_component =
+      report_aggregates->mutable_by_component();
   for (auto component = map_by_component->begin(); component != map_by_component->end();) {
-    auto map_by_event_code = component->second.mutable_by_event_code();
+    google::protobuf::Map<uint64_t, DailyAggregates>* map_by_event_code =
+        component->second.mutable_by_event_code();
     for (auto event_code = map_by_event_code->begin(); event_code != map_by_event_code->end();) {
-      auto map_by_day = event_code->second.mutable_by_day_index();
+      google::protobuf::Map<unsigned int, DailyAggregate>* map_by_day =
+          event_code->second.mutable_by_day_index();
       for (auto day = map_by_day->begin(); day != map_by_day->end();) {
         if (day->first <= day_index - backfill_days - max_aggregation_days) {
           day = map_by_day->erase(day);

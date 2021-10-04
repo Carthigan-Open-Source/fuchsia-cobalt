@@ -21,7 +21,7 @@ class PrivateIndexDecodingTest : public testing::Test {
   void SetUp() override { PrepareMetricDimensions(); }
 
   void PrepareMetricDimensions() {
-    auto dimension = metric_dimensions_.Add();
+    MetricDefinition::MetricDimension* dimension = metric_dimensions_.Add();
     dimension->set_dimension("dimension_consecutive");
     (*dimension->mutable_event_codes())[0] = "dim_0";
     (*dimension->mutable_event_codes())[1] = "dim_1";
