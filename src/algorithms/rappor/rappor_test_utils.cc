@@ -11,7 +11,7 @@ namespace cobalt::rappor {
 constexpr uint32_t bits_per_byte = 8;
 
 bool IsSet(const std::string& data, int bit_index) {
-  uint32_t num_bytes = data.size();
+  size_t num_bytes = data.size();
   uint32_t byte_index = bit_index / bits_per_byte;
   uint32_t bit_in_byte_index = bit_index % bits_per_byte;
   return data[num_bytes - byte_index - 1] & (1 << bit_in_byte_index);

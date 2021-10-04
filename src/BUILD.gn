@@ -33,9 +33,6 @@ source_set("logging") {
   } else {
     public_deps = [ "//third_party/glog" ]
   }
-
-  # TODO(fxb/58162): delete the below and fix compiler warnings
-  configs += [ "//build/config:Wno-conversion" ]
 }
 
 source_set("tracing") {

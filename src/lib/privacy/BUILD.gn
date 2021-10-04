@@ -25,10 +25,7 @@ source_set("private_index_decoding") {
     "//third_party/protobuf:protobuf_lite",
   ]
 
-  public_configs = [
-    "$cobalt_root:cobalt_config",
-    "//build/config:Wno-conversion",
-  ]
+  public_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("private_index_decoding_test") {
@@ -42,8 +39,5 @@ source_set("private_index_decoding_test") {
     "//third_party/googletest:gtest",
   ]
 
-  public_configs = [
-    "$cobalt_root:cobalt_config",
-    "//build/config:Wno-conversion",
-  ]
+  public_configs = [ "$cobalt_root:cobalt_config" ]
 }

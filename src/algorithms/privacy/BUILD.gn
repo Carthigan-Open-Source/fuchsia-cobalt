@@ -66,10 +66,7 @@ source_set("numeric_encoding_test") {
     "//third_party/googletest:gtest",
   ]
 
-  public_configs = [
-    "$cobalt_root:cobalt_config",
-    "//build/config:Wno-conversion",
-  ]
+  public_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("count_min") {

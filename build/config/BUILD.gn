@@ -112,14 +112,13 @@ config("default_warnings") {
   cflags = [
     "-Wall",
     "-Wextra",
+    "-Wconversion",
+    "-Wimplicit-fallthrough",
     "-Wnewline-eof",
+    "-Wwrite-strings",
+    "-Wno-sign-conversion",
     "-Wno-unused-parameter",
   ]
-}
-
-# TODO(fxb/58162): delete once nothing is referencing this.
-config("Wno-conversion") {
-  cflags = [ "-Wno-conversion" ]
 }
 
 config("werror") {

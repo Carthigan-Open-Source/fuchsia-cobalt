@@ -37,9 +37,7 @@ source_set("proto_serialization") {
     "//third_party/protobuf/src/google/protobuf/util/delimited_message_util.h",
   ]
   public_deps = [ "//third_party/protobuf:protobuf_lite" ]
-
-  # TODO(fxb/58162): delete the below and fix compiler warnings
-  configs += [ "//build/config:Wno-conversion" ]
+  configs += [ "//third_party/protobuf:protobuf_warnings" ]
 }
 
 source_set("encrypted_message_util") {

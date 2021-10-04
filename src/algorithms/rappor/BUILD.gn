@@ -67,9 +67,6 @@ test("rappor_tests") {
   ]
   configs += [ ":rappor_config" ]
 
-  # TODO(fxbug.dev/58162): delete the below and fix compiler warnings
-  configs += [ "//build/config:Wno-conversion" ]
-
   if (is_fuchsia_tree) {
     deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
   }
