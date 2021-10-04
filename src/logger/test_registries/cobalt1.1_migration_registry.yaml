@@ -37,6 +37,7 @@ metric_definitions:
     - report_name: event_occurred_new_7_day_actives
       id: 101
       report_type: UNIQUE_DEVICE_COUNTS
+      system_profile_selection: SELECT_LAST
       privacy_level: NO_ADDED_PRIVACY
       local_aggregation_procedure: AT_LEAST_ONCE
       local_aggregation_period: WINDOW_7_DAYS

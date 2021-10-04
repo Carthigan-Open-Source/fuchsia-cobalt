@@ -34,6 +34,7 @@ metrics_registry("report_all_test_registry_with_report_all_set") {
 }
 
 metrics_registry("report_all_test_registry_with_select_last_set") {
+  skip_validation = true
   customer_id = 123
   project_id = 100
   features = [

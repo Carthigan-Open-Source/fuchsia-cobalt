@@ -242,6 +242,7 @@ message ReportDefinition {
     // Local aggregation: COUNT
     // Local aggregation period: 1 hour
     // Global aggregation: OCCURRENCE_COUNTS
+    // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: OccurrenceCountReportRow
     // (See report_row.proto)
@@ -282,6 +283,8 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure
     //   - local_aggregation_period
+    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
+    //     uniqueness, REPORT_ALL may be useful in some cases)
     UNIQUE_DEVICE_COUNTS = 12;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -321,6 +324,8 @@ message ReportDefinition {
     //   - int_buckets (this is used only on the server for reports without
     //     added privacy, but is used on the client for reports with added
     //     privacy)
+    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
+    //     uniqueness, REPORT_ALL may be useful in some cases)
     UNIQUE_DEVICE_HISTOGRAMS = 13;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -364,6 +369,8 @@ message ReportDefinition {
     //   - int_buckets (this is used only on the server for reports without
     //     added privacy, but is used on the client for reports with added
     //     privacy)
+    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
+    //     uniqueness, REPORT_ALL may be useful in some cases)
     HOURLY_VALUE_HISTOGRAMS = 14;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -384,6 +391,7 @@ message ReportDefinition {
     // Local aggregation: INTEGER_HISTOGRAM
     // Local aggregation period: one hour
     // Global aggregation: INTEGER_HISTOGRAMS
+    // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
@@ -407,6 +415,7 @@ message ReportDefinition {
     // Local aggregation: SUM_AND_COUNT
     // Local aggregation period: one hour
     // Global aggregation: SUM_AND_COUNTS
+    // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: SumAndCountReportRow
     // (See report_row.proto)
@@ -440,6 +449,7 @@ message ReportDefinition {
     //                    NUMERIC_STAT (used with INTEGER metrics)
     // Local aggregation period: DAYS_1, DAYS_7 or DAYS_30.
     // Global aggregation: NUMERIC_STATS
+    // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: NumericStatsReportRow
     // (See report_row.proto)
@@ -478,6 +488,7 @@ message ReportDefinition {
     //                    NUMERIC_STAT (used with INTEGER metrics)
     // Local aggregation period: 1 hour
     // Global aggregation: NUMERIC_STATS
+    // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: NumericStatsReportRow
     // (See report_row.proto)
@@ -496,6 +507,7 @@ message ReportDefinition {
     // Local aggregation: STRING_HISTOGRAM
     // Local aggregation period: 1 hour
     // Global aggregation: STRING_HISTOGRAMS
+    // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: StringCountReportRow
     // (See report_row.proto)
@@ -857,15 +869,25 @@ message ReportDefinition {
   // default settings to determine the location of the exported report.
   string export_location_override = 102;
 
+  // This field is required for reports of type UNIQUE_DEVICE_COUNTS,
+  // UNIQUE_DEVICE_HISTOGRAMS, and HOURLY_VALUE_HISTOGRAMS. The value for these
+  // reports must be SELECT_LAST, SELECT_FIRST, or occasionally REPORT_ALL.
+  //
   // If the system profile value changed during the aggregation window specified
   // for this report, system_profile_selection specifies which system profile to
   // report for each device.
+  //
+  // Note: This field should not be set for Cobalt 1.0 report types, as it will do nothing.
   SystemProfileSelectionPolicy system_profile_selection = 103;
 }
 
 // A specification for SystemProfile selection policy.
 enum SystemProfileSelectionPolicy {
-  // The default implementation. May change without notice.
+  // Use the default value. For reports of type FLEETWIDE_OCCURRENCE_COUNTS,
+  // FLEETWIDE_HISTOGRAMS, FLEETWIDE_MEANS, UNIQUE_DEVICE_NUMERIC_STATS,
+  // HOURLY_VALUE_NUMERIC_STATS, and STRING_COUNTS this will resolve do
+  // 'REPORT_ALL' and should not be changed. For all other report types,
+  // SELECT_DEFAULT must not be used.
   SELECT_DEFAULT = 0;
 
   // Always report the last SystemProfile seen in the aggregation_window.
@@ -874,7 +896,13 @@ enum SystemProfileSelectionPolicy {
   // Always report the first SystemProfile seen in the aggregation_window.
   SELECT_FIRST = 2;
 
-  // Report all system profiles in the aggregation_window.
+  // Report all system profiles in the aggregation_window. For most report
+  // types, this is the most sensible value to use. For reports that depend on
+  // some concept of uniqueness (such as UNIQUE_DEVICE_COUNTS,
+  // UNIQUE_DEVICE_HISTOGRAMS, and HOURLY_VALUE_HISTOGRAMS) this may not be the
+  // best choice, since it will no longer be the case that a single device will
+  // only upload one observation per time period (It will upload one observation
+  // per time period *per unique system_profile*).
   REPORT_ALL = 3;
 }
 

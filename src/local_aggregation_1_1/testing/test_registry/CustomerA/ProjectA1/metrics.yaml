@@ -15,6 +15,7 @@ metric_definitions:
       - id: 2
         report_name: "unique_device_counts_report_1_day"
         report_type: UNIQUE_DEVICE_COUNTS
+        system_profile_selection: SELECT_LAST
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_1_DAY
         privacy_level: NO_ADDED_PRIVACY
@@ -22,6 +23,7 @@ metric_definitions:
       - id: 3
         report_name: "unique_device_counts_report_7_days"
         report_type: UNIQUE_DEVICE_COUNTS
+        system_profile_selection: SELECT_LAST
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_7_DAYS
         privacy_level: NO_ADDED_PRIVACY
@@ -29,6 +31,7 @@ metric_definitions:
       - id: 4
         report_name: "unique_device_counts_select_first_report_1_day"
         report_type: UNIQUE_DEVICE_COUNTS
+        system_profile_selection: SELECT_LAST
         local_aggregation_procedure: SELECT_FIRST
         local_aggregation_period: WINDOW_1_DAY
         privacy_level: NO_ADDED_PRIVACY
@@ -36,6 +39,7 @@ metric_definitions:
       - id: 5
         report_name: "unique_device_counts_select_first_report_7_days"
         report_type: UNIQUE_DEVICE_COUNTS
+        system_profile_selection: SELECT_LAST
         local_aggregation_procedure: SELECT_FIRST
         local_aggregation_period: WINDOW_7_DAYS
         privacy_level: NO_ADDED_PRIVACY
@@ -43,6 +47,7 @@ metric_definitions:
       - id: 6
         report_name: "unique_device_counts_select_most_common_report_1_day"
         report_type: UNIQUE_DEVICE_COUNTS
+        system_profile_selection: SELECT_LAST
         local_aggregation_procedure: SELECT_MOST_COMMON
         local_aggregation_period: WINDOW_1_DAY
         privacy_level: NO_ADDED_PRIVACY
@@ -50,6 +55,7 @@ metric_definitions:
       - id: 7
         report_name: "unique_device_counts_select_most_common_report_7_days"
         report_type: UNIQUE_DEVICE_COUNTS
+        system_profile_selection: SELECT_LAST
         local_aggregation_procedure: SELECT_MOST_COMMON
         local_aggregation_period: WINDOW_7_DAYS
         privacy_level: NO_ADDED_PRIVACY
@@ -57,6 +63,7 @@ metric_definitions:
       - id: 8
         report_name: "hourly_device_histograms"
         report_type: HOURLY_VALUE_HISTOGRAMS
+        system_profile_selection: SELECT_LAST
         privacy_level: NO_ADDED_PRIVACY
         int_buckets:
           linear:
