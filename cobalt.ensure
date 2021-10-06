@@ -2,39 +2,25 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-# Clang
-fuchsia/third_party/clang/${platform} git_revision:92904cc68fbc1d000387b30accc8b05b3fe95daa
-fuchsia/third_party/sysroot/linux git_revision:c5efd58bb42b7c7ac763306ff7653d4e3edd922f
-
-# Rust
-fuchsia/rust/${platform} git_revision:be493fe8cc40c3d3f6030a1313c1ff747fce770d
-
-# dart
 fuchsia/dart-sdk/${platform} git_revision:cd41b767a29dbb1cbf4f2b66e7a45b5ac822448f
-
-# python
+fuchsia/third_party/clang/${platform} git_revision:92904cc68fbc1d000387b30accc8b05b3fe95daa
+fuchsia/rust/${platform} git_revision:be493fe8cc40c3d3f6030a1313c1ff747fce770d
+fuchsia/third_party/sysroot/linux git_revision:c5efd58bb42b7c7ac763306ff7653d4e3edd922f
 infra/3pp/tools/cpython3/${platform} version:3.8.6.chromium.10
 
-# Ninja
 @Subdir bin
 fuchsia/third_party/ninja/${platform} git_revision:c8f8f2a9e3016ab7a9ecb2e8b084cf441f3ae88e
-
-# GN
-gn/gn/${platform} git_revision:239533d2d91a04b3317ca9101cf7189f4e651e4d
 fuchsia/tools/buildidtool/${platform} git_revision:5c546d2e55ae0a2afe565333c6118a48780f8017
 
-# Goma
 @Subdir goma
 fuchsia/third_party/goma/client/${platform} git_revision:a73a64a6e613a91fb5df0ec85c0a4ab94a4bd148
 
-# Go
 @Subdir golang
 fuchsia/go/${platform} git_revision:22f77b87c4a1741ab862fc2239921a855352fc37
+
+@Subdir bin
+gn/gn/${platform} git_revision:239533d2d91a04b3317ca9101cf7189f4e651e4d
 
 # Godepfile
 @Subdir golang/bin
 fuchsia/tools/godepfile/${platform} git_revision:6922d7833617841e853a0be52a285f6cd07a0a10
-
-# gcloud
-@Subdir gcloud/google-cloud-sdk
-infra/gcloud/${platform} version:206.0.0.chromium0
