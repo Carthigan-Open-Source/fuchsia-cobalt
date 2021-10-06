@@ -24,7 +24,7 @@ import tools.gnlint as gnlint
 import tools.test_runner as test_runner
 import tools.gitfmt as gitfmt
 import tools.lint_visibility as lint_visibility
-import tools.update_submodules as update_submodules
+import tools.sync_with_fuchsia as sync_with_fuchsia
 import tools.error_calculator as error_calculator
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -95,14 +95,17 @@ def _deinit(args):
 
 def _update_config(args):
   print(
-      './cobaltb.py update_config is deprecated. Please use ./cobaltb.py update_submodules instead'
+      './cobaltb.py update_config is deprecated. Please use ./cobaltb.py sync_with_fuchsia instead'
   )
 
 
-def _update_submodules(args):
-  update_submodules.sync_files_from_fuchsia(args.fuchsia_repo, args.files_to_copy)
-  update_submodules.update_submodules(args.integration_repo, args.manifest,
-                                      args.make_commit)
+def _sync_with_fuchsia(args):
+  sync_with_fuchsia.sync(args.integration_repo, args.fuchsia_repo,
+                         args.manifest, args.files_to_copy, args.prebuilts_file,
+                         args.desired_prebuilts, args.make_commit)
+
+  # Run setup.sh to ensure that any CIPD changes propagate.
+  subprocess.check_call(['./setup.sh'])
 
 
 def _calculate_error(args):
@@ -556,35 +559,44 @@ def main():
   sub_parser.set_defaults(func=_update_config)
 
   sub_parser = subparsers.add_parser(
-      'update_submodules',
+      'sync_with_fuchsia',
       parents=[parent_parser],
       help='Pulls the current version of all submodules based on the integration repository provided'
   )
   sub_parser.add_argument(
       '--integration_repo',
       help='The integration repo to download manifests from.',
-      default='http://fuchsia.googlesource.com/integration')
+      default=sync_with_fuchsia.DEFAULT_INTEGRATION_REPO)
   sub_parser.add_argument(
       '--fuchsia_repo',
       help='The integration repo to download manifests from.',
-      default='http://fuchsia.googlesource.com/fuchsia')
+      default=sync_with_fuchsia.DEFAULT_FUCHSIA_REPO)
   sub_parser.add_argument(
       '--files_to_copy',
       help='Which files to copy from fuchsia_repo. Can be specified more than once',
       action='append',
-      default=['third_party/googletest/BUILD.gn']
+      default=sync_with_fuchsia.DEFAULT_FUCHSIA_FILES_TO_COPY,
   )
   sub_parser.add_argument(
       '--manifest',
       help='Which manifest to read from. Can be specified more than once',
       action='append',
-      default=['third_party/flower', 'third_party/boringssl/boringssl'])
+      default=sync_with_fuchsia.DEFAULT_MANIFEST_FILES)
+  sub_parser.add_argument(
+      '--prebuilts_file',
+      help='Which file in the fuchsia repo to fetch prebuilts from.',
+      default=sync_with_fuchsia.DEFAULT_PREBUILTS_FILE)
+  sub_parser.add_argument(
+      '--desired_prebuilts',
+      help='Which prebuilts to fetch from the prebuilts file.',
+      action='append',
+      default=sync_with_fuchsia.DEFAULT_DESIRED_PREBUILTS)
   sub_parser.add_argument(
       '--make_commit',
       help='Should a commit be automatically created after the update takes place. (default: False)',
       action='store_true',
       default=False)
-  sub_parser.set_defaults(func=_update_submodules)
+  sub_parser.set_defaults(func=_sync_with_fuchsia)
 
   ########################################################
   # write_prober_config command
