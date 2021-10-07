@@ -51,6 +51,7 @@ int64_t IntegerBucketConfig::BucketFloor(uint32_t index) const {
   return floor;
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateLinear(int64_t floor,
                                                                        uint32_t num_buckets,
                                                                        uint32_t step_size) {
@@ -73,6 +74,7 @@ std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateLinear(int64_t f
 }
 
 std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateExponential(
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t floor, uint32_t num_buckets, uint32_t initial_step, uint32_t step_multiplier) {
   if (num_buckets == 0) {
     LOG(ERROR) << "ExponentialIntegerBucket with 0 buckets.";

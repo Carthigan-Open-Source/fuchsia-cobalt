@@ -42,6 +42,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     return GetMetricDef(metric_id).reports(report_index);
   }
 
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   std::unique_ptr<AggregationProcedure> GetProcedureFor(uint32_t metric_id, int report_index) {
     current_metric_id_ = metric_id;
     current_report_index_ = report_index;
@@ -70,6 +71,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     AddOccurrenceEventsForDayWithCount(num_events, 1, day_index, procedure, aggregate);
   }
 
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void AddOccurrenceEventsForDayWithCount(uint32_t num_events, uint64_t count, uint32_t day_index,
                                           AggregationProcedure* procedure,
                                           ReportAggregate* aggregate) {
@@ -91,6 +93,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     AddOccurrenceEventsForHourWithCount(num_events, 1, hour_id, procedure, aggregate);
   }
 
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void AddOccurrenceEventsForHourWithCount(uint32_t num_events, uint64_t count, uint32_t hour_id,
                                            AggregationProcedure* procedure,
                                            ReportAggregate* aggregate) {
@@ -107,6 +110,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     }
   }
 
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void AddIntegerEvents(uint32_t num_events, int64_t value, uint32_t hour_id,
                         AggregationProcedure* procedure, ReportAggregate* aggregate) {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));

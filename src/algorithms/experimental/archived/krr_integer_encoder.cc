@@ -59,6 +59,7 @@ uint32_t ArchivedKrrIntegerEncoder::GetLeftIndex(int64_t val) {
   return left;
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 uint32_t ArchivedKrrIntegerEncoder::RandomRound(int64_t val, uint32_t left_index) {
   if (left_index == boundaries_.size() - 1) {
     return left_index;

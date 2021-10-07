@@ -19,6 +19,7 @@ using ::testing::Contains;
 
 class StringHistogramAggregationProcedureTest : public testing::TestAggregationProcedure {
  public:
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void LogStringEvents(uint32_t hour_id, uint32_t num_event_codes,
                        const std::vector<std::string>& strings, AggregationProcedure* procedure,
                        ReportAggregate* aggregate) {

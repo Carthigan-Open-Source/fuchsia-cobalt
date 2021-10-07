@@ -85,6 +85,7 @@ lib::statusor::StatusOr<std::string> ReadHexFile(const std::string& file_path) {
   return absl::HexStringToBytes(hex);
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::string ReadHexFileOrDefault(const std::string& file_path, const std::string& default_string) {
   auto read_hex_file_result = ReadHexFile(file_path);
   if (!read_hex_file_result.ok()) {

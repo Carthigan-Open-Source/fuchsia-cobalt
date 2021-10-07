@@ -119,6 +119,7 @@ TEST(DatetimeUtilTest, CalendarDateToDayIndex) {
   EXPECT_EQ(17092u, CalendarDateToDayIndexAltImpl(calendar_date));
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void doDayIndexToCalendarDateTest(uint32_t day_index, uint32_t expected_month,
                                   uint32_t expected_day_of_month, uint32_t expected_year) {
   auto calendar_date = DayIndexToCalendarDate(day_index);
@@ -234,6 +235,7 @@ TEST(DatetimeUtilTest, CalendarDateToWeekIndex) {
   EXPECT_EQ(10u, CalendarDateToWeekIndex(calendar_date));
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void doWeekIndexToCalendarDateTest(uint32_t week_index, uint32_t expected_month,
                                    uint32_t expected_day_of_month, uint32_t expected_year) {
   auto calendar_date = WeekIndexToCalendarDate(week_index);
@@ -316,6 +318,7 @@ TEST(DatetimeUtilTest, DayIndexToMonthIndex) {
   EXPECT_EQ(kSomeMonthIndex, DayIndexToMonthIndex(kSomeDayIndex));
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void doMonthIndexToCalendarDateTest(uint32_t month_index, uint32_t expected_month,
                                     uint32_t expected_year) {
   auto calendar_date = MonthIndexToCalendarDate(month_index);

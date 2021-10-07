@@ -7,8 +7,10 @@
 
 namespace cobalt {
 
-ArchivedResponseRandomizer::ArchivedResponseRandomizer(BitGeneratorInterface<uint32_t>* gen,
-                                                       uint32_t max_index, double p)
+ArchivedResponseRandomizer::ArchivedResponseRandomizer(
+    BitGeneratorInterface<uint32_t>* gen,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t max_index, double p)
     : max_index_(max_index) {
   bernoulli_dist_ = BernoulliDistribution(gen, p);
   uniform_dist_ = DiscreteUniformDistribution(gen, 0u, max_index);
@@ -23,6 +25,7 @@ uint32_t ArchivedResponseRandomizer::Encode(uint32_t index) {
   return response;
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 ArchivedFrequencyEstimator::ArchivedFrequencyEstimator(uint32_t max_index, double p)
     : max_index_(max_index), p_(p) {}
 

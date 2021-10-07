@@ -360,10 +360,12 @@ void ShippingManager::InvokeSendCallbacksLockHeld(ShippingManager::Fields::Locke
 
 ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     const UploadScheduler& upload_scheduler, ObservationStore* observation_store,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
     std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
     std::unique_ptr<ActivityListenerInterface> activity_listener, DiagnosticsInterface* diagnostics,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int32_t log_source_id, size_t max_attempts_per_upload, std::string api_key)
     : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer,
                       std::move(activity_listener)),

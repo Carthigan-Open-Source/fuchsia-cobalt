@@ -68,10 +68,10 @@ Status TranslateBasicRapporEncoderStatus(MetricRef metric, const ReportDefinitio
 Encoder::Encoder(ClientSecret client_secret, MetadataBuilder* metadata_builder)
     : client_secret_(std::move(client_secret)), metadata_builder_(metadata_builder) {}
 
-Encoder::Result Encoder::EncodeBasicRapporObservation(MetricRef metric,
-                                                      const ReportDefinition* report,
-                                                      uint32_t day_index, uint32_t value_index,
-                                                      uint32_t num_categories) const {
+Encoder::Result Encoder::EncodeBasicRapporObservation(
+    MetricRef metric, const ReportDefinition* report,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t day_index, uint32_t value_index, uint32_t num_categories) const {
   TRACE_DURATION("cobalt_core", "Encoder::EncodeBasicRapporObservation");
 
   auto result = NewObservationWithMetadata(metric, report, day_index);
@@ -155,6 +155,7 @@ Encoder::Result Encoder::EncodeSerializedCustomObservation(
 }
 
 Encoder::Result Encoder::EncodeUniqueActivesObservation(
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricRef metric, const ReportDefinition* report, uint32_t day_index, uint32_t event_code,
     bool was_active, const OnDeviceAggregationWindow& aggregation_window) const {
   auto result = NewObservationWithMetadata(metric, report, day_index);
@@ -316,10 +317,10 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeStringHisto
   return observation;
 }
 
-Encoder::Result Encoder::EncodeNullBasicRapporObservation(MetricRef metric,
-                                                          const ReportDefinition* report,
-                                                          uint32_t day_index,
-                                                          uint32_t num_categories) const {
+Encoder::Result Encoder::EncodeNullBasicRapporObservation(
+    MetricRef metric, const ReportDefinition* report,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t day_index, uint32_t num_categories) const {
   auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
   auto* basic_rappor_observation = observation->mutable_basic_rappor();

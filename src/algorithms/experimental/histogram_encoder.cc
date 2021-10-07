@@ -38,9 +38,10 @@ std::vector<double> BucketWiseHistogramSumEstimator::ComputeSum(
   return decoded;
 }
 
-OccurrenceWiseHistogramEncoder::OccurrenceWiseHistogramEncoder(BitGeneratorInterface<uint32_t>* gen,
-                                                               uint32_t num_buckets,
-                                                               uint64_t max_count, double p)
+OccurrenceWiseHistogramEncoder::OccurrenceWiseHistogramEncoder(
+    BitGeneratorInterface<uint32_t>* gen,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t num_buckets, uint64_t max_count, double p)
     : num_buckets_(num_buckets), max_count_(max_count) {
   randomizer_ = std::make_unique<ResponseRandomizer>(gen, num_buckets - 1, p);
 }
@@ -67,9 +68,10 @@ std::vector<double> OccurrenceWiseHistogramSumEstimator::ComputeSum(
   return frequency_estimator_->GetFrequenciesFromHistograms(encoded_histograms);
 }
 
-TwoDimRapporHistogramEncoder::TwoDimRapporHistogramEncoder(BitGeneratorInterface<uint32_t>* gen,
-                                                           uint32_t num_buckets, uint64_t max_count,
-                                                           double p)
+TwoDimRapporHistogramEncoder::TwoDimRapporHistogramEncoder(
+    BitGeneratorInterface<uint32_t>* gen,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t num_buckets, uint64_t max_count, double p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
 std::vector<std::pair<uint32_t, uint64_t>> TwoDimRapporHistogramEncoder::Encode(
@@ -97,6 +99,7 @@ std::vector<std::pair<uint32_t, uint64_t>> TwoDimRapporHistogramEncoder::Encode(
   return encoded;
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 TwoDimRapporHistogramSumEstimator::TwoDimRapporHistogramSumEstimator(uint32_t num_buckets,
                                                                      uint64_t max_count, double p)
     : num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
@@ -143,6 +146,7 @@ std::vector<double> TwoDimRapporHistogramSumEstimator::ComputeSum(
 }
 
 SinglePassTwoDimRapporHistogramEncoder::SinglePassTwoDimRapporHistogramEncoder(
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets, uint64_t max_count, double p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -204,6 +208,7 @@ std::vector<std::pair<uint32_t, uint64_t>> SinglePassTwoDimRapporHistogramEncode
 }
 
 SinglePassTwoDimRapporHistogramSumEstimator::SinglePassTwoDimRapporHistogramSumEstimator(
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_buckets, uint64_t max_count, double p)
     : num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -246,9 +251,10 @@ std::vector<double> SinglePassTwoDimRapporHistogramSumEstimator::ComputeSum(
   return sum;
 }
 
-TwoDimBinomialHistogramEncoder::TwoDimBinomialHistogramEncoder(BitGeneratorInterface<uint32_t>* gen,
-                                                               uint32_t num_buckets,
-                                                               uint64_t max_count, double p)
+TwoDimBinomialHistogramEncoder::TwoDimBinomialHistogramEncoder(
+    BitGeneratorInterface<uint32_t>* gen,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t num_buckets, uint64_t max_count, double p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
 std::vector<std::pair<uint32_t, uint64_t>> TwoDimBinomialHistogramEncoder::Encode(
@@ -276,6 +282,7 @@ std::vector<std::pair<uint32_t, uint64_t>> TwoDimBinomialHistogramEncoder::Encod
   return encoded;
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 TwoDimBinomialHistogramSumEstimator::TwoDimBinomialHistogramSumEstimator(uint32_t num_buckets,
                                                                          uint64_t max_count,
                                                                          double p)

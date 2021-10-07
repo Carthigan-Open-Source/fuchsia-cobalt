@@ -6,6 +6,7 @@
 
 namespace cobalt {
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uint64_t max_index,
                                        double p, SecureBitGeneratorInterface<uint32_t>* gen) {
   if (p == 0.0) {

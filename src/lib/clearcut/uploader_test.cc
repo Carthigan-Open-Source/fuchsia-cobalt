@@ -99,6 +99,7 @@ class UploaderTest : public ::testing::Test {
   void SetUp() override { DoSetUp(kUploadTimeoutMillis); }
 
  public:
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   [[nodiscard]] Status UploadClearcutDemoEvent(int32_t event_code, int32_t max_retries = 1) const {
     LogRequest request;
     constexpr int32_t kClearcutDemoSource = 12345;

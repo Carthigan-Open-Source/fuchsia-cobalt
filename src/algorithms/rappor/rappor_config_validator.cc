@@ -14,6 +14,7 @@ namespace cobalt::rappor {
 
 namespace {
 // Factors out some common validation logic.
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool CommonValidate(float prob_0_becomes_1, float prob_1_stays_1, float prob_rr) {
   if (prob_0_becomes_1 < 0.0 || prob_0_becomes_1 > 1.0) {
     LOG(ERROR) << "prob_0_becomes_1 is not valid";

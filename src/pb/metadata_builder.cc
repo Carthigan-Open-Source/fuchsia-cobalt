@@ -90,6 +90,7 @@ std::function<bool(const SystemProfileSnapshot&)> TZCompare(
 
 std::optional<const SystemProfile*> FindProfileForSelectFirst(
     const SystemProfileHistory& system_profile_history, ReportDefinition::ReportType report_type,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricDefinition::TimeZonePolicy time_zone, uint32_t day_index, uint32_t hour_id) {
   // Find the first system profile whose hour_id or day_index equals the expected one.
   std::optional<const SystemProfile*> profile = FindProfile(
@@ -115,6 +116,7 @@ std::optional<const SystemProfile*> FindProfileForSelectFirst(
 
 std::optional<const SystemProfile*> FindProfileForSelectLast(
     const SystemProfileHistory& system_profile_history, ReportDefinition::ReportType report_type,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricDefinition::TimeZonePolicy time_zone, uint32_t day_index, uint32_t hour_id) {
   // Find the last system profile whose hour_id or day_index is less than or equal to the
   // expected value.

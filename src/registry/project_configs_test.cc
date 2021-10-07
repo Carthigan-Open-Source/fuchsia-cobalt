@@ -55,6 +55,7 @@ void SetupProject(uint32_t project_id, ProjectConfig* project) {
   }
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void SetupCustomer(uint32_t customer_id, size_t num_projects, CustomerConfig* customer) {
   customer->set_customer_id(customer_id);
   customer->set_customer_name(CustomerNameForId(customer_id));

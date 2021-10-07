@@ -19,10 +19,12 @@ using cobalt::util::Status;
 using cobalt::util::StatusCode;
 using cobalt::util::SteadyClockInterface;
 
-ClearcutUploader::ClearcutUploader(std::string url, std::unique_ptr<HTTPClient> client,
-                                   int64_t upload_timeout_millis, int64_t initial_backoff_millis,
-                                   std::unique_ptr<SteadyClockInterface> steady_clock,
-                                   std::unique_ptr<cobalt::util::SleeperInterface> sleeper)
+ClearcutUploader::ClearcutUploader(
+    std::string url, std::unique_ptr<HTTPClient> client,
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    int64_t upload_timeout_millis, int64_t initial_backoff_millis,
+    std::unique_ptr<SteadyClockInterface> steady_clock,
+    std::unique_ptr<cobalt::util::SleeperInterface> sleeper)
     : url_(std::move(url)),
       client_(std::move(client)),
       upload_timeout_(std::chrono::milliseconds(upload_timeout_millis)),

@@ -15,6 +15,7 @@ namespace cobalt::local_aggregation {
 
 class IntegerHistogramAggregationProcedureTest : public testing::TestAggregationProcedure {
  public:
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void LogIntegerEvents(uint32_t hour_id, uint32_t num_event_codes, AggregationProcedure* procedure,
                         ReportAggregate* aggregate) {
     std::unique_ptr<logger::EventRecord> record =
@@ -28,6 +29,7 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
     }
   }
 
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void LogIntegerHistogramEvents(uint32_t hour_id, uint32_t num_event_codes,
                                  const std::map<uint32_t, uint64_t>& histogram,
                                  AggregationProcedure* procedure, ReportAggregate* aggregate) {

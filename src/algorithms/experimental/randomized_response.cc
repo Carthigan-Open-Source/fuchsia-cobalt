@@ -7,6 +7,7 @@
 
 namespace cobalt {
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 ResponseRandomizer::ResponseRandomizer(BitGeneratorInterface<uint32_t>* gen, uint32_t max_index,
                                        double p)
     : max_index_(max_index) {
@@ -23,6 +24,7 @@ uint32_t ResponseRandomizer::Encode(uint32_t index) {
   return response;
 }
 
+// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 FrequencyEstimator::FrequencyEstimator(uint32_t max_index, double p)
     : max_index_(max_index), p_(p) {}
 

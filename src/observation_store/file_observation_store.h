@@ -54,8 +54,10 @@ class FileObservationStore : public ObservationStore {
     // (e.g. /system/data/cobalt_legacy)
     //
     // |file_name|. The file name for the file containing the observations.
-    FileEnvelopeHolder(util::FileSystem *fs, FileObservationStore *store,
-                       std::string root_directory, const std::string &file_name)
+    FileEnvelopeHolder(
+        util::FileSystem *fs, FileObservationStore *store,
+        // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+        std::string root_directory, const std::string &file_name)
         : fs_(fs),
           store_(store),
           root_directory_(std::move(root_directory)),

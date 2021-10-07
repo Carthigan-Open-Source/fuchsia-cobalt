@@ -53,10 +53,13 @@ class EnvelopeMakerTest : public ::testing::Test {
   //
   // |expected_this_batch_size| The expected number of Observations in the
   // batch, including the new Observation.
-  void AddObservation(size_t num_bytes, uint32_t metric_id, int expected_num_batches,
-                      int expected_this_batch_index, int expected_this_batch_size,
-                      ObservationStore::StoreStatus expected_status,
-                      const std::string& contribution_id = std::string()) {
+  void AddObservation(
+      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+      size_t num_bytes, uint32_t metric_id, int expected_num_batches,
+      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+      int expected_this_batch_index, int expected_this_batch_size,
+      ObservationStore::StoreStatus expected_status,
+      const std::string& contribution_id = std::string()) {
     // Create an EncryptedMessage and an ObservationMetadata
     auto message = std::make_unique<EncryptedMessage>();
     // We subtract 1 from |num_bytes| because EnvelopeMaker adds one
@@ -116,6 +119,7 @@ class EnvelopeMakerTest : public ::testing::Test {
   //
   // expected_this_batch_size: What is the expected number of Observations in
   //  the current batch *before* the first add.
+  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void AddManyObservations(int first, int limit, uint32_t metric_id, int expected_num_batches,
                            int expected_this_batch_index, int expected_this_batch_size) {
     for (int i = first; i < limit; i++) {

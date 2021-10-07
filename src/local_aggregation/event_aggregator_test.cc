@@ -275,10 +275,12 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // code, logs a FrameRateEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  Status AddPerDeviceFrameRateEvent(std::shared_ptr<const ProjectContext> project_context,
-                                    const MetricReportId& metric_report_id, uint32_t day_index,
-                                    const std::string& component, uint32_t event_code, float fps,
-                                    LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceFrameRateEvent(
+      std::shared_ptr<const ProjectContext> project_context, const MetricReportId& metric_report_id,
+      uint32_t day_index,
+      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+      const std::string& component, uint32_t event_code, float fps,
+      LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -724,8 +726,8 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
                                                       event_code, logged_activity);
   }
 
-  // Adds a EventCountEvent to the local aggregations for the MetricReportId of a locally aggregated
-  // report of the ProjectContext. Overrides the method
+  // Adds a EventCountEvent to the local aggregations for the MetricReportId of a locally
+  // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddPerDeviceEventCountEvent.
   Status AddPerDeviceEventCountEvent(const MetricReportId& metric_report_id, uint32_t day_index,
                                      const std::string& component, uint32_t event_code,
@@ -745,8 +747,8 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
                                                              micros, logged_values);
   }
 
-  // Adds a FrameRateEvent to the local aggregations for the MetricReportId of a locally aggregated
-  // report of the ProjectContext. Overrides the method
+  // Adds a FrameRateEvent to the local aggregations for the MetricReportId of a locally
+  // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddPerDeviceFrameRateEvent.
   Status AddPerDeviceFrameRateEvent(const MetricReportId& metric_report_id, uint32_t day_index,
                                     const std::string& component, uint32_t event_code, float fps,
@@ -987,8 +989,8 @@ TEST_F(UniqueActivesEventAggregatorTest, LogEvents) {
   LoggedActivity logged_activity;
   uint32_t num_days = 35;
   for (uint32_t offset = 0; offset < num_days; offset++) {
-    // Add an event to the local aggregations for the FeaturesActive_UniqueDevices report with event
-    // code 0. Check the contents of the LocalAggregateStore.
+    // Add an event to the local aggregations for the FeaturesActive_UniqueDevices report with
+    // event code 0. Check the contents of the LocalAggregateStore.
     auto day_index = CurrentDayIndex();
     EXPECT_EQ(kOK,
               AddUniqueActivesEvent(logger::testing::unique_actives::kFeaturesActiveMetricReportId,
@@ -1000,8 +1002,8 @@ TEST_F(UniqueActivesEventAggregatorTest, LogEvents) {
               AddUniqueActivesEvent(logger::testing::unique_actives::kFeaturesActiveMetricReportId,
                                     day_index, 0u, &logged_activity));
     EXPECT_TRUE(CheckUniqueActivesAggregates(logged_activity, day_index));
-    // Add several more events to the local aggregations for various valid reports and event codes.
-    // Check the contents of the LocalAggregateStore.
+    // Add several more events to the local aggregations for various valid reports and event
+    // codes. Check the contents of the LocalAggregateStore.
     EXPECT_EQ(kOK,
               AddUniqueActivesEvent(logger::testing::unique_actives::kDeviceBootsMetricReportId,
                                     day_index, 0u, &logged_activity));

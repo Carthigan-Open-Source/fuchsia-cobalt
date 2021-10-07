@@ -9,6 +9,7 @@
 namespace cobalt {
 
 ArchivedTwoDimRapporHistogramEncoder::ArchivedTwoDimRapporHistogramEncoder(
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets, uint64_t max_count, double p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -38,6 +39,7 @@ std::vector<std::pair<uint32_t, uint64_t>> ArchivedTwoDimRapporHistogramEncoder:
 }
 
 ArchivedTwoDimRapporHistogramSumEstimator::ArchivedTwoDimRapporHistogramSumEstimator(
+    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_buckets, uint64_t max_count, double p)
     : num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
