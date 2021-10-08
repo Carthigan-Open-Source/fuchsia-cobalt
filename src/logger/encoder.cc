@@ -46,20 +46,23 @@ bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash
 // Translates a rappor::Status |status| into a logger::Status and prints a debug
 // message if |status| is not kOK.
 Status TranslateBasicRapporEncoderStatus(MetricRef metric, const ReportDefinition* report,
-                                         const rappor::Status& status) {
-  switch (status) {
-    case rappor::kOK:
+                                         const util::Status& status) {
+  switch (status.error_code()) {
+    case util::StatusCode::OK:
       return kOK;
-    case rappor::kInvalidConfig:
-      LOG(ERROR) << "BasicRapporEncoder returned kInvalidConfig for: Report "
-                 << report->report_name() << " for metric " << metric.metric_name()
-                 << " in project " << metric.ProjectDebugString() << ".";
+    case util::StatusCode::OUT_OF_RANGE:
+      LOG(ERROR) << "BasicRapporEncoder returned OUT_OF_RANGE for: Report " << report->report_name()
+                 << " for metric " << metric.metric_name() << " in project "
+                 << metric.ProjectDebugString() << ".";
       return kInvalidConfig;
-    case rappor::kInvalidInput:
-      LOG(ERROR) << "BasicRapporEncoder returned kInvalidInput for: Report "
+    case util::StatusCode::INVALID_ARGUMENT:
+      LOG(ERROR) << "BasicRapporEncoder returned INVALID_ARGUMENT for: Report "
                  << report->report_name() << " for metric " << metric.metric_name()
                  << " in project " << metric.ProjectDebugString() << ".";
       return kInvalidArguments;
+    default:
+      LOG(ERROR) << "Saw unexpected error " << status.error_code() << " " << status.error_message();
+      return kOther;
   }
 }
 

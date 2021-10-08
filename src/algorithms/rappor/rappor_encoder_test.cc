@@ -17,10 +17,11 @@ namespace cobalt::rappor {
 
 using system_data::ClientSecret;
 
-// Constructs a BasicRapporEncoder with the given |config|, invokes
-// Encode() with a dummy string and EncodeNullObservation(), and checks that the
-// returned statuses are either kOK or kInvalidConfig, whichever is expected.
-void TestBasicRapporConfig(const BasicRapporConfig& config, Status expected_status,
+// Constructs a BasicRapporEncoder with the given |config|, invokes Encode()
+// with a dummy string and EncodeNullObservation(), and checks that the returned
+// statuses are either util::StatusCode::OK or util::StatusCode::OUT_OF_RANGE,
+// whichever is expected.
+void TestBasicRapporConfig(const BasicRapporConfig& config, util::StatusCode expected_status_code,
                            int caller_line_number) {
   // Make a ClientSecret once and statically store the token.
   static const std::string kClientSecretToken = ClientSecret::GenerateNewSecret().GetToken();
@@ -29,10 +30,10 @@ void TestBasicRapporConfig(const BasicRapporConfig& config, Status expected_stat
   BasicRapporObservation obs;
   ValuePart value;
   value.set_string_value("cat");
-  EXPECT_EQ(expected_status, encoder.Encode(value, &obs))
+  EXPECT_EQ(expected_status_code, encoder.Encode(value, &obs).error_code())
       << "Invoked from line number: " << caller_line_number;
   BasicRapporObservation null_obs;
-  EXPECT_EQ(expected_status, encoder.EncodeNullObservation(&null_obs))
+  EXPECT_EQ(expected_status_code, encoder.EncodeNullObservation(&null_obs).error_code())
       << "Invoked from line number: " << caller_line_number;
 }
 
@@ -44,70 +45,70 @@ void TestBasicRapporConfig(const BasicRapporConfig& config, Status expected_stat
 TEST(RapporEncoderTest, BasicRapporConfigValidation) {
   // Empty config: Invalid
   BasicRapporConfig config;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Add two probabilities but no categories: Invalid
   config.prob_0_becomes_1 = 0.3f;
   config.prob_1_stays_1 = 0.7f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Add one category: Invalid.
   config.categories.add_string("cat");
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Add two more categories: Valid.
   config.categories.add_string("dog");
   config.categories.add_string("fish");
-  TEST_BASIC_RAPPOR_CONFIG(config, kOK);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Explicitly set PRR to 0: Valid.
   config.prob_rr = 0.0f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kOK);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Explicitly set PRR to non-zero: Invalid.
   config.prob_rr = 0.1f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Explicitly set PRR back to zero: Valid.
   config.prob_rr = 0.0f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kOK);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Set one of the probabilities to negative: Invalid
   config.prob_0_becomes_1 = -0.3f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Set one of the probabilities to greater than 1: Invalid
   config.prob_0_becomes_1 = 1.3f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Fix the probability: Valid
   config.prob_0_becomes_1 = 0.3f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kOK);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Set the other probability to negative: Invalid
   config.prob_1_stays_1 = -0.7f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Set the other the probability to greater than 1: Invalid
   config.prob_1_stays_1 = 1.7f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Fix the probability: Valid
   config.prob_1_stays_1 = 0.7f;
-  TEST_BASIC_RAPPOR_CONFIG(config, kOK);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Add an empty category: Invalid
   config.categories.add_string("");
-  TEST_BASIC_RAPPOR_CONFIG(config, kInvalidConfig);
+  TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Test with an invalid ClientSecret
   BasicRapporEncoder encoder(config, ClientSecret::FromToken("Invalid Token"));
   BasicRapporObservation obs;
   ValuePart value;
   value.set_string_value("dummy");
-  EXPECT_EQ(kInvalidConfig, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::OUT_OF_RANGE, encoder.Encode(value, &obs).error_code());
   BasicRapporObservation null_obs;
-  EXPECT_EQ(kInvalidConfig, encoder.EncodeNullObservation(&null_obs));
+  EXPECT_EQ(util::StatusCode::OUT_OF_RANGE, encoder.EncodeNullObservation(&null_obs).error_code());
 }
 
 // Test Config Validation with integer categories
@@ -125,15 +126,15 @@ TEST(RapporEncoderTest, BasicRapporWithIntsConfigValidation) {
   BasicRapporObservation obs;
   ValuePart value;
   value.set_int_value(-1);
-  EXPECT_EQ(kOK, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::OK, encoder.Encode(value, &obs).error_code());
 
   // Perform an encode with a value not equal to one of the listed categories
   value.set_int_value(2);
-  EXPECT_EQ(kInvalidInput, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, encoder.Encode(value, &obs).error_code());
 
   // Perform an encode of a null observation
   BasicRapporObservation null_obs;
-  EXPECT_EQ(kOK, encoder.EncodeNullObservation(&null_obs));
+  EXPECT_EQ(util::StatusCode::OK, encoder.EncodeNullObservation(&null_obs).error_code());
 }
 
 // Performs a test of BasicRapporEncoder::Encode() and
@@ -191,14 +192,15 @@ void DoBasicRapporNoRandomnessTest(int num_categories, bool q_is_one) {
     auto category_name = CategoryName(i);
     ValuePart value;
     value.set_string_value(category_name);
-    ASSERT_EQ(kOK, encoder.Encode(value, &obs)) << category_name;
+    ASSERT_EQ(util::StatusCode::OK, encoder.Encode(value, &obs).error_code()) << category_name;
     auto expected_pattern = BuildBitPatternString(expected_num_bits, i, index_char, other_char);
     EXPECT_EQ(DataToBinaryString(obs.data()), expected_pattern);
   }
 
   // Encode a null observation and check that the bit pattern is as expected.
   BasicRapporObservation null_obs;
-  ASSERT_EQ(kOK, encoder.EncodeNullObservation(&null_obs)) << "Null observation";
+  ASSERT_EQ(util::StatusCode::OK, encoder.EncodeNullObservation(&null_obs).error_code())
+      << "Null observation";
   std::vector<uint16_t> index_of_1s(0);
   if (!q_is_one) {
     for (uint16_t k = 0; k < expected_num_bits; k++) {
@@ -275,7 +277,7 @@ class BasicRapporDeterministicTest : public ::testing::Test {
       obs.Clear();
       ValuePart value;
       value.set_string_value(category_name);
-      EXPECT_EQ(kOK, encoder->Encode(value, &obs));
+      EXPECT_EQ(util::StatusCode::OK, encoder->Encode(value, &obs).error_code());
       for (int bit_index = 0; bit_index < num_categories; bit_index++) {
         if (IsSet(obs.data(), bit_index)) {
           counts[bit_index]++;
@@ -346,7 +348,7 @@ class BasicRapporDeterministicTest : public ::testing::Test {
     std::vector<int> counts(num_categories, 0);
     for (size_t i = 0; i < kNumTrials; i++) {
       null_obs.Clear();
-      EXPECT_EQ(kOK, encoder->EncodeNullObservation(&null_obs));
+      EXPECT_EQ(util::StatusCode::OK, encoder->EncodeNullObservation(&null_obs).error_code());
       for (int bit_index = 0; bit_index < num_categories; bit_index++) {
         if (IsSet(null_obs.data(), bit_index)) {
           counts[bit_index]++;
@@ -435,11 +437,11 @@ TEST(BasicRapporEncoderTest, BadCategory) {
   BasicRapporEncoder encoder(config, ClientSecret::FromToken(kClientSecretToken));
 
   // Attempt to encode a string that is not one of the categories. Expect
-  // to receive kInvalidInput.
+  // to receive util::StatusCode::INVALID_ARGUMENT.
   BasicRapporObservation obs;
   ValuePart value;
   value.set_string_value("fish");
-  EXPECT_EQ(kInvalidInput, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, encoder.Encode(value, &obs).error_code());
 }
 
 // Tests that BasicRapporEncoder::Encode() correctly handles values of type
@@ -460,21 +462,21 @@ TEST(BasicRapporEncoderTest, EncodeIndex) {
   // Validate that category indices 0, 1 and 4 yield the correct data.
   ValuePart value;
   value.set_index_value(0);
-  EXPECT_EQ(kOK, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::OK, encoder.Encode(value, &obs).error_code());
   EXPECT_EQ("00000001", DataToBinaryString(obs.data()));
   obs.Clear();
   value.set_index_value(1);
-  EXPECT_EQ(kOK, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::OK, encoder.Encode(value, &obs).error_code());
   EXPECT_EQ("00000010", DataToBinaryString(obs.data()));
   obs.Clear();
   value.set_index_value(4);
-  EXPECT_EQ(kOK, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::OK, encoder.Encode(value, &obs).error_code());
   EXPECT_EQ("00010000", DataToBinaryString(obs.data()));
   obs.Clear();
 
-  // Validate that category index 5 yields kInvalidInput.
+  // Validate that category index 5 yields util::StatusCode::INVALID_ARGUMENT.
   value.set_index_value(5);
-  EXPECT_EQ(kInvalidInput, encoder.Encode(value, &obs));
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, encoder.Encode(value, &obs).error_code());
 }
 
 }  // namespace cobalt::rappor
