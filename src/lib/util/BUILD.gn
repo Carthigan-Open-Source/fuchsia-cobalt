@@ -271,6 +271,10 @@ source_set("hash") {
   deps = [ "//third_party/github.com/google/farmhash" ]
 }
 
+source_set("named_type") {
+  sources = [ "named_type.h" ]
+}
+
 group("tests") {
   testonly = true
   deps = [
