@@ -131,11 +131,10 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
   // EventOccurredEvent to the EventAggregator's AggregateStore for that report, day index, and
   // event code. If a non-null LoggedActivity map is provided, updates the map with information
   // about the logged Event.
-  static Status AddUniqueActivesEvent(
-      EventAggregatorManager* event_aggregator_mgr,
-      std::shared_ptr<const ProjectContext> project_context,
-      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-      const MetricReportId& metric_report_id, uint32_t day_index, uint32_t event_code) {
+  static Status AddUniqueActivesEvent(EventAggregatorManager* event_aggregator_mgr,
+                                      std::shared_ptr<const ProjectContext> project_context,
+                                      const MetricReportId& metric_report_id, uint32_t day_index,
+                                      uint32_t event_code) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();

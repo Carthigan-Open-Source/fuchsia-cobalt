@@ -226,7 +226,6 @@ TEST(BasicRapporEncoderTest, NoRandomness) {
 // Base class for tests of Basic RAPPOR that use a deterministic RNG.
 class BasicRapporDeterministicTest : public ::testing::Test {
  protected:
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   static std::unique_ptr<BasicRapporEncoder> BuildEncoder(float prob_0_becomes_1,
                                                           float prob_1_stays_1,
                                                           int num_categories) {

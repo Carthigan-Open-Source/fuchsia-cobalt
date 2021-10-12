@@ -65,7 +65,6 @@ class FileObservationStoreTest : public ::testing::Test {
   // Adds an Observation to the FileObservationStore with the given |metric_id|
   // and such that FileObservationStore will consider the size of the
   // Observation to be equal to  |num_bytes|.
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   ObservationStore::StoreStatus AddObservation(size_t num_bytes, uint32_t metric_id = kMetricId) {
     auto message = std::make_unique<EncryptedMessage>();
     // We subtract 1 from |num_bytes| because FileObservationStore adds one

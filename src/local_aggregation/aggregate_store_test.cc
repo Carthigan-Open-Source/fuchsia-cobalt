@@ -112,7 +112,6 @@ std::unique_ptr<ProjectContext> GetProjectContextFor(const MetricDefinition& met
                                           std::move(project_config));
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 MetricDefinition GetMetricWithId(uint32_t customer_id, uint32_t project_id, uint32_t metric_id) {
   MetricDefinition metric_definition;
   metric_definition.set_metric_name("test_metric");
@@ -136,11 +135,10 @@ MetricDefinition GetEventCountMetric(uint32_t customer_id, uint32_t project_id,
   return metric_definition;
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-std::tuple<MetricDefinition, ReportDefinition> GetUniqueActivesMetricAndReport(
-    uint32_t customer_id, uint32_t project_id,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    uint32_t metric_id, uint32_t report_id) {
+std::tuple<MetricDefinition, ReportDefinition> GetUniqueActivesMetricAndReport(uint32_t customer_id,
+                                                                               uint32_t project_id,
+                                                                               uint32_t metric_id,
+                                                                               uint32_t report_id) {
   ReportDefinition report_definition;
   report_definition.set_report_name("test_unique_actives_report");
   report_definition.set_id(report_id);
@@ -154,7 +152,6 @@ std::tuple<MetricDefinition, ReportDefinition> GetUniqueActivesMetricAndReport(
 }
 
 std::tuple<MetricDefinition, ReportDefinition> GetPerDeviceNumericStatsMetricAndReport(
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
     ReportDefinition::OnDeviceAggregationType aggregation_type) {
   ReportDefinition report_definition;
@@ -170,9 +167,7 @@ std::tuple<MetricDefinition, ReportDefinition> GetPerDeviceNumericStatsMetricAnd
   return std::make_tuple(metric_definition, report_definition);
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::tuple<MetricDefinition, ReportDefinition> GetNotLocallyAggregatedMetricAndReport(
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id) {
   ReportDefinition report_definition;
   report_definition.set_report_name("test_report");
@@ -286,7 +281,6 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
                                                                          final_day_index_local);
   }
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   bool IsReportInStore(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
                        uint32_t report_id) {
     std::string key;
@@ -301,7 +295,6 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     return locked->local_aggregate_store.by_report_key().count(key) > 0;
   }
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   bool IsActive(uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
                 uint64_t event_code, uint32_t day_index) {
     std::string key;
@@ -333,12 +326,9 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     return by_day_index->second.activity_daily_aggregate().activity_indicator();
   }
 
-  std::optional<int64_t> GetValue(
-      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-      uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
-      const std::string& component,
-      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-      uint64_t event_code, uint32_t day_index) {
+  std::optional<int64_t> GetValue(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
+                                  uint32_t report_id, const std::string& component,
+                                  uint64_t event_code, uint32_t day_index) {
     std::string key;
     ReportAggregationKey key_data;
     key_data.set_customer_id(customer_id);
@@ -492,12 +482,10 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   // code, logs a FrameRateEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  Status AddPerDeviceFrameRateEvent(
-      std::shared_ptr<const ProjectContext> project_context, const MetricReportId& metric_report_id,
-      uint32_t day_index,
-      // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-      const std::string& component, uint32_t event_code, float fps,
-      LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceFrameRateEvent(std::shared_ptr<const ProjectContext> project_context,
+                                    const MetricReportId& metric_report_id, uint32_t day_index,
+                                    const std::string& component, uint32_t event_code, float fps,
+                                    LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
