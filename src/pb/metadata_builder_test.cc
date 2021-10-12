@@ -44,12 +44,12 @@ class MetadataBuilderTest : public util::testing::TestWithFiles {
 
   lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> BuildForHour(
       const logger::MetricRef &metric, const ReportDefinition &report, uint32_t hour_id) {
-    return builder_->Build(metric, report, util::HourIdToDayIndex(hour_id), hour_id);
+    return builder_->Build(metric, report, util::TimeInfo::FromHourId(hour_id));
   }
 
   lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> BuildForDay(
       const logger::MetricRef &metric, const ReportDefinition &report, uint32_t day_index) {
-    return builder_->Build(metric, report, day_index, util::DayIndexToHourId(day_index));
+    return builder_->Build(metric, report, util::TimeInfo::FromDayIndex(day_index));
   }
 
  protected:

@@ -90,25 +90,32 @@ std::function<bool(const SystemProfileSnapshot&)> TZCompare(
 
 std::optional<const SystemProfile*> FindProfileForSelectFirst(
     const SystemProfileHistory& system_profile_history, ReportDefinition::ReportType report_type,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    MetricDefinition::TimeZonePolicy time_zone, uint32_t day_index, uint32_t hour_id) {
+    MetricDefinition::TimeZonePolicy time_zone, util::TimeInfo time_info) {
   // Find the first system profile whose hour_id or day_index equals the expected one.
   std::optional<const SystemProfile*> profile = FindProfile(
       system_profile_history.snapshots().begin(), system_profile_history.snapshots().end(),
       TZCompare(
           report_type, time_zone,
-          [day_index](uint32_t other_day_index) { return other_day_index == day_index; },
-          [hour_id](uint32_t other_hour_id) { return other_hour_id == hour_id; }));
+          [day_index = time_info.day_index](uint32_t other_day_index) {
+            return other_day_index == day_index;
+          },
+          [hour_id = time_info.hour_id](uint32_t other_hour_id) {
+            return other_hour_id == hour_id;
+          }));
 
   if (!profile) {
     // Otherwise, find the *last* system profile whose hour_id or day_index is less than the
     // expected one.
-    profile = FindProfile(
-        system_profile_history.snapshots().rbegin(), system_profile_history.snapshots().rend(),
-        TZCompare(
-            report_type, time_zone,
-            [day_index](uint32_t other_day_index) { return other_day_index < day_index; },
-            [hour_id](uint32_t other_hour_id) { return other_hour_id < hour_id; }));
+    profile = FindProfile(system_profile_history.snapshots().rbegin(),
+                          system_profile_history.snapshots().rend(),
+                          TZCompare(
+                              report_type, time_zone,
+                              [day_index = time_info.day_index](uint32_t other_day_index) {
+                                return other_day_index < day_index;
+                              },
+                              [hour_id = time_info.hour_id](uint32_t other_hour_id) {
+                                return other_hour_id < hour_id;
+                              }));
   }
 
   return profile;
@@ -116,16 +123,19 @@ std::optional<const SystemProfile*> FindProfileForSelectFirst(
 
 std::optional<const SystemProfile*> FindProfileForSelectLast(
     const SystemProfileHistory& system_profile_history, ReportDefinition::ReportType report_type,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    MetricDefinition::TimeZonePolicy time_zone, uint32_t day_index, uint32_t hour_id) {
+    MetricDefinition::TimeZonePolicy time_zone, util::TimeInfo time_info) {
   // Find the last system profile whose hour_id or day_index is less than or equal to the
   // expected value.
-  return FindProfile(
-      system_profile_history.snapshots().rbegin(), system_profile_history.snapshots().rend(),
-      TZCompare(
-          report_type, time_zone,
-          [day_index](uint32_t other_day_index) { return other_day_index <= day_index; },
-          [hour_id](uint32_t other_hour_id) { return other_hour_id <= hour_id; }));
+  return FindProfile(system_profile_history.snapshots().rbegin(),
+                     system_profile_history.snapshots().rend(),
+                     TZCompare(
+                         report_type, time_zone,
+                         [day_index = time_info.day_index](uint32_t other_day_index) {
+                           return other_day_index <= day_index;
+                         },
+                         [hour_id = time_info.hour_id](uint32_t other_hour_id) {
+                           return other_hour_id <= hour_id;
+                         }));
 }
 
 }  // namespace
@@ -147,8 +157,8 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::BuildFromProfile(
 }
 
 lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> MetadataBuilder::Build(
-    const logger::MetricRef& metric, const ReportDefinition& report, uint32_t day_index,
-    uint32_t hour_id) const {
+    const logger::MetricRef& metric, const ReportDefinition& report,
+    util::TimeInfo time_info) const {
   std::optional<const SystemProfile*> profile = std::nullopt;
 
   switch (report.system_profile_selection()) {
@@ -158,25 +168,25 @@ lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> MetadataBuilder::B
                           "SystemProfileSelectionPolicy::REPORT_ALL (metric " +
                               metric.FullyQualifiedName() + ")");
     case SystemProfileSelectionPolicy::SELECT_FIRST: {
-      auto selected_day_index = day_index;
+      util::TimeInfo selected_time_info = time_info;
       switch (report.local_aggregation_period()) {
         case WindowSize::UNSET:
           break;
         default:
-          selected_day_index -= report.local_aggregation_period() - 1;
+          selected_time_info.day_index -= report.local_aggregation_period() - 1;
           break;
       }
       profile = FindProfileForSelectFirst(
           *system_profile_history_.const_lock(), report.report_type(),
-          metric.metric_definition()->time_zone_policy(), selected_day_index, hour_id);
+          metric.metric_definition()->time_zone_policy(), selected_time_info);
 
     } break;
     case SystemProfileSelectionPolicy::SELECT_LAST:
     case SystemProfileSelectionPolicy::SELECT_DEFAULT:
     default:
-      profile = FindProfileForSelectLast(
-          *system_profile_history_.const_lock(), report.report_type(),
-          metric.metric_definition()->time_zone_policy(), day_index, hour_id);
+      profile =
+          FindProfileForSelectLast(*system_profile_history_.const_lock(), report.report_type(),
+                                   metric.metric_definition()->time_zone_policy(), time_info);
       break;
   }
 
@@ -190,7 +200,7 @@ lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> MetadataBuilder::B
     resolved_profile = system_data_->system_profile();
   }
 
-  return BuildFromProfile(metric, report, day_index, resolved_profile);
+  return BuildFromProfile(metric, report, time_info.day_index, resolved_profile);
 }
 
 SystemProfile MetadataBuilder::CurrentSystemProfile(const ReportDefinition& report) const {

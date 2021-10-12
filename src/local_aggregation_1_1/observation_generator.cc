@@ -182,9 +182,7 @@ util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
       }
       std::unique_ptr<ObservationMetadata> metadata;
       if (!profile) {
-        CB_ASSIGN_OR_RETURN(
-            metadata,
-            metadata_builder_->Build(metric_ref, report, time_info.day_index, time_info.hour_id));
+        CB_ASSIGN_OR_RETURN(metadata, metadata_builder_->Build(metric_ref, report, time_info));
       } else {
         metadata = MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
                                                      *profile.value());
