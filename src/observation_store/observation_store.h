@@ -32,19 +32,6 @@ class ObservationStoreWriterInterface {
  public:
   virtual ~ObservationStoreWriterInterface() = default;
 
-  enum StoreStatus {
-    // StoreObservation() succeeded.
-    kOk = 0,
-    // The Observation was not added to the store because it is too big.
-    kObservationTooBig,
-    // The observation was not added to the store because it is full. The
-    // Observation itself is not too big to be added otherwise.
-    kStoreFull,
-    // The Observation was not added to the store because of an unspecified
-    // writing error. It may be a file system error, or some other reason.
-    kWriteFailed,
-  };
-
   // StoreObservation takes a (possibly encrypted) observation, and its associated metadata and
   // stores it in the store.
   //
@@ -54,9 +41,9 @@ class ObservationStoreWriterInterface {
   //
   // The first two are convenience methods that wrap around the third.
 
-  StoreStatus StoreObservation(std::unique_ptr<EncryptedMessage> observation,
-                               std::unique_ptr<ObservationMetadata> metadata,
-                               bool is_contribution) {
+  util::Status StoreObservation(std::unique_ptr<EncryptedMessage> observation,
+                                std::unique_ptr<ObservationMetadata> metadata,
+                                bool is_contribution) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_encrypted(observation.release());
     if (is_contribution) {
@@ -66,9 +53,9 @@ class ObservationStoreWriterInterface {
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
-  StoreStatus StoreObservation(std::unique_ptr<Observation> observation,
-                               std::unique_ptr<ObservationMetadata> metadata,
-                               bool is_contribution) {
+  util::Status StoreObservation(std::unique_ptr<Observation> observation,
+                                std::unique_ptr<ObservationMetadata> metadata,
+                                bool is_contribution) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_unencrypted(observation.release());
     if (is_contribution) {
@@ -78,8 +65,8 @@ class ObservationStoreWriterInterface {
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
-  virtual StoreStatus StoreObservation(std::unique_ptr<StoredObservation> observation,
-                                       std::unique_ptr<ObservationMetadata> metadata) = 0;
+  virtual util::Status StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                        std::unique_ptr<ObservationMetadata> metadata) = 0;
 
  private:
   mutable crypto::Random random_;
@@ -157,9 +144,6 @@ class ObservationStore : public ObservationStoreWriterInterface {
 
   ~ObservationStore() override = default;
 
-  // Returns a human-readable name for the StoreStatus.
-  static std::string StatusDebugString(StoreStatus status);
-
   using ObservationStoreWriterInterface::StoreObservation;
 
   // Adds the given (StoredObservation, ObservationMetadata) pair into the store. If this causes the
@@ -168,8 +152,8 @@ class ObservationStore : public ObservationStoreWriterInterface {
   //
   // N.B. If the store has been disabled (IsDisabled() returns true) this method will always return
   // kOk, even though the observation has not been stored.
-  StoreStatus StoreObservation(std::unique_ptr<StoredObservation> observation,
-                               std::unique_ptr<ObservationMetadata> metadata) override = 0;
+  util::Status StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                std::unique_ptr<ObservationMetadata> metadata) override = 0;
 
   // Returns the next EnvelopeHolder from the list of EnvelopeHolders in the
   // store. If there are no more EnvelopeHolders available, this will return

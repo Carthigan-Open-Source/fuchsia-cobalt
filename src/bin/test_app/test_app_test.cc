@@ -94,9 +94,10 @@ void TestLoggerFactory::ResetLocalAggregation() { last_obs_generation_ = 0; }
 bool TestLoggerFactory::GenerateAggregatedObservations(uint32_t day_index) {
   if (day_index > last_obs_generation_) {
     for (int i = 0; i < kNumAggregatedObservations; i++) {
-      if (observation_store::ObservationStore::kOk !=
-          observation_store_->StoreObservation(std::make_unique<EncryptedMessage>(),
-                                               std::make_unique<ObservationMetadata>(), false)) {
+      if (!observation_store_
+               ->StoreObservation(std::make_unique<EncryptedMessage>(),
+                                  std::make_unique<ObservationMetadata>(), false)
+               .ok()) {
         return false;
       }
     }

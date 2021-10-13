@@ -15,37 +15,42 @@ namespace cobalt::observation_store {
 EnvelopeMaker::EnvelopeMaker(size_t max_bytes_each_observation, size_t max_num_bytes)
     : max_bytes_each_observation_(max_bytes_each_observation), max_num_bytes_(max_num_bytes) {}
 
-ObservationStore::StoreStatus EnvelopeMaker::CanAddObservation(
-    const StoredObservation& observation) const {
+util::Status EnvelopeMaker::CanAddObservation(const StoredObservation& observation) const {
   size_t obs_size = observation.ByteSizeLong();
   if (obs_size > max_bytes_each_observation_) {
-    VLOG(1) << "WARNING: An Observation that was too big was passed in to "
-               "EnvelopeMaker::CanAddObservation(): "
-            << obs_size;
-    return ObservationStore::kObservationTooBig;
+    std::stringstream err;
+    err << "WARNING: An Observation that was too big was passed in to "
+           "EnvelopeMaker::CanAddObservation(): "
+        << obs_size;
+    VLOG(1) << err.str();
+    return util::Status(util::StatusCode::FAILED_PRECONDITION, err.str());
   }
 
   size_t new_num_bytes = num_bytes_ + obs_size;
   if (new_num_bytes > max_num_bytes_) {
-    VLOG(6) << "new_num_bytes(" << new_num_bytes << ") > max_num_bytes_(" << max_num_bytes_ << ")";
+    std::stringstream err;
     VLOG(4) << "Envelope full.";
-    return ObservationStore::kStoreFull;
+
+    err << "Envelope Full: new_num_bytes(" << new_num_bytes << ") > max_num_bytes_("
+        << max_num_bytes_ << ")";
+    VLOG(6) << err.str();
+    return util::Status(util::StatusCode::RESOURCE_EXHAUSTED, err.str());
   }
 
-  return ObservationStore::kOk;
+  return util::Status::OK;
 }
 
-ObservationStore::StoreStatus EnvelopeMaker::StoreObservation(
-    std::unique_ptr<StoredObservation> observation, std::unique_ptr<ObservationMetadata> metadata) {
-  auto status = CanAddObservation(*observation);
-  if (status != ObservationStore::kOk) {
+util::Status EnvelopeMaker::StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                             std::unique_ptr<ObservationMetadata> metadata) {
+  util::Status status = CanAddObservation(*observation);
+  if (!status.ok()) {
     return status;
   }
 
   num_bytes_ += observation->ByteSizeLong();
   // Put the encrypted observation into the appropriate ObservationBatch.
   GetBatch(std::move(metadata))->add_observation()->Swap(observation.get());
-  return ObservationStore::kOk;
+  return util::Status::OK;
 }
 
 const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypter) {

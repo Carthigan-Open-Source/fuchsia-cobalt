@@ -31,22 +31,6 @@ ObservationStore::ObservationStore(size_t max_bytes_per_observation, size_t max_
 
 bool ObservationStore::IsAlmostFull() const { return Size() > almost_full_threshold_; }
 
-std::string ObservationStore::StatusDebugString(StoreStatus status) {
-  switch (status) {
-    case kOk:
-      return "kOk";
-
-    case kObservationTooBig:
-      return "kObservationTooBig";
-
-    case kStoreFull:
-      return "kStoreFull";
-
-    case kWriteFailed:
-      return "kWriteFailed";
-  }
-}
-
 uint64_t ObservationStore::num_observations_added() const {
   uint64_t num_obs = 0;
   for (const auto &count : num_obs_per_report_) {

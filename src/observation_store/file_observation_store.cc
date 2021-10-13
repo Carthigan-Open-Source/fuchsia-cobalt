@@ -78,10 +78,10 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
   }
 }
 
-ObservationStore::StoreStatus FileObservationStore::StoreObservation(
-    std::unique_ptr<StoredObservation> observation, std::unique_ptr<ObservationMetadata> metadata) {
+util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                                    std::unique_ptr<ObservationMetadata> metadata) {
   if (IsDisabled()) {
-    return kOk;
+    return util::Status::OK;
   }
 
   TRACE_DURATION("cobalt_core", "FileObservationStore::StoreObservation");
@@ -93,17 +93,21 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
 
   google::protobuf::io::ZeroCopyOutputStream *active_file = GetActiveFile(&fields);
   if (active_file == nullptr) {
-    return kWriteFailed;
+    std::stringstream err;
+    err << "Failed to open " << kActiveFileName;
+    return util::Status(util::StatusCode::UNAVAILABLE, err.str());
   }
 
   auto metadata_str = metadata->SerializeAsString();
   auto report_id = metadata->report_id();
 
   if (obs_size > max_bytes_per_observation_) {
-    LOG(WARNING) << "An observation that was too big was passed in to "
-                    "FileObservationStore::StoreObservation(): "
-                 << obs_size;
-    return kObservationTooBig;
+    std::stringstream err;
+    err << "An observation that was too big was passed in to "
+           "FileObservationStore::StoreObservation(): "
+        << obs_size;
+    LOG(WARNING) << err.str();
+    return util::Status(util::StatusCode::FAILED_PRECONDITION, err.str());
   }
 
   VLOG(6) << name_ << ": StoreObservation() metric=(" << metadata->customer_id() << ","
@@ -112,9 +116,12 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
 
   size_t estimated_new_byte_count = fields->finalized_bytes + active_file->ByteCount() + obs_size;
   if (estimated_new_byte_count > max_bytes_total_) {
-    VLOG(4) << name_ << ": The observation store is full. estimated_new_byte_count="
-            << estimated_new_byte_count << " > " << max_bytes_total_ << ".";
-    return kStoreFull;
+    std::stringstream err;
+    err << name_
+        << ": The observation store is full. estimated_new_byte_count=" << estimated_new_byte_count
+        << " > " << max_bytes_total_ << ".";
+    VLOG(4) << err.str();
+    return util::Status(util::StatusCode::RESOURCE_EXHAUSTED, err.str());
   }
 
   if (!fields->metadata_written || metadata_str != fields->last_written_metadata) {
@@ -122,8 +129,10 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
     FileObservationStoreRecord stored_metadata;
     stored_metadata.mutable_meta_data()->Swap(metadata.get());
     if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(stored_metadata, active_file)) {
-      LOG(WARNING) << name_ << ": Unable to write metadata to `" << active_file_name_ << "`";
-      return kWriteFailed;
+      std::stringstream err;
+      err << name_ << ": Unable to write metadata to `" << active_file_name_ << "`";
+      LOG(WARNING) << err.str();
+      return util::Status(util::StatusCode::DATA_LOSS, err.str());
     }
     // Swap needed to report the customer id and project id to the internal metrics.
     metadata->Swap(stored_metadata.mutable_meta_data());
@@ -138,12 +147,16 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
   } else if (observation->has_unencrypted()) {
     stored_message.mutable_unencrypted_observation()->Swap(observation->mutable_unencrypted());
   } else {
-    LOG(ERROR) << "Recieved StoredObservation of unexpected type.";
-    return kWriteFailed;
+    std::stringstream err;
+    err << "Recieved StoredObservation of unexpected type.";
+    LOG(ERROR) << err.str();
+    return util::Status(util::StatusCode::DATA_LOSS, err.str());
   }
   if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(stored_message, active_file)) {
-    LOG(WARNING) << "Unable to write encrypted_observation to `" << active_file_name_ << "`";
-    return kWriteFailed;
+    std::stringstream err;
+    err << "Unable to write encrypted_observation to `" << active_file_name_ << "`";
+    LOG(WARNING) << err.str();
+    return util::Status(util::StatusCode::DATA_LOSS, err.str());
   }
 
   if (active_file->ByteCount() >= static_cast<int64_t>(max_bytes_per_envelope_)) {
@@ -151,8 +164,10 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
             << " bytes (>= " << max_bytes_per_envelope_ << "). Finalizing it.";
 
     if (!FinalizeActiveFile(&fields)) {
-      LOG(WARNING) << "Unable to finalize `" << active_file_name_;
-      return kWriteFailed;
+      std::stringstream err;
+      err << "Unable to finalize `" << active_file_name_;
+      LOG(WARNING) << err.str();
+      return util::Status(util::StatusCode::DATA_LOSS, err.str());
     }
   }
 
@@ -172,7 +187,7 @@ ObservationStore::StoreStatus FileObservationStore::StoreObservation(
                                     static_cast<int64_t>(estimated_new_byte_count),
                                     static_cast<int64_t>(max_bytes_total_));
 
-  return kOk;
+  return util::Status::OK;
 }
 
 bool FileObservationStore::FinalizeActiveFile(

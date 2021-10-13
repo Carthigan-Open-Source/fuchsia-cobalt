@@ -29,10 +29,10 @@ MemoryObservationStore::MemoryObservationStore(size_t max_bytes_per_observation,
   ResetInternalMetrics(internal_metrics);
 }
 
-ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
+util::Status MemoryObservationStore::StoreObservation(
     std::unique_ptr<StoredObservation> observation, std::unique_ptr<ObservationMetadata> metadata) {
   if (IsDisabled()) {
-    return kOk;
+    return util::Status::OK;
   }
 
   std::unique_lock<std::mutex> lock(envelope_mutex_);
@@ -41,15 +41,16 @@ ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
                                  SizeLocked(), metadata->customer_id(), metadata->project_id());
 
   if (SizeLocked() > max_bytes_total_) {
-    VLOG(4) << "MemoryObservationStore::StoreObservation(): Rejecting "
-               "observation because the store is full. ("
-            << SizeLocked() << " > " << max_bytes_total_ << ")";
-    return kStoreFull;
+    return util::Status(util::StatusCode::RESOURCE_EXHAUSTED,
+                        "MemoryObservationStore::StoreObservation(): Rejecting observation because "
+                        "the store is full. (" +
+                            std::to_string(SizeLocked()) + " > " +
+                            std::to_string(max_bytes_total_) + ")");
   }
 
-  ObservationStore::StoreStatus status_peek = current_envelope_->CanAddObservation(*observation);
+  util::Status status_peek = current_envelope_->CanAddObservation(*observation);
 
-  if (status_peek == kStoreFull) {
+  if (status_peek.error_code() == util::StatusCode::RESOURCE_EXHAUSTED) {
     VLOG(4) << "MemoryObservationStore::StoreObservation(): Current "
                "envelope would return kStoreFull. Swapping it out for "
                "a new EnvelopeMaker";
@@ -62,9 +63,9 @@ ObservationStore::StoreStatus MemoryObservationStore::StoreObservation(
   uint32_t metric_id = metadata->metric_id();
   uint32_t report_id = metadata->report_id();
 
-  ObservationStore::StoreStatus status =
+  util::Status status =
       current_envelope_->StoreObservation(std::move(observation), std::move(metadata));
-  if (status == kOk) {
+  if (status.ok()) {
     num_obs_per_report_[{.customer_id = customer_id,
                          .project_id = project_id,
                          .metric_id = metric_id,

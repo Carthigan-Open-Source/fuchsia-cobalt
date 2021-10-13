@@ -22,8 +22,8 @@ class MemoryObservationStore : public ObservationStore {
                          logger::InternalMetrics* internal_metrics = nullptr);
 
   using ObservationStore::StoreObservation;
-  StoreStatus StoreObservation(std::unique_ptr<StoredObservation> observation,
-                               std::unique_ptr<ObservationMetadata> metadata) override;
+  util::Status StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                std::unique_ptr<ObservationMetadata> metadata) override;
   std::unique_ptr<EnvelopeHolder> TakeNextEnvelopeHolder() override;
   void ReturnEnvelopeHolder(std::unique_ptr<EnvelopeHolder> envelopes) override;
 

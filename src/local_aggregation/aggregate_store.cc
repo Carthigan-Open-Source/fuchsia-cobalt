@@ -16,6 +16,7 @@
 #include "src/lib/util/status.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/internal_metrics.h"
+#include "src/logger/status.h"
 #include "src/registry/aggregation_window.pb.h"
 #include "src/registry/packed_event_codes.h"
 
@@ -700,8 +701,8 @@ Status AggregateStore::GenerateSingleUniqueActivesObservation(
 
   auto writer_status = observation_writer_->WriteObservation(
       encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (writer_status != kOK) {
-    return writer_status;
+  if (!writer_status.ok()) {
+    return logger::StatusFromUtilStatus(writer_status);
   }
   return kOK;
 }
@@ -877,8 +878,8 @@ Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
 
   const auto& writer_status = observation_writer_->WriteObservation(
       encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (writer_status != kOK) {
-    return writer_status;
+  if (!writer_status.ok()) {
+    return logger::StatusFromUtilStatus(writer_status);
   }
   return kOK;
 }
@@ -901,8 +902,8 @@ Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
 
   const auto& writer_status = observation_writer_->WriteObservation(
       encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (writer_status != kOK) {
-    return writer_status;
+  if (!writer_status.ok()) {
+    return logger::StatusFromUtilStatus(writer_status);
   }
   return kOK;
 }
@@ -922,8 +923,8 @@ Status AggregateStore::GenerateSingleReportParticipationObservation(const Metric
 
   const auto& writer_status = observation_writer_->WriteObservation(
       encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (writer_status != kOK) {
-    return writer_status;
+  if (!writer_status.ok()) {
+    return logger::StatusFromUtilStatus(writer_status);
   }
   return kOK;
 }
