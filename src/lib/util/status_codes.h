@@ -8,6 +8,8 @@
 #include <errno.h>
 
 #include <optional>
+#include <ostream>
+#include <string>
 
 namespace cobalt::util {
 
@@ -32,6 +34,12 @@ enum StatusCode {
 
   DO_NOT_USE = -1,
 };
+
+// Maps a StatusCode to a human-readable string.
+std::string StatusCodeToString(StatusCode code);
+
+// Implementation of the steam operator for printing StatusCodes.
+std::ostream& operator<<(std::ostream& os, StatusCode code);
 
 // Tries to map a unix errno to a StatusCode.
 //
