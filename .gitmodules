@@ -20,9 +20,6 @@
 [submodule "third_party/protobuf"]
 	path = third_party/protobuf
 	url = https://fuchsia.googlesource.com/third_party/protobuf/
-[submodule "third_party/cares"]
-	path = third_party/cares
-	url = https://fuchsia.googlesource.com/third_party/c-ares
 [submodule "third_party/zlib"]
 	path = third_party/zlib
 	url = https://fuchsia.googlesource.com/third_party/zlib
