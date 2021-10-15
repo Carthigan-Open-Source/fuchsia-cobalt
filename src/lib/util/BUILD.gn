@@ -173,6 +173,30 @@ static_library("status") {
   configs += [ "$cobalt_root:cobalt_config" ]
 }
 
+source_set("status_builder") {
+  sources = [
+    "status_builder.cc",
+    "status_builder.h",
+  ]
+  deps = [
+    ":status",
+    "$cobalt_root/src:logging",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("status_builder_test") {
+  testonly = true
+  sources = [ "status_builder_test.cc" ]
+  deps = [
+    ":status_builder",
+    "$cobalt_root/src:logging",
+    "//third_party/googletest:gmock",
+    "//third_party/googletest:gtest",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
 source_set("file_system") {
   sources = [
     "file_system.cc",
@@ -284,5 +308,6 @@ group("tests") {
     ":file_util_test",
     ":protected_fields_test",
     ":sleeper_test",
+    ":status_builder_test",
   ]
 }
