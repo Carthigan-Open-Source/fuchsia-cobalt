@@ -12,6 +12,7 @@
 #include "src/algorithms/rappor/rappor_config_helper.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/status.h"
+#include "src/lib/util/status_builder.h"
 #include "src/logger/event_record.h"
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
@@ -448,8 +449,8 @@ Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& re
   }
 
   auto encoder_result = MaybeEncodeImmediateObservation(report, may_invalidate, event_record);
-  if (encoder_result.status != kOK) {
-    return encoder_result.status;
+  if (!encoder_result.status.ok()) {
+    return logger::StatusFromUtilStatus(encoder_result.status);
   }
   if (encoder_result.observation == nullptr) {
     return kOK;
@@ -465,17 +466,21 @@ Encoder::Result EventLogger::MaybeEncodeImmediateObservation(const ReportDefinit
                                                              EventRecord* /*event_record*/) {
   TRACE_DURATION("cobalt_core", "EventLogger::MaybeEncodeImmediateObservation");
   Encoder::Result result;
-  result.status = kOK;
+  result.status = util::Status::OK;
   result.observation = nullptr;
   return result;
 }
 
 Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
                                            const ReportDefinition& report) {
-  LOG(ERROR) << "Invalid Cobalt config: Report " << report.report_name() << " for metric "
-             << full_metric_name << " is not of an appropriate type for the metric type.";
   Encoder::Result encoder_result;
-  encoder_result.status = kInvalidConfig;
+  encoder_result.status =
+      util::StatusBuilder(
+          util::StatusCode::OUT_OF_RANGE,
+          "Invalid Cobalt config: Report is not of an appropriate type for the metric type.")
+          .WithContext("Report", report.report_name())
+          .WithContext("Metric", full_metric_name)
+          .LogError();
   return encoder_result;
 }
 
@@ -522,7 +527,7 @@ Encoder::Result EventOccurredEventLogger::MaybeEncodeImmediateObservation(
       // generation of an immediate observation.
     case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
       Encoder::Result result;
-      result.status = kOK;
+      result.status = util::Status::OK;
       result.observation = nullptr;
       result.metadata = nullptr;
       return result;
@@ -575,7 +580,7 @@ Encoder::Result EventCountEventLogger::MaybeEncodeImmediateObservation(
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
       Encoder::Result result;
-      result.status = kOK;
+      result.status = util::Status::OK;
       result.observation = nullptr;
       result.metadata = nullptr;
       return result;
@@ -620,7 +625,7 @@ Encoder::Result IntegerPerformanceEventLogger::MaybeEncodeImmediateObservation(
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
       Encoder::Result result;
-      result.status = kOK;
+      result.status = util::Status::OK;
       result.observation = nullptr;
       result.metadata = nullptr;
       return result;

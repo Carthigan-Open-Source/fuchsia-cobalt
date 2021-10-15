@@ -95,6 +95,7 @@ source_set("encoder") {
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util:status_builder",
     "$cobalt_root/src/pb:metadata_builder",
   ]
   public_deps = [
@@ -181,6 +182,8 @@ source_set("event_loggers") {
   ]
 
   public_configs = [ "$cobalt_root:cobalt_config" ]
+
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
 
   public_deps = [
     ":encoder",

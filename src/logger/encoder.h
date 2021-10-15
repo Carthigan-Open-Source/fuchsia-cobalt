@@ -109,7 +109,7 @@ class Encoder {
   // and, if the status is kOK, a new observation and its metadata. The
   // observation will have been assigned a new quasi-unique |random_id|.
   struct Result {
-    Status status;
+    util::Status status;
     std::unique_ptr<Observation> observation;
     std::unique_ptr<ObservationMetadata> metadata;
   };

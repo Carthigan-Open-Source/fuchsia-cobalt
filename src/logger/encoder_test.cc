@@ -93,7 +93,7 @@ void CheckSystemProfile(const Encoder::Result& result, SystemProfile::OS expecte
 
 void CheckResult(const Encoder::Result& result, uint32_t expected_metric_id,
                  uint32_t expected_report_id, uint32_t expected_day_index) {
-  EXPECT_EQ(kOK, result.status);
+  EXPECT_EQ(util::StatusCode::OK, result.status.error_code());
   EXPECT_EQ(kCustomerId, result.metadata->customer_id());
   EXPECT_EQ(kProjectId, result.metadata->project_id());
   EXPECT_EQ(expected_metric_id, result.metadata->metric_id());
@@ -157,7 +157,7 @@ TEST_F(EncoderTest, EncodeBasicRapporObservation) {
     auto result =
         encoder_->EncodeBasicRapporObservation(project_context_->RefMetric(pair.first), pair.second,
                                                day_index, value_index, num_categories);
-    EXPECT_EQ(kInvalidArguments, result.status);
+    EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status.error_code());
   }
 
   {
@@ -167,7 +167,7 @@ TEST_F(EncoderTest, EncodeBasicRapporObservation) {
     auto result =
         encoder_->EncodeBasicRapporObservation(project_context_->RefMetric(pair.first), pair.second,
                                                day_index, value_index, num_categories);
-    EXPECT_EQ(kInvalidConfig, result.status);
+    EXPECT_EQ(util::StatusCode::OUT_OF_RANGE, result.status.error_code());
   }
 
   {
@@ -179,7 +179,7 @@ TEST_F(EncoderTest, EncodeBasicRapporObservation) {
     auto result =
         encoder_->EncodeBasicRapporObservation(project_context_->RefMetric(pair.first), pair.second,
                                                day_index, value_index, num_categories);
-    EXPECT_EQ(kInvalidConfig, result.status);
+    EXPECT_EQ(util::StatusCode::OUT_OF_RANGE, result.status.error_code());
 
     // Finally we pass all valid parameters and the operation should succeed.
     pair = GetMetricAndReport(kMetricName, kReportName);
