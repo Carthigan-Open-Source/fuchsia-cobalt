@@ -48,8 +48,8 @@ TEST(RapporEncoderTest, BasicRapporConfigValidation) {
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Add two probabilities but no categories: Invalid
-  config.prob_0_becomes_1 = 0.3f;
-  config.prob_1_stays_1 = 0.7f;
+  config.prob_0_becomes_1 = Prob0Becomes1(0.3f);
+  config.prob_1_stays_1 = Prob1Stays1(0.7f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Add one category: Invalid.
@@ -62,39 +62,39 @@ TEST(RapporEncoderTest, BasicRapporConfigValidation) {
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Explicitly set PRR to 0: Valid.
-  config.prob_rr = 0.0f;
+  config.prob_rr = ProbRR(0.0f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Explicitly set PRR to non-zero: Invalid.
-  config.prob_rr = 0.1f;
+  config.prob_rr = ProbRR(0.1f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Explicitly set PRR back to zero: Valid.
-  config.prob_rr = 0.0f;
+  config.prob_rr = ProbRR(0.0f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Set one of the probabilities to negative: Invalid
-  config.prob_0_becomes_1 = -0.3f;
+  config.prob_0_becomes_1 = Prob0Becomes1(-0.3f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Set one of the probabilities to greater than 1: Invalid
-  config.prob_0_becomes_1 = 1.3f;
+  config.prob_0_becomes_1 = Prob0Becomes1(1.3f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Fix the probability: Valid
-  config.prob_0_becomes_1 = 0.3f;
+  config.prob_0_becomes_1 = Prob0Becomes1(0.3f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Set the other probability to negative: Invalid
-  config.prob_1_stays_1 = -0.7f;
+  config.prob_1_stays_1 = Prob1Stays1(-0.7f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Set the other the probability to greater than 1: Invalid
-  config.prob_1_stays_1 = 1.7f;
+  config.prob_1_stays_1 = Prob1Stays1(1.7f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OUT_OF_RANGE);
 
   // Fix the probability: Valid
-  config.prob_1_stays_1 = 0.7f;
+  config.prob_1_stays_1 = Prob1Stays1(0.7f);
   TEST_BASIC_RAPPOR_CONFIG(config, util::StatusCode::OK);
 
   // Add an empty category: Invalid
@@ -115,8 +115,8 @@ TEST(RapporEncoderTest, BasicRapporConfigValidation) {
 TEST(RapporEncoderTest, BasicRapporWithIntsConfigValidation) {
   // Create a config with three integer categories.
   BasicRapporConfig config;
-  config.prob_0_becomes_1 = 0.3f;
-  config.prob_1_stays_1 = 0.7f;
+  config.prob_0_becomes_1 = Prob0Becomes1(0.3f);
+  config.prob_1_stays_1 = Prob1Stays1(0.7f);
   config.categories.set_int_range(-1, 1);
 
   // Construct the encoder
@@ -153,18 +153,19 @@ void DoBasicRapporNoRandomnessTest(int num_categories, bool q_is_one) {
   // determine the expected bit pattern in the encoding. index_char is the
   // character we expect to see in the position of the given category and
   // other_char is the character we expect to see in the other positions.
-  float p, q;
+  Prob0Becomes1 p(0.0);
+  Prob1Stays1 q(0.0);
   char index_char, other_char;
   if (q_is_one) {
     // We expect a 1 in the index position and 0's everywhere else.
-    p = 0.0;
-    q = 1.0;
+    p = Prob0Becomes1(0.0);
+    q = Prob1Stays1(1.0);
     index_char = '1';
     other_char = '0';
   } else {
     // We expect a 0 in the index position and 1's everywhere else.
-    p = 1.0;
-    q = 0.0;
+    p = Prob0Becomes1(1.0);
+    q = Prob1Stays1(0.0);
     index_char = '0';
     other_char = '1';
   }
@@ -226,8 +227,8 @@ TEST(BasicRapporEncoderTest, NoRandomness) {
 // Base class for tests of Basic RAPPOR that use a deterministic RNG.
 class BasicRapporDeterministicTest : public ::testing::Test {
  protected:
-  static std::unique_ptr<BasicRapporEncoder> BuildEncoder(float prob_0_becomes_1,
-                                                          float prob_1_stays_1,
+  static std::unique_ptr<BasicRapporEncoder> BuildEncoder(Prob0Becomes1 prob_0_becomes_1,
+                                                          Prob1Stays1 prob_1_stays_1,
                                                           int num_categories) {
     // Configure BasicRappor.
     BasicRapporConfig config;
@@ -261,8 +262,9 @@ class BasicRapporDeterministicTest : public ::testing::Test {
   // the expected number of 1's in the bit position corresponding to the
   // selected category is prob_1_stays_1 and the expected number of 1'1 in
   // all other bit positions is prob_0_becomes_1.
-  static void DoChiSquaredTest(float prob_0_becomes_1, float prob_1_stays_1, int num_categories,
-                               int selected_category, double chi_squared_threshold) {
+  static void DoChiSquaredTest(Prob0Becomes1 prob_0_becomes_1, Prob1Stays1 prob_1_stays_1,
+                               int num_categories, int selected_category,
+                               double chi_squared_threshold) {
     // Build the encoder
     auto encoder = BuildEncoder(prob_0_becomes_1, prob_1_stays_1, num_categories);
 
@@ -286,18 +288,18 @@ class BasicRapporDeterministicTest : public ::testing::Test {
 
     // In the special case where prob_1_stays_1 is 1 make sure that we got
     // 1000 1's in the selected category.
-    if (prob_1_stays_1 == 1.0) {
+    if (prob_1_stays_1.get() == 1.0) {
       EXPECT_EQ(kNumTrials, counts[selected_category]);
     }
 
     // This is the expected number of ones and zeroes for the bit position in
     // the selected category.
-    const double expected_1_selected = static_cast<double>(kNumTrials) * prob_1_stays_1;
+    const double expected_1_selected = static_cast<double>(kNumTrials) * prob_1_stays_1.get();
     const double expected_0_selected = static_cast<double>(kNumTrials) - expected_1_selected;
 
     // This is the expected number of ones and zeroes for all bit positions
     // other than the selected category.
-    const double expected_1 = static_cast<double>(kNumTrials) * prob_0_becomes_1;
+    const double expected_1 = static_cast<double>(kNumTrials) * prob_0_becomes_1.get();
     const double expected_0 = static_cast<double>(kNumTrials) - expected_1;
 
     // For each of the bit positions, perform the chi-squared test.
@@ -333,7 +335,7 @@ class BasicRapporDeterministicTest : public ::testing::Test {
   //
   // The true value of each bit (before encoding) is 0, so the expected number
   // of 1's in each bit position is prob_0_becomes_1.
-  static void DoChiSquaredTestForNullObs(float prob_0_becomes_1, float prob_1_stays_1,
+  static void DoChiSquaredTestForNullObs(Prob0Becomes1 prob_0_becomes_1, Prob1Stays1 prob_1_stays_1,
                                          int num_categories, double chi_squared_threshold) {
     // Build the encoder.
     // Since no bits of the true bit vector are 1, the probability that 1 stays
@@ -358,13 +360,13 @@ class BasicRapporDeterministicTest : public ::testing::Test {
     // In the special case where prob_0_becomes_1 is 0 make sure that we got
     // 1000 0's.
     for (int k = 0; k < num_categories; k++) {
-      if (prob_0_becomes_1 == 0.0) {
+      if (prob_0_becomes_1.get() == 0.0) {
         EXPECT_EQ(0, counts[k]);
       }
     }
 
     // This is the expected number of ones and zeroes for each bit position.
-    const double expected_1 = static_cast<double>(kNumTrials) * prob_0_becomes_1;
+    const double expected_1 = static_cast<double>(kNumTrials) * prob_0_becomes_1.get();
     const double expected_0 = static_cast<double>(kNumTrials) - expected_1;
 
     // For each of the bit positions, perform the chi-squared test.
@@ -405,20 +407,25 @@ TEST_F(BasicRapporDeterministicTest, ChiSquaredTest) {
          selected_category += (num_categories / 3 + 1)) {
       // The first parameter is prob_0_becomes_1, and the second parameter is
       // prob_1_stays_1.
-      DoChiSquaredTest(0.01f, 0.99f, num_categories, selected_category, 8.2f);
-      DoChiSquaredTest(0.1f, 0.9f, num_categories, selected_category, 9.4f);
-      DoChiSquaredTest(0.2f, 0.8f, num_categories, selected_category, 11.1f);
-      DoChiSquaredTest(0.25f, 0.75f, num_categories, selected_category, 11.8f);
-      DoChiSquaredTest(0.3f, 0.7f, num_categories, selected_category, 11.8f);
+      DoChiSquaredTest(Prob0Becomes1(0.01f), Prob1Stays1(0.99f), num_categories, selected_category,
+                       8.2f);
+      DoChiSquaredTest(Prob0Becomes1(0.1f), Prob1Stays1(0.9f), num_categories, selected_category,
+                       9.4f);
+      DoChiSquaredTest(Prob0Becomes1(0.2f), Prob1Stays1(0.8f), num_categories, selected_category,
+                       11.1f);
+      DoChiSquaredTest(Prob0Becomes1(0.25f), Prob1Stays1(0.75f), num_categories, selected_category,
+                       11.8f);
+      DoChiSquaredTest(Prob0Becomes1(0.3f), Prob1Stays1(0.7f), num_categories, selected_category,
+                       11.8f);
     }
     // The first parameter is prob_0_becomes_1, and the second parameter is
     // prob_1_stays_1.
-    DoChiSquaredTestForNullObs(0.0f, 1.0f, num_categories, 0.0f);
-    DoChiSquaredTestForNullObs(0.01f, 0.99f, num_categories, 8.2f);
-    DoChiSquaredTestForNullObs(0.1f, 0.9f, num_categories, 9.4f);
-    DoChiSquaredTestForNullObs(0.2f, 0.8f, num_categories, 11.1f);
-    DoChiSquaredTestForNullObs(0.25f, 0.75f, num_categories, 11.8f);
-    DoChiSquaredTestForNullObs(0.3f, 0.7f, num_categories, 11.8f);
+    DoChiSquaredTestForNullObs(Prob0Becomes1(0.0f), Prob1Stays1(1.0f), num_categories, 0.0f);
+    DoChiSquaredTestForNullObs(Prob0Becomes1(0.01f), Prob1Stays1(0.99f), num_categories, 8.2f);
+    DoChiSquaredTestForNullObs(Prob0Becomes1(0.1f), Prob1Stays1(0.9f), num_categories, 9.4f);
+    DoChiSquaredTestForNullObs(Prob0Becomes1(0.2f), Prob1Stays1(0.8f), num_categories, 11.1f);
+    DoChiSquaredTestForNullObs(Prob0Becomes1(0.25f), Prob1Stays1(0.75f), num_categories, 11.8f);
+    DoChiSquaredTestForNullObs(Prob0Becomes1(0.3f), Prob1Stays1(0.7f), num_categories, 11.8f);
   }
 }
 
@@ -427,8 +434,8 @@ TEST_F(BasicRapporDeterministicTest, ChiSquaredTest) {
 TEST(BasicRapporEncoderTest, BadCategory) {
   // Configure Basic RAPPOR with two categories, "dog" and "cat".
   BasicRapporConfig config;
-  config.prob_0_becomes_1 = 0.3f;
-  config.prob_1_stays_1 = 0.7f;
+  config.prob_0_becomes_1 = Prob0Becomes1(0.3f);
+  config.prob_1_stays_1 = Prob1Stays1(0.7f);
   config.categories.set_strings({"dog", "cat"});
 
   // Construct a BasicRapporEncoder.
@@ -449,8 +456,8 @@ TEST(BasicRapporEncoderTest, EncodeIndex) {
   // Configure Basic RAPPOR with 5 indexed categories.
   // We use no randomness so we can check that the correct bit is being set.
   BasicRapporConfig config;
-  config.prob_0_becomes_1 = 0.0;
-  config.prob_1_stays_1 = 1.0;
+  config.prob_0_becomes_1 = Prob0Becomes1(0.0);
+  config.prob_1_stays_1 = Prob1Stays1(1.0);
   config.categories.set_indexed(5);
 
   // Construct a BasicRapporEncoder.

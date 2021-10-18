@@ -7,6 +7,7 @@
 
 #include <string>
 
+#include "src/algorithms/rappor/strong_types.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
@@ -20,7 +21,7 @@ class RapporConfigHelper {
   static const float kInvalidProbability;  // = -1
 
   // We do not support RAPPOR's PRR in Cobalt.
-  static const float kProbRR;  // = 0
+  static const ProbRR kProbRR;  // = 0
 
   // Returns the probability of flipping a bit in the RAPPOR encoding,
   // or kInvalidProbability.

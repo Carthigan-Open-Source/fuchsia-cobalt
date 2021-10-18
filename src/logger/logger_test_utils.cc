@@ -364,8 +364,8 @@ bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& exp
   // Form Basic RAPPOR-encoded bits from the expected activity
   // indicators and populate |expected_params| and |expected_values|.
   rappor::BasicRapporConfig basic_rappor_config;
-  basic_rappor_config.prob_0_becomes_1 = 0.0;
-  basic_rappor_config.prob_1_stays_1 = 1.0;
+  basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(0.0);
+  basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0);
   basic_rappor_config.categories.set_indexed(1u);
   std::unique_ptr<BasicRapporEncoder> encoder(
       new BasicRapporEncoder(basic_rappor_config, ClientSecret::GenerateNewSecret()));

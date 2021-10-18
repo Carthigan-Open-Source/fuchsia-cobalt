@@ -22,9 +22,9 @@ class RapporConfigValidator {
 
   ~RapporConfigValidator() = default;
 
-  [[nodiscard]] float prob_0_becomes_1() const { return prob_0_becomes_1_; }
+  [[nodiscard]] Prob0Becomes1 prob_0_becomes_1() const { return prob_0_becomes_1_; }
 
-  [[nodiscard]] float prob_1_stays_1() const { return prob_1_stays_1_; }
+  [[nodiscard]] Prob1Stays1 prob_1_stays_1() const { return prob_1_stays_1_; }
 
   [[nodiscard]] bool valid() const { return valid_; }
 
@@ -45,8 +45,8 @@ class RapporConfigValidator {
   static uint32_t MinPower2Above(uint16_t x);
 
   bool valid_;
-  float prob_0_becomes_1_;
-  float prob_1_stays_1_;
+  Prob0Becomes1 prob_0_becomes_1_;
+  Prob1Stays1 prob_1_stays_1_;
   uint32_t num_bits_;
 
   // Used only in Basic RAPPOR. |categories_| is the list of all

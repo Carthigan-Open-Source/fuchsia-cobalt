@@ -16,7 +16,7 @@ namespace cobalt::rappor {
 constexpr float RapporConfigHelper::kInvalidProbability = -1.0f;
 
 // We do not support RAPPOR's PRR in Cobalt.
-constexpr float RapporConfigHelper::kProbRR = 0.0f;
+constexpr ProbRR RapporConfigHelper::kProbRR(0.0f);
 
 ////////////////////////////    p, q and f    //////////////////////////////////
 // This is relevant to Basic RAPPOR (via the SIMPLE_OCCURRENCE_COUNT

@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/algorithms/rappor/strong_types.h"
 #include "src/logging.h"
 
 namespace cobalt::rappor {
@@ -20,15 +21,15 @@ struct BasicRapporConfig {
   // prob_0_becomes_1 MAY NOT BE EQUAL to prob_1_stays_1.
 
   // p = p(a zero bit is changed to a one bit in the IRR)
-  float prob_0_becomes_1 = 0.0;
+  Prob0Becomes1 prob_0_becomes_1 = Prob0Becomes1(0.0);
 
   // q = p(a one bit remains a one bit in the IRR)
-  float prob_1_stays_1 = 0.0;
+  Prob1Stays1 prob_1_stays_1 = Prob1Stays1(0.0);
 
   // f = p(a bit is randomly assigned a value in the PRR)
   // NOTE: PRR is not implemented in Version 0.1 of Cobalt.
   // This value must not be set to a non-zero value.
-  float prob_rr = 0.0;
+  ProbRR prob_rr = ProbRR(0.0);
 
   enum CategoriesCase {
     kStringCategories,

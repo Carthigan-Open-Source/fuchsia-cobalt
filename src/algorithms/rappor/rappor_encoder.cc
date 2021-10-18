@@ -47,16 +47,16 @@ std::string DebugString(const ValuePart& value) {
 //
 // p = prob_0_becomes_1
 // q = prob_1_stays_1
-util::Status FlipBits(float p, float q, crypto::Random* random, std::string* data) {
-  if (p <= 0.0 && q >= 1.0) {
+util::Status FlipBits(Prob0Becomes1 p, Prob1Stays1 q, crypto::Random* random, std::string* data) {
+  if (p.get() <= 0.0 && q.get() >= 1.0) {
     return util::Status::OK;
   }
 
   TRACE_DURATION("cobalt_core", "FlipBits", "sz", data->size());
   auto p_mask = std::make_unique<byte[]>(data->size());
   auto q_mask = std::make_unique<byte[]>(data->size());
-  if (!random->RandomBits(p, p_mask.get(), data->size()) ||
-      !random->RandomBits(q, q_mask.get(), data->size())) {
+  if (!random->RandomBits(static_cast<float>(p.get()), p_mask.get(), data->size()) ||
+      !random->RandomBits(static_cast<float>(q.get()), q_mask.get(), data->size())) {
     return util::Status(util::StatusCode::INVALID_ARGUMENT,
                         "Data size exceeds maximum supported for bit flipping");
   }

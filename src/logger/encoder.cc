@@ -72,8 +72,8 @@ Encoder::Result Encoder::EncodeBasicRapporObservation(
   basic_rappor_config.prob_rr = RapporConfigHelper::kProbRR;
   basic_rappor_config.categories.set_indexed(num_categories);
   float prob_bit_flip = RapporConfigHelper::ProbBitFlip(*report, metric.FullyQualifiedName());
-  basic_rappor_config.prob_0_becomes_1 = prob_bit_flip;
-  basic_rappor_config.prob_1_stays_1 = 1.0f - prob_bit_flip;
+  basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(prob_bit_flip);
+  basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0f - prob_bit_flip);
 
   // TODO(rudominer) Stop copying the client_secret_ on each Encode*()
   // operation.
@@ -318,8 +318,8 @@ Encoder::Result Encoder::EncodeNullBasicRapporObservation(
   basic_rappor_config.prob_rr = RapporConfigHelper::kProbRR;
   basic_rappor_config.categories.set_indexed(num_categories);
   float prob_bit_flip = RapporConfigHelper::ProbBitFlip(*report, metric.FullyQualifiedName());
-  basic_rappor_config.prob_0_becomes_1 = prob_bit_flip;
-  basic_rappor_config.prob_1_stays_1 = 1.0f - prob_bit_flip;
+  basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(prob_bit_flip);
+  basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0f - prob_bit_flip);
 
   // TODO(rudominer) Stop copying the client_secret_ on each Encode*()
   // operation.
