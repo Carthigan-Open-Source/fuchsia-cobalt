@@ -22,7 +22,7 @@ class ArchivedKrrIntegerEncoder {
   // (|max_int| - |min_int|). The segment [|min_int|, |max_int|] will be discretized into
   // |partitions| subsegments.
   ArchivedKrrIntegerEncoder(BitGeneratorInterface<uint32_t>* gen, int64_t min_int, int64_t max_int,
-                            uint32_t partitions, double p);
+                            uint32_t partitions, Probability p);
 
   // Given an integer |val|, the Encode() method returns an index in the range [0, |partitions|] in
   // two steps:
@@ -62,7 +62,8 @@ class ArchivedKrrIntegerSumEstimator {
  public:
   // These parameters should be the same as the ones used in the ArchivedKrrIntegerEncoder which
   // encoded the values. See the ArchivedKrrIntegerEncoder constructor for their meaning.
-  ArchivedKrrIntegerSumEstimator(int64_t min_int, int64_t max_int, uint32_t partitions, double p);
+  ArchivedKrrIntegerSumEstimator(int64_t min_int, int64_t max_int, uint32_t partitions,
+                                 Probability p);
 
   // Computes an unbiased estimate of the sum of a vector of encoded integers
   //

@@ -25,14 +25,13 @@ class ArchivedBucketWiseHistogramEncoderTest : public ::testing::Test {
   std::unique_ptr<ArchivedKrrIntegerEncoder> MakeDeterministicIntegerEncoder(int64_t max_count) {
     return std::make_unique<ArchivedKrrIntegerEncoder>(GetGenerator(), /*min_int=*/0,
                                                        /*max_int=*/max_count,
-                                                       /*partitions=*/max_count,
-                                                       /*p=*/0.0);
+                                                       /*partitions=*/max_count, Probability(0.0));
   }
 
   // Create an ArchivedKrrIntegerSumEstimator for an ArchivedKrrIntegerEncoder with range [0,
   // |max_count|] and where the number of partitions is equal to |max_count|.
   static std::unique_ptr<ArchivedKrrIntegerSumEstimator> MakeIntegerSumEstimator(int64_t max_count,
-                                                                                 double p) {
+                                                                                 Probability p) {
     return std::make_unique<ArchivedKrrIntegerSumEstimator>(/*min_int=*/0, /*max_int=*/max_count,
                                                             /*partitions=*/max_count, p);
   }
@@ -60,7 +59,7 @@ TEST_F(ArchivedBucketWiseHistogramEncoderTest, Encode) {
 TEST_F(ArchivedBucketWiseHistogramEncoderTest, EncodeNonzeroP) {
   // Parameters for encoding occurrences
   int64_t max_count = 5;
-  double p = 0.1;
+  Probability p(0.1);
   auto integer_encoder =
       std::make_unique<ArchivedKrrIntegerEncoder>(GetGenerator(), 0, max_count, max_count, p);
   // Number of buckets in the top-level histogram
@@ -75,7 +74,7 @@ TEST_F(ArchivedBucketWiseHistogramEncoderTest, EncodeNonzeroP) {
 TEST_F(ArchivedBucketWiseHistogramEncoderTest, EstimateSum) {
   // Parameters for encoding bucket counts
   int64_t max_count = 5;
-  double p = 0.0;
+  Probability p(0.0);
   auto integer_sum_estimator = MakeIntegerSumEstimator(max_count, p);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
@@ -99,7 +98,7 @@ TEST_F(ArchivedBucketWiseHistogramEncoderTest, EstimateSum) {
 TEST_F(ArchivedBucketWiseHistogramEncoderTest, EstimateSumNonzeroP) {
   // Parameters for encoding bucket counts
   int64_t max_count = 5;
-  double p = 0.1;
+  Probability p(0.1);
   auto integer_sum_estimator = MakeIntegerSumEstimator(max_count, p);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;

@@ -6,6 +6,7 @@
 #define COBALT_SRC_ALGORITHMS_EXPERIMENTAL_ARCHIVED_TWO_DIM_RAPPOR_HISTOGRAM_ENCODER_H_
 
 #include "src/algorithms/random/random.h"
+#include "src/algorithms/random/strong_types.h"
 
 namespace cobalt {
 
@@ -23,7 +24,7 @@ class ArchivedTwoDimRapporHistogramEncoder {
   // count that should be reported for any bucket, and |p| is the probability of a bit flip during
   // Basic RAPPOR encoding.
   ArchivedTwoDimRapporHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
-                                       uint64_t max_count, double p);
+                                       uint64_t max_count, Probability p);
 
   // |histogram| is a vector of length |num_buckets|, where the n-th element is the count for that
   // bucket. Counts should be in the range [0, |max_count|] inclusive; larger bucket counts are
@@ -34,7 +35,7 @@ class ArchivedTwoDimRapporHistogramEncoder {
   BitGeneratorInterface<uint32_t>* gen_;
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 // Estimates the true sum of a collection of histograms, each of which was encoded with an
@@ -45,7 +46,8 @@ class ArchivedTwoDimRapporHistogramSumEstimator {
   // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
   // the arguments that were used to construct the ArchivedTwoDimRapporHistogramEncoder which
   // produced the encoded histograms.
-  ArchivedTwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
+  ArchivedTwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count,
+                                            Probability p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by an
   // ArchivedTwoDimRapporHistogramEncoder, and |num_participants| is the number of users
@@ -59,7 +61,7 @@ class ArchivedTwoDimRapporHistogramSumEstimator {
  private:
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 }  // namespace cobalt

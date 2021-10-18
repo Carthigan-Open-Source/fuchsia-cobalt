@@ -10,7 +10,7 @@ namespace cobalt {
 
 ArchivedTwoDimRapporHistogramEncoder::ArchivedTwoDimRapporHistogramEncoder(
     // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets, uint64_t max_count, double p)
+    BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets, uint64_t max_count, Probability p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
 std::vector<std::pair<uint32_t, uint64_t>> ArchivedTwoDimRapporHistogramEncoder::Encode(
@@ -22,7 +22,7 @@ std::vector<std::pair<uint32_t, uint64_t>> ArchivedTwoDimRapporHistogramEncoder:
   std::vector<std::pair<uint32_t, uint64_t>> encoded;
   auto dist_if_absent = BinomialDistribution(gen_, num_buckets_, p_);
   auto dist_0_to_1_if_present = BinomialDistribution(gen_, num_buckets_ - 1, p_);
-  auto dist_1_to_1_if_present = BernoulliDistribution(gen_, 1.0 - p_);
+  auto dist_1_to_1_if_present = BernoulliDistribution(gen_, Probability(1.0) - p_);
   for (uint32_t bucket_index = 0u; bucket_index < num_buckets_; bucket_index++) {
     // We skip encoding and sending bucket counts of 0.
     for (uint64_t bucket_count = 1u; bucket_count <= max_count_; bucket_count++) {
@@ -40,7 +40,7 @@ std::vector<std::pair<uint32_t, uint64_t>> ArchivedTwoDimRapporHistogramEncoder:
 
 ArchivedTwoDimRapporHistogramSumEstimator::ArchivedTwoDimRapporHistogramSumEstimator(
     // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    uint32_t num_buckets, uint64_t max_count, double p)
+    uint32_t num_buckets, uint64_t max_count, Probability p)
     : num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
 std::vector<double> ArchivedTwoDimRapporHistogramSumEstimator::ComputeSum(
@@ -66,8 +66,8 @@ std::vector<double> ArchivedTwoDimRapporHistogramSumEstimator::ComputeSum(
       // Randomized Aggregatable Privacy-Preserving Ordinal Response" section 4, taking f = 1.)
       double estimated_bit_count =
           (static_cast<double>(raw_bit_counts[{bucket_index, bucket_count}]) -
-           p_ * num_bitvectors) /
-          (1.0 - 2 * p_);
+           p_.get() * num_bitvectors) /
+          (1.0 - 2 * p_.get());
       // Clip the estimate into the range of possible true values.
       if (estimated_bit_count < 0.0) {
         estimated_bit_count = 0.0;

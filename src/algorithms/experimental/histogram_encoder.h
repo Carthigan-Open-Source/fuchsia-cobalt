@@ -58,7 +58,7 @@ class OccurrenceWiseHistogramEncoder {
   // count that should be reported for any bucket, and |p| is the noise parameter for each instance
   // of randomized response.
   OccurrenceWiseHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
-                                 uint64_t max_count, double p);
+                                 uint64_t max_count, Probability p);
 
   // |histogram| is a vector of length |num_buckets|, where the n-th element is the count for that
   // bucket. Counts should be in the range [0, |max_count|] inclusive; larger bucket counts are
@@ -78,7 +78,7 @@ class OccurrenceWiseHistogramSumEstimator {
   // |num_buckets| is the number of histogram buckets, and |p| is a noise parameter. These should be
   // equal to the arguments that were used to construct the OccurrenceWiseHistogramEncoder which
   // produced the encoded histograms.
-  explicit OccurrenceWiseHistogramSumEstimator(uint32_t num_buckets, double p);
+  explicit OccurrenceWiseHistogramSumEstimator(uint32_t num_buckets, Probability p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by an
   // OccurrenceWiseHistogramEncoder. For each index n in the range [0, |num_buckets| - 1],
@@ -104,7 +104,7 @@ class TwoDimRapporHistogramEncoder {
   // count that should be reported for any bucket, and |p| is the probability of a bit flip during
   // Basic RAPPOR encoding.
   TwoDimRapporHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
-                               uint64_t max_count, double p);
+                               uint64_t max_count, Probability p);
 
   // |histogram| is a vector of length |num_buckets|, where the n-th element is the count for that
   // bucket. Counts should be in the range [0, |max_count|] inclusive; larger bucket counts are
@@ -115,7 +115,7 @@ class TwoDimRapporHistogramEncoder {
   BitGeneratorInterface<uint32_t>* gen_;
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 // Estimates the true sum of a collection of histograms, each of which was encoded with a
@@ -126,7 +126,7 @@ class TwoDimRapporHistogramSumEstimator {
   // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
   // the arguments that were used to construct the TwoDimRapporHistogramSumEstimator which produced
   // the encoded histograms.
-  TwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
+  TwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, Probability p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by an
   // TwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users contributing
@@ -139,7 +139,7 @@ class TwoDimRapporHistogramSumEstimator {
  private:
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 // An encoder that operates on histograms. The histogram is represented as a
@@ -156,7 +156,7 @@ class SinglePassTwoDimRapporHistogramEncoder {
   // count that should be reported for any bucket, and |p| is the probability of a bit flip during
   // Basic RAPPOR encoding.
   SinglePassTwoDimRapporHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
-                                         uint64_t max_count, double p);
+                                         uint64_t max_count, Probability p);
 
   // |histogram| is a vector of tuples (i, j), which denotes that the count of the i-th bucket is
   // equal to j > 0. The buckets that do not appear in the vector have count zero.
@@ -169,7 +169,7 @@ class SinglePassTwoDimRapporHistogramEncoder {
   BitGeneratorInterface<uint32_t>* gen_;
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 // Estimates the true sum of a collection of histograms, each of which was encoded with a
@@ -180,7 +180,8 @@ class SinglePassTwoDimRapporHistogramSumEstimator {
   // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
   // the arguments that were used to construct the SinglePassTwoDimRapporHistogramSumEstimator which
   // produced the encoded histograms.
-  SinglePassTwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
+  SinglePassTwoDimRapporHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count,
+                                              Probability p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by a
   // SinglePassTwoDimRapporHistogramSumEstimator, and |num_participants| is the number of users
@@ -194,7 +195,7 @@ class SinglePassTwoDimRapporHistogramSumEstimator {
  private:
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 // An encoder that operates on histograms.
@@ -210,7 +211,7 @@ class TwoDimBinomialHistogramEncoder {
   // the probability of additionally including each pair (i, j) where i is from
   // [0, ||num_buckets| - 1|] and j is from [1, |max_count|].
   TwoDimBinomialHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
-                                 uint64_t max_count, double p);
+                                 uint64_t max_count, Probability p);
 
   // |histogram| is a vector of tuples (i, j), which denotes that the count of the i-th bucket is
   // equal to j. The buckets that do not appear in the vector have count zero.
@@ -223,7 +224,7 @@ class TwoDimBinomialHistogramEncoder {
   BitGeneratorInterface<uint32_t>* gen_;
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 // Estimates the true sum of a collection of histograms, each of which was encoded with a
@@ -234,7 +235,7 @@ class TwoDimBinomialHistogramSumEstimator {
   // individual user to each bucket count, and |p| is a noise parameter. These should be equal to
   // the arguments that were used to construct TwoDimBinomialHistogramEncoder which produced the
   // encoded histograms.
-  TwoDimBinomialHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, double p);
+  TwoDimBinomialHistogramSumEstimator(uint32_t num_buckets, uint64_t max_count, Probability p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by an
   // TwoDimBinomialHistogramEncoder, and |num_participants| is the number of users contributing to
@@ -248,7 +249,7 @@ class TwoDimBinomialHistogramSumEstimator {
  private:
   uint32_t num_buckets_;
   uint64_t max_count_;
-  double p_;
+  Probability p_;
 };
 
 }  // namespace cobalt

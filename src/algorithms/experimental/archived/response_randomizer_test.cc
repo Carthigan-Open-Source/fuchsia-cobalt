@@ -23,7 +23,7 @@ class ArchivedResponseRandomizerTest : public ::testing::Test {
 // index should be equal to its own encoding.
 TEST_F(ArchivedResponseRandomizerTest, Encode) {
   uint32_t max_index = 999;
-  double p = 0.0;
+  Probability p(0.0);
   auto randomizer = ArchivedResponseRandomizer(GetGenerator(), max_index, p);
   std::vector<uint32_t> encoded_indices;
   for (uint32_t i = 0; i <= max_index; i++) {
@@ -46,7 +46,7 @@ TEST_F(ArchivedResponseRandomizerTest, Encode) {
 // rejects the hypothesis that Pr[i == randomizer.Encode(i)] is equal to 0.2475.
 TEST_F(ArchivedResponseRandomizerTest, DISABLED_EncodeNonzeroP) {
   uint32_t max_index = 999;
-  double p = 0.25;
+  Probability p(0.25);
   auto randomizer = ArchivedResponseRandomizer(GetGenerator(), max_index, p);
   std::vector<uint32_t> encoded_indices;
   for (uint32_t i = 0; i <= max_index; i++) {
@@ -68,7 +68,7 @@ TEST_F(ArchivedResponseRandomizerTest, DISABLED_EncodeNonzeroP) {
 // Compute the frequency of each index in a test vector when p = 0.
 TEST(ArchivedFrequencyEstimatorTest, EstimateFrequenciesZeroP) {
   uint32_t max_index = 9;
-  double p = 0.0;
+  Probability p(0.0);
   auto estimator = ArchivedFrequencyEstimator(max_index, p);
   std::vector<uint32_t> indices = {0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4};
   std::vector<double> frequencies = estimator.GetFrequenciesFromIndices(indices);
@@ -79,7 +79,7 @@ TEST(ArchivedFrequencyEstimatorTest, EstimateFrequenciesZeroP) {
 // Compute the frequency of each index in a test vector when p != 0.
 TEST(ArchivedFrequencyEstimatorTest, EstimateFrequenciesNonzeroP) {
   uint32_t max_index = 9;
-  double p = 0.1;
+  Probability p(0.1);
   auto estimator = ArchivedFrequencyEstimator(max_index, p);
   std::vector<uint32_t> indices = {0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4};
   std::vector<double> frequencies = estimator.GetFrequenciesFromIndices(indices);
@@ -91,7 +91,7 @@ TEST(ArchivedFrequencyEstimatorTest, EstimateFrequenciesNonzeroP) {
 // Compute the frequency of each bucket in a sum of histograms.
 TEST(ArchivedFrequencyEstimatorTest, EstimateFrequenciesFromHistograms) {
   uint32_t max_index = 9;
-  double p = 0.1;
+  Probability p(0.1);
   auto estimator = ArchivedFrequencyEstimator(max_index, p);
   std::vector<uint64_t> histogram_1 = {1, 1, 0, 0, 0, 0, 0, 0, 0, 0};
   std::vector<uint64_t> histogram_2 = {1, 1, 1, 1, 1, 0, 0, 0, 0, 0};

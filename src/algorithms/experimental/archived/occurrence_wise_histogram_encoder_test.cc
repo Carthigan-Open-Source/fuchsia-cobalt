@@ -26,7 +26,7 @@ class ArchivedOccurrenceWiseHistogramEncoderTest : public ::testing::Test {
 TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, Encode) {
   // Parameters for encoding occurrences
   uint64_t max_count = 5;
-  double p = 0.0;
+  Probability p(0.0);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_encoder =
@@ -41,7 +41,7 @@ TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, Encode) {
 TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, EncodeNonzeroP) {
   // Parameters for encoding occurrences
   uint64_t max_count = 5;
-  double p = 0.1;
+  Probability p(0.1);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_encoder =
@@ -54,7 +54,7 @@ TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, EncodeNonzeroP) {
 
 TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, EstimateSum) {
   // Noise parameter for encoded occurrences
-  double p = 0.0;
+  Probability p(0.0);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_sum_estimator = ArchivedOccurrenceWiseHistogramSumEstimator(num_buckets, p);
@@ -72,7 +72,7 @@ TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, EstimateSum) {
 // Occurrence-wise estimation with p > 0.
 TEST_F(ArchivedOccurrenceWiseHistogramEncoderTest, EstimateSumNonzeroP) {
   // Noise parameter for encoded occurrences
-  double p = 0.1;
+  Probability p(0.1);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_sum_estimator = ArchivedOccurrenceWiseHistogramSumEstimator(num_buckets, p);

@@ -17,7 +17,8 @@ class ArchivedResponseRandomizer {
   // |max_index| : The largest bucket index of the histogram. It is assumed that the minimum bucket
   // index is 0.
   // |p| : The probability that the output of the Encode() method is independent of its input.
-  ArchivedResponseRandomizer(BitGeneratorInterface<uint32_t>* gen, uint32_t max_index, double p);
+  ArchivedResponseRandomizer(BitGeneratorInterface<uint32_t>* gen, uint32_t max_index,
+                             Probability p);
   // Encode a 1-hot histogram, represented as a bucket index |index|.
   // A coin with weight |p| is flipped. If it comes up heads (with probability |p|), the method
   // returns a sample from the uniform distribution on the integer range [0, |max_index|]. Otherwise
@@ -39,7 +40,7 @@ class ArchivedFrequencyEstimator {
  public:
   // |max_index|: The largest bucket index that may be contained in an input message. It is assumed
   // that the minimum bucket index is 0.
-  explicit ArchivedFrequencyEstimator(uint32_t max_index, double p);
+  explicit ArchivedFrequencyEstimator(uint32_t max_index, Probability p);
   // |indices|: A vector of bucket indices, where indices may be repeated and need not be in any
   // particular order.
   //
@@ -65,7 +66,7 @@ class ArchivedFrequencyEstimator {
       const std::vector<uint64_t>& raw_frequencies, uint64_t input_size) const;
 
   uint32_t max_index_;
-  double p_;
+  Probability p_;
 };
 
 }  // namespace cobalt

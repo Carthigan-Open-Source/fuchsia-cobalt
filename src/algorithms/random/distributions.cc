@@ -6,17 +6,17 @@
 
 namespace cobalt {
 
-BernoulliDistribution::BernoulliDistribution(BitGeneratorInterface<uint32_t>* gen, double p)
+BernoulliDistribution::BernoulliDistribution(BitGeneratorInterface<uint32_t>* gen, Probability p)
     : gen_(gen) {
-  dist_ = std::bernoulli_distribution(p);
+  dist_ = std::bernoulli_distribution(p.get());
 }
 
 bool BernoulliDistribution::Sample() { return dist_(*gen_); }
 
 BinomialDistribution::BinomialDistribution(BitGeneratorInterface<uint32_t>* gen,
-                                           uint64_t num_trials, double p)
+                                           uint64_t num_trials, Probability p)
     : gen_(gen) {
-  dist_ = std::binomial_distribution<uint64_t>(num_trials, p);
+  dist_ = std::binomial_distribution<uint64_t>(num_trials, p.get());
 }
 
 uint64_t BinomialDistribution::Sample() { return dist_(*gen_); }
@@ -29,9 +29,9 @@ DiscreteUniformDistribution::DiscreteUniformDistribution(BitGeneratorInterface<u
 
 uint32_t DiscreteUniformDistribution::Sample() { return dist_(*gen_); }
 
-GeometricDistribution::GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, double p)
+GeometricDistribution::GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, Probability p)
     : gen_(gen) {
-  dist_ = std::geometric_distribution<uint64_t>(p);
+  dist_ = std::geometric_distribution<uint64_t>(p.get());
 }
 
 uint64_t GeometricDistribution::Sample() { return dist_(*gen_); }

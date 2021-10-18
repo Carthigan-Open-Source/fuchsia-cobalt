@@ -45,7 +45,10 @@ source_set("distributions") {
     "distributions.h",
   ]
 
-  deps = [ ":random" ]
+  deps = [
+    ":random",
+    ":strong_types",
+  ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
 }
@@ -62,6 +65,11 @@ source_set("distributions_test") {
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("strong_types") {
+  sources = [ "strong_types.h" ]
+  deps = [ "$cobalt_root/src/lib/util:named_type" ]
 }
 
 group("tests") {

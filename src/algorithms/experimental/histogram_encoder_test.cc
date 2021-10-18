@@ -26,14 +26,13 @@ class HistogramEncoderTest : public ::testing::Test {
   // fixed-point encoding and the final output of the encoder are deterministic in this case.
   std::unique_ptr<IntegerEncoder> MakeDeterministicIntegerEncoder(uint64_t max_count) {
     return std::make_unique<IntegerEncoder>(GetGenerator(), /*min_int=*/0, /*max_int=*/max_count,
-                                            /*partitions=*/max_count,
-                                            /*p=*/0.0);
+                                            /*partitions=*/max_count, Probability(0.0));
   }
 
   // Create an IntegerSumEstimator for an IntegerEncoder with range [0, |max_count|] and where the
   // number of partitions is equal to |max_count|.
   static std::unique_ptr<IntegerSumEstimator> MakeIntegerSumEstimator(uint64_t max_count,
-                                                                      double p) {
+                                                                      Probability p) {
     return std::make_unique<IntegerSumEstimator>(/*min_int=*/0, /*max_int=*/max_count,
                                                  /*partitions=*/max_count, p);
   }
@@ -61,7 +60,7 @@ TEST_F(HistogramEncoderTest, BucketWiseEncode) {
 TEST_F(HistogramEncoderTest, BucketWiseEncodeNonzeroP) {
   // Parameters for encoding occurrences
   uint64_t max_count = 5;
-  double p = 0.1;
+  Probability p(0.1);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_encoder =
@@ -75,7 +74,7 @@ TEST_F(HistogramEncoderTest, BucketWiseEncodeNonzeroP) {
 TEST_F(HistogramEncoderTest, BucketWiseEstimateSum) {
   // Parameters for encoding bucket counts
   uint64_t max_count = 5;
-  double p = 0.0;
+  Probability p(0.0);
   auto integer_sum_estimator = MakeIntegerSumEstimator(max_count, p);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
@@ -99,7 +98,7 @@ TEST_F(HistogramEncoderTest, BucketWiseEstimateSum) {
 TEST_F(HistogramEncoderTest, BucketWiseEstimateSumNonzeroP) {
   // Parameters for encoding bucket counts
   uint64_t max_count = 5;
-  double p = 0.1;
+  Probability p(0.1);
   auto integer_sum_estimator = MakeIntegerSumEstimator(max_count, p);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
@@ -126,7 +125,7 @@ TEST_F(HistogramEncoderTest, BucketWiseEstimateSumNonzeroP) {
 TEST_F(HistogramEncoderTest, OccurrenceWiseEncode) {
   // Parameters for encoding occurrences
   uint64_t max_count = 5;
-  double p = 0.0;
+  Probability p(0.0);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_encoder =
@@ -141,7 +140,7 @@ TEST_F(HistogramEncoderTest, OccurrenceWiseEncode) {
 TEST_F(HistogramEncoderTest, OccurrenceWiseEncodeNonzeroP) {
   // Parameters for encoding occurrences
   uint64_t max_count = 5;
-  double p = 0.1;
+  Probability p(0.1);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_encoder =
@@ -154,7 +153,7 @@ TEST_F(HistogramEncoderTest, OccurrenceWiseEncodeNonzeroP) {
 
 TEST_F(HistogramEncoderTest, OccurrenceWiseEstimateSum) {
   // Noise parameter for encoded occurrences
-  double p = 0.0;
+  Probability p(0.0);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_sum_estimator = OccurrenceWiseHistogramSumEstimator(num_buckets, p);
@@ -172,7 +171,7 @@ TEST_F(HistogramEncoderTest, OccurrenceWiseEstimateSum) {
 // Occurrence-wise estimation with p > 0.
 TEST_F(HistogramEncoderTest, OccurrenceWiseEstimateSumNonzeroP) {
   // Noise parameter for encoded occurrences
-  double p = 0.1;
+  Probability p(0.1);
   // Number of buckets in the top-level histogram
   uint32_t num_buckets = 10;
   auto histogram_sum_estimator = OccurrenceWiseHistogramSumEstimator(num_buckets, p);
@@ -189,14 +188,14 @@ TEST_F(HistogramEncoderTest, OccurrenceWiseEstimateSumNonzeroP) {
 }
 
 TEST_F(HistogramEncoderTest, TwoDimRapporHistogramEncoderAllZero) {
-  auto encoder = TwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoder = TwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, Probability(0.0002));
   std::vector<uint64_t> histogram(20, 0);
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(17u, 39ul)));
 }
 
 TEST_F(HistogramEncoderTest, TwoDimRapporHistogramEncoder) {
-  auto encoder = TwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoder = TwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, Probability(0.0002));
   std::vector<uint64_t> histogram = {0, 0, 1, 0, 0, 10, 60, 1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0};
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(2u, 1ul), Pair(5u, 10ul), Pair(6u, 50ul), Pair(7u, 1ul),
@@ -204,7 +203,7 @@ TEST_F(HistogramEncoderTest, TwoDimRapporHistogramEncoder) {
 }
 
 TEST_F(HistogramEncoderTest, TwoDimRapporHistogramSumEstimator) {
-  auto estimator = TwoDimRapporHistogramSumEstimator(20, 50, 0.0002);
+  auto estimator = TwoDimRapporHistogramSumEstimator(20, 50, Probability(0.0002));
   auto estimate = estimator.ComputeSum({{{2, 1}, {5, 10}, {6, 50}},
                                         {{2, 1}, {7, 1}, {15, 3}, {17, 34}},
                                         {{0, 1}, {2, 3}, {15, 6}, {19, 25}}},
@@ -221,14 +220,15 @@ TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoderAllZero) {
 
   // With the constant seed used by all tests in this file and a small noise parameter, the output
   // histogram happens to be equal to the input histogram.
-  auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoder =
+      SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, Probability(0.0002));
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
   EXPECT_EQ(encoded.size(), 0u);
 
   // When the noise parameter is equal to 1 (i.e., all bits get flipped) then the output histogram
   // is the inverse of the input histogram: a pair (index, count) with count > 0 appears in the
   // output if and only if it did not appear in the input.
-  encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, Probability(1.0));
   encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(0u, 1ul), Pair(0u, 2ul), Pair(1u, 1ul), Pair(1u, 2ul),
                                    Pair(2u, 1ul), Pair(2u, 2ul)));
@@ -238,7 +238,7 @@ TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoderZeroP) {
   // When the noise parameter is equal to 0 then the output histogram is equal to the input
   // histogram.
   std::vector<std::pair<uint32_t, uint64_t>> histogram = {{2, 1}};
-  auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, 0.0);
+  auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, Probability(0.0));
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(2u, 1ul)));
 }
@@ -247,7 +247,8 @@ TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoder) {
   // With the constant seed used by all tests in this file and a small noise parameter, the output
   // histogram has its counts clipped to the max count, but otherwise happens to be equal to the
   // input histogram.
-  auto encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoder =
+      SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 20, 50, Probability(0.0002));
   std::vector<std::pair<uint32_t, uint64_t>> histogram = {
       {2, 1}, {5, 10}, {6, 60}, {7, 1}, {15, 3}};
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
@@ -257,7 +258,7 @@ TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoder) {
   // When the noise parameter is equal to 1 (i.e., all bits get flipped) then the output histogram
   // is the inverse of the input histogram: a pair (index, count) with count > 0 appears in the
   // output if and only if it did not appear in the input.
-  encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  encoder = SinglePassTwoDimRapporHistogramEncoder(GetGenerator(), 3, 2, Probability(1.0));
   histogram = {{2, 1}};
   encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(0u, 1ul), Pair(0u, 2ul), Pair(1u, 1ul), Pair(1u, 2ul),
@@ -265,7 +266,7 @@ TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramEncoder) {
 }
 
 TEST_F(HistogramEncoderTest, SinglePassTwoDimRapporHistogramSumEstimator) {
-  auto estimator = SinglePassTwoDimRapporHistogramSumEstimator(20, 50, 0.0002);
+  auto estimator = SinglePassTwoDimRapporHistogramSumEstimator(20, 50, Probability(0.0002));
   auto estimate = estimator.ComputeSum({{{2, 1}, {5, 10}, {6, 50}},
                                         {{2, 1}, {7, 1}, {15, 3}, {17, 34}},
                                         {{0, 1}, {2, 3}, {15, 6}, {19, 25}}},
@@ -282,13 +283,13 @@ TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoderAllZero) {
 
   // With the constant seed used by all tests in this file and a small noise parameter, the output
   // histogram happens to be equal to the input histogram.
-  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 20, 50, Probability(0.0002));
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
   EXPECT_EQ(encoded.size(), 0u);
 
   // When the noise parameter is equal to 1 then the output histogram contains all pairs
   // (bucket_index, count) where count > 0.
-  encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, Probability(1.0));
   encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(0u, 1ul), Pair(0u, 2ul), Pair(1u, 1ul), Pair(1u, 2ul),
                                    Pair(2u, 1ul), Pair(2u, 2ul)));
@@ -298,7 +299,7 @@ TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoderZeroP) {
   // When the noise parameter is equal to 0 then the output histogram is equal to the input
   // histogram.
   std::vector<std::pair<uint32_t, uint64_t>> histogram = {{2, 1}};
-  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, 0.0);
+  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, Probability(0.0));
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded, ElementsAre(Pair(2u, 1ul)));
 }
@@ -307,7 +308,7 @@ TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoder) {
   // With the constant seed used by all tests in this file and a small noise parameter, the output
   // histogram has its counts clipped to the max count, but otherwise happens to be equal to the
   // input histogram.
-  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 20, 50, 0.0002);
+  auto encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 20, 50, Probability(0.0002));
   std::vector<std::pair<uint32_t, uint64_t>> histogram = {
       {2, 1}, {5, 10}, {6, 60}, {7, 1}, {15, 3}};
   std::vector<std::pair<uint32_t, uint64_t>> encoded = encoder.Encode(histogram);
@@ -317,7 +318,7 @@ TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoder) {
   // When the noise parameter is equal to 1, then the output histogram contains all pairs
   // (bucket_index, count) where count > 0 in addition to the contents of the input histogram. (In
   // particular, each pair in the input histogram appears twice in the output.)
-  encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, 1.0);
+  encoder = TwoDimBinomialHistogramEncoder(GetGenerator(), 3, 2, Probability(1.0));
   histogram = {{2, 1}};
   encoded = encoder.Encode(histogram);
   EXPECT_THAT(encoded,
@@ -326,7 +327,7 @@ TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramEncoder) {
 }
 
 TEST_F(HistogramEncoderTest, TwoDimBinomialHistogramSumEstimator) {
-  auto estimator = TwoDimBinomialHistogramSumEstimator(20, 50, 0.0002);
+  auto estimator = TwoDimBinomialHistogramSumEstimator(20, 50, Probability(0.0002));
   auto estimate = estimator.ComputeSum({{{2, 1}, {5, 10}, {6, 50}},
                                         {{2, 1}, {7, 1}, {15, 3}, {17, 34}},
                                         {{0, 1}, {2, 3}, {15, 6}, {19, 25}}},

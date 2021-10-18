@@ -16,17 +16,17 @@ class DistributionsTest : public ::testing::Test {
 };
 
 TEST_F(DistributionsTest, BernoulliSample) {
-  double p_0 = 0.0;
+  Probability p_0(0.0);
   auto b_0 = BernoulliDistribution(GetGenerator(), p_0);
   auto sample_0 = b_0.Sample();
   EXPECT_FALSE(sample_0);
 
-  double p_1 = 1.0;
+  Probability p_1(1.0);
   auto b_1 = BernoulliDistribution(GetGenerator(), p_1);
   auto sample_1 = b_1.Sample();
   EXPECT_TRUE(sample_1);
 
-  double p = 0.5;
+  Probability p(0.5);
   auto b = BernoulliDistribution(GetGenerator(), p);
   auto sample = b.Sample();
   EXPECT_TRUE(sample || !sample);
@@ -34,18 +34,18 @@ TEST_F(DistributionsTest, BernoulliSample) {
 
 TEST_F(DistributionsTest, BinomialSample) {
   uint64_t num_trials = 100;
-  double p_0 = 0.0;
+  Probability p_0(0.0);
   auto b_0 = BinomialDistribution(GetGenerator(), num_trials, p_0);
   auto sample_0 = b_0.Sample();
   EXPECT_EQ(sample_0, 0ul);
 
-  double p_1 = 1.0;
+  Probability p_1(1.0);
   auto b_1 = BinomialDistribution(GetGenerator(), num_trials, p_1);
   auto sample_1 = b_1.Sample();
   EXPECT_EQ(sample_1, 100ul);
 
   // Depends on the seed passed to |gen_|.
-  double p = 0.5;
+  Probability p(0.5);
   auto b = BinomialDistribution(GetGenerator(), num_trials, p);
   auto sample = b.Sample();
   EXPECT_EQ(sample, 55ul);
@@ -63,13 +63,13 @@ TEST_F(DistributionsTest, DiscreteUniformSample) {
 }
 
 TEST_F(DistributionsTest, GeometricSample) {
-  double p_1 = 1.0;
+  Probability p_1(1.0);
   auto g_1 = GeometricDistribution(GetGenerator(), p_1);
   auto sample_1 = g_1.Sample();
   EXPECT_EQ(sample_1, 0ul);
 
   // Depends on the seed passed to |gen_|.
-  double p = 0.5;
+  Probability p(0.5);
   auto g = GeometricDistribution(GetGenerator(), p);
   auto sample = g.Sample();
   EXPECT_EQ(sample, 1ul);

@@ -135,6 +135,7 @@ source_set("two_dim_rappor_histogram_encoder") {
   deps = [
     "$cobalt_root/src/algorithms/random:distributions",
     "$cobalt_root/src/algorithms/random:random",
+    "$cobalt_root/src/algorithms/random:strong_types",
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]

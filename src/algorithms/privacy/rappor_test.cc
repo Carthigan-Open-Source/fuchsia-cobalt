@@ -22,16 +22,16 @@ class RapporNoiseTest : public ::testing::Test {
 
 TEST_F(RapporNoiseTest, PIsZero) {
   std::vector<uint64_t> indices = {2, 3, 5, 8, 10};
-  uint64_t max_index = 10;
-  double p = 0.0;
+  int64_t max_index = 10;
+  Probability p(0.0);
   auto noised = ApplyRapporNoise(indices, max_index, p, GetGenerator());
   EXPECT_THAT(noised, UnorderedElementsAreArray(indices));
 }
 
 TEST_F(RapporNoiseTest, PIsOne) {
   std::vector<uint64_t> indices = {2, 3, 5, 8, 10};
-  uint64_t max_index = 10;
-  double p = 1.0;
+  int64_t max_index = 10;
+  Probability p(1.0);
   std::vector<uint64_t> noised = ApplyRapporNoise(indices, max_index, p, GetGenerator());
   EXPECT_THAT(noised, UnorderedElementsAre(0ul, 1ul, 4ul, 6ul, 7ul, 9ul));
 }
@@ -43,22 +43,23 @@ TEST_F(RapporNoiseTest, NumIndicesChanged) {
   uint64_t num_trials = 1000;
   size_t total_indices_changed = 0;
 
-  uint64_t max_index = 99;
-  double p = 0.1;
+  int64_t max_index = 99;
+  Probability p(0.1);
 
   for (uint64_t i = 0; i < num_trials; i++) {
     total_indices_changed += ApplyRapporNoise(indices, max_index, p, GetGenerator()).size();
   }
 
-  double stddev = std::sqrt(static_cast<double>(num_trials * (1 + max_index)) * p * (1 - p));
+  double stddev =
+      std::sqrt(static_cast<double>(num_trials * (1 + max_index)) * p.get() * (1 - p.get()));
   double interval_radius = 3 * stddev;
-  double expected_indices_changed = static_cast<double>(num_trials * (1 + max_index)) * p;
+  double expected_indices_changed = static_cast<double>(num_trials * (1 + max_index)) * p.get();
   EXPECT_THAT(static_cast<double>(total_indices_changed),
               DoubleNear(expected_indices_changed, interval_radius));
 }
 
 TEST_F(RapporNoiseTest, DebiasRapporCountPIsZero) {
-  double p = 0.0;
+  Probability p(0.0);
   uint64_t raw_count = 500;
   uint64_t num_contributions = 1000;
 
@@ -67,7 +68,7 @@ TEST_F(RapporNoiseTest, DebiasRapporCountPIsZero) {
 }
 
 TEST_F(RapporNoiseTest, DebiasRapporCountNegativeEstimate) {
-  double p = 0.25;
+  Probability p(0.25);
   uint64_t raw_count = 500;
   uint64_t num_contributions = 10000;
 
@@ -75,7 +76,7 @@ TEST_F(RapporNoiseTest, DebiasRapporCountNegativeEstimate) {
 }
 
 TEST_F(RapporNoiseTest, DebiasRapporCount) {
-  double p = 0.1;
+  Probability p(0.1);
   uint64_t raw_count = 2000;
   uint64_t num_contributions = 10000;
 

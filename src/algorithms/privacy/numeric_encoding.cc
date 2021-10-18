@@ -13,7 +13,7 @@ uint64_t DoubleToIndex(double value, double min_value, double max_value, uint64_
   double lower_index = std::floor(approx_index);
   double distance_to_index = approx_index - lower_index;
 
-  BernoulliDistribution dist(gen, distance_to_index);
+  BernoulliDistribution dist(gen, Probability(distance_to_index));
   if (dist.Sample()) {
     return static_cast<uint64_t>(lower_index) + 1;
   }

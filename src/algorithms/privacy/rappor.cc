@@ -6,10 +6,9 @@
 
 namespace cobalt {
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uint64_t max_index,
-                                       double p, SecureBitGeneratorInterface<uint32_t>* gen) {
-  if (p == 0.0) {
+                                       Probability p, SecureBitGeneratorInterface<uint32_t>* gen) {
+  if (p.get() == 0.0) {
     return indices;
   }
   std::unordered_set<uint64_t> index_set(indices.begin(), indices.end());
@@ -24,9 +23,9 @@ std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uin
   return std::vector<uint64_t>(index_set.begin(), index_set.end());
 }
 
-double DebiasRapporCount(uint64_t raw_count, uint64_t num_contributions, double p) {
-  return (static_cast<double>(raw_count) - p * static_cast<double>(num_contributions)) /
-         (1.0 - 2 * p);
+double DebiasRapporCount(uint64_t raw_count, uint64_t num_contributions, Probability p) {
+  return (static_cast<double>(raw_count) - p.get() * static_cast<double>(num_contributions)) /
+         (1.0 - 2 * p.get());
 }
 
 }  // namespace cobalt

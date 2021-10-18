@@ -8,6 +8,7 @@
 #include <random>
 
 #include "src/algorithms/random/random.h"
+#include "src/algorithms/random/strong_types.h"
 
 namespace cobalt {
 
@@ -23,7 +24,7 @@ class DiscreteDistribution {
 // uniform random bit generator |gen|.
 class BernoulliDistribution : public DiscreteDistribution<bool> {
  public:
-  BernoulliDistribution(BitGeneratorInterface<uint32_t>* gen, double p);
+  BernoulliDistribution(BitGeneratorInterface<uint32_t>* gen, Probability p);
   BernoulliDistribution() = default;
   bool Sample() override;
 
@@ -36,7 +37,7 @@ class BernoulliDistribution : public DiscreteDistribution<bool> {
 // obtained from a uniform random bit generator |gen|.
 class BinomialDistribution : public DiscreteDistribution<uint64_t> {
  public:
-  BinomialDistribution(BitGeneratorInterface<uint32_t>* gen, uint64_t num_trials, double p);
+  BinomialDistribution(BitGeneratorInterface<uint32_t>* gen, uint64_t num_trials, Probability p);
   uint64_t Sample() override;
 
  private:
@@ -61,7 +62,7 @@ class DiscreteUniformDistribution : public DiscreteDistribution<uint32_t> {
 // obtained from a uniform random bit generator |gen|.
 class GeometricDistribution : public DiscreteDistribution<uint64_t> {
  public:
-  GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, double p);
+  GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, Probability p);
   uint64_t Sample() override;
 
  private:

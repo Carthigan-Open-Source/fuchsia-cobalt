@@ -32,7 +32,7 @@ TEST_F(IntegerEncoderTest, EncodeWithIntegerBuckets) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 10;
-  double p = 0.0;
+  Probability p(0.0);
   auto encoder = IntegerEncoder(GetGenerator(), min_int, max_int, partitions, p);
 
   EXPECT_EQ(encoder.Encode(-1), 0u);
@@ -56,7 +56,7 @@ TEST_F(IntegerEncoderTest, EncodeWithCoarseBuckets) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 5;
-  double p = 0.0;
+  Probability p(0.0);
   auto encoder = IntegerEncoder(GetGenerator(), min_int, max_int, partitions, p);
 
   EXPECT_EQ(encoder.Encode(-1), 0u);
@@ -80,7 +80,7 @@ TEST_F(IntegerEncoderTest, EncodeWithIntegerBucketsNonzeroP) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 10;
-  double p = 0.1;
+  Probability p(0.1);
   auto encoder = IntegerEncoder(GetSeededGenerator(), min_int, max_int, partitions, p);
 
   EXPECT_EQ(encoder.Encode(-1), 0u);
@@ -104,7 +104,7 @@ TEST_F(IntegerEncoderTest, EncodeWithCoarseBucketsNonzeroP) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 5;
-  double p = 0.1;
+  Probability p(0.1);
   auto encoder = IntegerEncoder(GetSeededGenerator(), min_int, max_int, partitions, p);
 
   EXPECT_EQ(encoder.Encode(-1), 4u);
@@ -126,7 +126,7 @@ TEST(IntegerSumEstimatorTest, EstimateWithIntegerBucketsZeroP) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 10;
-  double p = 0.0;
+  Probability p(0.0);
   auto estimator = IntegerSumEstimator(min_int, max_int, partitions, p);
   // Encoded values should be in the range [0, |partitions|] inclusive.
   std::vector<uint32_t> encoded_vals = {0,  1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
@@ -141,7 +141,7 @@ TEST(IntegerSumEstimatorTest, EstimateWithCoarseBucketsZeroP) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 5;
-  double p = 0.0;
+  Probability p(0.0);
   auto estimator = IntegerSumEstimator(min_int, max_int, partitions, p);
   // Encoded values should be in the range [0, |partitions|] inclusive.
   std::vector<uint32_t> encoded_vals = {0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0};
@@ -155,7 +155,7 @@ TEST(IntegerSumEstimatorTest, EstimateWithIntegerBucketsNonzeroP) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 10;
-  double p = 0.10;
+  Probability p(0.10);
   auto estimator = IntegerSumEstimator(min_int, max_int, partitions, p);
   // Encoded values should be in the range [0, |partitions|] inclusive.
   std::vector<uint32_t> encoded_vals = {1, 2, 2, 3};
@@ -168,7 +168,7 @@ TEST(IntegerSumEstimatorTest, EstimateWithCoarseBucketsNonzeroP) {
   int64_t min_int = 0;
   int64_t max_int = 10;
   uint32_t partitions = 5;
-  double p = 0.10;
+  Probability p(0.10);
   auto estimator = IntegerSumEstimator(min_int, max_int, partitions, p);
   // Encoded values should be in the range [0, |partitions|] inclusive.
   std::vector<uint32_t> encoded_vals = {1, 2, 2, 3};
@@ -182,7 +182,7 @@ TEST(IntegerSumEstimatorTest, EstimateWithShiftedRange) {
   int64_t min_int = 10;
   int64_t max_int = 20;
   uint32_t partitions = 5;
-  double p = 0.10;
+  Probability p(0.10);
   auto estimator = IntegerSumEstimator(min_int, max_int, partitions, p);
   // Encoded values should be in the range [0, |partitions|] inclusive.
   std::vector<uint32_t> encoded_vals = {1, 2, 2, 3};

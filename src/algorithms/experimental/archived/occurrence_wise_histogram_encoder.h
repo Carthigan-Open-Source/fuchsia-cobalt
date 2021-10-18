@@ -19,7 +19,7 @@ class ArchivedOccurrenceWiseHistogramEncoder {
   // count that should be reported for any bucket, and |p| is the noise parameter for each instance
   // of randomized response.
   ArchivedOccurrenceWiseHistogramEncoder(BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets,
-                                         uint64_t max_count, double p);
+                                         uint64_t max_count, Probability p);
 
   // |histogram| is a vector of length |num_buckets|, where the n-th element is the count for that
   // bucket. Counts should be in the range [0, |max_count|] inclusive; larger bucket counts are
@@ -39,7 +39,7 @@ class ArchivedOccurrenceWiseHistogramSumEstimator {
   // |num_buckets| is the number of histogram buckets, and |p| is a noise parameter. These should be
   // equal to the arguments that were used to construct the ArchivedOccurrenceWiseHistogramEncoder
   // which produced the encoded histograms.
-  explicit ArchivedOccurrenceWiseHistogramSumEstimator(uint32_t num_buckets, double p);
+  explicit ArchivedOccurrenceWiseHistogramSumEstimator(uint32_t num_buckets, Probability p);
 
   // |encoded_histograms| is a vector of encoded histograms produced by an
   // ArchivedOccurrenceWiseHistogramEncoder. For each index n in the range [0, |num_buckets| - 1],

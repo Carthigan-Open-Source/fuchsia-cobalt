@@ -28,7 +28,7 @@ int64_t GetBoundarySum(const std::vector<int64_t>& boundaries) {
 }  // namespace
 
 IntegerEncoder::IntegerEncoder(BitGeneratorInterface<uint32_t>* gen, int64_t min_int,
-                               int64_t max_int, uint32_t partitions, double p)
+                               int64_t max_int, uint32_t partitions, Probability p)
     : gen_(gen) {
   PopulateBoundaries(min_int, max_int, partitions, &boundaries_);
   randomizer_ = std::make_unique<ResponseRandomizer>(gen_, partitions, p);
@@ -66,11 +66,11 @@ uint32_t IntegerEncoder::RandomRound(int64_t val, uint32_t left_index) {
   int64_t lower_bound = boundaries_[left_index];
   int64_t width = (boundaries_[left_index + 1] - lower_bound);
   double pos = static_cast<double>(val - lower_bound) / static_cast<double>(width);
-  return left_index += BernoulliDistribution(gen_, pos).Sample();
+  return left_index += BernoulliDistribution(gen_, Probability(pos)).Sample();
 }
 
 IntegerSumEstimator::IntegerSumEstimator(int64_t min_int, int64_t max_int, uint32_t partitions,
-                                         double p) {
+                                         Probability p) {
   PopulateBoundaries(min_int, max_int, partitions, &boundaries_);
   boundary_sum_ = GetBoundarySum(boundaries_);
   frequency_estimator_ = std::make_unique<FrequencyEstimator>(partitions, p);
