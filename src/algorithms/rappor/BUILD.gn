@@ -6,16 +6,27 @@ visibility = [ "$cobalt_root/*" ]
 
 import("//build/test.gni")
 
-config("rappor_config") {
+config("rappor_gn_config") {
   # Use O3 level optimizations for building RAPPOR.
   cflags = [ "-O3" ]
   configs = [ "$cobalt_root:cobalt_config" ]
 }
 
+source_set("rappor_config") {
+  sources = [ "rappor_config.h" ]
+  deps = [
+    ":strong_types",
+    "$cobalt_root/src:logging",
+  ]
+}
+
 source_set("rappor_config_validator") {
   sources = [ "rappor_config_validator.cc" ]
 
-  deps = [ "$cobalt_root/src:logging" ]
+  deps = [
+    ":rappor_config",
+    "$cobalt_root/src:logging",
+  ]
 
   public_deps = [
     "$cobalt_root/src/pb",
@@ -24,7 +35,7 @@ source_set("rappor_config_validator") {
     "$cobalt_root/src/system_data:client_secret",
   ]
 
-  configs += [ ":rappor_config" ]
+  configs += [ ":rappor_gn_config" ]
 }
 
 source_set("rappor_encoder") {
@@ -41,14 +52,22 @@ source_set("rappor_encoder") {
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/pb",
   ]
-  configs += [ ":rappor_config" ]
+  configs += [ ":rappor_gn_config" ]
+}
+
+source_set("strong_types") {
+  sources = [ "strong_types.h" ]
+  deps = [ "$cobalt_root/src/lib/util:named_type" ]
 }
 
 source_set("rappor_config_helper") {
   sources = [ "rappor_config_helper.cc" ]
   public_deps = [ "$cobalt_root/src/registry:cobalt_registry_proto" ]
-  deps = [ "$cobalt_root/src:logging" ]
-  configs += [ ":rappor_config" ]
+  deps = [
+    ":strong_types",
+    "$cobalt_root/src:logging",
+  ]
+  configs += [ ":rappor_gn_config" ]
 }
 
 test("rappor_tests") {
@@ -66,7 +85,7 @@ test("rappor_tests") {
     "//third_party/googletest:gtest",
     "//third_party/googletest:gtest_main",
   ]
-  configs += [ ":rappor_config" ]
+  configs += [ ":rappor_gn_config" ]
 
   if (is_fuchsia_tree) {
     deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
