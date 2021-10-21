@@ -12,7 +12,7 @@ namespace cobalt {
 
 namespace {
 size_t TruncateDigest(uint64_t digest, size_t max) {
-  // TODO(azani): Use a truncation method that preserves the uniformity of
+  // TODO(http://fxbug.dev/87118): Use a truncation method that preserves the uniformity of
   // the distribution even if max is not a power of 2.
   return digest % max;
 }

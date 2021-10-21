@@ -26,7 +26,7 @@ class LoggerInterface {
   virtual ~LoggerInterface() = default;
 
   // Old Logger Log* methods used in Cobalt 1.0.
-  // TODO(http://fxbug/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(http://fxbug.dev/45463) Delete when all users move to Cobalt 1.1.
 
   // Logs the fact that an event has occurred.
   //
@@ -66,7 +66,7 @@ class LoggerInterface {
                                const std::string& component, int64_t period_duration_micros,
                                uint32_t count) = 0;
 
-  // DEPRECATED. TODO(zmbush): Remove
+  // DEPRECATED. TODO(https://fxbug.dev/87107): Remove
   Status LogEventCount(uint32_t metric_id, uint32_t event_code, const std::string& component,
                        int64_t period_duration_micros, uint32_t count) {
     return LogEventCount(metric_id, (std::vector<uint32_t>){event_code}, component,
@@ -91,7 +91,7 @@ class LoggerInterface {
   virtual Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                                 const std::string& component, int64_t elapsed_micros) = 0;
 
-  // DEPRECATED. TODO(zmbush): Remove
+  // DEPRECATED. TODO(https://fxbug.dev/87107): Remove
   Status LogElapsedTime(uint32_t metric_id, uint32_t event_code, const std::string& component,
                         int64_t elapsed_micros) {
     return LogElapsedTime(metric_id, (std::vector<uint32_t>){event_code}, component,
@@ -115,7 +115,7 @@ class LoggerInterface {
   virtual Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                               const std::string& component, float fps) = 0;
 
-  // DEPRECATED. TODO(zmbush): Remove
+  // DEPRECATED. TODO(https://fxbug.dev/87107): Remove
   Status LogFrameRate(uint32_t metric_id, uint32_t event_code, const std::string& component,
                       float fps) {
     return LogFrameRate(metric_id, (std::vector<uint32_t>){event_code}, component, fps);
@@ -138,7 +138,7 @@ class LoggerInterface {
   virtual Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                                 const std::string& component, int64_t bytes) = 0;
 
-  // DEPRECATED. TODO(zmbush): Remove
+  // DEPRECATED. TODO(https://fxbug.dev/87107): Remove
   Status LogMemoryUsage(uint32_t metric_id, uint32_t event_code, const std::string& component,
                         int64_t bytes) {
     return LogMemoryUsage(metric_id, (std::vector<uint32_t>){event_code}, component, bytes);
@@ -164,7 +164,7 @@ class LoggerInterface {
   virtual Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
                                  const std::string& component, HistogramPtr histogram) = 0;
 
-  // DEPRECATED. TODO(zmbush): Remove
+  // DEPRECATED. TODO(https://fxbug.dev/87107): Remove
   Status LogIntHistogram(uint32_t metric_id, uint32_t event_code, const std::string& component,
                          HistogramPtr histogram) {
     return LogIntHistogram(metric_id, (std::vector<uint32_t>){event_code}, component,

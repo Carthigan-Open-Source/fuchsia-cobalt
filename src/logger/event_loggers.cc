@@ -948,7 +948,7 @@ Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
 /////////////// CustomEventLogger method implementations ///////////////////////
 
 Status CustomEventLogger::ValidateEvent(const EventRecord& /*event_record*/) {
-  // TODO(ninai) Add proto validation.
+  // TODO(http://fxbug.dev/87108) Add proto validation.
   return kOK;
 }
 

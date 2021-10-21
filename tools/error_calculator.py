@@ -101,7 +101,7 @@ def estimate(error_binary,
   subprocess.check_call([error_binary] + error_args)
 
 
-# TODO(jaredweinstein): Use the build system to generate the registry only when
+# TODO(http://fxbug.dev/87101): Use the build system to generate the registry only when
 # necessary.
 def generate_registry(registry_proto, config_dir, config_parser):
   """Generates a binary encoding of the cobalt registry.

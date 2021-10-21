@@ -14,7 +14,7 @@ uint32_t IntegerBucketConfig::BucketIndex(int64_t val) const {
     return 0;
   }
 
-  // TODO(azani): Maybe switch to binary search?
+  // TODO(http://fxbug.dev/87100): Maybe switch to binary search?
   for (uint32_t i = 1; i < floors_.size(); i++) {
     if (val >= floors_[i - 1] && val < floors_[i]) {
       return i;

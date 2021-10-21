@@ -62,12 +62,12 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // retrieved.
   //
   // encrypt_to_analyzer: An EncryptedMessageMaker that will be used to encrypt the observations in
-  // an envelope before sending. TODO(zmbush): add nullptr check once storing unencrypted
-  // observations is enabled.
+  // an envelope before sending. TODO(http://fxbug.dev/3842): add nullptr check once storing
+  // unencrypted observations is enabled.
   //
   // activity_listener: An interface that provides access to the device activity state. If this
-  // value is set the ShippingManager will try to avoid upload and encryption while the device is
-  // active. Defaults to null.
+  // value is set the ShippingManager will try to avoid upload and encryption while the device
+  // is active. Defaults to null.
   ShippingManager(const UploadScheduler& upload_scheduler,
                   observation_store::ObservationStore* observation_store,
                   util::EncryptedMessageMaker* encrypt_to_analyzer,

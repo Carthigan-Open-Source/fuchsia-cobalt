@@ -404,8 +404,7 @@ util::Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const 
 
   if (!encrypt_to_shuffler_->Encrypt(envelope,
                                      log_extension->mutable_cobalt_encrypted_envelope())) {
-    // TODO(rudominer) log
-    // Drop on floor.
+    LOG_FIRST_N(ERROR, 10) << "Failed to encrypt an envelope to the shuffler. Dropping envelope.";
     return util::Status::OK;
   }
 

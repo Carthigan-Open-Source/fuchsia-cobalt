@@ -1355,7 +1355,6 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
  public:
   void SetUp() override {
     MakeTestFolder();
-    // TODO(ninai): remove some of the setup once the refactor is done.
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
@@ -1592,7 +1591,6 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
  public:
   void SetUp() override {
     MakeTestFolder();
-    // TODO(ninai): remove some of the setup once the refactor is done.
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();

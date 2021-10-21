@@ -75,7 +75,7 @@ Encoder::Result Encoder::EncodeBasicRapporObservation(
   basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(prob_bit_flip);
   basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0f - prob_bit_flip);
 
-  // TODO(rudominer) Stop copying the client_secret_ on each Encode*()
+  // TODO(http://fxbug.dev/87143) Stop copying the client_secret_ on each Encode*()
   // operation.
   BasicRapporEncoder basic_rappor_encoder(basic_rappor_config, client_secret_);
   ValuePart index_value;
@@ -321,7 +321,7 @@ Encoder::Result Encoder::EncodeNullBasicRapporObservation(
   basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(prob_bit_flip);
   basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0f - prob_bit_flip);
 
-  // TODO(rudominer) Stop copying the client_secret_ on each Encode*()
+  // TODO(http://fxbug.dev/87143) Stop copying the client_secret_ on each Encode*()
   // operation.
   BasicRapporEncoder basic_rappor_encoder(basic_rappor_config, client_secret_);
   result.status = EncoderError(
