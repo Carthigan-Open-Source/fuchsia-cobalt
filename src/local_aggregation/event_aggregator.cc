@@ -25,8 +25,6 @@ using logger::Status;
 EventAggregator::EventAggregator(AggregateStore* aggregate_store)
     : aggregate_store_(aggregate_store) {}
 
-// TODO(pesk): update the EventAggregator's view of a Metric
-// or ReportDefinition when appropriate.
 Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_context) {
   Status status;
   for (const auto& metric : project_context.metrics()) {

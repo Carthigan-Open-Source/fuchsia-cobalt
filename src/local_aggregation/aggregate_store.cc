@@ -58,9 +58,6 @@ bool PopulateReportKey(uint32_t customer_id, uint32_t project_id, uint32_t metri
 // Gets and validates the window sizes and/or aggregation windows from a ReportDefinition, converts
 // window sizes to daily aggregation windows, sorts the aggregation windows in increasing order, and
 // adds them to an AggregationConfig.
-//
-// TODO(pesk): Stop looking at the window_size field of |report| once all reports have been updated
-// to have OnDeviceAggregationWindows only.
 bool GetSortedAggregationWindowsFromReport(const ReportDefinition& report,
                                            AggregationConfig* aggregation_config) {
   if (report.window_size_size() == 0 && report.aggregation_window_size() == 0) {
@@ -726,8 +723,6 @@ Status AggregateStore::GenerateUniqueActivesObservations(
     for (const auto& window : report_aggregates.aggregation_config().aggregation_window()) {
       // Skip all hourly windows, and all daily windows which are larger than
       // kMaxAllowedAggregationDays.
-      //
-      // TODO(pesk): Generate observations for hourly windows.
       if (window.units_case() != OnDeviceAggregationWindow::kDays) {
         LOG(INFO) << "Skipping unsupported aggregation window.";
         continue;

@@ -88,18 +88,8 @@ message AggregationConfig {
   // A Project message.
   Project project = 1;
   // A MetricDefinition.
-  //
-  // TODO(pesk): When implementing handling of config changes, replace this
-  // field with a MetricDefinition with all ReportDefinitions removed, as well
-  // as all fields which should not affect the EventAggregator's handling
-  // of the MetricDefinition.
   MetricDefinition metric = 2;
   // A ReportDefinition message.
-  //
-  // TODO(pesk): When implementing handling of config changes, replace this
-  // field with a ReportDefinition with all WindowSizes removed, as well as
-  // all fields which should not affect the EventAggregator's handling of the
-  // ReportDefinition.
   ReportDefinition report = 3;
   // A list of window sizes for this report, sorted in increasing order.
   repeated uint32 window_size = 4;
@@ -148,11 +138,6 @@ message PerDeviceNumericObservationHistory {
 message ReportParticipationObservationHistory {
   // The last day index for which a ReportParticipationObservation was
   // generated for this report.
-  //
-  // TODO(pesk): if ReportParticipationObservation has a window_size
-  // field in the future, consider changing this to a repeated field
-  // where the k-th last_generated field holds the value for window
-  // size k.
   uint32 last_generated = 1;
 }
 

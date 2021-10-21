@@ -28,7 +28,6 @@ constexpr int64_t kHoursInADay = 24;
 
 // Forward declaration used for friend tests. These will be removed once a better solution is
 // designed.
-// TODO(ninai): remove this
 namespace internal {
 
 class RealLoggerFactory;
@@ -78,9 +77,6 @@ class EventAggregatorManager {
   void Start(std::unique_ptr<util::SystemClockInterface> clock);
 
   // Resets the state of the local aggregator.
-  //
-  // TODO(pesk): also clear the contents of the ConsistentProtoStores if we
-  // implement a mode which uses them.
   void Reset();
 
   // Returns a pointer to an EventAggregator to be used for logging.
@@ -145,8 +141,6 @@ class EventAggregatorManager {
 
   // Triggers the work thread to wake up and back up the LocalAggregateStore and the
   // ObservationHistory.
-  //
-  // TODO(zmbush): Rename "backup" nomenclature to "checkpoint".
   void TriggerBackups();
 
   struct WorkerThreadController {

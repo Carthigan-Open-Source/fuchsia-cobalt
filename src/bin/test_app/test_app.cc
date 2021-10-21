@@ -357,8 +357,6 @@ void RealLoggerFactory::ResetObservationCount() {
   cobalt_service_->observation_store()->ResetObservationCounter();
 }
 
-// TODO(pesk): also clear the contents of the ConsistentProtoStores if we
-// implement a mode which uses them.
 void RealLoggerFactory::ResetLocalAggregation() {
   cobalt_service_->event_aggregator_manager()->Reset();
 }
