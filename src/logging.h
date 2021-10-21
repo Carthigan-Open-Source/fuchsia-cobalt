@@ -14,9 +14,6 @@
     google::InstallFailureSignalHandler(); \
   }
 
-#define LOG_AT_POS(file, line, severity) \
-  ::google::LogMessage(file, line, google::GLOG_##severity).stream()
-
 #elif defined(__Fuchsia__)
 #include <lib/syslog/cpp/macros.h>
 
@@ -25,11 +22,6 @@
 #define VLOG(verboselevel) FX_VLOGST(verboselevel, "core")
 #define LOG(level) FX_LOGST(level, "core")
 #define LOG_FIRST_N(verboselevel, n) FX_LOGST_FIRST_N(verboselevel, n, "core")
-#define LOG_AT_POS(file, line, severity)                                                          \
-  FX_LAZY_STREAM(                                                                                 \
-      ::syslog::LogMessage(::syslog::LOG_SEVERITY_AND_ID_##severity, file, line, nullptr, "core") \
-          .stream(),                                                                              \
-      FX_LOG_IS_ON(severity))
 
 #define CHECK(condition) FX_CHECKT(condition, "core")
 #define CHECK_EQ(val1, val2) FX_CHECKT((val1 == val2), "core")

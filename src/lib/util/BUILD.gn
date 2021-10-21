@@ -175,6 +175,7 @@ static_library("status") {
 
 source_set("status_builder") {
   sources = [
+    "source_location.h",
     "status_builder.cc",
     "status_builder.h",
   ]

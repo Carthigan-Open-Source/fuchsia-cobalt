@@ -7,40 +7,11 @@
 
 #include <string>
 
+#include "src/lib/util/source_location.h"
 #include "src/lib/util/status.h"
 #include "src/lib/util/status_codes.h"
 
 namespace cobalt::util {
-
-// SourceLocation is used to track where the method is called to support logging status from
-// StatusBuilder
-class SourceLocation {
-  // Used to ban passing in explicit arguments to SourceLocation::current()
-  struct PrivateTag {
-   private:
-    explicit PrivateTag() = default;
-    friend class SourceLocation;
-  };
-
- public:
-  SourceLocation() = delete;
-
-  static constexpr SourceLocation current(PrivateTag tag = PrivateTag{},
-                                          std::uint32_t line = __builtin_LINE(),
-                                          const char* file_name = __builtin_FILE()) {
-    return SourceLocation(line, file_name);
-  }
-
-  [[nodiscard]] constexpr std::uint32_t line() const { return line_; }
-  [[nodiscard]] constexpr const char* file_name() const { return file_name_; }
-
- private:
-  constexpr SourceLocation(std::uint32_t line, const char* file_name)
-      : line_(line), file_name_(file_name) {}
-
-  std::uint32_t line_;
-  const char* file_name_;
-};
 
 class [[nodiscard]] StatusBuilder {
  public:
@@ -50,15 +21,15 @@ class [[nodiscard]] StatusBuilder {
   // Create a StatusBuilder based on |original_status|. Used to add extra contextual information to
   // the status.
   explicit StatusBuilder(const Status& original_status,
-                         SourceLocation location = SourceLocation::current());
+                         util::SourceLocation location = util::SourceLocation::current());
 
   // Create a StatusBuilder for a given |status_code|.
   explicit StatusBuilder(StatusCode status_code,
-                         SourceLocation location = SourceLocation::current());
+                         util::SourceLocation location = util::SourceLocation::current());
 
   // Create a StatusBuilder for a given |status_code| with an |initial message|.
   StatusBuilder(StatusCode status_code, const std::string& initial_message,
-                SourceLocation location = SourceLocation::current());
+                util::SourceLocation location = util::SourceLocation::current());
 
   // Make StatusBuilder move-only.
   StatusBuilder(const StatusBuilder& sb) = delete;
@@ -158,7 +129,7 @@ class [[nodiscard]] StatusBuilder {
   // Converts the |StatusBuilder| into a |Status| object.
   Status CreateStatus() &&;
 
-  SourceLocation location_;
+  util::SourceLocation location_;
   StatusCode code_ = StatusCode::OK;
   LogLevel log_level_ = LogLevel::NO_LOGGING;
   std::stringstream error_message_;
