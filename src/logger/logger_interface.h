@@ -26,7 +26,7 @@ class LoggerInterface {
   virtual ~LoggerInterface() = default;
 
   // Old Logger Log* methods used in Cobalt 1.0.
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(http://fxbug/45463) Delete when all users move to Cobalt 1.1.
 
   // Logs the fact that an event has occurred.
   //

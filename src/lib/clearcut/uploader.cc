@@ -170,7 +170,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
 
   LogResponse log_response;
   if (!log_response.ParseFromString(response.response)) {
-    // TODO(fxb/45751): add metric to capture how often this happens.
+    // TODO(http://fxbug.dev/45751): add metric to capture how often this happens.
     LOG(ERROR) << "Unable to parse response from clearcut server";
   } else {
     if (log_response.next_request_wait_millis() >= 0) {
