@@ -142,6 +142,7 @@ source_set("event_aggregator_test") {
     "$cobalt_root/src/logger:testing_constants",
     "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/system_data:fake_system_data",
+    "test_utils:test_event_aggregator_mgr",
     "//third_party/googletest:gtest",
   ]
 }
@@ -158,6 +159,7 @@ source_set("aggregate_store_test") {
     "$cobalt_root/src/logger:testing_constants",
     "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/system_data:fake_system_data",
+    "test_utils:test_event_aggregator_mgr",
     "//third_party/googletest:gtest",
   ]
 }
@@ -171,6 +173,7 @@ source_set("event_aggregator_mgr_test") {
     "$cobalt_root/src/logger:logger_test_utils",
     "$cobalt_root/src/logger:testing_constants",
     "$cobalt_root/src/system_data:fake_system_data",
+    "test_utils:test_event_aggregator_mgr",
     "//third_party/googletest:gtest",
   ]
 }

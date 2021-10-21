@@ -12,6 +12,7 @@ namespace cobalt_lossmin {
 
 constexpr double kLossThreshold = 1e-12;
 
+// TODO(fxbug.dev/87067): NOLINTNEXTLINE
 bool LossMinimizer::Run(int max_epochs, int loss_epochs, int convergence_epochs, Weights *weights,
                         std::vector<double> *loss) {
   // If the initial guess is exact skip the update.
@@ -59,6 +60,7 @@ bool LossMinimizer::Run(int max_epochs, int loss_epochs, int convergence_epochs,
 
 // By default only check if gradient is == 0.
 void LossMinimizer::ConvergenceCheck(const Weights &weights, const Weights &gradient) {
+  // TODO(fxbug.dev/87067): NOLINTNEXTLINE
   if (gradient.squaredNorm() / weights.size() < convergence_threshold_) {
     set_reached_solution(true);
     set_converged(true);

@@ -12,10 +12,17 @@ static_library("crypto_util") {
     "hash.h",
     "random.cc",
     "random.h",
+    "types.h",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
 
   public_deps = [ "//third_party/boringssl" ]
+}
+
+source_set("random_test_utils") {
+  testonly = true
+  sources = [ "random_test_utils.h" ]
+  deps = [ ":crypto_util" ]
 }
 
 source_set("tests") {
@@ -27,6 +34,7 @@ source_set("tests") {
 
   deps = [
     ":crypto_util",
+    ":random_test_utils",
     "//third_party/googletest:gtest",
   ]
 

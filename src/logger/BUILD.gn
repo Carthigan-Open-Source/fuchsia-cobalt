@@ -296,6 +296,7 @@ source_set("logger_test_utils") {
     ":encoder",
     ":fake_logger",
     ":project_context_factory",
+    "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/util:consistent_proto_store",
     "$cobalt_root/src/lib/util:encrypted_message_util",
@@ -317,7 +318,10 @@ source_set("event_loggers_test") {
 
   sources = [ "event_loggers_test.cc" ]
 
-  deps = [ "$cobalt_root/src/system_data:client_secret" ]
+  deps = [
+    "$cobalt_root/src/local_aggregation/test_utils:test_event_aggregator_mgr",
+    "$cobalt_root/src/system_data:client_secret",
+  ]
 
   public_deps = [
     ":event_loggers",
@@ -340,6 +344,7 @@ source_set("logger_test") {
 
   deps = [
     "$cobalt_root/src/lib/util:hash",
+    "$cobalt_root/src/local_aggregation/test_utils:test_event_aggregator_mgr",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/system_data:client_secret",
   ]

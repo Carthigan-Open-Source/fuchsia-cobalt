@@ -21,7 +21,10 @@ source_set("rappor_config") {
 }
 
 source_set("rappor_config_validator") {
-  sources = [ "rappor_config_validator.cc" ]
+  sources = [
+    "rappor_config_validator.cc",
+    "rappor_config_validator.h",
+  ]
 
   deps = [
     ":rappor_config",
@@ -39,7 +42,10 @@ source_set("rappor_config_validator") {
 }
 
 source_set("rappor_encoder") {
-  sources = [ "rappor_encoder.cc" ]
+  sources = [
+    "rappor_encoder.cc",
+    "rappor_encoder.h",
+  ]
 
   deps = [
     ":rappor_config_validator",
@@ -61,7 +67,10 @@ source_set("strong_types") {
 }
 
 source_set("rappor_config_helper") {
-  sources = [ "rappor_config_helper.cc" ]
+  sources = [
+    "rappor_config_helper.cc",
+    "rappor_config_helper.h",
+  ]
   public_deps = [ "$cobalt_root/src/registry:cobalt_registry_proto" ]
   deps = [
     ":strong_types",
@@ -75,12 +84,15 @@ test("rappor_tests") {
     "rappor_config_helper_test.cc",
     "rappor_encoder_test.cc",
     "rappor_test_utils.cc",
+    "rappor_test_utils.h",
     "rappor_test_utils_test.cc",
   ]
   deps = [
+    ":rappor_config",
     ":rappor_config_helper",
     ":rappor_encoder",
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/lib/crypto_util:random_test_utils",
     "//third_party/gflags",
     "//third_party/googletest:gtest",
     "//third_party/googletest:gtest_main",

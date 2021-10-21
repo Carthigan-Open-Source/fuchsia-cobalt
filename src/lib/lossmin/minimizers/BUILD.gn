@@ -4,12 +4,31 @@
 
 visibility = [ "$cobalt_root/*" ]
 
+# TODO(http://fxbug.dev/87067): Fix the issues requiring these flags
+config("minimizers_cfg") {
+  cflags_cc = [
+    "-Wno-deprecated-declarations",
+    "-Wno-deprecated-copy-with-user-provided-copy",
+    "-Wno-int-in-bool-context",
+    "-Wno-shorten-64-to-32",
+    "-Wno-implicit-int-float-conversion",
+  ]
+  cflags_objcc = cflags_cc
+}
+
 source_set("minimizers") {
   sources = [
     "gradient-evaluator.cc",
+    "gradient-evaluator.h",
     "loss-minimizer.cc",
+    "loss-minimizer.h",
     "parallel-boosting-with-momentum.cc",
+    "parallel-boosting-with-momentum.h",
   ]
 
-  configs += [ "$cobalt_root:cobalt_config" ]
+  configs += [
+    "$cobalt_root:cobalt_config",
+    ":minimizers_cfg",
+  ]
+  deps = [ "$cobalt_root/src/lib/lossmin:eigen-types" ]
 }

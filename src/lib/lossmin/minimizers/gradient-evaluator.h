@@ -76,9 +76,11 @@ class GradientEvaluator {
   virtual void SparseGradient(const Weights &weights, Weights *gradient) const;
 
   // Returns the number of examples in the dataset.
+  // TODO(fxbug.dev/87067): NOLINTNEXTLINE
   [[nodiscard]] int NumExamples() const { return instances_.rows(); }
 
   // Returns the number of features.
+  // TODO(fxbug.dev/87067): NOLINTNEXTLINE
   [[nodiscard]] int NumFeatures() const { return instances_.cols(); }
 
   // Alias for the number of features (these are often used interchangeably).

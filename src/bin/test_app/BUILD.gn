@@ -22,7 +22,10 @@ executable("test_app") {
 source_set("lib") {
   testonly = true
 
-  sources = [ "test_app.cc" ]
+  sources = [
+    "test_app.cc",
+    "test_app.h",
+  ]
 
   configs += [ "$cobalt_root/src/registry:proto_config" ]
 
