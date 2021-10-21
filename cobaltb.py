@@ -167,22 +167,30 @@ def _build(args):
       start_goma = True
     if start_goma:
       try:
-        if subprocess.check_output([PYTHON_CMD, '%s/goma_auth.py' % goma_dir, 'info']).strip() == 'Not logged in':
+        if subprocess.check_output(
+            [PYTHON_CMD, '%s/goma_auth.py' % goma_dir,
+             'info']).strip() == 'Not logged in':
           print()
           print()
-          print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
+          print(
+              'Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`'
+          )
           print()
           print()
           use_goma = False
       except subprocess.CalledProcessError:
         print()
         print()
-        print("Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`")
+        print(
+            'Goma is not logged in and will not be used. Please run: `./cobaltb.py goma_login`'
+        )
         print()
         print()
         use_goma = False
       if use_goma:
-        subprocess.check_call([PYTHON_CMD, '%s/goma_ctl.py' % goma_dir, 'ensure_start'])
+        subprocess.check_call(
+            [PYTHON_CMD,
+             '%s/goma_ctl.py' % goma_dir, 'ensure_start'])
 
   if args.release:
     gn_args.append('is_debug=false')
@@ -674,7 +682,9 @@ def main():
   # goma_login command
   ########################################################
   sub_parser = subparsers.add_parser(
-      'goma_login', parents=[parent_parser], help='Logs in to the goma service.')
+      'goma_login',
+      parents=[parent_parser],
+      help='Logs in to the goma service.')
   sub_parser.add_argument(
       '--goma_dir',
       default='',

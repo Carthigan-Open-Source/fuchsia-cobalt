@@ -2,8 +2,6 @@ syntax = "proto3";
 
 package cobalt;
 
-
-
 option java_multiple_files = true;
 option java_package = "com.google.cobalt";
 
@@ -134,8 +132,7 @@ message SystemProfile {
   //
   // This field should only contain experiments specified in the report
   // definition associated with this system profile.
-  repeated int64 experiment_ids = 13
-     ;
+  repeated int64 experiment_ids = 13;
 
   // We used to have a field called |build_level|.
   reserved 6;

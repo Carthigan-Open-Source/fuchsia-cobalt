@@ -5,12 +5,13 @@
 # found in the LICENSE file.
 """Lints all of Cobalt's C++ files."""
 
-from __future__ import print_function
-
+import sys
 import os
+# Ensure that this file can import from cobalt root even if run as a script.
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import subprocess
 import re
-
 from tools import get_files
 
 THIS_DIR = os.path.dirname(__file__)

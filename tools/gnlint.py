@@ -4,9 +4,11 @@
 # found in the LICENSE file.
 """Runs gn format on all of Cobalt's gn files."""
 
-from __future__ import print_function
-
+import sys
 import os
+# Ensure that this file can import from cobalt root even if run as a script.
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import subprocess
 
 from tools import get_files

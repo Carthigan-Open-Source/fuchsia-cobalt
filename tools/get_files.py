@@ -5,11 +5,12 @@
 # found in the LICENSE file.
 """Finds files to lint amongst all of Cobalt's files."""
 
-from __future__ import print_function
-
-import os
-import subprocess
 import sys
+import os
+# Ensure that this file can import from cobalt root even if run as a script.
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import subprocess
 import re
 
 try:

@@ -4,14 +4,9 @@
 # found in the LICENSE file.
 """Runs all executables (tests) in a directory"""
 
-from __future__ import print_function
-
 import logging
 import os
-import shutil
 import subprocess
-import sys
-import time
 
 THIS_DIR = os.path.dirname(__file__)
 SRC_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir))

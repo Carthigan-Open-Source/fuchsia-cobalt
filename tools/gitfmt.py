@@ -4,12 +4,13 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-from __future__ import print_function
-
+import sys
 import os
+# Ensure that this file can import from cobalt root even if run as a script.
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import os.path
 import subprocess
-import sys
 
 THIS_DIR = os.path.dirname(__file__)
 SRC_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir))
@@ -242,4 +243,4 @@ def fmt(staged_only,
 
 
 if __name__ == "__main__":
-  fmt(True, False)
+  fmt(True, False, False)

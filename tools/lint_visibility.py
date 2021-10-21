@@ -4,11 +4,13 @@
 # found in the LICENSE file.
 """Checks the visibility of all cobalt gn targets"""
 
-from __future__ import print_function
+import sys
+import os
+# Ensure that this file can import from cobalt root even if run as a script.
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import subprocess
 import json
-import os
 
 # Find the root directory of the cobalt core repository (One directory up from the tools/ directory)
 cobalt_root = os.path.abspath(
