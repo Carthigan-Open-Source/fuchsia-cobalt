@@ -4,7 +4,7 @@
 
 visibility = [ "$cobalt_root/*" ]
 
-# TODO(http://fxbug.dev/87067): Fix the issues requiring these flags
+# TODO(fxbug.dev/87067): Fix the issues requiring these flags
 config("minimizers_cfg") {
   cflags_cc = [
     "-Wno-deprecated-declarations",

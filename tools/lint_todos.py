@@ -36,7 +36,7 @@ YELLOW = '\033[93m'
 def main(should_error=True, strict=True):
   source_files = [
       os.path.relpath(f, cobalt_root) for f in get_files.files_to_lint(
-          ('.h', '.cc', '.go', '.rs', '.py', '.proto'),
+          ('.h', '.cc', '.go', '.rs', '.py', '.proto', '.gn', '.gni'),
           only_directories=['src', 'keys', 'tools'],
           all_files=True)
   ]

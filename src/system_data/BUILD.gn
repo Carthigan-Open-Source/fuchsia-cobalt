@@ -4,19 +4,6 @@
 
 visibility = [ "$cobalt_root/*" ]
 
-#TODO(rudominer): Delete once the Fuchsia build does not depend on this target.
-group("encoder") {
-  public_deps = [
-    ":client_secret",
-    ":system_data",
-    "$cobalt_root/src/lib/util:clock",
-    "$cobalt_root/src/lib/util:encrypted_message_util",
-    "$cobalt_root/src/logger:internal_metrics",
-    "$cobalt_root/src/observation_store",
-    "$cobalt_root/src/uploader:shipping_manager",
-  ]
-}
-
 source_set("configuration_data") {
   sources = [
     "configuration_data.cc",
