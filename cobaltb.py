@@ -26,6 +26,7 @@ import tools.gitfmt as gitfmt
 import tools.lint_visibility as lint_visibility
 import tools.sync_with_fuchsia as sync_with_fuchsia
 import tools.error_calculator as error_calculator
+import tools.lint_todos as lint_todos
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 SYSROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, 'sysroot'))
@@ -324,6 +325,10 @@ def _lint(args):
 
   result = lint_visibility.main()
   failure_list.append(('lint_visibility', result))
+  status += result
+
+  result = lint_todos.main()
+  failure_list.append(('lint_todos', result))
   status += result
 
   if status > 0:
