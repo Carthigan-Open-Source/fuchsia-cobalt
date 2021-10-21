@@ -46,11 +46,56 @@ TEST(StatusBuilder, WithContextWorks) {
   ASSERT_THAT(status.error_details(), HasSubstr("bool=1"));
 }
 
-TEST(StatusBuilder, AppendMsgWarks) {
+TEST(StatusBuilder, AppendMsgWorks) {
   util::Status status =
       util::StatusBuilder(util::StatusCode::UNIMPLEMENTED, "Base msg").AppendMsg(" more message");
   ASSERT_EQ(util::StatusCode::UNIMPLEMENTED, status.error_code());
   ASSERT_EQ(status.error_message(), "Base msg more message");
+}
+
+TEST(StatusBuilder, ContextFormatterWorks) {
+  ReportDefinition rd;
+  rd.set_report_name("Report name");
+  util::Status status = util::StatusBuilder(util::StatusCode::UNIMPLEMENTED)
+                            .WithContexts(rd)
+                            .WithContext("CustomName", rd);
+  ASSERT_EQ(util::StatusCode::UNIMPLEMENTED, status.error_code());
+  ASSERT_THAT(status.error_details(), HasSubstr("Report=Report name"));
+  ASSERT_THAT(status.error_details(), HasSubstr("CustomName=Report name"));
+}
+
+namespace {
+struct TestStruct {
+  int v;
+  float v2;
+};
+
+}  // namespace
+namespace util {
+template <>
+class ContextFormatter<TestStruct> {
+ public:
+  explicit ContextFormatter(const TestStruct &v) : v_(v) {}
+  inline static std::string default_key() { return "TestStruct"; }
+  inline void write_value(std::ostream &stream) const {
+    stream << "V(" << v_.v << "/" << v_.v2 << ")";
+  }
+
+ private:
+  const TestStruct &v_;
+};
+
+}  // namespace util
+
+TEST(StatusBuilder, CustomContextFormatter) {
+  TestStruct ts;
+  ts.v = 100;
+  ts.v2 = 12.10f;
+  util::Status status =
+      util::StatusBuilder(util::StatusCode::ABORTED).WithContexts(ts).WithContext("local_name", ts);
+  ASSERT_EQ(util::StatusCode::ABORTED, status.error_code());
+  ASSERT_THAT(status.error_details(), HasSubstr("TestStruct=V(100/12.1)"));
+  ASSERT_THAT(status.error_details(), HasSubstr("local_name=V(100/12.1)"));
 }
 
 // Testing the logging code. Currently only runs on platforms with GLOG.

@@ -478,7 +478,7 @@ Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
       util::StatusBuilder(
           util::StatusCode::OUT_OF_RANGE,
           "Invalid Cobalt config: Report is not of an appropriate type for the metric type.")
-          .WithContext("Report", report.report_name())
+          .WithContexts(report)
           .WithContext("Metric", full_metric_name)
           .LogError();
   return encoder_result;

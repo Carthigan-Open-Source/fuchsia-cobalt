@@ -10,8 +10,22 @@
 #include "src/lib/util/source_location.h"
 #include "src/lib/util/status.h"
 #include "src/lib/util/status_codes.h"
+#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::util {
+
+// virtual base ContextFormatter, that will be specialized for various types.
+// If there is no specialized implementation for a given type, a custom formatter isn't present, and
+// can't be used as an argument to WithContexts.
+template <typename T>
+class ContextFormatter {
+  // Return the default key to use if passed to WithContexts (should be inline and static if
+  // possible)
+  virtual std::string default_key() = 0;
+
+  // Write the value to the given ostream (should be inline)
+  virtual void write_value(std::ostream& stream) = 0;
+};
 
 class [[nodiscard]] StatusBuilder {
  public:
@@ -101,7 +115,13 @@ class [[nodiscard]] StatusBuilder {
     if (error_details_.tellp() != std::streampos(0)) {
       error_details_ << ", ";
     }
-    error_details_ << key << "=" << value;
+    error_details_ << key << "=";
+    if constexpr (std::is_constructible<ContextFormatter<V>, V>::value) {
+      // Use the custom ContextFormatter for the value.
+      ContextFormatter<V>(value).write_value(error_details_);
+    } else {
+      error_details_ << value;
+    }
     return *this;
   }
   // "Owned" (rvalue) version of WithContext that doesn't convert the StatusBuilder into a reference
@@ -109,6 +129,34 @@ class [[nodiscard]] StatusBuilder {
   template <typename V>
   inline StatusBuilder&& WithContext(const std::string& key, const V& value) && {
     return std::move(WithContext(key, value));
+  }
+
+  // Single argument version of WithContext for types where there is a ContextFormatter defined.
+  template <typename V>
+  inline StatusBuilder& WithContexts(const V& v) & {
+    static_assert(std::is_constructible<ContextFormatter<V>, V>::value,
+                  "All arguments to StatusBuilder::WithContext *must* have a ContextFormatter "
+                  "implementation");
+    return WithContext(ContextFormatter<V>(v).default_key(), v);
+  }
+  // "Owned" (rvalue) version of the above method that doesn't convert StatusBuilder into reference
+  // (lvalue).
+  template <typename V>
+  inline StatusBuilder&& WithContexts(const V& v) && {
+    return std::move(WithContexts(v));
+  }
+
+  // Variadic version of WithContexts.
+  template <typename V, typename... ContextValues>
+  inline StatusBuilder& WithContexts(const V& v, ContextValues&&... args) & {
+    WithContexts(v);
+    return WithContexts(std::forward<ContextValues>(args)...);
+  }
+  // "Owned" (rvalue) version of the above method that doesn't convert StatusBuilder into reference
+  // (lvalue).
+  template <typename V, typename... ContextValues>
+  inline StatusBuilder&& WithContexts(const V& v, ContextValues&&... args) && {
+    return std::move(WithContexts(v, std::forward<ContextValues>(args)...));
   }
 
   // AppendMsg appends the value to the error_message;
@@ -137,6 +185,21 @@ class [[nodiscard]] StatusBuilder {
 };
 
 inline StatusBuilder::operator Status() && { return std::move(*this).CreateStatus(); }
+
+// Specialization of ContextFormatter for cobalt::ReportDefinition to give it default formatting and
+// allow it to be passed to StatusBuilder::WithContexts.
+//
+// Will print Report=<report_name()> by default.
+template <>
+class ContextFormatter<ReportDefinition> {
+ public:
+  explicit ContextFormatter(const ReportDefinition& v) : v_(v) {}
+  inline static std::string default_key() { return "Report"; }
+  inline void write_value(std::ostream& stream) { stream << v_.report_name(); }
+
+ private:
+  const ReportDefinition& v_;
+};
 
 }  // namespace cobalt::util
 

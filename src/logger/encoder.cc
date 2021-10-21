@@ -46,11 +46,7 @@ bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash
 
 util::StatusBuilder EncoderError(util::StatusBuilder builder, MetricRef metric,
                                  const ReportDefinition* report) {
-  return std::move(builder)
-      .WithContext("Report", report->report_name())
-      .WithContext("Metric", metric.metric_name())
-      .WithContext("Project", metric.ProjectDebugString())
-      .LogError();
+  return std::move(builder).WithContexts(*report, metric).LogError();
 }
 
 }  // namespace

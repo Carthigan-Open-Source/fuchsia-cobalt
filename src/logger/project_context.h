@@ -13,6 +13,7 @@
 #include <google/protobuf/repeated_field.h>
 
 #include "src/lib/statusor/statusor.h"
+#include "src/lib/util/status_builder.h"
 #include "src/logger/status.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
@@ -163,5 +164,24 @@ class ProjectContext {
 };
 
 }  // namespace cobalt::logger
+
+namespace cobalt::util {
+
+// Specialization of ContextFormatter for logger::MetricRef to give it default formatting and
+// allow it to be passed to StatusBuilder::WithContexts.
+//
+// Will print Metric=<FullyQualifiedName()> by default.
+template <>
+class ContextFormatter<logger::MetricRef> {
+ public:
+  explicit ContextFormatter(const logger::MetricRef& v) : v_(v) {}
+  inline static std::string default_key() { return "Metric"; }
+  inline void write_value(std::ostream& stream) { stream << v_.FullyQualifiedName(); }
+
+ private:
+  const logger::MetricRef& v_;
+};
+
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LOGGER_PROJECT_CONTEXT_H_

@@ -182,8 +182,10 @@ source_set("status_builder") {
   deps = [
     ":status",
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
+  public_deps = [ "//third_party/protobuf:protobuf_lite" ]
 }
 
 source_set("status_builder_test") {

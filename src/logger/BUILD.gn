@@ -53,6 +53,7 @@ source_set("project_context") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
   public_deps = [
     ":status",
     "$cobalt_root/src:logging",
