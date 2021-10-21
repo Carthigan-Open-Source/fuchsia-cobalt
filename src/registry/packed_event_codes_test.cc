@@ -92,7 +92,7 @@ TEST(UnpackEventCodes, ReturnsZeroesOnUnknownVersion) {
 }
 
 TEST(BackAndForth, PackUnpackIsStable) {
-  // TODO(http://fxbug.dev/87101): Look into clearing up this test.
+  // TODO(fxbug.dev/87101): Look into clearing up this test.
   std::vector<std::vector<uint32_t>> tests = {
       {0, 0, 0, 0, 0},        {100, 0, 0, 0, 0},        {100, 200, 0, 0, 0},
       {100, 200, 300, 0, 0},  {100, 200, 300, 400, 0},  {100, 200, 300, 400, 500},

@@ -37,7 +37,7 @@ class LocalAggregateStorage {
   // that holds the mutex for the LocalAggregateStorage it came from.
   class MetricAggregateRef {
    public:
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricAggregateRef(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
                        MetricAggregate *aggregate, LocalAggregateStorage *self, std::mutex &mutex)
         : customer_id_(customer_id),
@@ -47,7 +47,7 @@ class LocalAggregateStorage {
           self_(self),
           lock_(mutex) {}
 
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricAggregateRef(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
                        MetricAggregate *aggregate, LocalAggregateStorage *self,
                        std::unique_lock<std::mutex> mutex_lock)

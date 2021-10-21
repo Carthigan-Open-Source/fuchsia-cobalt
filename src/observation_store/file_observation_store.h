@@ -56,7 +56,7 @@ class FileObservationStore : public ObservationStore {
     // |file_name|. The file name for the file containing the observations.
     FileEnvelopeHolder(
         util::FileSystem *fs, FileObservationStore *store,
-        // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+        // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
         std::string root_directory, const std::string &file_name)
         : fs_(fs),
           store_(store),

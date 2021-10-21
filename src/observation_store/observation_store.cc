@@ -16,7 +16,7 @@ constexpr float kAlmostFullThreshold = 0.6;
 
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 ObservationStore::ObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
                                    size_t max_bytes_total)
     : max_bytes_per_observation_(max_bytes_per_observation),

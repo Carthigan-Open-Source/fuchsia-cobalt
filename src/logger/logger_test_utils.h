@@ -87,7 +87,7 @@ using ExpectedPerDeviceNumericObservations =
 using ExpectedReportParticipationObservations = std::set<std::pair<MetricReportId, uint32_t>>;
 
 // A mock ObservationStore.
-// TODO(http://fxbug.dev/87109): Move this to a more appropriate location (Perhaps in
+// TODO(fxbug.dev/87109): Move this to a more appropriate location (Perhaps in
 // src/observation_store)
 class FakeObservationStore : public ::cobalt::observation_store::ObservationStoreWriterInterface {
  public:
@@ -259,7 +259,7 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
 // each UniqueActives report, for each aggregation window and event code, for a config
 // whose locally aggregated reports are all of type UNIQUE_N_DAY_ACTIVES.
 //
-// TODO(http://fxbug.dev/87106): Support hourly OnDeviceAggregationWindows.
+// TODO(fxbug.dev/87106): Support hourly OnDeviceAggregationWindows.
 bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& expected_obs,
                                     FakeObservationStore* observation_store,
                                     TestUpdateRecipient* update_recipient);
@@ -271,7 +271,7 @@ bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& exp
 // report, for each aggregation window and event code, for a config whose locally
 // aggregated reports are all of type PER_DEVICE_NUMERIC_STATS.
 //
-// TODO(http://fxbug.dev/87106): Support hourly OnDeviceAggregationWindows.
+// TODO(fxbug.dev/87106): Support hourly OnDeviceAggregationWindows.
 bool CheckPerDeviceNumericObservations(
     ExpectedPerDeviceNumericObservations expected_per_device_numeric_obs,
     ExpectedReportParticipationObservations expected_report_participation_obs,

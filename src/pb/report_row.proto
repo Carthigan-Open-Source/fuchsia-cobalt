@@ -266,7 +266,7 @@ message StringCountReportRow {
 // event with a particular event code, on a particular day, considering only
 // devices matching a particular system profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message SimpleOccurrenceCountReportRow {
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
@@ -306,7 +306,7 @@ message SimpleOccurrenceCountReportRow {
 // particular day, considering only devices matching a particular system
 // profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message EventComponentOccurrenceCountReportRow {
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
@@ -350,7 +350,7 @@ message EventComponentOccurrenceCountReportRow {
 // statistics include the number of observations, the mean, median, minimum,
 // maximum, and sum.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message NumericAggregationReportRow {
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
@@ -419,7 +419,7 @@ message NumericAggregationReportRow {
 // particular day, considering only devices matching a particular system
 // profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message IntRangeHistogramReportRow {
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
@@ -463,7 +463,7 @@ message IntRangeHistogramReportRow {
 // which experienced at least one event with a particular event code, during a
 // particular time window.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message UniqueActivesReportRow {
   // The date of the last day of the aggregation window, as measured on the
   // device. This is a string in yyyy-mm-dd format.
@@ -525,7 +525,7 @@ message UniqueActivesReportRow {
 // window. If used with an ELAPSED_TIME metric, reports statistics over all
 // devices of the total amount of time logged on each device during the window.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message PerDeviceNumericStatsReportRow {
   // The date of the last day of the on-device aggregation window, as measured
   // on the device, using the time zone policy of the report's parent metric.
@@ -609,7 +609,7 @@ message PerDeviceNumericStatsReportRow {
 // particular day with a particular aggregation_window, considering only devices
 // matching a particular system profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// TODO(b/148809626): Delete when all users are switched to Cobalt 1.1.
 message PerDeviceHistogramReportRow {
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.

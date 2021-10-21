@@ -24,7 +24,7 @@ class ResponseRandomizer {
   // (with probability (1 - |p|), the method returns the input |index|.
   //
   // Inputs larger than |max_index| are replaced with |max_index| before encoding.
-  // TODO(http://fxbug.dev/87115): Consider other ways of handling bad input.
+  // TODO(fxbug.dev/87115): Consider other ways of handling bad input.
   uint32_t Encode(uint32_t index);
 
  private:

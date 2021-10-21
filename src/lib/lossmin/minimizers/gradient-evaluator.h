@@ -90,7 +90,7 @@ class GradientEvaluator {
 
   // Returns sparsity, defined as the maximum instance l0 norm. Used to help
   // set learning rates in ParallelBoostingWithMomentum.
-  // TODO(http://fxbug.dev/87099): exploit sparsity in the implementation.
+  // TODO(fxbug.dev/87099): exploit sparsity in the implementation.
   [[nodiscard]] double Sparsity() const;
 
   // Returns the instances.

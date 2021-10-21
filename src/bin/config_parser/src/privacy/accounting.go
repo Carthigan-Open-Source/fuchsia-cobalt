@@ -219,7 +219,7 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 	}
 	upperBound := (float64(arraySize) - 1) * float64(degree)
 	lowerBound := 0.0
-	// TODO(https://fxbug.dev/81972)
+	// TODO(fxbug.dev/81972)
 	for order := -20; order <= 20; order++ {
 		if order == 0 {
 			continue

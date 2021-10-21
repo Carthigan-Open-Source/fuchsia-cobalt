@@ -56,7 +56,7 @@ type PrivacyEncodingParamsCalculator struct {
 }
 
 // Returns a privacyConstants struct with hard-coded values.
-// TODO(http://fxbug.dev/87114): Decide how these values should be configured.
+// TODO(fxbug.dev/87114): Decide how these values should be configured.
 func makePrivacyConstants() (pc privacyConstants) {
 	pc.EpsilonForPrivacyLevel = map[config.ReportDefinition_PrivacyLevel]float64{
 		config.ReportDefinition_LOW_PRIVACY:    10.0,

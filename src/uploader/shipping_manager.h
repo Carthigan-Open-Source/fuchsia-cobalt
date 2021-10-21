@@ -62,7 +62,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // retrieved.
   //
   // encrypt_to_analyzer: An EncryptedMessageMaker that will be used to encrypt the observations in
-  // an envelope before sending. TODO(http://fxbug.dev/3842): add nullptr check once storing
+  // an envelope before sending. TODO(fxbug.dev/3842): add nullptr check once storing
   // unencrypted observations is enabled.
   //
   // activity_listener: An interface that provides access to the device activity state. If this

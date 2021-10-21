@@ -101,7 +101,7 @@ util::Status BasicRapporEncoder::Encode(const ValuePart& value,
   // Set the appropriate bit.
   data[data.size() - (byte_index + 1)] = static_cast<char>(1 << bit_in_byte_index);
 
-  // TODO(http://fxbug.dev/87116) Consider supporting prr in future versions of Cobalt.
+  // TODO(fxbug.dev/87116): Consider supporting prr in future versions of Cobalt.
 
   // Randomly flip some of the bits based on the probabilities p and q.
   status = FlipBits(config_->prob_0_becomes_1(), config_->prob_1_stays_1(), random_.get(), &data);

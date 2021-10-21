@@ -106,28 +106,28 @@ class NoOpInternalMetrics : public InternalMetrics {
   void BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus upload_status,
                      size_t byte_count) override {}
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus upload_status, size_t byte_count,
                      uint32_t customer_id, uint32_t project_id) override {}
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void BytesStored(PerProjectBytesStoredMetricDimensionStatus upload_status, size_t byte_count,
                    uint32_t customer_id, uint32_t project_id) override {}
 
   void IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState state) override {}
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void InaccurateClockEventsCached(int64_t event_count, uint32_t customer_id,
                                    uint32_t project_id) override {}
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void InaccurateClockEventsDropped(int64_t event_count, uint32_t customer_id,
                                     uint32_t project_id) override {}
 
   void SetSoftwareDistributionInfoCalled(
       SetSoftwareDistributionInfoCalledEventCodes event_codes) override {}
 
-  // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {}
 
   void Flush() override {}

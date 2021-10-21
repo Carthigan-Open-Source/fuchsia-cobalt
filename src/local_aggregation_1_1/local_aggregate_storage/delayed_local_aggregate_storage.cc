@@ -178,7 +178,7 @@ void DelayedLocalAggregateStorage::Run() {
   }
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool DelayedLocalAggregateStorage::HasMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                                       uint32_t metric_id) {
   if (aggregates_.by_customer_id().count(customer_id)) {

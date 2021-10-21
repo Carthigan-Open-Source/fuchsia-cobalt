@@ -42,7 +42,7 @@ namespace {
 
 // Populates a ReportAggregationKey proto message and then populates a string
 // with the base64 encoding of the serialized proto.
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool PopulateReportKey(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
                        uint32_t report_id, std::string* key) {
   ReportAggregationKey key_data;
@@ -174,7 +174,7 @@ Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
 
 AggregateStore::AggregateStore(
     const Encoder* encoder, const ObservationWriter* observation_writer,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     ConsistentProtoStore* local_aggregate_proto_store,
     ConsistentProtoStore* obs_history_proto_store, const size_t backfill_days)
     : encoder_(encoder),
@@ -278,7 +278,7 @@ Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_con
 
 Status AggregateStore::SetActive(
     uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t report_id, uint64_t event_code, uint32_t day_index) {
   if (is_disabled_) {
     return kOK;
@@ -308,7 +308,7 @@ Status AggregateStore::SetActive(
 
 Status AggregateStore::UpdateNumericAggregate(
     uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const std::string& component, uint64_t event_code, uint32_t day_index, int64_t value) {
   if (is_disabled_) {
     return kOK;
@@ -653,7 +653,7 @@ bool IsActivityInWindow(uint32_t active_day_index, uint32_t obs_day_index,
 
 uint32_t AggregateStore::GetUniqueActivesLastGeneratedDayIndex(
     const std::string& report_key,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t event_code, uint32_t aggregation_days) const {
   auto obs_history = protected_obs_history_.const_lock()->obs_history;
   auto report_history = obs_history.by_report_key().find(report_key);
@@ -707,7 +707,7 @@ Status AggregateStore::GenerateSingleUniqueActivesObservation(
 Status AggregateStore::GenerateUniqueActivesObservations(
     const MetricRef metric_ref, const std::string& report_key,
     const ReportAggregates& report_aggregates,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_event_codes, uint32_t final_day_index) {
   CHECK_GT(final_day_index, backfill_days_);
   // The earliest day index for which we might need to generate an
@@ -780,9 +780,9 @@ Status AggregateStore::GenerateUniqueActivesObservations(
 ////////// GenerateObsFromNumericAggregates and helper methods /////////////
 
 uint32_t AggregateStore::GetPerDeviceNumericLastGeneratedDayIndex(
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const std::string& report_key, const std::string& component,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t event_code, uint32_t aggregation_days) const {
   auto obs_history = protected_obs_history_.const_lock()->obs_history;
   const auto& report_history = obs_history.by_report_key().find(report_key);

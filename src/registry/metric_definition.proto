@@ -86,7 +86,7 @@ message MetricDefinition {
     // - SIMPLE_OCCURRENCE_COUNT
     // - UNIQUE_N_DAY_ACTIVES
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     EVENT_OCCURRED = 1;
 
     // Records that an event occurred a number of times.
@@ -113,7 +113,7 @@ message MetricDefinition {
     // - PER_DEVICE_NUMERIC_STATS
     // - PER_DEVICE_HISTOGRAM
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     EVENT_COUNT = 2;
 
     // Records an elapsed time.
@@ -138,7 +138,7 @@ message MetricDefinition {
     // - PER_DEVICE_NUMERIC_STATS
     // - PER_DEVICE_HISTOGRAM
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     ELAPSED_TIME = 3;
 
     // Records a frame-rate.
@@ -163,7 +163,7 @@ message MetricDefinition {
     // - PER_DEVICE_NUMERIC_STATS
     // - PER_DEVICE_HISTOGRAM
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     FRAME_RATE = 4;
 
     // Records a memory-usage.
@@ -188,7 +188,7 @@ message MetricDefinition {
     // - PER_DEVICE_NUMERIC_STATS
     // - PER_DEVICE_HISTOGRAM
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     MEMORY_USAGE = 5;
 
     // Records a histogram over a set of integer buckets. The semantics of the
@@ -218,7 +218,7 @@ message MetricDefinition {
     // Compatible report types:
     // - INT_RANGE_HISTOGRAM
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     INT_HISTOGRAM = 6;
 
     // Records that an event has occurred one or many times.

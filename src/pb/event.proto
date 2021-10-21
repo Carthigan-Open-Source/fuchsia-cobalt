@@ -18,7 +18,7 @@ message Event {
   // the various Metric types defined in config/metric_definitions.proto.
   oneof type {
     // These event types are for Cobalt 1.0.
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     EventOccurredEvent event_occurred_event = 1;
     EventCountEvent event_count_event = 2;
     ElapsedTimeEvent elapsed_time_event = 3;

@@ -76,7 +76,7 @@ message ReportDefinition {
     //
     // Report row type: SimpleOccurrenceCountReportRow. (See report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     SIMPLE_OCCURRENCE_COUNT = 1;
 
     // Gives the total, daily, fleet-wide count of the number of occurrences of
@@ -95,7 +95,7 @@ message ReportDefinition {
     // Report row type: EventComponentOccurrenceCountReportRow.
     // (See report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     EVENT_COMPONENT_OCCURRENCE_COUNT = 2;
 
     // Gives daily, fleet-wide aggregate statistics of a numerical metric of one
@@ -117,7 +117,7 @@ message ReportDefinition {
     // Report row type: NumericAggregationReportRow.
     // (See report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     NUMERIC_AGGREGATION = 3;
 
     // Gives daily, fleet-wide histograms of an integer-valued metric of one or
@@ -141,7 +141,7 @@ message ReportDefinition {
     // Report row type: IntRangeHistogramReportRow
     // (See report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     INT_RANGE_HISTOGRAM = 4;
 
     ////////////////////// Locally aggregated ReportTypes //////////////////////
@@ -176,7 +176,7 @@ message ReportDefinition {
     // Report row type: UniqueActivesReportRow.
     // (see report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     UNIQUE_N_DAY_ACTIVES = 8;
 
     // For each of a set of events, for each of a set of component labels, for
@@ -198,7 +198,7 @@ message ReportDefinition {
     // Report row type: PerDeviceNumericStatsReportRow.
     // (See report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     PER_DEVICE_NUMERIC_STATS = 9;
 
     // For each of a set of events, for each of a set of component labels, for
@@ -222,7 +222,7 @@ message ReportDefinition {
     // Report row type: PerDeviceHistogramReportRow.
     // (See report_row.proto)
     //
-    // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     PER_DEVICE_HISTOGRAM = 10;
 
     ///////////////////////////////////////////////////////////////////////////
@@ -671,7 +671,7 @@ message ReportDefinition {
   // should be used, not both. Used for the hashed |component_name|
   // field for several Report types.
   //
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
   repeated string candidate_list = 8 [(cobalt_options).hide_on_client = true];
 
   // Simple name or full path to file containing known string values.
@@ -705,19 +705,19 @@ message ReportDefinition {
   // report type. Cobalt will send a separate Observation for each
   // WindowSize specified.
   //
-  // TODO(pesk): make this a reserved name and ID once support for
+  // TODO(fxbug.dev/87151): make this a reserved name and ID once support for
   // |aggregation_window| is done and existing reports are updated.
   //
   // This field will be deleted in Cobalt 1.1 and replaced with
   // |local_aggregation_period|.
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
   repeated WindowSize window_size = 11;
 
   // A time window in units of days or hours over which to aggregate events
   // on-device. Cobalt will send a separate Observation for each
   // OnDeviceAggregationWindow specified.
   //
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
   repeated OnDeviceAggregationWindow aggregation_window = 16;
 
   // This field can be used with all Report types. When set, the generated
@@ -730,7 +730,7 @@ message ReportDefinition {
   //
   // This enum will be deleted in Cobalt 1.1 and replaced with
   // the LocalAggregationProcedure enum.
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
   enum OnDeviceAggregationType {
     // Sum the values.
     SUM = 0;
@@ -754,7 +754,7 @@ message ReportDefinition {
   //
   // This field will be deleted in Cobalt 1.1 and replaced with the
   // field |local_aggregation_procedure|.
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
   OnDeviceAggregationType aggregation_type = 14;
 
   // This field is optional for the NUMERIC_AGGREGATION report type.  It is not
@@ -763,7 +763,7 @@ message ReportDefinition {
   // Used to specify which additional percentiles to include in the report
   // output.  Each value should be between 0 and 100.
   //
-  // TODO(fxb/45463) Delete when all users move to Cobalt 1.1.
+  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
   repeated uint32 percentiles = 15;
 
   // The on-device function computed on the metric during the aggregation
@@ -774,7 +774,7 @@ message ReportDefinition {
     // Numerical statistic aggregation procedures to be used with reports
     // of type UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
     // UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS.
-    // TODO(zmbush): Rename these to remove the '_PROCEDURE' suffix once the
+    // TODO(fxbug.dev/87151): Rename these to remove the '_PROCEDURE' suffix once the
     //               'OnDeviceAggregationType' enum is removed.
     SUM_PROCEDURE = 1;
     MIN_PROCEDURE = 2;

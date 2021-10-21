@@ -4,7 +4,7 @@
 
 visibility = [ "$cobalt_root/*" ]
 
-#TODO(rudominer) Delete once the Fuchsia build does not depend on this target.
+#TODO(rudominer): Delete once the Fuchsia build does not depend on this target.
 group("encoder") {
   public_deps = [
     ":client_secret",

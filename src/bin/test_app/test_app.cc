@@ -326,7 +326,7 @@ class RealLoggerFactory : public LoggerFactory {
 RealLoggerFactory::RealLoggerFactory(
     std::unique_ptr<CobaltService> cobalt_service,
     std::unique_ptr<ProjectContextFactory> project_context_factory,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t customer_id, uint32_t project_id)
     : cobalt_service_(std::move(cobalt_service)),
       project_context_factory_(std::move(project_context_factory)),
@@ -1338,7 +1338,7 @@ bool TestApp::ParseDay(const std::string& str, uint32_t* day_index) {
 // Parses a string of the form <part>:<value> and writes <part> into |part_name|
 // and <value> into |value|.
 // Returns true if and only if this succeeds.
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool TestApp::ParsePartValuePair(const std::string& pair, std::string* part_name,
                                  std::string* value) {
   CHECK(part_name);

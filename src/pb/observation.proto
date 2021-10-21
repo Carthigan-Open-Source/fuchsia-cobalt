@@ -405,7 +405,7 @@ message CustomObservation {
 // ReportGenerator for reports that use local differential privacy.
 message ReportParticipationObservation {}
 
-// TODO(azani) Remove this message. This is a vestige of Cobalt 0.1.
+// TODO(fxbug.dev/87151): Remove this message. This is a vestige of Cobalt 0.1.
 // Currently it is being used in the interface to the  Basic Rappor Encoder
 // so that needs to be refactored before we can remove this.
 message ValuePart {

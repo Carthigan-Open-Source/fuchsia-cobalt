@@ -21,7 +21,7 @@ using cobalt::util::SteadyClockInterface;
 
 ClearcutUploader::ClearcutUploader(
     std::string url, std::unique_ptr<HTTPClient> client,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t upload_timeout_millis, int64_t initial_backoff_millis,
     std::unique_ptr<SteadyClockInterface> steady_clock,
     std::unique_ptr<cobalt::util::SleeperInterface> sleeper)
@@ -170,7 +170,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
 
   LogResponse log_response;
   if (!log_response.ParseFromString(response.response)) {
-    // TODO(http://fxbug.dev/45751): add metric to capture how often this happens.
+    // TODO(fxbug.dev/45751): add metric to capture how often this happens.
     LOG(ERROR) << "Unable to parse response from clearcut server";
   } else {
     if (log_response.next_request_wait_millis() >= 0) {

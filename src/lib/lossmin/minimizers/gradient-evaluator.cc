@@ -10,7 +10,7 @@
 namespace cobalt_lossmin {
 
 void GradientEvaluator::PerCoordinateCurvature(VectorXd *per_coordinate_curvature) const {
-  // TODO(http://fxbug.dev/87099): cwiseProduct can be avoided if the matrix is just binary.
+  // TODO(fxbug.dev/87099): cwiseProduct can be avoided if the matrix is just binary.
   *per_coordinate_curvature = VectorXd::Ones(NumExamples()).transpose() *
                               instances_.cwiseProduct(instances_) / NumExamples();
 }
@@ -24,10 +24,10 @@ double GradientEvaluator::Sparsity() const {
 }
 
 Weights GradientEvaluator::Residual(const Weights &weights) const {
-  // TODO(http://fxbug.dev/87099): Implement multi-threaded version.
+  // TODO(fxbug.dev/87099): Implement multi-threaded version.
   // Note(bazyli): The outer loop can be executed in parallel (assuming thread
   // safety).
-  // TODO(http://fxbug.dev/87099): if the matrix is binary, multiplication is not necessary.
+  // TODO(fxbug.dev/87099): if the matrix is binary, multiplication is not necessary.
   Weights residual = Weights::Zero(NumExamples());
   for (int i = 0; i < NumExamples(); i++) {
     for (InstanceSet::InnerIterator it(instances(), i); it; ++it) {
@@ -46,10 +46,10 @@ double GradientEvaluator::Loss(const Weights &weights) const {
 
 void GradientEvaluator::Gradient(const Weights &weights, Weights *gradient) const {
   Weights residual = Residual(weights);
-  // TODO(http://fxbug.dev/87099): Implement multi-threaded version.
+  // TODO(fxbug.dev/87099): Implement multi-threaded version.
   // Note(bazyli): The outer loop can be executed in parallel (assuming thread
   // safety).
-  // TODO(http://fxbug.dev/87099): if the matrix is binary, the multiplication is not necessary
+  // TODO(fxbug.dev/87099): if the matrix is binary, the multiplication is not necessary
   for (int i = 0; i < NumWeights(); i++) {
     for (InstanceSet::InnerIterator it(instances_transposed(), i); it; ++it) {
       gradient->coeffRef(i) += it.value() * residual[it.col()];

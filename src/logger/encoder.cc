@@ -60,7 +60,7 @@ Encoder::Encoder(ClientSecret client_secret, MetadataBuilder* metadata_builder)
 
 Encoder::Result Encoder::EncodeBasicRapporObservation(
     MetricRef metric, const ReportDefinition* report,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t day_index, uint32_t value_index, uint32_t num_categories) const {
   TRACE_DURATION("cobalt_core", "Encoder::EncodeBasicRapporObservation");
 
@@ -75,7 +75,7 @@ Encoder::Result Encoder::EncodeBasicRapporObservation(
   basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(prob_bit_flip);
   basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0f - prob_bit_flip);
 
-  // TODO(http://fxbug.dev/87143) Stop copying the client_secret_ on each Encode*()
+  // TODO(fxbug.dev/87143): Stop copying the client_secret_ on each Encode*()
   // operation.
   BasicRapporEncoder basic_rappor_encoder(basic_rappor_config, client_secret_);
   ValuePart index_value;
@@ -144,7 +144,7 @@ Encoder::Result Encoder::EncodeSerializedCustomObservation(
 }
 
 Encoder::Result Encoder::EncodeUniqueActivesObservation(
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricRef metric, const ReportDefinition* report, uint32_t day_index, uint32_t event_code,
     bool was_active, const OnDeviceAggregationWindow& aggregation_window) const {
   auto result = NewObservationWithMetadata(metric, report, day_index);
@@ -308,7 +308,7 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> Encoder::EncodeStringHisto
 
 Encoder::Result Encoder::EncodeNullBasicRapporObservation(
     MetricRef metric, const ReportDefinition* report,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t day_index, uint32_t num_categories) const {
   auto result = NewObservationWithMetadata(metric, report, day_index);
   auto* observation = result.observation.get();
@@ -321,7 +321,7 @@ Encoder::Result Encoder::EncodeNullBasicRapporObservation(
   basic_rappor_config.prob_0_becomes_1 = Prob0Becomes1(prob_bit_flip);
   basic_rappor_config.prob_1_stays_1 = Prob1Stays1(1.0f - prob_bit_flip);
 
-  // TODO(http://fxbug.dev/87143) Stop copying the client_secret_ on each Encode*()
+  // TODO(fxbug.dev/87143): Stop copying the client_secret_ on each Encode*()
   // operation.
   BasicRapporEncoder basic_rappor_encoder(basic_rappor_config, client_secret_);
   result.status = EncoderError(

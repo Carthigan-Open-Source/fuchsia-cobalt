@@ -36,7 +36,7 @@ config("compiler") {
     ":target",
   ]
 
-  # TODO(fxbug.dev/26846) The implicitly linked static libc++.a depends on these.
+  # TODO(fxbug.dev/26846): The implicitly linked static libc++.a depends on these.
   libs = [
     "dl",
     "pthread",

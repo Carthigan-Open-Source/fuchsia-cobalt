@@ -8,7 +8,7 @@
 namespace cobalt {
 
 ArchivedOccurrenceWiseHistogramEncoder::ArchivedOccurrenceWiseHistogramEncoder(
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets, uint64_t max_count, Probability p)
     : num_buckets_(num_buckets), max_count_(max_count) {
   randomizer_ = std::make_unique<ArchivedResponseRandomizer>(gen, num_buckets - 1, p);

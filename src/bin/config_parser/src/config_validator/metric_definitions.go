@@ -396,7 +396,7 @@ func validateIntHistogram(m config.MetricDefinition) error {
 		return fmt.Errorf("no int_buckets specified for metric of type INT_HISTOGRAM")
 	}
 
-	// TODO(http://fxbug.dev/87114): Validate bucket definition.
+	// TODO(fxbug.dev/87114): Validate bucket definition.
 
 	for _, r := range m.Reports {
 		if m.IntBuckets != nil && r.IntBuckets != nil {

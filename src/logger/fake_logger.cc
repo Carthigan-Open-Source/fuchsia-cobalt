@@ -38,7 +38,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 
 }  // namespace
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status FakeLogger::LogEvent(uint32_t metric_id, uint32_t event_code) {
   call_count_ += 1;
 
@@ -52,7 +52,7 @@ Status FakeLogger::LogEvent(uint32_t metric_id, uint32_t event_code) {
 
 Status FakeLogger::LogEventCount(
     uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-    // TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const std::string& component, int64_t period_duration_micros, uint32_t count) {
   call_count_ += 1;
 
@@ -124,7 +124,7 @@ Status FakeLogger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_
   return Status::kOK;
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status FakeLogger::LogOccurrence(uint32_t metric_id, uint64_t count,
                                  const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
@@ -139,7 +139,7 @@ Status FakeLogger::LogOccurrence(uint32_t metric_id, uint64_t count,
   return Status::kOK;
 }
 
-// TODO(http://fxbug.dev/85571) NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status FakeLogger::LogInteger(uint32_t metric_id, int64_t value,
                               const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;

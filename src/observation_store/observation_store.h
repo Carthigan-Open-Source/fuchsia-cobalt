@@ -112,7 +112,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
     // store with a different EncryptedMessageMaker, in this case, the envelope that is produced
     // will have observations encrypted with two (or more) different EncryptedMessageMakers.)
     //
-    // TODO(http://fxbug.dev/3842): Make ObservationStore *only* store unencrypted observations.
+    // TODO(fxbug.dev/3842): Make ObservationStore *only* store unencrypted observations.
     virtual const Envelope& GetEnvelope(util::EncryptedMessageMaker* encrypter) = 0;
 
     // Returns an estimated size on the wire of the resulting Envelope owned by
