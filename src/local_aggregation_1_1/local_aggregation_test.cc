@@ -12,8 +12,8 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1_1/testing/report_all_test_registry_default_system_profile_selection.cb.h"
 #include "src/local_aggregation_1_1/testing/report_all_test_registry_with_report_all_set.cb.h"
-#include "src/local_aggregation_1_1/testing/report_all_test_registry_with_select_last_set.cb.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
 #include "src/logger/logger_test_utils.h"
@@ -168,7 +168,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
 }
 
 TEST_F(LocalAggregationTest, MigrateToReportAll) {
-  OverrideRegistry(report_all_test::with_select_last_set::kRegistryBase64);
+  OverrideRegistry(report_all_test::default_system_profile_selection::kRegistryBase64);
   std::shared_ptr<const logger::ProjectContext> project_context = GetProjectContext();
   system_data_.SetChannel(absl::StrCat("Channel 1"));
 
@@ -177,10 +177,11 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation(&observation_writer);
 
   {
-    auto record = logger::EventRecord::MakeEventRecord(
-                      project_context,
-                      report_all_test::with_select_last_set::kOccurrenceMetricReportAllMetricId)
-                      .ValueOrDie();
+    auto record =
+        logger::EventRecord::MakeEventRecord(
+            project_context,
+            report_all_test::default_system_profile_selection::kOccurrenceMetricReportAllMetricId)
+            .ValueOrDie();
     record->event()->mutable_occurrence_event()->set_count(1);
     record->event()->set_day_index(1);
     record->event()->set_hour_id(1);

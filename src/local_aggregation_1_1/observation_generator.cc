@@ -16,6 +16,7 @@
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/observation_writer.h"
 #include "src/pb/metadata_builder.h"
+#include "src/pb/observation_batch.pb.h"
 #include "src/registry/window_size.pb.h"
 #include "src/system_data/system_data.h"
 
@@ -180,15 +181,12 @@ util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
       if (observation == nullptr) {
         continue;
       }
-      std::unique_ptr<ObservationMetadata> metadata;
-      if (!profile) {
-        CB_ASSIGN_OR_RETURN(metadata, metadata_builder_->Build(metric_ref, report, time_info));
-      } else {
-        metadata = MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
-                                                     *profile.value());
-      }
-      CB_RETURN_IF_ERROR(
-          observation_writer_->WriteObservation(observation, std::move(metadata), is_contribution));
+      CB_RETURN_IF_ERROR(observation_writer_->WriteObservation(
+          observation,
+          profile ? MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
+                                                      *profile.value())
+                  : metadata_builder_->Build(metric_ref, report, time_info),
+          is_contribution));
       is_contribution = false;
     }
 
