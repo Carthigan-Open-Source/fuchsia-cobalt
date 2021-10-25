@@ -10,7 +10,6 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/str_cat.h"
-#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/posix_file_system.h"
@@ -42,13 +41,15 @@ class MetadataBuilderTest : public util::testing::TestWithFiles {
                                                  system_data_cache_path(), fs());
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> BuildForHour(
-      const logger::MetricRef &metric, const ReportDefinition &report, uint32_t hour_id) {
+  std::unique_ptr<ObservationMetadata> BuildForHour(const logger::MetricRef &metric,
+                                                    const ReportDefinition &report,
+                                                    uint32_t hour_id) {
     return builder_->Build(metric, report, util::TimeInfo::FromHourId(hour_id));
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<ObservationMetadata>> BuildForDay(
-      const logger::MetricRef &metric, const ReportDefinition &report, uint32_t day_index) {
+  std::unique_ptr<ObservationMetadata> BuildForDay(const logger::MetricRef &metric,
+                                                   const ReportDefinition &report,
+                                                   uint32_t day_index) {
     return builder_->Build(metric, report, util::TimeInfo::FromDayIndex(day_index));
   }
 
@@ -95,7 +96,7 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
   report.add_system_profile_field(SystemProfileField::EXPERIMENT_TOKENS);
 
   logger::MetricRef metric_ref(&proj, &metric);
-  CB_ASSERT_OK_AND_ASSIGN(auto metadata, BuildForDay(metric_ref, report, 0));
+  auto metadata = BuildForDay(metric_ref, report, 0);
   ASSERT_EQ(metadata->customer_id(), kCustomerId);
   ASSERT_EQ(metadata->project_id(), kProjectId);
   ASSERT_EQ(metadata->metric_id(), kMetricId);
@@ -142,24 +143,24 @@ TEST_F(MetadataBuilderTest, CollectsAsExpected) {
   }
 
   logger::MetricRef metric_ref(&proj, &metric);
-  CB_ASSERT_OK_AND_ASSIGN(auto metadata, BuildForDay(metric_ref, report, 0));
+  auto metadata = BuildForDay(metric_ref, report, 0);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 1");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 1));
+  metadata = BuildForDay(metric_ref, report, 1);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 24");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 2));
+  metadata = BuildForDay(metric_ref, report, 2);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 48");
 
   report.set_local_aggregation_period(WindowSize::WINDOW_7_DAYS);
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 6));
+  metadata = BuildForDay(metric_ref, report, 6);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 1");
 
   report.set_system_profile_selection(SystemProfileSelectionPolicy::SELECT_LAST);
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 0));
+  metadata = BuildForDay(metric_ref, report, 0);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 23");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 1));
+  metadata = BuildForDay(metric_ref, report, 1);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 47");
 }
 
@@ -178,31 +179,31 @@ TEST_F(MetadataBuilderTest, CleanupWorks) {
   system_data_->SetVersion("Default Version");
 
   logger::MetricRef metric_ref(&proj, &metric);
-  CB_ASSERT_OK_AND_ASSIGN(auto metadata, BuildForDay(metric_ref, report, 0));
+  auto metadata = BuildForDay(metric_ref, report, 0);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 1");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 1));
+  metadata = BuildForDay(metric_ref, report, 1);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 24");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 2));
+  metadata = BuildForDay(metric_ref, report, 2);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 48");
 
   report.set_local_aggregation_period(WindowSize::WINDOW_7_DAYS);
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 6));
+  metadata = BuildForDay(metric_ref, report, 6);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 1");
 
   builder_->CleanupBefore(std::chrono::hours(4 * 24));
 
   report.set_local_aggregation_period(WindowSize::WINDOW_1_DAY);
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 2));
+  metadata = BuildForDay(metric_ref, report, 2);
   EXPECT_EQ(metadata->system_profile().system_version(), "Default Version");
 
   report.set_local_aggregation_period(WindowSize::WINDOW_7_DAYS);
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 6));
+  metadata = BuildForDay(metric_ref, report, 6);
   EXPECT_EQ(metadata->system_profile().system_version(), "Default Version");
 
   report.set_local_aggregation_period(WindowSize::WINDOW_1_DAY);
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForDay(metric_ref, report, 6));
+  metadata = BuildForDay(metric_ref, report, 6);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 144");
 }
 
@@ -223,16 +224,16 @@ TEST_F(MetadataBuilderTest, RestoresOnRestart) {
   system_data_->SetVersion("Default Version");
 
   logger::MetricRef metric_ref(&proj, &metric);
-  CB_ASSERT_OK_AND_ASSIGN(auto metadata, BuildForHour(metric_ref, report, 3));
+  auto metadata = BuildForHour(metric_ref, report, 3);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 1");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForHour(metric_ref, report, 5));
+  metadata = BuildForHour(metric_ref, report, 5);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 3");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForHour(metric_ref, report, 7));
+  metadata = BuildForHour(metric_ref, report, 7);
   EXPECT_EQ(metadata->system_profile().system_version(), "Version 5");
 
-  CB_ASSERT_OK_AND_ASSIGN(metadata, BuildForHour(metric_ref, report, 9));
+  metadata = BuildForHour(metric_ref, report, 9);
   EXPECT_EQ(metadata->system_profile().system_version(), "Default Version");
 }
 

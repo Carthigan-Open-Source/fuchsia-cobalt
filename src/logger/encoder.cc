@@ -332,10 +332,8 @@ Encoder::Result Encoder::NewObservationWithMetadata(MetricRef metric,
   Result result;
   result.status = util::Status::OK;
   result.observation = std::make_unique<Observation>();
-  // MetadataBuilder::Build should always return a valid metadata for Cobalt 1.0 metrics.
   result.metadata =
-      metadata_builder_->Build(metric, *report, util::TimeInfo::FromDayIndex(day_index))
-          .ValueOrDie();
+      metadata_builder_->Build(metric, *report, util::TimeInfo::FromDayIndex(day_index));
 
   return result;
 }
