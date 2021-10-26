@@ -44,34 +44,15 @@ util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record)
           event_record.project_context()->project().project_id(), event_record.metric()->id()));
 
   for (const auto &report : event_record.metric()->reports()) {
+    // NOTE(fxbug.dev/87271): This is needed to clean up excess by_system_profiles in the aggregate
+    // store. Do not delete unless you are *certain* there are no devices in the wild that still
+    // need this cleanup
+    aggregate.aggregate()->clear_deprecated_by_system_profile();
+
     auto procedure = AggregationProcedure::Get(*event_record.metric(), report);
     if (procedure) {
       google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
           aggregate.aggregate()->mutable_by_report_id();
-      if (report.system_profile_selection() == SystemProfileSelectionPolicy::REPORT_ALL) {
-        google::protobuf::Map<uint32_t, ReportAggregate> *single_by_report_id = by_report_id;
-        by_report_id = nullptr;
-        SystemProfile current_profile = metadata_builder_->CurrentSystemProfile(report);
-        for (SystemProfileAggregate &sp_agg : *aggregate.aggregate()->mutable_by_system_profile()) {
-          if (sp_agg.profile().SerializeAsString() == current_profile.SerializeAsString()) {
-            by_report_id = sp_agg.mutable_by_report_id();
-            break;
-          }
-        }
-
-        if (by_report_id == nullptr) {
-          SystemProfileAggregate *sp_agg = aggregate.aggregate()->add_by_system_profile();
-          sp_agg->mutable_profile()->Swap(&current_profile);
-          // When aggregating with REPORT_ALL for the first time, check if we already have data
-          // collected for this report from the non-partitioned data set.
-          if (single_by_report_id->contains(report.id())) {
-            (*sp_agg->mutable_by_report_id())[report.id()].Swap(
-                &single_by_report_id->at(report.id()));
-            single_by_report_id->erase(report.id());
-          }
-          by_report_id = sp_agg->mutable_by_report_id();
-        }
-      }
       ReportAggregate &report_aggregate = (*by_report_id)[report.id()];
       procedure->UpdateAggregate(event_record, &report_aggregate);
     }
