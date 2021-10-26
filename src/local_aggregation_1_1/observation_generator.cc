@@ -135,19 +135,6 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
               return status;
             }
           }
-
-          for (SystemProfileAggregate& sp_agg :
-               *aggregate.aggregate()->mutable_by_system_profile()) {
-            if (sp_agg.mutable_by_report_id()->count(report.id())) {
-              ReportAggregate* report_aggregate = &sp_agg.mutable_by_report_id()->at(report.id());
-              util::Status status = GenerateObservationsForReportAggregate(
-                  report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report,
-                  &sp_agg.profile());
-              if (!status.ok()) {
-                return status;
-              }
-            }
-          }
         }
       }
 

@@ -26,14 +26,13 @@ message MetricAggregate {
   // Map from report_id to ReportAggregate
   map<uint32, ReportAggregate> by_report_id = 2;
 
-  // Map from SystemProfile to report aggregates
-  repeated SystemProfileAggregate by_system_profile = 3;
+  // DEPRECATED: Map from SystemProfile to report aggregates
+  repeated DeprecatedSystemProfileAggregate DEPRECATED_by_system_profile = 3;
 }
 
-message SystemProfileAggregate {
-  SystemProfile profile = 1;
-
-  map<uint32, ReportAggregate> by_report_id = 2;
+message DeprecatedSystemProfileAggregate {
+  reserved 1, 2;
+  reserved "profile", "by_report_id";
 }
 
 message ReportAggregate {
