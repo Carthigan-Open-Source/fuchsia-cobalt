@@ -69,20 +69,19 @@ class LossMinimizer {
   // changes, Setup() must be called again by the user.
   virtual void Setup() = 0;
 
+  struct LossMinimizerCfg {
+    int max_epochs;
+    int loss_epochs = 1;
+    int convergence_epochs = 1;
+  };
+
   // Runs minimization until convergence, or up to 'max_epochs' epochs. Returns
   // true if the algorithm has converged. Parameters 'weights' contain the
   // initial guess and should be initialized by the user; at completion they
   // will contain the parameters produced at the last epoch. 'loss' is filled
   // with loss values produced every 'loss_epochs' epochs. Convergence is
   // checked every 'convergence_epochs'.
-  bool Run(int max_epochs, int loss_epochs, int convergence_epochs, Weights *weights,
-           std::vector<double> *loss);
-
-  // Convenience Run method that evaluates the loss and checks for convergence
-  // at every iteration.
-  bool Run(int max_epochs, Weights *weights, std::vector<double> *loss) {
-    return Run(max_epochs, 1, 1, weights, loss);
-  }
+  bool Run(LossMinimizerCfg cfg, Weights *weights, std::vector<double> *loss);
 
   // Abstract method that updates the weights in the current iteration, i.e.
   // it implements a single iteration in Run.

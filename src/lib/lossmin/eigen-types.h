@@ -5,8 +5,14 @@
 #ifndef COBALT_SRC_LIB_LOSSMIN_EIGEN_TYPES_H_
 #define COBALT_SRC_LIB_LOSSMIN_EIGEN_TYPES_H_
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#pragma clang diagnostic ignored "-Wdeprecated-copy-with-user-provided-copy"
+#pragma clang diagnostic ignored "-Wint-in-bool-context"
+
 #include "third_party/eigen/Eigen/Core"
 #include "third_party/eigen/Eigen/SparseCore"
+#pragma clang diagnostic pop
 
 namespace cobalt_lossmin {
 

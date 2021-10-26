@@ -12,9 +12,7 @@ namespace cobalt_lossmin {
 
 constexpr double kLossThreshold = 1e-12;
 
-// TODO(fxbug.dev/87067): NOLINTNEXTLINE
-bool LossMinimizer::Run(int max_epochs, int loss_epochs, int convergence_epochs, Weights *weights,
-                        std::vector<double> *loss) {
+bool LossMinimizer::Run(LossMinimizerCfg cfg, Weights *weights, std::vector<double> *loss) {
   // If the initial guess is exact skip the update.
   if (Loss(*weights) < kLossThreshold) {
     set_converged(true);
@@ -24,15 +22,15 @@ bool LossMinimizer::Run(int max_epochs, int loss_epochs, int convergence_epochs,
 
   // Run for up to 'max_epochs' epochs.
   int epoch;
-  for (epoch = 0; epoch < max_epochs; ++epoch) {
+  for (epoch = 0; epoch < cfg.max_epochs; ++epoch) {
     // Record the loss before this epoch update.
-    if (epoch % loss_epochs == 0) {
+    if (epoch % cfg.loss_epochs == 0) {
       loss->push_back(Loss(*weights));
     }
 
     // Set the 'check_convergence' flag (do we check convergence at this
     // iteration?).
-    bool check_convergence = (epoch > 0) && (epoch % convergence_epochs == 0);
+    bool check_convergence = (epoch > 0) && (epoch % cfg.convergence_epochs == 0);
 
     // Run for one epoch to update the parameters.
     EpochUpdate(weights, epoch, check_convergence);
@@ -54,14 +52,13 @@ bool LossMinimizer::Run(int max_epochs, int loss_epochs, int convergence_epochs,
   }
   loss->push_back(Loss(*weights));
 
-  num_epochs_run_ = std::min(epoch + 1, max_epochs);
+  num_epochs_run_ = std::min(epoch + 1, cfg.max_epochs);
   return converged_;
 }
 
 // By default only check if gradient is == 0.
 void LossMinimizer::ConvergenceCheck(const Weights &weights, const Weights &gradient) {
-  // TODO(fxbug.dev/87067): NOLINTNEXTLINE
-  if (gradient.squaredNorm() / weights.size() < convergence_threshold_) {
+  if (gradient.squaredNorm() / static_cast<double>(weights.size()) < convergence_threshold_) {
     set_reached_solution(true);
     set_converged(true);
   }

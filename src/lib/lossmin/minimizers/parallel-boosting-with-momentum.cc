@@ -63,8 +63,7 @@ void ParallelBoostingWithMomentum::ConvergenceCheck(const Weights &weights,
     }
   }
 
-  // TODO(fxbug.dev/87067): NOLINTNEXTLINE
-  if (std::sqrt(error_squared) / weights.size() < convergence_threshold()) {
+  if (std::sqrt(error_squared) / static_cast<double>(weights.size()) < convergence_threshold()) {
     set_reached_solution(true);
     set_converged(true);
   }
