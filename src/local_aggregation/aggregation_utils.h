@@ -27,7 +27,7 @@ OnDeviceAggregationWindow MakeHourWindow(int num_hours);
 // stored_aggregate: the value stored in the AggregateStore. Should not contain a value if no
 //                   aggregate exists.
 // new_value: the value with which the aggregate should be updated.
-std::tuple<logger::Status, int64_t> GetUpdatedAggregate(
+std::tuple<util::Status, int64_t> GetUpdatedAggregate(
     ReportDefinition::OnDeviceAggregationType aggregation_type,
     std::optional<int64_t> stored_aggregate, int64_t new_value);
 

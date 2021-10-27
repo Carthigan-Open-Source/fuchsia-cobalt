@@ -14,6 +14,7 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/proto_util.h"
 #include "src/lib/util/status.h"
+#include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/status.h"
@@ -24,13 +25,9 @@ namespace cobalt::local_aggregation {
 
 using google::protobuf::RepeatedField;
 using logger::Encoder;
-using logger::kInvalidArguments;
-using logger::kOK;
-using logger::kOther;
 using logger::MetricRef;
 using logger::ObservationWriter;
 using logger::ProjectContext;
-using logger::Status;
 using rappor::RapporConfigHelper;
 using util::ConsistentProtoStore;
 using util::SerializeToBase64;
@@ -164,10 +161,10 @@ void ConvertWindowSizesToAggregationDays(LocalAggregateStore* store) {
 }
 
 // Upgrades the LocalAggregateStore from version 0 to |kCurrentLocalAggregateStoreVersion|.
-Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
+util::Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
   ConvertWindowSizesToAggregationDays(store);
   store->set_version(kCurrentLocalAggregateStoreVersion);
-  return kOK;
+  return util::Status::OK;
 }
 
 }  // namespace
@@ -210,10 +207,9 @@ AggregateStore::AggregateStore(
     }
   }
   if (auto status = MaybeUpgradeLocalAggregateStore(&(locked_store->local_aggregate_store));
-      status != kOK) {
+      !status.ok()) {
     LOG(ERROR) << "Failed to upgrade LocalAggregateStore to current version with status " << status
-               << ".\nProceeding with empty "
-                  "LocalAggregateStore.";
+               << ".\nProceeding with empty LocalAggregateStore.";
     locked_store->local_aggregate_store = MakeNewLocalAggregateStore();
   }
 
@@ -240,7 +236,7 @@ AggregateStore::AggregateStore(
     }
   }
   if (auto status = MaybeUpgradeObservationHistoryStore(&locked_obs_history->obs_history);
-      status != kOK) {
+      !status.ok()) {
     LOG(ERROR)
         << "Failed to upgrade AggregatedObservationHistoryStore to current version with status "
         << status << ".\nProceeding with empty AggregatedObservationHistoryStore.";
@@ -248,19 +244,24 @@ AggregateStore::AggregateStore(
   }
 }
 
-Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_context,
-                                               const MetricDefinition& metric,
-                                               const ReportDefinition& report) {
+util::Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_context,
+                                                     const MetricDefinition& metric,
+                                                     const ReportDefinition& report) {
   auto locked = protected_aggregate_store_.lock();
   std::string key;
+  auto err = [&](const std::string& msg,
+                 util::SourceLocation location = util::SourceLocation::current()) {
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, msg, location)
+        .WithContexts(report, metric, project_context);
+  };
   if (!PopulateReportKey(project_context.project().customer_id(),
                          project_context.project().project_id(), metric.id(), report.id(), &key)) {
-    return kInvalidArguments;
+    return err("Could not populate report key");
   }
   ReportAggregates report_aggregates;
   if (locked->local_aggregate_store.by_report_key().count(key) == 0) {
     if (!PopulateReportAggregates(project_context, metric, report, &report_aggregates)) {
-      return kInvalidArguments;
+      return err("Could not populate report aggregate");
     }
     (*locked->local_aggregate_store.mutable_by_report_key())[key] = report_aggregates;
   }
@@ -269,65 +270,79 @@ Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_con
   ReportAggregates empty_report_aggregates;
   if (locked->empty_local_aggregate_store.by_report_key().count(key) == 0) {
     if (!PopulateReportAggregates(project_context, metric, report, &empty_report_aggregates)) {
-      return kInvalidArguments;
+      return err("Could not populate report aggregate");
     }
     (*locked->empty_local_aggregate_store.mutable_by_report_key())[key] = empty_report_aggregates;
   }
-  return kOK;
+  return util::Status::OK;
 }
 
-Status AggregateStore::SetActive(
-    uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
+util::Status AggregateStore::SetActive(
+    uint32_t customer_id, uint32_t project_id,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    uint32_t report_id, uint64_t event_code, uint32_t day_index) {
+    uint32_t metric_id, uint32_t report_id, uint64_t event_code, uint32_t day_index) {
   if (is_disabled_) {
-    return kOK;
+    return util::Status::OK;
   }
   std::string key;
   if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &key)) {
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Could not populate report key");
   }
+
+  auto err = [&](const std::string& msg,
+                 util::SourceLocation location = util::SourceLocation::current()) {
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, msg, location)
+        .WithContext("ReportId", report_id)
+        .WithContext("MetricId", metric_id)
+        .WithContext("ProjectId", project_id)
+        .WithContext("CustomerId", customer_id);
+  };
 
   auto locked = protected_aggregate_store_.lock();
   auto aggregates = locked->local_aggregate_store.mutable_by_report_key()->find(key);
   if (aggregates == locked->local_aggregate_store.mutable_by_report_key()->end()) {
-    LOG(ERROR) << "The Local Aggregate Store received an unexpected key.";
-    return kInvalidArguments;
+    return err("The Local Aggregate Store received an unexpected key.").LogError();
   }
   if (!aggregates->second.has_unique_actives_aggregates()) {
-    LOG(ERROR) << "The local aggregates for this report key are not of type "
-                  "UniqueActivesReportAggregates.";
-    return kInvalidArguments;
+    return err("The local aggregates for this report key are not of type "
+               "UniqueActivesReportAggregates.")
+        .LogError();
   }
   (*(*aggregates->second.mutable_unique_actives_aggregates()->mutable_by_event_code())[event_code]
         .mutable_by_day_index())[day_index]
       .mutable_activity_daily_aggregate()
       ->set_activity_indicator(true);
-  return kOK;
+  return util::Status::OK;
 }
 
-Status AggregateStore::UpdateNumericAggregate(
+util::Status AggregateStore::UpdateNumericAggregate(
     uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
+    const std::string& component,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    const std::string& component, uint64_t event_code, uint32_t day_index, int64_t value) {
+    uint64_t event_code, uint32_t day_index, int64_t value) {
   if (is_disabled_) {
-    return kOK;
+    return util::Status::OK;
   }
+  auto err = [&](const std::string& msg,
+                 util::SourceLocation location = util::SourceLocation::current()) {
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, msg, location)
+        .WithContext("ReportId", report_id)
+        .WithContext("MetricId", metric_id)
+        .WithContext("ProjectId", project_id)
+        .WithContext("CustomerId", customer_id);
+  };
   std::string report_key;
   if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &report_key)) {
-    return kInvalidArguments;
+    return err("Could not populate report key").LogError();
   }
 
   auto locked = protected_aggregate_store_.lock();
   auto aggregates = locked->local_aggregate_store.mutable_by_report_key()->find(report_key);
   if (aggregates == locked->local_aggregate_store.mutable_by_report_key()->end()) {
-    LOG(ERROR) << "The Local Aggregate Store received an unexpected key.";
-    return kInvalidArguments;
+    return err("The Local Aggregate Store received an unexpected key.").LogError();
   }
   if (!aggregates->second.has_numeric_aggregates()) {
-    LOG(ERROR) << "The local aggregates for this report key are not of a "
-                  "compatible type.";
-    return kInvalidArguments;
+    return err("The local aggregates for this report key are not of a compatible type.").LogError();
   }
 
   ::google::protobuf::Map<uint32_t, DailyAggregate>* aggregates_by_day =
@@ -341,9 +356,8 @@ Status AggregateStore::UpdateNumericAggregate(
   auto [status, updated_value] = GetUpdatedAggregate(
       aggregates->second.aggregation_config().report().aggregation_type(),
       has_stored_aggregate ? std::optional<int64_t>{day_aggregate->value()} : std::nullopt, value);
-  if (status == kOK) {
+  if (status.ok()) {
     day_aggregate->set_value(updated_value);
-    return kOK;
   }
 
   return status;
@@ -357,7 +371,7 @@ RepeatedField<uint32_t> UnpackEventCodesProto(uint64_t packed_event_codes) {
   return fields;
 }
 
-Status AggregateStore::BackUpLocalAggregateStore() {
+util::Status AggregateStore::BackUpLocalAggregateStore() {
   // Lock, copy the LocalAggregateStore, and release the lock. Write the copy
   // to |local_aggregate_proto_store_|.
   auto local_aggregate_store = CopyLocalAggregateStore();
@@ -367,15 +381,13 @@ Status AggregateStore::BackUpLocalAggregateStore() {
                                     static_cast<int64_t>(store_size));
   auto status = local_aggregate_proto_store_->Write(local_aggregate_store);
   if (!status.ok()) {
-    LOG(ERROR) << "Failed to back up the LocalAggregateStore with error code: "
-               << status.error_code() << "\nError message: " << status.error_message()
-               << "\nError details: " << status.error_details();
-    return kOther;
+    LOG(ERROR) << "Failed to back up the LocalAggregateStore with error " << status;
+    return status;
   }
-  return kOK;
+  return util::Status::OK;
 }
 
-Status AggregateStore::BackUpObservationHistory() {
+util::Status AggregateStore::BackUpObservationHistory() {
   auto obs_history = protected_obs_history_.lock()->obs_history;
   size_t history_size = obs_history.ByteSizeLong();
   // Cannot cause a loop, since TrackDiskUsage does not use any Cobalt 1.0 metrics
@@ -383,13 +395,10 @@ Status AggregateStore::BackUpObservationHistory() {
                                     static_cast<int64_t>(history_size));
   auto status = obs_history_proto_store_->Write(obs_history);
   if (!status.ok()) {
-    LOG(ERROR) << "Failed to back up the AggregatedObservationHistoryStore. "
-                  "::cobalt::util::Status error code: "
-               << status.error_code() << "\nError message: " << status.error_message()
-               << "\nError details: " << status.error_details();
-    return kOther;
+    LOG(ERROR) << "Failed to back up the AggregatedObservationHistoryStore. " << status;
+    return status;
   }
-  return kOK;
+  return util::Status::OK;
 }
 
 ////////////////////// GarbageCollect and helper functions //////////////////
@@ -453,7 +462,7 @@ void GarbageCollectNumericReportAggregates(uint32_t day_index, uint32_t max_aggr
 
 }  // namespace
 
-Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local) {
+util::Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local) {
   if (day_index_local == 0u) {
     day_index_local = day_index_utc;
   }
@@ -521,11 +530,11 @@ Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day_index
         continue;
     }
   }
-  return kOK;
+  return util::Status::OK;
 }
 
-Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
-                                            uint32_t final_day_index_local) {
+util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
+                                                  uint32_t final_day_index_local) {
   if (final_day_index_local == 0u) {
     final_day_index_local = final_day_index_utc;
   }
@@ -582,9 +591,9 @@ Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
 
         switch (report.report_type()) {
           case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-            auto status = GenerateUniqueActivesObservations(metric_ref, report_key, aggregates,
-                                                            num_event_codes, final_day_index);
-            if (status != kOK) {
+            util::Status status = GenerateUniqueActivesObservations(
+                metric_ref, report_key, aggregates, num_event_codes, final_day_index);
+            if (!status.ok()) {
               return status;
             }
             break;
@@ -601,9 +610,9 @@ Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
         switch (report.report_type()) {
           case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
           case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-            auto status = GenerateObsFromNumericAggregates(metric_ref, report_key, aggregates,
-                                                           final_day_index);
-            if (status != kOK) {
+            util::Status status = GenerateObsFromNumericAggregates(metric_ref, report_key,
+                                                                   aggregates, final_day_index);
+            if (!status.ok()) {
               return status;
             }
             break;
@@ -617,7 +626,7 @@ Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
         continue;
     }
   }
-  return kOK;
+  return util::Status::OK;
 }
 
 ////////// GenerateUniqueActivesObservations and helper methods ////////////////
@@ -683,32 +692,29 @@ void AggregateStore::SetUniqueActivesLastGeneratedDayIndex(const std::string& re
         .mutable_by_window_size())[aggregation_days] = value;
 }
 
-Status AggregateStore::GenerateSingleUniqueActivesObservation(
+util::Status AggregateStore::GenerateSingleUniqueActivesObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     uint32_t event_code, const OnDeviceAggregationWindow& window, bool was_active) const {
   auto encoder_result = encoder_->EncodeUniqueActivesObservation(metric_ref, report, obs_day_index,
                                                                  event_code, was_active, window);
   if (!encoder_result.status.ok()) {
-    return logger::StatusFromUtilStatus(encoder_result.status);
+    return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    LOG(ERROR) << "Failed to encode UniqueActivesObservation";
-    return kOther;
+    return util::StatusBuilder(util::StatusCode::INTERNAL,
+                               "Failed to encode UniqueActivesObservation")
+        .WithContexts(*report, metric_ref)
+        .LogError();
   }
 
-  auto writer_status = observation_writer_->WriteObservation(
-      encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (!writer_status.ok()) {
-    return logger::StatusFromUtilStatus(writer_status);
-  }
-  return kOK;
+  return observation_writer_->WriteObservation(encoder_result.observation,
+                                               std::move(encoder_result.metadata), false);
 }
 
-Status AggregateStore::GenerateUniqueActivesObservations(
+util::Status AggregateStore::GenerateUniqueActivesObservations(
     const MetricRef metric_ref, const std::string& report_key,
-    const ReportAggregates& report_aggregates,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    uint32_t num_event_codes, uint32_t final_day_index) {
+    const ReportAggregates& report_aggregates, uint32_t num_event_codes, uint32_t final_day_index) {
   CHECK_GT(final_day_index, backfill_days_);
   // The earliest day index for which we might need to generate an
   // Observation.
@@ -763,10 +769,10 @@ Status AggregateStore::GenerateUniqueActivesObservations(
             was_active = IsActivityInWindow(active_day_index, obs_day_index, window.days());
           }
         }
-        auto status = GenerateSingleUniqueActivesObservation(
+        util::Status status = GenerateSingleUniqueActivesObservation(
             metric_ref, &report_aggregates.aggregation_config().report(), obs_day_index, event_code,
             window, was_active);
-        if (status != kOK) {
+        if (!status.ok()) {
           return status;
         }
 
@@ -774,7 +780,7 @@ Status AggregateStore::GenerateUniqueActivesObservations(
       }
     }
   }
-  return kOK;
+  return util::Status::OK;
 }
 
 ////////// GenerateObsFromNumericAggregates and helper methods /////////////
@@ -856,7 +862,7 @@ void AggregateStore::Disable(bool is_disabled) {
   is_disabled_ = is_disabled;
 }
 
-Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
+util::Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
@@ -864,22 +870,20 @@ Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
       encoder_->EncodePerDeviceNumericObservation(metric_ref, report, obs_day_index, component,
                                                   UnpackEventCodesProto(event_code), value, window);
   if (!encoder_result.status.ok()) {
-    return logger::StatusFromUtilStatus(encoder_result.status);
+    return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    LOG(ERROR) << "Failed to encode PerDeviceNumericObservation";
-    return kOther;
+    return util::StatusBuilder(util::StatusCode::INTERNAL,
+                               "Failed to encode PerDeviceNumericObservation")
+        .WithContexts(*report, metric_ref)
+        .LogError();
   }
 
-  const auto& writer_status = observation_writer_->WriteObservation(
-      encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (!writer_status.ok()) {
-    return logger::StatusFromUtilStatus(writer_status);
-  }
-  return kOK;
+  return observation_writer_->WriteObservation(encoder_result.observation,
+                                               std::move(encoder_result.metadata), false);
 }
 
-Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
+util::Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
@@ -888,46 +892,40 @@ Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
       window);
 
   if (!encoder_result.status.ok()) {
-    return logger::StatusFromUtilStatus(encoder_result.status);
+    return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    LOG(ERROR) << "Failed to encode PerDeviceNumericObservation";
-    return kOther;
+    return util::StatusBuilder(util::StatusCode::INTERNAL,
+                               "Failed to encode PerDeviceHistogramObservation")
+        .WithContexts(*report, metric_ref)
+        .LogError();
   }
 
-  const auto& writer_status = observation_writer_->WriteObservation(
-      encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (!writer_status.ok()) {
-    return logger::StatusFromUtilStatus(writer_status);
-  }
-  return kOK;
+  return observation_writer_->WriteObservation(encoder_result.observation,
+                                               std::move(encoder_result.metadata), false);
 }
 
-Status AggregateStore::GenerateSingleReportParticipationObservation(const MetricRef metric_ref,
-                                                                    const ReportDefinition* report,
-                                                                    uint32_t obs_day_index) const {
+util::Status AggregateStore::GenerateSingleReportParticipationObservation(
+    const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index) const {
   auto encoder_result =
       encoder_->EncodeReportParticipationObservation(metric_ref, report, obs_day_index);
   if (!encoder_result.status.ok()) {
-    return logger::StatusFromUtilStatus(encoder_result.status);
+    return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    LOG(ERROR) << "Failed to encode ReportParticipationObservation";
-    return kOther;
+    return util::StatusBuilder(util::StatusCode::INTERNAL,
+                               "Failed to encode ReportParticipationObservation")
+        .WithContexts(*report, metric_ref)
+        .LogError();
   }
 
-  const auto& writer_status = observation_writer_->WriteObservation(
-      encoder_result.observation, std::move(encoder_result.metadata), false);
-  if (!writer_status.ok()) {
-    return logger::StatusFromUtilStatus(writer_status);
-  }
-  return kOK;
+  return observation_writer_->WriteObservation(encoder_result.observation,
+                                               std::move(encoder_result.metadata), false);
 }
 
-Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_ref,
-                                                        const std::string& report_key,
-                                                        const ReportAggregates& report_aggregates,
-                                                        uint32_t final_day_index) {
+util::Status AggregateStore::GenerateObsFromNumericAggregates(
+    const MetricRef metric_ref, const std::string& report_key,
+    const ReportAggregates& report_aggregates, uint32_t final_day_index) {
   CHECK_GT(final_day_index, backfill_days_);
   // The first day index for which we might have to generate an Observation.
   auto backfill_period_start = uint32_t(final_day_index - backfill_days_);
@@ -959,12 +957,12 @@ Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_r
       // Observation for each needed window.
       //
       // More precisely, for each needed window, iterate over the days within that window. If at
-      // least one numeric event was logged during the window, compute the aggregate of the numeric
-      // values over the window and generate a PerDeviceNumericObservation. Whether or not a numeric
-      // event was found, update the AggregatedObservationHistory for this report, component, event
-      // code, and window size with |obs_day_index| as the most recent date of Observation
-      // generation. This reflects the fact that all needed Observations were generated for the
-      // window ending on that date.
+      // least one numeric event was logged during the window, compute the aggregate of the
+      // numeric values over the window and generate a PerDeviceNumericObservation. Whether or not
+      // a numeric event was found, update the AggregatedObservationHistory for this report,
+      // component, event code, and window size with |obs_day_index| as the most recent date of
+      // Observation generation. This reflects the fact that all needed Observations were
+      // generated for the window ending on that date.
       for (auto obs_day_index = backfill_period_start; obs_day_index <= final_day_index;
            obs_day_index++) {
         const auto& windows = windows_by_obs_day.find(obs_day_index);
@@ -1008,36 +1006,39 @@ Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_r
                 }
                 break;
               default:
-                LOG(ERROR) << "Unexpected aggregation type " << aggregation_type;
-                return kInvalidArguments;
+                return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                                           "Unexpected aggregation type")
+                    .WithContexts(aggregation_type, metric_ref)
+                    .LogError();
             }
             num_days++;
           }
           if (found_value_for_window) {
-            Status status;
+            util::Status status;
             const ReportDefinition* report = &report_aggregates.aggregation_config().report();
             switch (report->report_type()) {
               case ReportDefinition::PER_DEVICE_NUMERIC_STATS: {
                 status = GenerateSinglePerDeviceNumericObservation(
                     metric_ref, report, obs_day_index, component, event_code, window,
                     window_aggregate);
-                if (status != kOK) {
+                if (!status.ok()) {
                   return status;
                 }
                 break;
               }
-              case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-                auto status = GenerateSinglePerDeviceHistogramObservation(
+              case ReportDefinition::PER_DEVICE_HISTOGRAM:
+                status = GenerateSinglePerDeviceHistogramObservation(
                     metric_ref, report, obs_day_index, component, event_code, window,
                     window_aggregate);
-                if (status != kOK) {
+                if (!status.ok()) {
                   return status;
                 }
                 break;
-              }
               default:
-                LOG(ERROR) << "Unexpected report type " << report->report_type();
-                return kInvalidArguments;
+                return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                                           "Unexpected report type")
+                    .WithContexts(report->report_type(), *report, metric_ref)
+                    .LogError();
             }
           }
 
@@ -1056,7 +1057,7 @@ Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_r
         metric_ref, &report_aggregates.aggregation_config().report(), obs_day_index);
     SetReportParticipationLastGeneratedDayIndex(report_key, obs_day_index);
   }
-  return kOK;
+  return util::Status::OK;
 }
 
 LocalAggregateStore AggregateStore::MakeNewLocalAggregateStore(uint32_t version) {
@@ -1072,30 +1073,35 @@ AggregatedObservationHistoryStore AggregateStore::MakeNewObservationHistoryStore
 }
 
 // We can upgrade from v0, but no other versions.
-Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
+util::Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
   uint32_t version = store->version();
   if (version == kCurrentLocalAggregateStoreVersion) {
-    return kOK;
+    return util::Status::OK;
   }
   VLOG(4) << "Attempting to upgrade LocalAggregateStore from version " << version;
   switch (version) {
     case 0u:
       return UpgradeLocalAggregateStoreFromVersion0(store);
-    default:
-      LOG(ERROR) << "Cannot upgrade LocalAggregateStore from version " << version;
-      return kInvalidArguments;
+    default: {
+      return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                                 "Cannot upgrade LocalAggregateStore from version ")
+          .AppendMsg(version)
+          .LogError();
+    }
   }
 }
 
 // The current version is the earliest version, so no other versions are accepted.
-Status AggregateStore::MaybeUpgradeObservationHistoryStore(
+util::Status AggregateStore::MaybeUpgradeObservationHistoryStore(
     AggregatedObservationHistoryStore* store) {
   uint32_t version = store->version();
   if (version == kCurrentObservationHistoryStoreVersion) {
-    return kOK;
+    return util::Status::OK;
   }
-  LOG(ERROR) << "Cannot upgrade AggregatedObservationHistoryStore from version " << version;
-  return kInvalidArguments;
+  return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                             "Cannot upgrade AggregatedObservationHistoryStore from version ")
+      .AppendMsg(version)
+      .LogError();
 }
 
 }  // namespace cobalt::local_aggregation

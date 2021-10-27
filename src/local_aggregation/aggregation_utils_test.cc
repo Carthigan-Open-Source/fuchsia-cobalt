@@ -9,8 +9,6 @@
 
 namespace cobalt::local_aggregation {
 
-using logger::kOK;
-
 TEST(AggregationUtilsTest, MakeDayWindow) {
   const int kSevenDays = 7;
   auto window = MakeDayWindow(kSevenDays);
@@ -34,7 +32,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateSumNoPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::SUM, std::nullopt, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kNewValue, updated_value);
 }
 
@@ -44,7 +42,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateSumWithPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::SUM, kStoredAggregate, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kNewValue + kStoredAggregate, updated_value);
 }
 
@@ -55,7 +53,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateMaxNoPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::MAX, std::nullopt, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kNewValue, updated_value);
 }
 
@@ -66,7 +64,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateMaxWithLargerPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::MAX, kStoredAggregate, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kStoredAggregate, updated_value);
 }
 
@@ -77,7 +75,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateMaxWithSmallerPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::MAX, kStoredAggregate, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kNewValue, updated_value);
 }
 
@@ -88,7 +86,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateMinNoPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::MIN, std::nullopt, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kNewValue, updated_value);
 }
 
@@ -99,7 +97,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateMinWithSmallerPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::MIN, kStoredAggregate, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kStoredAggregate, updated_value);
 }
 
@@ -110,7 +108,7 @@ TEST(AggregationUtilsTest, GetUpdatedAggregateMinWithLargerPriorValue) {
   auto [status, updated_value] =
       GetUpdatedAggregate(ReportDefinition::MIN, kStoredAggregate, kNewValue);
 
-  EXPECT_EQ(kOK, status);
+  EXPECT_EQ(util::StatusCode::OK, status.error_code());
   EXPECT_EQ(kNewValue, updated_value);
 }
 

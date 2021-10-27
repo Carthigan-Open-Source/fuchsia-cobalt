@@ -89,8 +89,8 @@ class EventAggregatorManager {
   //
   // This method is intended for use in the Cobalt testapps which require a single thread to
   // both log events to and generate Observations from an EventAggregator.
-  logger::Status GenerateObservationsNoWorker(uint32_t final_day_index_utc,
-                                              uint32_t final_day_index_local = 0u);
+  util::Status GenerateObservationsNoWorker(uint32_t final_day_index_utc,
+                                            uint32_t final_day_index_local = 0u);
 
   // Returns a count of the number of times the loop in the Run function has run. This is likely
   // only useful in testing to verify that the worker thread is not running too frequently.

@@ -21,11 +21,9 @@ namespace cobalt::local_aggregation {
 
 using logger::Encoder;
 using logger::EventRecord;
-using logger::kOK;
 using logger::MetricReportId;
 using logger::ObservationWriter;
 using logger::ProjectContext;
-using logger::Status;
 using logger::testing::ExpectedUniqueActivesObservations;
 using logger::testing::FakeObservationStore;
 using logger::testing::GetTestProject;
@@ -131,10 +129,10 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
   // EventOccurredEvent to the EventAggregator's AggregateStore for that report, day index, and
   // event code. If a non-null LoggedActivity map is provided, updates the map with information
   // about the logged Event.
-  static Status AddUniqueActivesEvent(EventAggregatorManager* event_aggregator_mgr,
-                                      std::shared_ptr<const ProjectContext> project_context,
-                                      const MetricReportId& metric_report_id, uint32_t day_index,
-                                      uint32_t event_code) {
+  static util::Status AddUniqueActivesEvent(EventAggregatorManager* event_aggregator_mgr,
+                                            std::shared_ptr<const ProjectContext> project_context,
+                                            const MetricReportId& metric_report_id,
+                                            uint32_t day_index, uint32_t event_code) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -286,8 +284,9 @@ TEST_F(EventAggregatorManagerTest, UpdateAggregationConfigs) {
 
   // Provide the EventAggregator with the all_report_types registry.
   auto project_context = GetTestProject(kCobaltRegistryBase64);
-  EXPECT_EQ(kOK,
-            event_aggregator_mgr->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
+  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr->GetEventAggregator()
+                                      ->UpdateAggregationConfigs(*project_context)
+                                      .error_code());
   // Check that the number of key-value pairs in the LocalAggregateStore is
   // now equal to the number of locally aggregated reports in the
   // all_report_types registry.
@@ -302,20 +301,25 @@ TEST_F(EventAggregatorManagerTest, LogEventsAfterDelete) {
   auto day_index = CurrentDayIndex();
   // Provide the EventAggregator with the all_report_types registry.
   std::shared_ptr<ProjectContext> project_context = GetTestProject(kCobaltRegistryBase64);
-  EXPECT_EQ(kOK,
-            event_aggregator_mgr->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
+  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr->GetEventAggregator()
+                                      ->UpdateAggregationConfigs(*project_context)
+                                      .error_code());
 
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                       kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u));
+  EXPECT_EQ(util::StatusCode::OK,
+            AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                  kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u)
+                .error_code());
 
   event_aggregator_mgr->DeleteData();
 
-  EXPECT_EQ(kOK,
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u));
-  EXPECT_EQ(kOK,
+                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u)
+                .error_code());
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u));
+                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u)
+                .error_code());
 
   EXPECT_EQ(2, GetNumberOfUniqueActivesAggregates(event_aggregator_mgr.get()));
   EXPECT_FALSE(ContainsValidUniqueActivesAggregate(event_aggregator_mgr.get(), project_context,
@@ -339,18 +343,23 @@ TEST_F(EventAggregatorManagerTest, DeleteData) {
   auto day_index = CurrentDayIndex();
   // Provide the EventAggregator with the all_report_types registry.
   std::shared_ptr<ProjectContext> project_context = GetTestProject(kCobaltRegistryBase64);
-  EXPECT_EQ(kOK,
-            event_aggregator_mgr->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
+  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr->GetEventAggregator()
+                                      ->UpdateAggregationConfigs(*project_context)
+                                      .error_code());
 
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                       kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u));
+  EXPECT_EQ(util::StatusCode::OK,
+            AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                  kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u)
+                .error_code());
 
-  EXPECT_EQ(kOK,
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u));
-  EXPECT_EQ(kOK,
+                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u)
+                .error_code());
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u));
+                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u)
+                .error_code());
 
   EXPECT_EQ(3, GetNumberOfUniqueActivesAggregates(event_aggregator_mgr.get()));
   event_aggregator_mgr->DeleteData();
@@ -364,34 +373,43 @@ TEST_F(EventAggregatorManagerTest, Disable) {
   auto day_index = CurrentDayIndex();
   // Provide the EventAggregator with the all_report_types registry.
   std::shared_ptr<ProjectContext> project_context = GetTestProject(kCobaltRegistryBase64);
-  EXPECT_EQ(kOK,
-            event_aggregator_mgr->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
+  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr->GetEventAggregator()
+                                      ->UpdateAggregationConfigs(*project_context)
+                                      .error_code());
 
   event_aggregator_mgr->Disable(true);
 
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                       kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u));
+  EXPECT_EQ(util::StatusCode::OK,
+            AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                  kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u)
+                .error_code());
 
-  EXPECT_EQ(kOK,
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u));
-  EXPECT_EQ(kOK,
+                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u)
+                .error_code());
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u));
+                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u)
+                .error_code());
 
   EXPECT_EQ(0, GetNumberOfUniqueActivesAggregates(event_aggregator_mgr.get()));
 
   event_aggregator_mgr->Disable(false);
 
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                       kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u));
+  EXPECT_EQ(util::StatusCode::OK,
+            AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                  kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u)
+                .error_code());
 
-  EXPECT_EQ(kOK,
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u));
-  EXPECT_EQ(kOK,
+                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u)
+                .error_code());
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u));
+                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u)
+                .error_code());
   EXPECT_EQ(3, GetNumberOfUniqueActivesAggregates(event_aggregator_mgr.get()));
 }
 
@@ -402,17 +420,22 @@ TEST_F(EventAggregatorManagerTest, LogEvents) {
   auto day_index = CurrentDayIndex();
   // Provide the EventAggregator with the all_report_types registry.
   std::shared_ptr<ProjectContext> project_context = GetTestProject(kCobaltRegistryBase64);
-  EXPECT_EQ(kOK,
-            event_aggregator_mgr->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
+  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr->GetEventAggregator()
+                                      ->UpdateAggregationConfigs(*project_context)
+                                      .error_code());
 
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                       kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u));
-  EXPECT_EQ(kOK,
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u));
-  EXPECT_EQ(kOK,
+                                  kDeviceBootsMetricReportId, day_index, /*event_code*/ 0u)
+                .error_code());
+  EXPECT_EQ(util::StatusCode::OK,
             AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
-                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u));
+                                  kFeaturesActiveMetricReportId, day_index, /*event_code*/ 4u)
+                .error_code());
+  EXPECT_EQ(util::StatusCode::OK,
+            AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                  kEventsOccurredMetricReportId, day_index, /*event_code*/ 1u)
+                .error_code());
 
   EXPECT_EQ(3, GetNumberOfUniqueActivesAggregates(event_aggregator_mgr.get()));
   EXPECT_TRUE(ContainsValidUniqueActivesAggregate(event_aggregator_mgr.get(), project_context,
@@ -469,16 +492,21 @@ TEST_F(EventAggregatorManagerTest, Run) {
 
   TriggerAndWaitForDoScheduledTasks(event_aggregator_mgr.get());
 
-  EXPECT_EQ(kOK,
-            event_aggregator_mgr->GetEventAggregator()->UpdateAggregationConfigs(*project_context));
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context, expected_id,
-                                       day_index, /*event_code*/ 1));
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context, expected_id,
-                                       day_index, /*event_code*/ 2));
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context, expected_id,
-                                       day_index, /*event_code*/ 3));
-  EXPECT_EQ(kOK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context, expected_id,
-                                       day_index, /*event_code*/ 4));
+  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr->GetEventAggregator()
+                                      ->UpdateAggregationConfigs(*project_context)
+                                      .error_code());
+  EXPECT_EQ(util::StatusCode::OK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                                        expected_id, day_index, /*event_code*/ 1)
+                                      .error_code());
+  EXPECT_EQ(util::StatusCode::OK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                                        expected_id, day_index, /*event_code*/ 2)
+                                      .error_code());
+  EXPECT_EQ(util::StatusCode::OK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                                        expected_id, day_index, /*event_code*/ 3)
+                                      .error_code());
+  EXPECT_EQ(util::StatusCode::OK, AddUniqueActivesEvent(event_aggregator_mgr.get(), project_context,
+                                                        expected_id, day_index, /*event_code*/ 4)
+                                      .error_code());
 
   AdvanceClock(kSecondsInOneDay);
   ResetObservationStore();

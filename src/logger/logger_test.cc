@@ -838,8 +838,9 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
                                 observation_store_.get(), update_recipient_.get()));
   // Generate locally aggregated observations for the current day index.
-  ASSERT_EQ(kOK,
-            event_aggregator_mgr_->GenerateObservations(CurrentDayIndex(MetricDefinition::UTC)));
+  ASSERT_EQ(util::StatusCode::OK,
+            event_aggregator_mgr_->GenerateObservations(CurrentDayIndex(MetricDefinition::UTC))
+                .error_code());
   // Update |expected_aggregation_params_| to account for the events logged by
   // this test. In addition to the initial values, we expect 1 Observation for
   // the SettingsChanged_PerDeviceCount report, for each of the 2 window sizes

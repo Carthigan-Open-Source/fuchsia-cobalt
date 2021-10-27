@@ -10,6 +10,7 @@
 #include "src/lib/util/source_location.h"
 #include "src/lib/util/status.h"
 #include "src/lib/util/status_codes.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::util {
@@ -200,6 +201,42 @@ class ContextFormatter<ReportDefinition> {
  private:
   const ReportDefinition& v_;
 };
+
+// Specialization of ContextFormatter for cobalt::MetricDefinition to give it default formatting and
+// allow it to be passed to StatusBuilder::WithContexts.
+//
+// Will print Metric=<metric_name()> by default.
+template <>
+class ContextFormatter<MetricDefinition> {
+ public:
+  explicit ContextFormatter(const MetricDefinition& v) : v_(v) {}
+  inline static std::string default_key() { return "Metric"; }
+  inline void write_value(std::ostream& stream) { stream << v_.metric_name(); }
+
+ private:
+  const MetricDefinition& v_;
+};
+
+// Specialization of ContextFormatter for protobuf enums to give them default formatting and allow
+// it to be passed to StatusBuilder::WithContexts.
+//
+// Will print <enum_type>=<enum_string_value> by default.
+#define PB_ENUM_FORMATTER(ty)                                                  \
+  template <>                                                                  \
+  class ContextFormatter<ty> {                                                 \
+   public:                                                                     \
+    explicit ContextFormatter(const ty& v) : v_(v) {}                          \
+    inline static std::string default_key() { return #ty; }                    \
+    inline void write_value(std::ostream& stream) { stream << ty##_Name(v_); } \
+                                                                               \
+   private:                                                                    \
+    const ty& v_;                                                              \
+  }
+
+PB_ENUM_FORMATTER(ReportDefinition::OnDeviceAggregationType);
+PB_ENUM_FORMATTER(ReportDefinition::ReportType);
+
+#undef PB_ENUM_FORMATTER
 
 }  // namespace cobalt::util
 

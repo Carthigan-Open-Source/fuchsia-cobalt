@@ -10,6 +10,7 @@
 #include <third_party/abseil-cpp/absl/strings/str_cat.h>
 
 #include "src/lib/statusor/statusor.h"
+#include "src/lib/util/status_builder.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
@@ -65,5 +66,37 @@ class EventRecord {
 };
 
 }  // namespace cobalt::logger
+
+namespace cobalt::util {
+
+// Specialization of ContextFormatter for logger::EventRecord to give it default formatting and
+// allow it to be passed to StatusBuilder::WithContexts.
+//
+// Will print by default:
+//  - With no metric: Project=<project_context()->FullyQualifiedName()>
+//  - With a metric: Metric=<FullMetricName()>
+template <>
+class ContextFormatter<logger::EventRecord> {
+ public:
+  explicit ContextFormatter(const logger::EventRecord& v) : v_(v) {}
+  std::string default_key() {
+    if (v_.metric()) {
+      return "Metric";
+    }
+    return "Project";
+  }
+  void write_value(std::ostream& stream) {
+    if (v_.metric()) {
+      stream << v_.FullMetricName();
+    } else {
+      stream << v_.project_context()->FullyQualifiedName();
+    }
+  }
+
+ private:
+  const logger::EventRecord& v_;
+};
+
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LOGGER_EVENT_RECORD_H_

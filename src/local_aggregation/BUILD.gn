@@ -26,8 +26,10 @@ source_set("aggregation_utils") {
     "aggregation_utils.h",
   ]
 
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
   public_deps = [
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/lib/util:status",
     "$cobalt_root/src/logger:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
@@ -46,6 +48,7 @@ source_set("event_aggregator_mgr") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
   public_deps = [
     ":event_aggregator",
     "$cobalt_root/src/lib/util:clock",
@@ -72,6 +75,7 @@ source_set("event_aggregator") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
   public_deps = [
     ":aggregate_store",
     "$cobalt_root/src:logging",
@@ -98,6 +102,7 @@ source_set("aggregate_store") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
   public_deps = [
     ":aggregation_utils",
     ":cobalt_local_aggregation_proto",

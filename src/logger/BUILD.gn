@@ -35,6 +35,7 @@ source_set("event_record") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
   public_deps = [
     ":project_context",
     "$cobalt_root/src/pb",
