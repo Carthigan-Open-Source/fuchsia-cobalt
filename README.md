@@ -3,6 +3,7 @@
 [TOC]
 
 ## Overview
+
 Cobalt is a pipeline for collecting metrics data from user-owned devices in the
 field and producing aggregated reports.
 
@@ -25,6 +26,7 @@ predeclare reports.
 collected data.
 
 ## Cobalt Core
+
 The code in the Git repo at
 [https://fuchsia.googlesource.com/cobalt](https://fuchsia.googlesource.com/cobalt)
 is known as **Cobalt Core**. It contains:
@@ -55,58 +57,99 @@ and *Analyzers* (aka *Report-Generators*.)
   - As of this writing, Fuchsia is the only embedding of Cobalt Core.
 
 This document describes how to develop, build and test Cobalt Core independently
-of Fuchsia.
+of Fuchsia, as well as from in the Fuchsia tree.
 
 ## Requirements
+
   1. We have only tested the stand-alone Cobalt Core build on Linux. You may or
   may not have success on other systems.
   2. Python version at least 2.7
   3. Git
 
 ## Fetch the code
-For example via
+
+To download just the Cobalt Core repo:
 
 - `git clone https://fuchsia.googlesource.com/cobalt`
 - `cd cobalt`
+
+To download the entire Fuchsia source code, including Cobalt Core, follow the
+[instructions](https://fuchsia.dev/fuchsia-src/get-started/get_fuchsia_source).
+Then change into the Cobalt Core directory:
+
+- `cd third_party/cobalt`
 
 ## Run setup
 
  ```./cobaltb.py setup```
 
- This will take a few minutes the first time. It does
- the following:
-  * Fetches third party code into the `third_party` dir via Git submodules.
-  * Fetches the sysroot and puts it in the `sysroot` dir. This uses
+This command is required after a first checkout, before running any other
+`cobaltb.py` commands, and will take a few minutes the first time. It does
+the following:
+
+  * Fetches third party code into Cobalt's `third_party` dir via Git submodules.
+  * Fetches the sysroot and puts it in Cobalt's `sysroot` dir. This uses
   [CIPD](https://chromium.googlesource.com/chromium/src.git/+/main/docs/cipd.md).
 
+### In the Fuchsia Tree
+
+If the `./cobaltb.py setup` command is run in the `third_party/cobalt` checkout
+of Cobalt Core in a Fuchsia tree, the Git submodules may interfere with the
+correct functioning of Jiri to update the repos in the Fuchsia tree. If
+problems occur, the submodules can be removed with: `./cobaltb.py deinit`.
+Before running any other `cobaltb.py` commands in this checkout,
+`./cobaltb.py setup` will need to be run again to refetch the submodules.
+
 ## cobaltb.py
+
 The Python script `cobaltb.py` in the root directory is used to orchestrate
-building and testing Cobalt. It was already
-used above in `./cobaltb.py setup`.
+building and testing Cobalt. It was already used above in `./cobaltb.py setup`.
 
 * `./cobaltb.py -h` for general help
 * `cobaltb.py <command> -h` for help on a command
 
 ## Build
+
   ```./cobaltb.py build```
 
 The Cobalt build uses GN and ninja.
 
 ## Test
+
   ```./cobaltb.py test```
 
+This runs the tests from the currently built code (`build` must be run first).
+
 ## Formatting and Linting
+
   ```./cobaltb.py fmt```
 
   ```./cobaltb.py lint```
 
 See: [clang-tidy](docs/clang-tidy.md) for an explanation of clang-tidy configuration options.
 
+## Building Cobalt in Fuchsia
+
+If the Cobalt Core checkout is part of a Fuchsia tree, it can also be built
+using Fuchsia's tools. This can be done to test the Cobalt code changes build
+and function correctly in Fuchsia. However, the build/test/fmt/lint commands
+above should always be used before contributing a change to Cobalt Core.
+
+- Build all of Fuchsia (assumes the Fuchsia build was already configured, see
+[instructions](https://fuchsia.dev/fuchsia-src/get-started/build_fuchsia)):
+```fx build```
+
+In this way, the Cobalt Core and Fuchsia build systems can function correctly
+in parallel.
+
 ## Contributing
+
 Cobalt uses the [Gerrit](https://fuchsia-review.googlesource.com/)
 code review tool. Although Cobalt Core is independent of Fuchsia, we do
 share infrastructure with Fucshia and so much of the instructions from
-Fuchsia's [Contributing Guide](https://fuchsia.dev/fuchsia-src/development/source_code/contribute_changes) apply to Cobalt Core. The main difference is that Cobalt
+Fuchsia's
+[Contributing Guide](https://fuchsia.dev/fuchsia-src/development/source_code/contribute_changes)
+apply to Cobalt Core. The main difference is that Cobalt
 Core does not use Jiri--it uses Git submodules instead.
 
 ### Generate a cookie
@@ -114,6 +157,7 @@ Core does not use Jiri--it uses Git submodules instead.
 Follow the [instructions here.](https://fuchsia.dev/fuchsia-src/development/source_code/contribute_changes#generate-a-cookie)
 
 ### Create a change in Gerrit
+
 To create a [change](https://gerrit-review.googlesource.com/Documentation/concept-changes.html)
 in Gerrit do the following:
 
@@ -134,6 +178,7 @@ git checkout -b <branch_name>
 See the [Gerrit documentation](https://gerrit-documentation.storage.googleapis.com/Documentation/2.12.3/intro-user.html#upload-change) for more information.
 
 ### Update a change in Gerrit
+
 After creating a change, to upload a patch to your change, do the following:
 
 - Create or edit files in the same branch.
