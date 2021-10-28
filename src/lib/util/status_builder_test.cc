@@ -19,19 +19,19 @@ namespace cobalt {
 using testing::HasSubstr;
 
 TEST(StatusBuilder, Ok) {
-  util::Status status = util::StatusBuilder(util::StatusCode::OK);
+  util::Status status = util::StatusBuilder(util::StatusCode::OK).Build();
   ASSERT_EQ(util::StatusCode::OK, status.error_code());
 }
 
 TEST(StatusBuilder, BasicConstructor) {
-  util::Status status = util::StatusBuilder(util::StatusCode::INTERNAL, "Internal error");
+  util::Status status = util::StatusBuilder(util::StatusCode::INTERNAL, "Internal error").Build();
   ASSERT_EQ(util::StatusCode::INTERNAL, status.error_code());
   ASSERT_EQ("Internal error", status.error_message());
 }
 
 TEST(StatusBuilder, SetCodeWorks) {
   util::Status status =
-      util::StatusBuilder(util::StatusCode::OK).SetCode(util::StatusCode::INVALID_ARGUMENT);
+      util::StatusBuilder(util::StatusCode::OK).SetCode(util::StatusCode::INVALID_ARGUMENT).Build();
   ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT, status.error_code());
 }
 
@@ -39,7 +39,8 @@ TEST(StatusBuilder, WithContextWorks) {
   util::Status status = util::StatusBuilder(util::StatusCode::RESOURCE_EXHAUSTED)
                             .WithContext("number", 10)
                             .WithContext("string", "value")
-                            .WithContext("bool", true);
+                            .WithContext("bool", true)
+                            .Build();
   ASSERT_EQ(util::StatusCode::RESOURCE_EXHAUSTED, status.error_code());
   ASSERT_THAT(status.error_details(), HasSubstr("number=10"));
   ASSERT_THAT(status.error_details(), HasSubstr("string=value"));
@@ -47,8 +48,9 @@ TEST(StatusBuilder, WithContextWorks) {
 }
 
 TEST(StatusBuilder, AppendMsgWorks) {
-  util::Status status =
-      util::StatusBuilder(util::StatusCode::UNIMPLEMENTED, "Base msg").AppendMsg(" more message");
+  util::Status status = util::StatusBuilder(util::StatusCode::UNIMPLEMENTED, "Base msg")
+                            .AppendMsg(" more message")
+                            .Build();
   ASSERT_EQ(util::StatusCode::UNIMPLEMENTED, status.error_code());
   ASSERT_EQ(status.error_message(), "Base msg more message");
 }
@@ -58,7 +60,8 @@ TEST(StatusBuilder, ContextFormatterWorks) {
   rd.set_report_name("Report name");
   util::Status status = util::StatusBuilder(util::StatusCode::UNIMPLEMENTED)
                             .WithContexts(rd)
-                            .WithContext("CustomName", rd);
+                            .WithContext("CustomName", rd)
+                            .Build();
   ASSERT_EQ(util::StatusCode::UNIMPLEMENTED, status.error_code());
   ASSERT_THAT(status.error_details(), HasSubstr("Report=Report name"));
   ASSERT_THAT(status.error_details(), HasSubstr("CustomName=Report name"));
@@ -91,8 +94,10 @@ TEST(StatusBuilder, CustomContextFormatter) {
   TestStruct ts;
   ts.v = 100;
   ts.v2 = 12.10f;
-  util::Status status =
-      util::StatusBuilder(util::StatusCode::ABORTED).WithContexts(ts).WithContext("local_name", ts);
+  util::Status status = util::StatusBuilder(util::StatusCode::ABORTED)
+                            .WithContexts(ts)
+                            .WithContext("local_name", ts)
+                            .Build();
   ASSERT_EQ(util::StatusCode::ABORTED, status.error_code());
   ASSERT_THAT(status.error_details(), HasSubstr("TestStruct=V(100/12.1)"));
   ASSERT_THAT(status.error_details(), HasSubstr("local_name=V(100/12.1)"));
@@ -111,7 +116,7 @@ class LogSink : public ::google::LogSink {
   }
 };
 
-void ConstructAndDrop(util::StatusBuilder builder) { util::Status s(std::move(builder)); }
+void ConstructAndDrop(util::StatusBuilder builder) { std::move(builder).Build(); }
 
 TEST(StatusBuilder, LogWorks) {
   LogSink sink;

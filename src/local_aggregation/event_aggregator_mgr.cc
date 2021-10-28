@@ -152,7 +152,8 @@ util::Status EventAggregatorManager::GenerateObservationsNoWorker(uint32_t final
     return util::StatusBuilder(
                util::StatusCode::ABORTED,
                "GenerateObservationsNoWorker() was called while worker thread was running.")
-        .LogError();
+        .LogError()
+        .Build();
   }
   return aggregate_store_->GenerateObservations(final_day_index_utc, final_day_index_local);
 }

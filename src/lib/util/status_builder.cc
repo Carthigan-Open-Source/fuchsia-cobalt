@@ -48,7 +48,7 @@ StatusBuilder::StatusBuilder(StatusCode status_code, const std::string& initial_
 #define LOG_AT_LOC(location, severity) LOG(severity).AtLocation(location)
 
 #endif
-Status StatusBuilder::CreateStatus() && {
+Status StatusBuilder::Build() {
   if (code_ == StatusCode::OK) {
     return Status::OK;
   }

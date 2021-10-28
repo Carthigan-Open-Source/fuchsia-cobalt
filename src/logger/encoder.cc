@@ -44,9 +44,9 @@ bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash
   return cobalt::crypto::hash::Hash(component, hash_out);
 }
 
-util::StatusBuilder EncoderError(util::StatusBuilder builder, MetricRef metric,
-                                 const ReportDefinition* report) {
-  return std::move(builder).WithContexts(*report, metric).LogError();
+util::Status EncoderError(util::StatusBuilder builder, MetricRef metric,
+                          const ReportDefinition* report) {
+  return std::move(builder).WithContexts(*report, metric).LogError().Build();
 }
 
 }  // namespace

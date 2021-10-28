@@ -40,7 +40,8 @@ std::tuple<util::Status, int64_t> GetUpdatedAggregate(
       return std::make_tuple(
           util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Unexpected aggregation type")
               .WithContexts(aggregation_type)
-              .LogError(),
+              .LogError()
+              .Build(),
           0);
   }
 }

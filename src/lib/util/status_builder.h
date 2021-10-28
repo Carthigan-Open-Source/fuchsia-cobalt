@@ -52,8 +52,8 @@ class [[nodiscard]] StatusBuilder {
   StatusBuilder(StatusBuilder&&) = default;
   StatusBuilder& operator=(StatusBuilder&&) = default;
 
-  // Implicit conversion to Status.
-  operator Status() &&;  // NOLINT: Builder converts implicitly.
+  // Converts the |StatusBuilder| into a |Status| object.
+  Status Build();
 
   StatusBuilder& SetCode(StatusCode status_code) & {
     code_ = status_code;
@@ -175,17 +175,12 @@ class [[nodiscard]] StatusBuilder {
   }
 
  private:
-  // Converts the |StatusBuilder| into a |Status| object.
-  Status CreateStatus() &&;
-
   util::SourceLocation location_;
   StatusCode code_ = StatusCode::OK;
   LogLevel log_level_ = LogLevel::NO_LOGGING;
   std::stringstream error_message_;
   std::stringstream error_details_;
 };
-
-inline StatusBuilder::operator Status() && { return std::move(*this).CreateStatus(); }
 
 // Specialization of ContextFormatter for cobalt::ReportDefinition to give it default formatting and
 // allow it to be passed to StatusBuilder::WithContexts.

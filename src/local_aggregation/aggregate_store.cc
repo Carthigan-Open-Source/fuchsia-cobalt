@@ -256,12 +256,12 @@ util::Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& proje
   };
   if (!PopulateReportKey(project_context.project().customer_id(),
                          project_context.project().project_id(), metric.id(), report.id(), &key)) {
-    return err("Could not populate report key");
+    return err("Could not populate report key").Build();
   }
   ReportAggregates report_aggregates;
   if (locked->local_aggregate_store.by_report_key().count(key) == 0) {
     if (!PopulateReportAggregates(project_context, metric, report, &report_aggregates)) {
-      return err("Could not populate report aggregate");
+      return err("Could not populate report aggregate").Build();
     }
     (*locked->local_aggregate_store.mutable_by_report_key())[key] = report_aggregates;
   }
@@ -270,7 +270,7 @@ util::Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& proje
   ReportAggregates empty_report_aggregates;
   if (locked->empty_local_aggregate_store.by_report_key().count(key) == 0) {
     if (!PopulateReportAggregates(project_context, metric, report, &empty_report_aggregates)) {
-      return err("Could not populate report aggregate");
+      return err("Could not populate report aggregate").Build();
     }
     (*locked->empty_local_aggregate_store.mutable_by_report_key())[key] = empty_report_aggregates;
   }
@@ -286,7 +286,8 @@ util::Status AggregateStore::SetActive(
   }
   std::string key;
   if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &key)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Could not populate report key");
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Could not populate report key")
+        .Build();
   }
 
   auto err = [&](const std::string& msg,
@@ -301,12 +302,13 @@ util::Status AggregateStore::SetActive(
   auto locked = protected_aggregate_store_.lock();
   auto aggregates = locked->local_aggregate_store.mutable_by_report_key()->find(key);
   if (aggregates == locked->local_aggregate_store.mutable_by_report_key()->end()) {
-    return err("The Local Aggregate Store received an unexpected key.").LogError();
+    return err("The Local Aggregate Store received an unexpected key.").LogError().Build();
   }
   if (!aggregates->second.has_unique_actives_aggregates()) {
     return err("The local aggregates for this report key are not of type "
                "UniqueActivesReportAggregates.")
-        .LogError();
+        .LogError()
+        .Build();
   }
   (*(*aggregates->second.mutable_unique_actives_aggregates()->mutable_by_event_code())[event_code]
         .mutable_by_day_index())[day_index]
@@ -333,16 +335,18 @@ util::Status AggregateStore::UpdateNumericAggregate(
   };
   std::string report_key;
   if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &report_key)) {
-    return err("Could not populate report key").LogError();
+    return err("Could not populate report key").LogError().Build();
   }
 
   auto locked = protected_aggregate_store_.lock();
   auto aggregates = locked->local_aggregate_store.mutable_by_report_key()->find(report_key);
   if (aggregates == locked->local_aggregate_store.mutable_by_report_key()->end()) {
-    return err("The Local Aggregate Store received an unexpected key.").LogError();
+    return err("The Local Aggregate Store received an unexpected key.").LogError().Build();
   }
   if (!aggregates->second.has_numeric_aggregates()) {
-    return err("The local aggregates for this report key are not of a compatible type.").LogError();
+    return err("The local aggregates for this report key are not of a compatible type.")
+        .LogError()
+        .Build();
   }
 
   ::google::protobuf::Map<uint32_t, DailyAggregate>* aggregates_by_day =
@@ -704,7 +708,8 @@ util::Status AggregateStore::GenerateSingleUniqueActivesObservation(
     return util::StatusBuilder(util::StatusCode::INTERNAL,
                                "Failed to encode UniqueActivesObservation")
         .WithContexts(*report, metric_ref)
-        .LogError();
+        .LogError()
+        .Build();
   }
 
   return observation_writer_->WriteObservation(encoder_result.observation,
@@ -876,7 +881,8 @@ util::Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
     return util::StatusBuilder(util::StatusCode::INTERNAL,
                                "Failed to encode PerDeviceNumericObservation")
         .WithContexts(*report, metric_ref)
-        .LogError();
+        .LogError()
+        .Build();
   }
 
   return observation_writer_->WriteObservation(encoder_result.observation,
@@ -898,7 +904,8 @@ util::Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
     return util::StatusBuilder(util::StatusCode::INTERNAL,
                                "Failed to encode PerDeviceHistogramObservation")
         .WithContexts(*report, metric_ref)
-        .LogError();
+        .LogError()
+        .Build();
   }
 
   return observation_writer_->WriteObservation(encoder_result.observation,
@@ -916,7 +923,8 @@ util::Status AggregateStore::GenerateSingleReportParticipationObservation(
     return util::StatusBuilder(util::StatusCode::INTERNAL,
                                "Failed to encode ReportParticipationObservation")
         .WithContexts(*report, metric_ref)
-        .LogError();
+        .LogError()
+        .Build();
   }
 
   return observation_writer_->WriteObservation(encoder_result.observation,
@@ -1009,7 +1017,8 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
                 return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
                                            "Unexpected aggregation type")
                     .WithContexts(aggregation_type, metric_ref)
-                    .LogError();
+                    .LogError()
+                    .Build();
             }
             num_days++;
           }
@@ -1038,7 +1047,8 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
                 return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
                                            "Unexpected report type")
                     .WithContexts(report->report_type(), *report, metric_ref)
-                    .LogError();
+                    .LogError()
+                    .Build();
             }
           }
 
@@ -1086,7 +1096,8 @@ util::Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore
       return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
                                  "Cannot upgrade LocalAggregateStore from version ")
           .AppendMsg(version)
-          .LogError();
+          .LogError()
+          .Build();
     }
   }
 }
@@ -1101,7 +1112,8 @@ util::Status AggregateStore::MaybeUpgradeObservationHistoryStore(
   return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
                              "Cannot upgrade AggregatedObservationHistoryStore from version ")
       .AppendMsg(version)
-      .LogError();
+      .LogError()
+      .Build();
 }
 
 }  // namespace cobalt::local_aggregation

@@ -88,7 +88,8 @@ util::Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id,
   if (!ValidateEventType(Event::kEventOccurredEvent, *event)) {
     return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
-        .WithContexts(event_record);
+        .WithContexts(event_record)
+        .Build();
   }
   const MetricDefinition* metric = event_record.metric();
   return aggregate_store_->SetActive(metric->customer_id(), metric->project_id(), metric->id(),
@@ -102,7 +103,8 @@ util::Status EventAggregator::AddEventCountEvent(uint32_t report_id,
   if (!ValidateEventType(Event::kEventCountEvent, *event)) {
     return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
-        .WithContexts(event_record);
+        .WithContexts(event_record)
+        .Build();
   }
 
   const MetricDefinition* metric = event_record.metric();
@@ -120,7 +122,8 @@ util::Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id,
   if (!ValidateEventType(Event::kElapsedTimeEvent, *event)) {
     return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
-        .WithContexts(event_record);
+        .WithContexts(event_record)
+        .Build();
   }
 
   const MetricDefinition* metric = event_record.metric();
@@ -138,7 +141,8 @@ util::Status EventAggregator::AddFrameRateEvent(uint32_t report_id,
   if (!ValidateEventType(Event::kFrameRateEvent, *event)) {
     return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
-        .WithContexts(event_record);
+        .WithContexts(event_record)
+        .Build();
   }
   const MetricDefinition* metric = event_record.metric();
   const FrameRateEvent& frame_rate_event = event->frame_rate_event();
@@ -155,7 +159,8 @@ util::Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id,
   if (!ValidateEventType(Event::kMemoryUsageEvent, *event)) {
     return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
-        .WithContexts(event_record);
+        .WithContexts(event_record)
+        .Build();
   }
 
   const MetricDefinition* metric = event_record.metric();
