@@ -15,6 +15,7 @@ Status StatusFromUtilStatus(const util::Status &s) {
     case util::StatusCode::RESOURCE_EXHAUSTED:
       return kFull;
     case util::StatusCode::OUT_OF_RANGE:
+    case util::StatusCode::FAILED_PRECONDITION:
       return kInvalidConfig;
     case util::StatusCode::CANCELLED:
     case util::StatusCode::UNKNOWN:
@@ -22,7 +23,6 @@ Status StatusFromUtilStatus(const util::Status &s) {
     case util::StatusCode::NOT_FOUND:
     case util::StatusCode::ALREADY_EXISTS:
     case util::StatusCode::PERMISSION_DENIED:
-    case util::StatusCode::FAILED_PRECONDITION:
     case util::StatusCode::ABORTED:
     case util::StatusCode::UNIMPLEMENTED:
     case util::StatusCode::INTERNAL:

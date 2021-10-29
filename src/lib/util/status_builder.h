@@ -10,6 +10,7 @@
 #include "src/lib/util/source_location.h"
 #include "src/lib/util/status.h"
 #include "src/lib/util/status_codes.h"
+#include "src/pb/event.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
@@ -228,10 +229,54 @@ class ContextFormatter<MetricDefinition> {
     const ty& v_;                                                              \
   }
 
+PB_ENUM_FORMATTER(MetricDefinition::MetricType);
 PB_ENUM_FORMATTER(ReportDefinition::OnDeviceAggregationType);
 PB_ENUM_FORMATTER(ReportDefinition::ReportType);
 
 #undef PB_ENUM_FORMATTER
+
+// Specialization of ContextFormatter for Event::TypeCase to give it default formatting and allow it
+// to be passed to StatusBuilder::WithContexts.
+//
+// Will print Event::TypeCase=<v()> by default. Where v() maps to a human-readable string.
+template <>
+class ContextFormatter<Event::TypeCase> {
+ public:
+  explicit ContextFormatter(const Event::TypeCase& v) : v_(v) {}
+  inline static std::string default_key() { return "Event::TypeCase"; }
+  std::string v() {
+    switch (v_) {
+      case Event::kEventOccurredEvent:
+        return "EVENT_OCCURRED";
+      case Event::kEventCountEvent:
+        return "EVENT_COUNT";
+      case Event::kElapsedTimeEvent:
+        return "ELAPSED_TIME";
+      case Event::kFrameRateEvent:
+        return "FRAME_RATE";
+      case Event::kMemoryUsageEvent:
+        return "MEMORY_USAGE";
+      case Event::kIntHistogramEvent:
+        return "INT_HISTOGRAM";
+      case Event::kOccurrenceEvent:
+        return "OCCURRENCE";
+      case Event::kIntegerEvent:
+        return "INTEGER";
+      case Event::kIntegerHistogramEvent:
+        return "INTEGER_HISTOGRAM";
+      case Event::kStringEvent:
+        return "STRING";
+      case Event::kCustomEvent:
+        return "CUSTOM";
+      default:
+        return "UNKNOWN_CASE";
+    }
+  }
+  inline void write_value(std::ostream& stream) { stream << v(); }
+
+ private:
+  const Event::TypeCase& v_;
+};
 
 }  // namespace cobalt::util
 

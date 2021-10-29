@@ -464,10 +464,10 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
   auto event_logger =
       internal::EventLogger::Create(metric_type, encoder_, event_aggregator_, local_aggregation_,
                                     observation_writer_, system_data_);
-  Status validation_result =
+  util::Status validation_result =
       event_logger->PrepareAndValidateEvent(metric_id, metric_type, event_record.get());
-  if (validation_result != kOK) {
-    return validation_result;
+  if (!validation_result.ok()) {
+    return StatusFromUtilStatus(validation_result);
   }
 
   auto now = validated_clock_->now();
@@ -493,11 +493,11 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
     }
   }
 
-  Status result = event_logger->Log(std::move(event_record), *now);
+  util::Status result = event_logger->Log(std::move(event_record), *now);
 
   // Flush queued internal metrics.
   internal_metrics_.Flush();
-  return result;
+  return StatusFromUtilStatus(result);
 }
 
 void Logger::PauseInternalLogging() { internal_metrics_.PauseLogging(); }

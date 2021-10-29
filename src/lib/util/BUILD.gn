@@ -182,6 +182,7 @@ source_set("status_builder") {
   deps = [
     ":status",
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/pb",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]

@@ -32,21 +32,6 @@ using ::google::protobuf::RepeatedPtrField;
 
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
-namespace {
-
-Status FromStatus(const cobalt::util::Status& status) {
-  switch (status.error_code()) {
-    case cobalt::util::StatusCode::OK:
-      return kOK;
-    case cobalt::util::StatusCode::INVALID_ARGUMENT:
-      return kInvalidArguments;
-    default:
-      return kOther;
-  }
-}
-
-}  // namespace
-
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder* encoder,
     EventAggregator* event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
@@ -233,7 +218,7 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
   return ss.str();
 }
 
-void EventLogger::TraceLogFailure(const Status& status, const EventRecord& event_record,
+void EventLogger::TraceLogFailure(const util::Status& status, const EventRecord& event_record,
                                   const std::string& trace, const ReportDefinition& report) {
   if (!event_record.metric()->meta_data().also_log_locally()) {
     return;
@@ -256,8 +241,8 @@ void EventLogger::TraceLogSuccess(const EventRecord& event_record, const std::st
             << trace;
 }
 
-Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
-                        const std::chrono::system_clock::time_point& event_timestamp) {
+util::Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
+                              const std::chrono::system_clock::time_point& event_timestamp) {
   TRACE_DURATION("cobalt_core", "EventLogger::Log", "metric_id", event_record->metric()->id());
 
   FinalizeEvent(event_record.get(), event_timestamp);
@@ -272,7 +257,7 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
                             << event_record->metric()->meta_data().max_release_stage()
                             << ") is lower than the device's current release_stage: "
                             << system_data_->release_stage();
-      return kOK;
+      return util::Status::OK;
     }
   }
 
@@ -289,20 +274,18 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
   // useful information.
   auto trace = TraceEvent(*event_record);
 
-  Status status;
+  util::Status status;
   if (IsOnePointOne()) {
-    const cobalt::util::Status cobalt_status = local_aggregation()->AddEvent(*event_record);
-    status = FromStatus(cobalt_status);
-    if (!cobalt_status.ok()) {
-      LOG(ERROR) << "Error occurred while locally aggregating event: "
-                 << cobalt_status.error_message();
+    status = local_aggregation()->AddEvent(*event_record);
+    if (!status.ok()) {
+      LOG(ERROR) << "Error occurred while locally aggregating event: " << status;
       TraceLogFailure(status, *event_record, trace, event_record->metric()->reports(0));
       return status;
     }
   } else {
     for (const auto& report : event_record->metric()->reports()) {
       status = MaybeUpdateLocalAggregation(report, *event_record);
-      if (status != kOK) {
+      if (!status.ok()) {
         TraceLogFailure(status, *event_record, trace, report);
         return status;
       }
@@ -317,7 +300,7 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
       // loop.
       bool may_invalidate = ++report_index == num_reports;
       status = MaybeGenerateImmediateObservation(report, may_invalidate, event_record.get());
-      if (status != kOK) {
+      if (!status.ok()) {
         TraceLogFailure(status, *event_record, trace, report);
         return status;
       }
@@ -325,23 +308,27 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
   }
 
   TraceLogSuccess(*event_record, trace);
-  return kOK;
+  return util::Status::OK;
 }
 
-Status EventLogger::PrepareAndValidateEvent(uint32_t metric_id,
-                                            MetricDefinition::MetricType expected_type,
-                                            EventRecord* event_record) {
+util::Status EventLogger::PrepareAndValidateEvent(uint32_t metric_id,
+                                                  MetricDefinition::MetricType expected_type,
+                                                  EventRecord* event_record) {
   if (event_record->metric() == nullptr) {
-    LOG(ERROR) << "There is no metric with ID '" << metric_id << "' registered "
-               << "in project '" << event_record->project_context()->FullyQualifiedName() << "'.";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Metric with ID `")
+        .AppendMsg(metric_id)
+        .AppendMsg("` was not found in the project.")
+        .WithContexts(*event_record)
+        .LogError()
+        .Build();
   }
   if (event_record->metric()->metric_type() != expected_type) {
-    LOG(ERROR) << "Metric "
-               << event_record->project_context()->FullMetricName(*event_record->metric())
-               << " is not of type " << expected_type << " instead it is of type "
-               << event_record->metric()->metric_type() << ".";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Metric is of incorrect type")
+        .WithContexts(*event_record)
+        .WithContext("expected_type", expected_type)
+        .WithContext("found_type", event_record->metric()->metric_type())
+        .LogError()
+        .Build();
   }
   return ValidateEvent(*event_record);
 }
@@ -355,11 +342,13 @@ void EventLogger::FinalizeEvent(EventRecord* event_record,
   event_record->event()->set_hour_id(TimeToHourId(now, event_record->metric()->time_zone_policy()));
 }
 
-Status EventLogger::ValidateEvent(const EventRecord& /*event_record*/) { return kOK; }
+util::Status EventLogger::ValidateEvent(const EventRecord& /*event_record*/) {
+  return util::Status::OK;
+}
 
-Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
-                                       const RepeatedField<uint32_t>& event_codes,
-                                       const std::string& full_metric_name) {
+util::Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
+                                             const RepeatedField<uint32_t>& event_codes,
+                                             const std::string& full_metric_name) {
   // Special case: Users of the version of the Log*() method that takes
   // a single event code as opposed to a vector of event codes use the
   // convention of passing a zero value for the single event code in the
@@ -377,16 +366,20 @@ Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
   // single zero value to the Encoder: It will produce the same Observation
   // whether or not we do.
   if (metric.metric_dimensions_size() == 0 && event_codes.size() == 1 && event_codes.Get(0) == 0) {
-    return kOK;
+    return util::Status::OK;
   }
   // When new dimensions are added to a metric, they can only be appended, not deleted or inserted.
   // Because of this, and because metric definitions may change before the matching code does, we
   // want to accept events where fewer than the expected number of event_codes have been provided.
   if (event_codes.size() > metric.metric_dimensions_size()) {
-    LOG(ERROR) << "The number of event_codes given, " << event_codes.size()
-               << ", is more than the number of metric_dimensions, "
-               << metric.metric_dimensions_size() << ", for metric " << full_metric_name << ".";
-    return kInvalidArguments;
+    return util::StatusBuilder(
+               util::StatusCode::INVALID_ARGUMENT,
+               "The number of event codes given is more than the number of metric dimensions")
+        .WithContext("event_codes.size()", event_codes.size())
+        .WithContext("metric_dimensions", metric.metric_dimensions_size())
+        .WithContext("Metric", full_metric_name)
+        .LogError()
+        .Build();
   }
   for (int i = 0; i < event_codes.size(); i++) {
     const auto& dim = metric.metric_dimensions(i);
@@ -401,10 +394,15 @@ Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
     //    maps to one of the values in the event_code map.
     if (dim.max_event_code() > 0) {
       if (code > dim.max_event_code()) {
-        LOG(ERROR) << "The event_code given for dimension " << i << ", " << code
-                   << ", exceeds the max_event_code for that dimension, " << dim.max_event_code()
-                   << ", for metric " << full_metric_name;
-        return kInvalidArguments;
+        return util::StatusBuilder(
+                   util::StatusCode::INVALID_ARGUMENT,
+                   "The given event_code exceeds the max_event_code for that dimension")
+            .WithContext("Dimension", i)
+            .WithContext("given event_code", code)
+            .WithContext("max_event_code", dim.max_event_code())
+            .WithContext("Metric", full_metric_name)
+            .LogError()
+            .Build();
       }
     } else {
       bool valid = false;
@@ -416,47 +414,55 @@ Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
       }
 
       if (!valid) {
-        LOG(ERROR) << "The event_code given for dimension " << i << ", " << code
-                   << ", is not a valid event code for that dimension."
-                   << ". You must either define this event code in"
-                      " the metric_dimension, or set max_event_code >= "
-                   << code << ", for metric " << full_metric_name;
-        return kInvalidArguments;
+        return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT)
+            .AppendMsg(
+                "The given event_code is not a valid event code for that dimension. You "
+                "must either define this event code in the metric_dimension, or set the "
+                "max_event_code >= ")
+            .AppendMsg(code)
+            .WithContext("Dimension", i)
+            .WithContext("given event_code", code)
+            .WithContext("max_event_code", dim.max_event_code())
+            .WithContext("Metric", full_metric_name)
+            .LogError()
+            .Build();
       }
     }
   }
-  return kOK;
+  return util::Status::OK;
 }
 
 // The default implementation of MaybeUpdateLocalAggregation does nothing
 // and returns OK.
-Status EventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& /*report*/,
-                                                const EventRecord& /*event_record*/) {
+util::Status EventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& /*report*/,
+                                                      const EventRecord& /*event_record*/) {
   // In Cobalt 1.1 calling MaybeUpdateLocalAggregation is considered an error.
   if (IsOnePointOne()) {
-    return kOther;
+    return util::Status(util::StatusCode::UNIMPLEMENTED,
+                        "MaybeUpdateLocalAggregation is not available in Cobalt 1.1");
   }
-  return kOK;
+  return util::Status::OK;
 }
 
-Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& report,
-                                                      bool may_invalidate,
-                                                      EventRecord* event_record) {
+util::Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& report,
+                                                            bool may_invalidate,
+                                                            EventRecord* event_record) {
   TRACE_DURATION("cobalt_core", "EventLogger::MaybeGenerateImmediateObservation");
   // In Cobalt 1.1 calling MaybeGenerateImmediateObservation is considered an error.
   if (IsOnePointOne()) {
-    return kOther;
+    return util::Status(util::StatusCode::UNIMPLEMENTED,
+                        "MaybeGenerateImmediateObservation is not available in Cobalt 1.1");
   }
 
   auto encoder_result = MaybeEncodeImmediateObservation(report, may_invalidate, event_record);
   if (!encoder_result.status.ok()) {
-    return logger::StatusFromUtilStatus(encoder_result.status);
+    return encoder_result.status;
   }
   if (encoder_result.observation == nullptr) {
-    return kOK;
+    return util::Status::OK;
   }
-  return StatusFromUtilStatus(observation_writer_->WriteObservation(
-      encoder_result.observation, std::move(encoder_result.metadata), false));
+  return observation_writer_->WriteObservation(encoder_result.observation,
+                                               std::move(encoder_result.metadata), false);
 }
 
 // The default implementation of MaybeEncodeImmediateObservation does
@@ -476,7 +482,7 @@ Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
   Encoder::Result encoder_result;
   encoder_result.status =
       util::StatusBuilder(
-          util::StatusCode::OUT_OF_RANGE,
+          util::StatusCode::FAILED_PRECONDITION,
           "Invalid Cobalt config: Report is not of an appropriate type for the metric type.")
           .WithContexts(report)
           .WithContext("Metric", full_metric_name)
@@ -487,26 +493,30 @@ Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
 
 /////////////// EventOccurredEventLogger method implementations ///////////////////
 
-Status EventOccurredEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status EventOccurredEventLogger::ValidateEvent(const EventRecord& event_record) {
   CHECK(event_record.event()->has_event_occurred_event());
   if (event_record.metric()->metric_dimensions_size() != 1) {
-    LOG(ERROR) << "The Metric "
-               << event_record.project_context()->FullMetricName(*event_record.metric())
-               << " has the wrong number of metric_dimensions. A metric of "
-                  "type EVENT_OCCURRED must have exactly one metric_dimension.";
-    return kInvalidConfig;
+    return util::StatusBuilder(
+               util::StatusCode::OUT_OF_RANGE,
+               "The metric has the wrong number of metric_dimensions. A metric of type "
+               "EVENT_OCCURRED must have exactly one metric_dimension.")
+        .WithContexts(event_record)
+        .LogError()
+        .Build();
   }
 
   const auto& event_occurred_event = event_record.event()->event_occurred_event();
   if (event_occurred_event.event_code() >
       event_record.metric()->metric_dimensions(0).max_event_code()) {
-    LOG(ERROR) << "The event_code " << event_occurred_event.event_code() << " exceeds "
-               << event_record.metric()->metric_dimensions(0).max_event_code()
-               << ", the max_event_code for Metric "
-               << event_record.project_context()->FullMetricName(*event_record.metric()) << ".";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT)
+        .AppendMsg("The given event_code exceeds the max_event_code for this metric")
+        .WithContexts(event_record)
+        .WithContext("given_event_code", event_occurred_event.event_code())
+        .WithContext("max_event_code", event_record.metric()->metric_dimensions(0).max_event_code())
+        .LogError()
+        .Build();
   }
-  return kOK;
+  return util::Status::OK;
 }
 
 Encoder::Result EventOccurredEventLogger::MaybeEncodeImmediateObservation(
@@ -539,21 +549,20 @@ Encoder::Result EventOccurredEventLogger::MaybeEncodeImmediateObservation(
   }
 }
 
-Status EventOccurredEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                             const EventRecord& event_record) {
+util::Status EventOccurredEventLogger::MaybeUpdateLocalAggregation(
+    const ReportDefinition& report, const EventRecord& event_record) {
   switch (report.report_type()) {
     case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-      return StatusFromUtilStatus(
-          event_aggregator()->AddUniqueActivesEvent(report.id(), event_record));
+      return event_aggregator()->AddUniqueActivesEvent(report.id(), event_record);
     }
     default:
-      return kOK;
+      return util::Status::OK;
   }
 }
 
 ///////////// EventCountEventLogger method implementations //////////////////////////
 
-Status EventCountEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status EventCountEventLogger::ValidateEvent(const EventRecord& event_record) {
   CHECK(event_record.metric());
   const auto& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->event_count_event().event_code(),
@@ -593,16 +602,15 @@ Encoder::Result EventCountEventLogger::MaybeEncodeImmediateObservation(
   }
 }
 
-Status EventCountEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                          const EventRecord& event_record) {
+util::Status EventCountEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                                const EventRecord& event_record) {
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return StatusFromUtilStatus(
-          event_aggregator()->AddEventCountEvent(report.id(), event_record));
+      return event_aggregator()->AddEventCountEvent(report.id(), event_record);
     }
     default:
-      return kOK;
+      return util::Status::OK;
   }
 }
 
@@ -655,23 +663,22 @@ int64_t ElapsedTimeEventLogger::IntValue(const Event& event) {
   return event.elapsed_time_event().elapsed_micros();
 }
 
-Status ElapsedTimeEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status ElapsedTimeEventLogger::ValidateEvent(const EventRecord& event_record) {
   CHECK(event_record.metric());
   const auto& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->elapsed_time_event().event_code(),
                             event_record.project_context()->FullMetricName(metric));
 }
 
-Status ElapsedTimeEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                           const EventRecord& event_record) {
+util::Status ElapsedTimeEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                                 const EventRecord& event_record) {
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return StatusFromUtilStatus(
-          event_aggregator()->AddElapsedTimeEvent(report.id(), event_record));
+      return event_aggregator()->AddElapsedTimeEvent(report.id(), event_record);
     }
     default:
-      return kOK;
+      return util::Status::OK;
   }
 }
 
@@ -692,22 +699,22 @@ int64_t FrameRateEventLogger::IntValue(const Event& event) {
   return event.frame_rate_event().frames_per_1000_seconds();
 }
 
-Status FrameRateEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status FrameRateEventLogger::ValidateEvent(const EventRecord& event_record) {
   CHECK(event_record.metric());
   const auto& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->frame_rate_event().event_code(),
                             event_record.project_context()->FullMetricName(metric));
 }
 
-Status FrameRateEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                         const EventRecord& event_record) {
+util::Status FrameRateEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                               const EventRecord& event_record) {
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return StatusFromUtilStatus(event_aggregator()->AddFrameRateEvent(report.id(), event_record));
+      return event_aggregator()->AddFrameRateEvent(report.id(), event_record);
     }
     default:
-      return kOK;
+      return util::Status::OK;
   }
 }
 
@@ -727,29 +734,28 @@ int64_t MemoryUsageEventLogger::IntValue(const Event& event) {
   return event.memory_usage_event().bytes();
 }
 
-Status MemoryUsageEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status MemoryUsageEventLogger::ValidateEvent(const EventRecord& event_record) {
   CHECK(event_record.metric());
   const auto& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->memory_usage_event().event_code(),
                             event_record.project_context()->FullMetricName(metric));
 }
 
-Status MemoryUsageEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                           const EventRecord& event_record) {
+util::Status MemoryUsageEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
+                                                                 const EventRecord& event_record) {
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return StatusFromUtilStatus(
-          event_aggregator()->AddMemoryUsageEvent(report.id(), event_record));
+      return event_aggregator()->AddMemoryUsageEvent(report.id(), event_record);
     }
     default:
-      return kOK;
+      return util::Status::OK;
   }
 }
 
 ///////////// IntHistogramEventLogger method implementations ///////////////////
 
-Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
   CHECK(event_record.event()->has_int_histogram_event());
   const auto& int_histogram_event = event_record.event()->int_histogram_event();
   CHECK(event_record.metric());
@@ -757,15 +763,17 @@ Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
 
   auto status = ValidateEventCodes(metric, int_histogram_event.event_code(),
                                    event_record.project_context()->FullMetricName(metric));
-  if (status != kOK) {
+  if (!status.ok()) {
     return status;
   }
 
   if (!metric.has_int_buckets()) {
-    LOG(ERROR) << "Invalid Cobalt config: Metric "
-               << event_record.project_context()->FullMetricName(metric)
-               << " does not have an |int_buckets| field set.";
-    return kInvalidConfig;
+    return util::StatusBuilder(
+               util::StatusCode::FAILED_PRECONDITION,
+               "Invalid Cobalt config: Metric does not have an |int_buckets| field set.")
+        .WithContexts(event_record)
+        .LogError()
+        .Build();
   }
   const auto& int_buckets = metric.int_buckets();
   uint32_t num_valid_buckets;
@@ -776,12 +784,15 @@ Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
     case IntegerBuckets::kLinear:
       num_valid_buckets = int_buckets.linear().num_buckets();
       break;
-    case IntegerBuckets::BUCKETS_NOT_SET:
-      LOG(ERROR) << "Invalid Cobalt config: Metric "
-                 << event_record.project_context()->FullMetricName(metric)
-                 << " has an invalid |int_buckets| field. Either exponential "
-                    "or linear buckets must be specified.";
-      return kInvalidConfig;
+    case IntegerBuckets::BUCKETS_NOT_SET: {
+      return util::StatusBuilder(
+                 util::StatusCode::FAILED_PRECONDITION,
+                 "Invalid Cobalt config: Metric has an invalid |int_buckets| field. Either "
+                 "exponential or linear buckets must be specified.")
+          .WithContexts(event_record)
+          .LogError()
+          .Build();
+    }
   }
 
   // In addition to the specified num_buckets, there are the underflow and
@@ -791,15 +802,18 @@ Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
   int num_provided_buckets = int_histogram_event.buckets_size();
   for (int i = 0; i < num_provided_buckets; i++) {
     if (int_histogram_event.buckets(i).index() >= num_valid_buckets) {
-      LOG(ERROR) << "The provided histogram is invalid. The index value of "
-                 << int_histogram_event.buckets(i).index() << " in position " << i
-                 << " is out of bounds for Metric "
-                 << event_record.project_context()->FullMetricName(metric) << ".";
-      return kInvalidArguments;
+      return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                                 "The provided histogram is invalid. The index value is out of "
+                                 "bounds for the Metric")
+          .WithContexts(event_record)
+          .WithContext("given index", int_histogram_event.buckets(i).index())
+          .WithContext("index position", i)
+          .LogError()
+          .Build();
     }
   }
 
-  return kOK;
+  return util::Status::OK;
 }
 
 Encoder::Result IntHistogramEventLogger::MaybeEncodeImmediateObservation(
@@ -834,16 +848,20 @@ Encoder::Result IntHistogramEventLogger::MaybeEncodeImmediateObservation(
 
 ///////////// OccurrenceEventLogger method implementations //////////////////////////
 
-Status OccurrenceEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status OccurrenceEventLogger::ValidateEvent(const EventRecord& event_record) {
   if (!event_record.event()->has_occurrence_event()) {
-    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
-                  "OccurrenceEvent, but instead found "
-               << event_record.event()->type_case();
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                               "The provided event is invalid, expected it to contain an event "
+                               "type of OccurredEvent")
+        .WithContexts(event_record, event_record.event()->type_case())
+        .LogError()
+        .Build();
   }
   if (event_record.metric() == nullptr) {
-    LOG(ERROR) << "The provided event is missing a metric";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                               "The provided event is missing a metric")
+        .LogError()
+        .Build();
   }
   const MetricDefinition& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->occurrence_event().event_code(),
@@ -852,16 +870,20 @@ Status OccurrenceEventLogger::ValidateEvent(const EventRecord& event_record) {
 
 ///////////// IntegerEventLogger method implementations //////////////////////////
 
-Status IntegerEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status IntegerEventLogger::ValidateEvent(const EventRecord& event_record) {
   if (!event_record.event()->has_integer_event()) {
-    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
-                  "IntegerEvent, but instead found "
-               << event_record.event()->type_case();
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                               "The provided event is invalid, expected it to contain an event "
+                               "type of IntegerEvent")
+        .WithContexts(event_record.event()->type_case(), event_record)
+        .LogError()
+        .Build();
   }
   if (event_record.metric() == nullptr) {
-    LOG(ERROR) << "The provided event is missing a metric";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                               "The provided event is missing a metric")
+        .LogError()
+        .Build();
   }
   const MetricDefinition& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->integer_event().event_code(),
@@ -870,32 +892,39 @@ Status IntegerEventLogger::ValidateEvent(const EventRecord& event_record) {
 
 ///////////// IntegerHistogramEventLogger method implementations //////////////////////////
 
-Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
   if (!event_record.event()->has_integer_histogram_event()) {
-    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
-                  "IntegerHistogramEvent, but instead found "
-               << event_record.event()->type_case();
-    return kInvalidArguments;
+    return util::StatusBuilder(
+               util::StatusCode::INVALID_ARGUMENT,
+               "The provided event is invalid, expected it to contain an event type of "
+               "IntegerHistogramEvent")
+        .WithContexts(event_record.event()->type_case(), event_record)
+        .LogError()
+        .Build();
   }
   const IntegerHistogramEvent& integer_histogram_event =
       event_record.event()->integer_histogram_event();
   if (event_record.metric() == nullptr) {
-    LOG(ERROR) << "The provided event is missing a metric";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                               "The provided event is missing a metric")
+        .LogError()
+        .Build();
   }
   const MetricDefinition& metric = *(event_record.metric());
 
   auto status = ValidateEventCodes(metric, integer_histogram_event.event_code(),
                                    event_record.project_context()->FullMetricName(metric));
-  if (status != kOK) {
+  if (!status.ok()) {
     return status;
   }
 
   if (!metric.has_int_buckets()) {
-    LOG(ERROR) << "Invalid Cobalt config: Metric "
-               << event_record.project_context()->FullMetricName(metric)
-               << " does not have an |int_buckets| field set.";
-    return kInvalidConfig;
+    return util::StatusBuilder(
+               util::StatusCode::FAILED_PRECONDITION,
+               "Invalid Cobalt config: Metric does not have an |int_buckets| field set.")
+        .WithContext("Metric", event_record.project_context()->FullMetricName(metric))
+        .LogError()
+        .Build();
   }
   const IntegerBuckets& int_buckets = metric.int_buckets();
   uint32_t num_valid_buckets;
@@ -906,12 +935,15 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
     case IntegerBuckets::kLinear:
       num_valid_buckets = int_buckets.linear().num_buckets();
       break;
-    case IntegerBuckets::BUCKETS_NOT_SET:
-      LOG(ERROR) << "Invalid Cobalt config: Metric "
-                 << event_record.project_context()->FullMetricName(metric)
-                 << " has an invalid |int_buckets| field. Either exponential "
-                    "or linear buckets must be specified.";
-      return kInvalidConfig;
+    case IntegerBuckets::BUCKETS_NOT_SET: {
+      return util::StatusBuilder(
+                 util::StatusCode::FAILED_PRECONDITION,
+                 "Invalid Cobalt config: Metric has an invalid |int_buckets| field. Either "
+                 "exponential or linear buckets must be specified.")
+          .WithContext("Metric", event_record.project_context()->FullMetricName(metric))
+          .LogError()
+          .Build();
+    }
   }
 
   // In addition to the specified num_buckets, there are the underflow and
@@ -921,29 +953,36 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
   int num_provided_buckets = integer_histogram_event.buckets_size();
   for (int i = 0; i < num_provided_buckets; ++i) {
     if (integer_histogram_event.buckets(i).index() >= num_valid_buckets) {
-      LOG(ERROR) << "The provided histogram is invalid. The index value of "
-                 << integer_histogram_event.buckets(i).index() << " in position " << i
-                 << " is out of bounds for Metric "
-                 << event_record.project_context()->FullMetricName(metric) << ".";
-      return kInvalidArguments;
+      return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                                 "The provided histogram is invalid. The index value is out of "
+                                 "bounds for the Metric")
+          .WithContext("Metric", event_record.project_context()->FullMetricName(metric))
+          .WithContext("index_value", integer_histogram_event.buckets(i).index())
+          .WithContext("position", i)
+          .LogError()
+          .Build();
     }
   }
 
-  return kOK;
+  return util::Status::OK;
 }
 
 ///////////// StringEventLogger method implementations //////////////////////////
 
-Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
+util::Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
   if (!event_record.event()->has_string_event()) {
-    LOG(ERROR) << "The provided event is invalid, expected it to contain an event type of "
-                  "StringEvent, but instead found "
-               << event_record.event()->type_case();
-    return kInvalidArguments;
+    return util::StatusBuilder(
+               util::StatusCode::INVALID_ARGUMENT,
+               "The provided event is invalid, expected it to contain an event type of StringEvent")
+        .WithContexts(event_record.event()->type_case(), event_record)
+        .LogError()
+        .Build();
   }
   if (event_record.metric() == nullptr) {
-    LOG(ERROR) << "The provided event is missing a metric";
-    return kInvalidArguments;
+    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                               "The provided event is missing a metric")
+        .LogError()
+        .Build();
   }
   const MetricDefinition& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->string_event().event_code(),
@@ -952,9 +991,9 @@ Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
 
 /////////////// CustomEventLogger method implementations ///////////////////////
 
-Status CustomEventLogger::ValidateEvent(const EventRecord& /*event_record*/) {
+util::Status CustomEventLogger::ValidateEvent(const EventRecord& /*event_record*/) {
   // TODO(fxbug.dev/87108): Add proto validation.
-  return kOK;
+  return util::Status::OK;
 }
 
 Encoder::Result CustomEventLogger::MaybeEncodeImmediateObservation(const ReportDefinition& report,

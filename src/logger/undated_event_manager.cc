@@ -129,7 +129,8 @@ Status UndatedEventManager::FlushSavedRecord(
   if (event_logger == nullptr) {
     return Status::kInvalidArguments;
   }
-  return event_logger->Log(std::move(saved_record->event_record), event_timestamp);
+  return StatusFromUtilStatus(
+      event_logger->Log(std::move(saved_record->event_record), event_timestamp));
 }
 
 int UndatedEventManager::NumSavedEvents() const {
