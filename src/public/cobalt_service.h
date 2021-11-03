@@ -27,6 +27,7 @@
 #include "src/public/cobalt_service_interface.h"
 #include "src/public/diagnostics_interface.h"
 #include "src/public/lib/http_client.h"
+#include "src/public/lib/report_spec.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/system_data.h"
 #include "src/uploader/shipping_manager.h"
@@ -101,7 +102,7 @@ class CobaltService : public CobaltServiceInterface {
   }
 
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<ReportSpec> &report_specs) const override {
+      const std::vector<lib::ReportSpec> &report_specs) const override {
     return observation_store_->num_observations_added_for_reports(report_specs);
   }
 

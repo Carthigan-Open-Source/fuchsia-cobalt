@@ -15,6 +15,7 @@ source_set("fake_cobalt_service") {
     "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/public:cobalt_config",
     "$cobalt_root/src/public:cobalt_service_interface",
+    "$cobalt_root/src/public/lib:report_spec",
     "$cobalt_root/src/system_data",
     "$cobalt_root/src/system_data:fake_system_data",
   ]

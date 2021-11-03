@@ -9,3 +9,7 @@ source_set("http_client") {
 source_set("clock_interfaces") {
   sources = [ "clock_interfaces.h" ]
 }
+
+source_set("report_spec") {
+  sources = [ "report_spec.h" ]
+}

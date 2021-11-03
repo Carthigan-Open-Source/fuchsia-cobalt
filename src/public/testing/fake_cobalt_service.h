@@ -16,6 +16,7 @@
 #include "src/logger/project_context.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
+#include "src/public/lib/report_spec.h"
 #include "src/system_data/fake_system_data.h"
 #include "src/system_data/system_data.h"
 
@@ -86,7 +87,7 @@ class FakeCobaltService : public CobaltServiceInterface {
   [[nodiscard]] uint64_t num_observations_added() const override { return 0; }
 
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<ReportSpec>& report_specs) const override {
+      const std::vector<lib::ReportSpec>& report_specs) const override {
     return {};
   }
 

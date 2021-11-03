@@ -54,8 +54,8 @@ source_set("observation_store") {
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/util:encrypted_message_util",
     "$cobalt_root/src/pb",
-    "$cobalt_root/src/public:cobalt_service_interface",
     "$cobalt_root/src/public:diagnostics_interface",
+    "$cobalt_root/src/public/lib:report_spec",
   ]
 }
 

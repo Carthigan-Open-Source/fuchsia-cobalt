@@ -6,9 +6,12 @@
 #define COBALT_SRC_PUBLIC_DIAGNOSTICS_INTERFACE_H_
 
 #include "src/lib/util/status.h"
-#include "src/public/cobalt_service_interface.h"
+#include "src/public/lib/report_spec.h"
 
 namespace cobalt {
+
+// TODO(fxbug.dev/49715): remove this once Fuchsia has migrated to use the lib version.
+using ReportSpec = lib::ReportSpec;
 
 // Interface for receiving diagnostic information about the functioning of the Cobalt Core library.
 class DiagnosticsInterface {
@@ -24,8 +27,9 @@ class DiagnosticsInterface {
   // Called when the Cobalt local Observation Store is updated.
   //
   // |status| is the result of the attempt.
-  virtual void ObservationStoreUpdated(const std::map<ReportSpec, uint64_t>& num_obs_per_report,
-                                       int64_t store_byte_count, int64_t max_store_bytes) = 0;
+  virtual void ObservationStoreUpdated(
+      const std::map<lib::ReportSpec, uint64_t>& num_obs_per_report, int64_t store_byte_count,
+      int64_t max_store_bytes) = 0;
 };
 
 }  // namespace cobalt
