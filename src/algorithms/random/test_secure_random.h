@@ -13,8 +13,8 @@ namespace cobalt {
 // An insecure implementation of SecureBitGeneratorInterface to be used for tests only.
 class TestSecureRandomNumberGenerator : public SecureBitGeneratorInterface<uint32_t> {
  public:
-  TestSecureRandomNumberGenerator() { engine_ = std::mt19937(rd_()); };
-  explicit TestSecureRandomNumberGenerator(uint32_t seed) { engine_ = std::mt19937(seed); };
+  TestSecureRandomNumberGenerator() { engine_ = std::mt19937(rd_()); }
+  explicit TestSecureRandomNumberGenerator(uint32_t seed) { engine_ = std::mt19937(seed); }
   result_type operator()() override { return static_cast<uint32_t>(engine_()); }
 
  private:
