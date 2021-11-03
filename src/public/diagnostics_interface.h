@@ -5,6 +5,8 @@
 #ifndef COBALT_SRC_PUBLIC_DIAGNOSTICS_INTERFACE_H_
 #define COBALT_SRC_PUBLIC_DIAGNOSTICS_INTERFACE_H_
 
+#include <map>
+
 #include "src/lib/util/status.h"
 #include "src/public/lib/report_spec.h"
 

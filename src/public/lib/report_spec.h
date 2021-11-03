@@ -5,6 +5,10 @@
 #ifndef COBALT_SRC_PUBLIC_LIB_REPORT_SPEC_H_
 #define COBALT_SRC_PUBLIC_LIB_REPORT_SPEC_H_
 
+#include <stdint.h>
+
+#include <tuple>
+
 namespace cobalt::lib {
 
 // A specification to identify a single Cobalt report.
