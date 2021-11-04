@@ -49,7 +49,7 @@ std::string DebugString(const ValuePart& value) {
 // q = prob_1_stays_1
 util::Status FlipBits(Prob0Becomes1 p, Prob1Stays1 q, crypto::Random* random, std::string* data) {
   if (p.get() <= 0.0 && q.get() >= 1.0) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   TRACE_DURATION("cobalt_core", "FlipBits", "sz", data->size());
@@ -65,7 +65,7 @@ util::Status FlipBits(Prob0Becomes1 p, Prob1Stays1 q, crypto::Random* random, st
     data->at(i) = static_cast<char>((p_mask[i] & ~data->at(i)) | (q_mask[i] & data->at(i)));
   }
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 constexpr uint32_t kBitsPerByte = 8;
@@ -110,7 +110,7 @@ util::Status BasicRapporEncoder::Encode(const ValuePart& value,
   }
 
   observation_out->set_data(data);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status BasicRapporEncoder::EncodeNullObservation(BasicRapporObservation* observation_out) {
@@ -125,7 +125,7 @@ util::Status BasicRapporEncoder::EncodeNullObservation(BasicRapporObservation* o
     return status;
   }
   observation_out->set_data(data);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 // Initialize |data| to a string of all zero bytes.
@@ -143,7 +143,7 @@ util::Status BasicRapporEncoder::InitializeObservationData(std::string* data) {
   uint32_t num_bits = config_->num_bits();
   uint32_t num_bytes = (num_bits + kBitsPerByte - 1) / kBitsPerByte;
   *data = std::string(num_bytes, static_cast<char>(0));
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace cobalt::rappor

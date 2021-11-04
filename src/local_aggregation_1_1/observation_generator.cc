@@ -98,7 +98,7 @@ util::Status ObservationGenerator::GenerateObservations(
     return GenerateObservationsOnce(utc, local);
   }
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
@@ -145,7 +145,7 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
   metadata_builder_->CleanupBefore(kOneDay * kBackfillManagerDays + kOneDay * WindowSize_MAX +
                                    kOneDay);
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
@@ -180,7 +180,7 @@ util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
     procedure->SetLastTimeInfo(report_aggregate, time_info);
   }
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace cobalt::local_aggregation

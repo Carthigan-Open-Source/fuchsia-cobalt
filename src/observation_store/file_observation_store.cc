@@ -81,7 +81,7 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
 util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation> observation,
                                                     std::unique_ptr<ObservationMetadata> metadata) {
   if (IsDisabled()) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   TRACE_DURATION("cobalt_core", "FileObservationStore::StoreObservation");
@@ -187,7 +187,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
                                     static_cast<int64_t>(estimated_new_byte_count),
                                     static_cast<int64_t>(max_bytes_total_));
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 bool FileObservationStore::FinalizeActiveFile(

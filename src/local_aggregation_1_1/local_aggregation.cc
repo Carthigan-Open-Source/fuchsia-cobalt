@@ -34,7 +34,7 @@ LocalAggregation::LocalAggregation(
 
 util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
   if (IsDisabled()) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   CB_ASSIGN_OR_RETURN(

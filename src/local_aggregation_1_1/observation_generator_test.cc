@@ -149,7 +149,7 @@ class TestObservationStoreWriter : public observation_store::ObservationStoreWri
   util::Status StoreObservation(std::unique_ptr<observation_store::StoredObservation> observation,
                                 std::unique_ptr<ObservationMetadata> metadata) override {
     watcher_(std::move(observation), std::move(metadata));
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
  private:

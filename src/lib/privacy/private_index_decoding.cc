@@ -12,7 +12,7 @@ util::Status ValidateIndexAsNumericValue(uint64_t index, uint64_t num_index_poin
     return util::Status(util::INVALID_ARGUMENT,
                         "index is greater than or equal to num_index_points.");
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
@@ -23,14 +23,14 @@ util::Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
     return util::Status(util::INVALID_ARGUMENT,
                         "index is greater than or equal to 2 * num_index_points.");
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status ValidateIndexAsHistogramBucketIndex(uint32_t index, uint32_t max_bucket_index) {
   if (index > max_bucket_index) {
     return util::Status(util::INVALID_ARGUMENT, "index is greater than the maximum bucket index.");
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace
@@ -43,7 +43,7 @@ util::Status DecodePrivateIndexAsEventVector(
       logger::EventVectorFromIndex(index, metric_dimensions);
   if (decoded_event_vector.ok()) {
     *event_vector = decoded_event_vector.ValueOrDie();
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
   return decoded_event_vector.status();
 }
@@ -61,7 +61,7 @@ util::Status DecodePrivateIndexAsInteger(
     return decode_as_double;
   }
   *integer_value = static_cast<int64_t>(double_value);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status DecodePrivateIndexAsDouble(
@@ -85,7 +85,7 @@ util::Status DecodePrivateIndexAsDouble(
   }
   *double_value = DoubleFromIndex(value_index, static_cast<double>(min_value),
                                   static_cast<double>(max_value), num_index_points);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 cobalt::util::Status DecodePrivateIndexAsSumOrCount(
@@ -111,7 +111,7 @@ cobalt::util::Status DecodePrivateIndexAsSumOrCount(
     }
     (*sum_or_count).type = SumOrCount::COUNT;
     (*sum_or_count).count = CountFromIndex(value_index, max_count, num_index_points);
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   if (util::Status validate_value_index =
@@ -121,7 +121,7 @@ cobalt::util::Status DecodePrivateIndexAsSumOrCount(
   }
   (*sum_or_count).type = SumOrCount::SUM;
   (*sum_or_count).sum = IntegerFromIndex(value_index, min_value, max_value, num_index_points);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status DecodePrivateIndexAsHistogramBucketIndex(
@@ -145,7 +145,7 @@ util::Status DecodePrivateIndexAsHistogramBucketIndex(
     return validate_bucket_index;
   }
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
@@ -172,7 +172,7 @@ util::Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     return validate_bucket_index;
   }
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace cobalt

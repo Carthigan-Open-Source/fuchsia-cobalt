@@ -50,7 +50,7 @@ util::Status ObservationWriter::WriteObservation(const std::unique_ptr<Observati
   if (update_recipient_) {
     update_recipient_->NotifyObservationsAdded();
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace cobalt::logger

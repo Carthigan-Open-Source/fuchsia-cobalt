@@ -164,7 +164,7 @@ void ConvertWindowSizesToAggregationDays(LocalAggregateStore* store) {
 util::Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
   ConvertWindowSizesToAggregationDays(store);
   store->set_version(kCurrentLocalAggregateStoreVersion);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace
@@ -274,7 +274,7 @@ util::Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& proje
     }
     (*locked->empty_local_aggregate_store.mutable_by_report_key())[key] = empty_report_aggregates;
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status AggregateStore::SetActive(
@@ -282,7 +282,7 @@ util::Status AggregateStore::SetActive(
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t metric_id, uint32_t report_id, uint64_t event_code, uint32_t day_index) {
   if (is_disabled_) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
   std::string key;
   if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &key)) {
@@ -314,7 +314,7 @@ util::Status AggregateStore::SetActive(
         .mutable_by_day_index())[day_index]
       .mutable_activity_daily_aggregate()
       ->set_activity_indicator(true);
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status AggregateStore::UpdateNumericAggregate(
@@ -323,7 +323,7 @@ util::Status AggregateStore::UpdateNumericAggregate(
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint64_t event_code, uint32_t day_index, int64_t value) {
   if (is_disabled_) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
   auto err = [&](const std::string& msg,
                  util::SourceLocation location = util::SourceLocation::current()) {
@@ -388,7 +388,7 @@ util::Status AggregateStore::BackUpLocalAggregateStore() {
     LOG(ERROR) << "Failed to back up the LocalAggregateStore with error " << status;
     return status;
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status AggregateStore::BackUpObservationHistory() {
@@ -402,7 +402,7 @@ util::Status AggregateStore::BackUpObservationHistory() {
     LOG(ERROR) << "Failed to back up the AggregatedObservationHistoryStore. " << status;
     return status;
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 ////////////////////// GarbageCollect and helper functions //////////////////
@@ -534,7 +534,7 @@ util::Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day
         continue;
     }
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
@@ -630,7 +630,7 @@ util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
         continue;
     }
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 ////////// GenerateUniqueActivesObservations and helper methods ////////////////
@@ -785,7 +785,7 @@ util::Status AggregateStore::GenerateUniqueActivesObservations(
       }
     }
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 ////////// GenerateObsFromNumericAggregates and helper methods /////////////
@@ -1067,7 +1067,7 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
         metric_ref, &report_aggregates.aggregation_config().report(), obs_day_index);
     SetReportParticipationLastGeneratedDayIndex(report_key, obs_day_index);
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 LocalAggregateStore AggregateStore::MakeNewLocalAggregateStore(uint32_t version) {
@@ -1086,7 +1086,7 @@ AggregatedObservationHistoryStore AggregateStore::MakeNewObservationHistoryStore
 util::Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
   uint32_t version = store->version();
   if (version == kCurrentLocalAggregateStoreVersion) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
   VLOG(4) << "Attempting to upgrade LocalAggregateStore from version " << version;
   switch (version) {
@@ -1107,7 +1107,7 @@ util::Status AggregateStore::MaybeUpgradeObservationHistoryStore(
     AggregatedObservationHistoryStore* store) {
   uint32_t version = store->version();
   if (version == kCurrentObservationHistoryStoreVersion) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
   return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
                              "Cannot upgrade AggregatedObservationHistoryStore from version ")

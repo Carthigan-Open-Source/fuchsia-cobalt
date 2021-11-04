@@ -330,7 +330,7 @@ Encoder::Result Encoder::NewObservationWithMetadata(MetricRef metric,
                                                     const ReportDefinition* report,
                                                     uint32_t day_index) const {
   Result result;
-  result.status = util::Status::OK;
+  result.status = util::Status::OkStatus();
   result.observation = std::make_unique<Observation>();
   result.metadata =
       metadata_builder_->Build(metric, *report, util::TimeInfo::FromDayIndex(day_index));

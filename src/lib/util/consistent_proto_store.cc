@@ -80,7 +80,7 @@ Status ConsistentProtoStore::Write(const std::string &primary_filename, const Me
   CB_RETURN_IF_ERROR(DeletePrimary(primary_filename));
   CB_RETURN_IF_ERROR(MoveOverrideToPrimary(override_filename, primary_filename));
 
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status ConsistentProtoStore::Write(const MessageLite &proto) {
@@ -97,7 +97,7 @@ Status ConsistentProtoStore::Read(const std::string &primary_filename, MessageLi
     if (istream_or.ok()) {
       auto istream = istream_or.ConsumeValueOrDie();
       if (proto->ParseFromZeroCopyStream(istream.get())) {
-        return Status::OK;
+        return Status::OkStatus();
       }
     }
   }
@@ -108,7 +108,7 @@ Status ConsistentProtoStore::Read(const std::string &primary_filename, MessageLi
                   "Unable to parse the protobuf from the store. Data is corrupt.");
   }
 
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status ConsistentProtoStore::Read(MessageLite *proto) {
@@ -121,7 +121,7 @@ Status ConsistentProtoStore::WriteToTmp(const std::string &tmp_filename, const M
   if (!proto.SerializeToZeroCopyStream(outstream.get())) {
     return Status(StatusCode::DATA_LOSS, "Unable to serialize proto to the output stream.");
   }
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status ConsistentProtoStore::MoveTmpToOverride(const std::string &tmp_filename,
@@ -132,13 +132,13 @@ Status ConsistentProtoStore::MoveTmpToOverride(const std::string &tmp_filename,
                   strerror(errno));
   }
 
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status ConsistentProtoStore::DeletePrimary(const std::string &primary_filename) {
   // If the primary file doesn't exist. We don't care.
   if (!fs_->FileExists(primary_filename)) {
-    return Status::OK;
+    return Status::OkStatus();
   }
 
   if (!fs_->Delete(primary_filename)) {
@@ -146,7 +146,7 @@ Status ConsistentProtoStore::DeletePrimary(const std::string &primary_filename) 
                   strerror(errno));
   }
 
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status ConsistentProtoStore::MoveOverrideToPrimary(const std::string &override_filename,
@@ -157,7 +157,7 @@ Status ConsistentProtoStore::MoveOverrideToPrimary(const std::string &override_f
                   strerror(errno));
   }
 
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt::util

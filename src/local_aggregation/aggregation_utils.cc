@@ -26,16 +26,18 @@ std::tuple<util::Status, int64_t> GetUpdatedAggregate(
     ReportDefinition::OnDeviceAggregationType aggregation_type,
     std::optional<int64_t> stored_aggregate, int64_t new_value) {
   if (!stored_aggregate.has_value()) {
-    return std::make_tuple(util::Status::OK, new_value);
+    return std::make_tuple(util::Status::OkStatus(), new_value);
   }
 
   switch (aggregation_type) {
     case ReportDefinition::SUM:
-      return std::make_tuple(util::Status::OK, new_value + stored_aggregate.value());
+      return std::make_tuple(util::Status::OkStatus(), new_value + stored_aggregate.value());
     case ReportDefinition::MAX:
-      return std::make_tuple(util::Status::OK, std::max(new_value, stored_aggregate.value()));
+      return std::make_tuple(util::Status::OkStatus(),
+                             std::max(new_value, stored_aggregate.value()));
     case ReportDefinition::MIN:
-      return std::make_tuple(util::Status::OK, std::min(new_value, stored_aggregate.value()));
+      return std::make_tuple(util::Status::OkStatus(),
+                             std::min(new_value, stored_aggregate.value()));
     default:
       return std::make_tuple(
           util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Unexpected aggregation type")

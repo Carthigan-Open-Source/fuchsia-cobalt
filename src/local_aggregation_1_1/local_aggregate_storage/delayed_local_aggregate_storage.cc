@@ -235,7 +235,7 @@ util::Status DelayedLocalAggregateStorage::SaveMetricAggregate(uint32_t /* custo
                                                                uint32_t /* project_id */,
                                                                uint32_t /* metric_id */) {
   state_.lock()->data_modified = true;
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 }  // namespace cobalt::local_aggregation

@@ -12,6 +12,7 @@
 
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/status_builder.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/event_record.h"
 #include "src/logging.h"
@@ -181,9 +182,11 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<EventCodeAggregate *> & /* aggregates */,
       const std::set<std::vector<uint32_t>> & /*event_vectors*/) override {
-    LOG(ERROR) << "GenerateSingleObservation is UNIMPLEMENTED for " << DebugString();
-
-    return util::Status::CANCELLED;
+    return util::StatusBuilder(util::StatusCode::CANCELLED,
+                               "GeneratingSingleObservation is UNIMPLEMENTED for ")
+        .AppendMsg(DebugString())
+        .LogError()
+        .Build();
   }
 
   [[nodiscard]] std::string DebugString() const override {

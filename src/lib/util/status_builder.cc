@@ -50,7 +50,7 @@ StatusBuilder::StatusBuilder(StatusCode status_code, const std::string& initial_
 #endif
 Status StatusBuilder::Build() {
   if (code_ == StatusCode::OK) {
-    return Status::OK;
+    return Status::OkStatus();
   }
 
   util::Status result = util::Status(code_, error_message_.str(), error_details_.str());

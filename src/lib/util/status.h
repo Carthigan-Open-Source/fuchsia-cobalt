@@ -28,10 +28,6 @@ class Status {
   // ToString converts the Status to a human-readable string.
   [[nodiscard]] inline std::string ToString() const;
 
-  // Pre-defined special status objects.
-  static const Status &OK;
-  static const Status &CANCELLED;
-
   [[nodiscard]] StatusCode error_code() const { return code_; }
   [[nodiscard]] std::string error_message() const { return error_message_; }
   [[nodiscard]] std::string error_details() const { return error_details_; }
@@ -42,6 +38,11 @@ class Status {
   // complaints from any tools that are checking that errors are not dropped on
   // the floor.
   void IgnoreError() {}
+
+  inline static Status OkStatus() { return Status(); }
+  // DEPRECATED: Use OkStatus() instead
+  // TODO(fxbug.dev/87583): Delete this once it is no longer referenced.
+  static const Status OK;
 
  private:
   StatusCode code_ = StatusCode::OK;

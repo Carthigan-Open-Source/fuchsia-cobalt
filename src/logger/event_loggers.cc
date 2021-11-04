@@ -472,7 +472,7 @@ Encoder::Result EventLogger::MaybeEncodeImmediateObservation(const ReportDefinit
                                                              EventRecord* /*event_record*/) {
   TRACE_DURATION("cobalt_core", "EventLogger::MaybeEncodeImmediateObservation");
   Encoder::Result result;
-  result.status = util::Status::OK;
+  result.status = util::Status::OkStatus();
   result.observation = nullptr;
   return result;
 }
@@ -538,7 +538,7 @@ Encoder::Result EventOccurredEventLogger::MaybeEncodeImmediateObservation(
       // generation of an immediate observation.
     case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
       Encoder::Result result;
-      result.status = util::Status::OK;
+      result.status = util::Status::OkStatus();
       result.observation = nullptr;
       result.metadata = nullptr;
       return result;
@@ -591,7 +591,7 @@ Encoder::Result EventCountEventLogger::MaybeEncodeImmediateObservation(
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
       Encoder::Result result;
-      result.status = util::Status::OK;
+      result.status = util::Status::OkStatus();
       result.observation = nullptr;
       result.metadata = nullptr;
       return result;
@@ -636,7 +636,7 @@ Encoder::Result IntegerPerformanceEventLogger::MaybeEncodeImmediateObservation(
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
       Encoder::Result result;
-      result.status = util::Status::OK;
+      result.status = util::Status::OkStatus();
       result.observation = nullptr;
       result.metadata = nullptr;
       return result;

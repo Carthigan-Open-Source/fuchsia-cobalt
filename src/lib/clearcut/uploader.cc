@@ -179,7 +179,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
     }
   }
 
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt::lib::clearcut

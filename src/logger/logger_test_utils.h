@@ -99,7 +99,7 @@ class FakeObservationStore : public ::cobalt::observation_store::ObservationStor
     messages_received.emplace_back(std::move(message));
     metadata_received.emplace_back(std::move(metadata));
     num_observations_added_++;
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   std::vector<std::unique_ptr<::cobalt::observation_store::StoredObservation>>
@@ -137,7 +137,7 @@ class MockConsistentProtoStore : public ::cobalt::util::ConsistentProtoStore {
   // To set the stored proto in a test, use |set_stored_proto| instead of Write.
   ::cobalt::util::Status Write(const google::protobuf::MessageLite& /*proto*/) override {
     write_count_++;
-    return ::cobalt::util::Status::OK;
+    return ::cobalt::util::Status::OkStatus();
   }
 
   ::cobalt::util::Status Read(google::protobuf::MessageLite* proto) override {
@@ -146,7 +146,7 @@ class MockConsistentProtoStore : public ::cobalt::util::ConsistentProtoStore {
       proto->CheckTypeAndMergeFrom(*stored_proto_);
     }
     read_count_++;
-    return ::cobalt::util::Status::OK;
+    return ::cobalt::util::Status::OkStatus();
   }
 
   void ResetCounts() {

@@ -405,7 +405,7 @@ util::Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const 
   if (!encrypt_to_shuffler_->Encrypt(envelope,
                                      log_extension->mutable_cobalt_encrypted_envelope())) {
     LOG_FIRST_N(ERROR, 10) << "Failed to encrypt an envelope to the shuffler. Dropping envelope.";
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   for (const auto& observation_batch : envelope.batch()) {
@@ -497,7 +497,7 @@ std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
   VLOG(5) << name() << " worker: Saving Envelope of size " << envelope_to_send->Size()
           << " bytes to local file.";
 
-  util::Status status = util::Status::OK;
+  util::Status status = util::Status::OkStatus();
 
   auto ofs = fs_->NewProtoOutputStream(output_file_path_, /*append=*/true);
   if (ofs.ok()) {

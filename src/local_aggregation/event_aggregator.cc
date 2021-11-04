@@ -63,7 +63,7 @@ util::Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& pro
         continue;
     }
   }
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 // Helper functions for the Log*Event() methods.

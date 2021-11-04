@@ -37,7 +37,7 @@ util::Status EnvelopeMaker::CanAddObservation(const StoredObservation& observati
     return util::Status(util::StatusCode::RESOURCE_EXHAUSTED, err.str());
   }
 
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 util::Status EnvelopeMaker::StoreObservation(std::unique_ptr<StoredObservation> observation,
@@ -50,7 +50,7 @@ util::Status EnvelopeMaker::StoreObservation(std::unique_ptr<StoredObservation> 
   num_bytes_ += observation->ByteSizeLong();
   // Put the encrypted observation into the appropriate ObservationBatch.
   GetBatch(std::move(metadata))->add_observation()->Swap(observation.get());
-  return util::Status::OK;
+  return util::Status::OkStatus();
 }
 
 const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypter) {

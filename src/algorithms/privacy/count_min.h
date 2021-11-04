@@ -89,7 +89,7 @@ class CountMin {
       return util::Status(util::OUT_OF_RANGE, "cell index is out of range.");
     }
     cells_[cell_index] += count;
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   // Gets the value of the sketch cell with index |cell_index|. Returns an error status if
@@ -123,7 +123,7 @@ class CountMin {
     num_cells_per_hash_ = num_cells_per_hash;
     num_hashes_ = num_hashes;
     cells_ = std::move(cells);
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   // Increments the number of observations of |data| which has length |len| by |count|.

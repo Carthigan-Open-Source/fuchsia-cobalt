@@ -6,7 +6,7 @@
 // object. StatusOr models the concept of an object that is either a
 // usable value, or an error Status explaining why such a value is
 // not present. To this end, StatusOr<T> does not allow its Status
-// value to be Status::OK. Furthermore, the value of a StatusOr<T*>
+// value to be Status::OkStatus(). Furthermore, the value of a StatusOr<T*>
 // must not be null. This is enforced by a debug check in most cases,
 // but even when it is not, clients must not set the value to null.
 //
@@ -130,7 +130,7 @@ class StatusOr : private internal_statusor::StatusOrData<T>,
   // Status()' when the return type is StatusOr<T>.
   //
   // REQUIRES: !status.ok(). This requirement is DCHECKed.
-  // In optimized builds, passing Status::OK here will have the effect
+  // In optimized builds, passing Status::OkStatus() here will have the effect
   // of passing tensorflow::error::INTERNAL as a fallback.
   StatusOr(const Status& status);  // NOLINT(google-explicit-constructor)
   StatusOr& operator=(const Status& status);
@@ -164,7 +164,7 @@ class StatusOr : private internal_statusor::StatusOrData<T>,
   }
 
   // Returns a reference to our status. If this contains a T, then
-  // returns Status::OK.
+  // returns Status::OkStatus().
   [[nodiscard]] const Status& status() const&;
   Status status() &&;
 
@@ -269,7 +269,7 @@ const Status& StatusOr<T>::status() const& {
 }
 template <typename T>
 Status StatusOr<T>::status() && {
-  return ok() ? Status::OK : std::move(this->status_);
+  return ok() ? Status::OkStatus() : std::move(this->status_);
 }
 
 template <typename T>

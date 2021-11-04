@@ -43,7 +43,7 @@ Status CurlHandle::Setopt(CURLoption option, Param parameter) {
   if (res != CURLE_OK) {
     return CURLCodeToStatus(res);
   }
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status CurlHandle::SetHeaders(const std::map<std::string, std::string> &headers) {
@@ -58,14 +58,14 @@ Status CurlHandle::SetHeaders(const std::map<std::string, std::string> &headers)
     }
     return Setopt(CURLOPT_HTTPHEADER, header_list);
   }
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status CurlHandle::SetTimeout(int64_t timeout_ms) {
   if (timeout_ms > 0) {
     return Setopt(CURLOPT_TIMEOUT_MS, timeout_ms);
   }
-  return Status::OK;
+  return Status::OkStatus();
 }
 
 Status CurlHandle::CURLCodeToStatus(CURLcode code) {
@@ -87,7 +87,7 @@ StatusOr<HTTPResponse> CurlHandle::Post(const std::string &url, std::string body
     case CURLE_OK:
       int64_t response_code;
       curl_easy_getinfo(handle_, CURLINFO_RESPONSE_CODE, &response_code);
-      return HTTPResponse(response_body_, Status::OK, response_code);
+      return HTTPResponse(response_body_, Status::OkStatus(), response_code);
     case CURLE_OPERATION_TIMEDOUT:
       return Status(util::StatusCode::DEADLINE_EXCEEDED, "Post request timed out.");
     default:

@@ -32,7 +32,7 @@ MemoryObservationStore::MemoryObservationStore(size_t max_bytes_per_observation,
 util::Status MemoryObservationStore::StoreObservation(
     std::unique_ptr<StoredObservation> observation, std::unique_ptr<ObservationMetadata> metadata) {
   if (IsDisabled()) {
-    return util::Status::OK;
+    return util::Status::OkStatus();
   }
 
   std::unique_lock<std::mutex> lock(envelope_mutex_);
