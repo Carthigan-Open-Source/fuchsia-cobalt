@@ -19,7 +19,7 @@
 namespace cobalt::local_aggregation {
 
 constexpr std::chrono::milliseconds DelayedLocalAggregateStorage::kDefaultWritebackFrequency =
-    std::chrono::seconds(5);
+    std::chrono::minutes(5);
 
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::string base_directory, util::FileSystem *fs,
