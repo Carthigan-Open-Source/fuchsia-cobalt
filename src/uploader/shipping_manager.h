@@ -304,7 +304,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
 
   Impl impl() const override { return CLEARCUTV1; }
 
-  const logger::InternalMetrics* internal_metrics() const { return internal_metrics_.get(); };
+  const logger::InternalMetrics* internal_metrics() const { return internal_metrics_.get(); }
   const lib::clearcut::ClearcutUploaderInterface* clearcut_uploader() const {
     return clearcut_.get();
   }

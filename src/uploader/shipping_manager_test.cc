@@ -91,8 +91,8 @@ class FakeActivityListener : public ActivityListenerInterface {
   FakeActivityListener() = default;
   ~FakeActivityListener() override = default;
 
-  void Start(const std::function<void(ActivityState)>& callback) override { callback_ = callback; };
-  ActivityState state() override { return state_; };
+  void Start(const std::function<void(ActivityState)>& callback) override { callback_ = callback; }
+  ActivityState state() override { return state_; }
 
   void Notify() {
     if (callback_) {

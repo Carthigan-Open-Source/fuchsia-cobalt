@@ -181,7 +181,7 @@ void SystemData::OverrideSystemProfile(const SystemProfile& profile) {
 
 void SystemData::ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {
   internal_metrics_.reset(internal_metrics);
-};
+}
 
 void SystemData::OnChange(std::function<void()> callback) {
   change_callbacks_.push_back(std::move(callback));

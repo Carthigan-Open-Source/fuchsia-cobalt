@@ -31,7 +31,7 @@ using StorageStrategy = local_aggregation::LocalAggregateStorage::StorageStrateg
 class TargetPipelineInterface {
  public:
   explicit TargetPipelineInterface(system_data::Environment environment)
-      : environment_(environment){};
+      : environment_(environment){}
   virtual ~TargetPipelineInterface() = default;
 
   // The target environment for the pipeline. Used to determine where to send the data.
@@ -50,7 +50,7 @@ class TargetPipelineInterface {
   }
 
   // The URL for the desired clearcut endpoint.
-  [[nodiscard]] virtual std::string clearcut_endpoint() const { return ""; };
+  [[nodiscard]] virtual std::string clearcut_endpoint() const { return ""; }
 
   // Returns an implementation of lib::HTTPClient. Will be used for uploading data in the
   // ShippingManager.
@@ -112,7 +112,7 @@ class TargetPipeline : public TargetPipelineInterface {
       return kProductionClearcutEndpoint;
     }
     return kDefaultClearcutEndpoint;
-  };
+  }
   [[nodiscard]] std::unique_ptr<lib::HTTPClient> TakeHttpClient() override {
     return std::move(http_client_);
   }

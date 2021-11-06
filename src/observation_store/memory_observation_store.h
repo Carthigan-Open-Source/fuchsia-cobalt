@@ -38,7 +38,7 @@ class MemoryObservationStore : public ObservationStore {
 
   const logger::InternalMetrics* internal_metrics() const override {
     return internal_metrics_.get();
-  };
+  }
 
  private:
   std::unique_ptr<EnvelopeMaker> NewEnvelopeMaker();

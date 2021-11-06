@@ -28,7 +28,7 @@ StatusBuilder::StatusBuilder(StatusCode status_code, const std::string& initial_
     : location_(location) {
   SetCode(status_code);
   error_message_ << initial_message;
-};
+}
 
 #ifdef HAVE_GLOG
 

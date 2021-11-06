@@ -83,7 +83,7 @@ class [[nodiscard]] StatusBuilder {
     return *this;
   }
   // "Owned" (rvalue) version of Log that does not convert StatusBuilder to a reference (lvalue)
-  [[nodiscard]] StatusBuilder&& Log(LogLevel level) && { return std::move(Log(level)); };
+  [[nodiscard]] StatusBuilder&& Log(LogLevel level) && { return std::move(Log(level)); }
 
   // When the |Status| object is created, send it to LOG(ERROR).
   StatusBuilder& LogError() & { return Log(LogLevel::ERROR); }

@@ -128,7 +128,7 @@ class EventLogger {
                                                           bool may_invalidate,
                                                           EventRecord* event_record);
 
-  [[nodiscard]] virtual bool IsOnePointOne() const { return false; };
+  [[nodiscard]] virtual bool IsOnePointOne() const { return false; }
 
   // Traces an |event_record| into a string if the metric is tagged with
   // also_log_locally. If not, it will return the empty string.
@@ -269,7 +269,7 @@ class OccurrenceEventLogger : public EventLogger {
 
  private:
   util::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type INTEGER.
@@ -280,7 +280,7 @@ class IntegerEventLogger : public EventLogger {
 
  private:
   util::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type INTEGER_HISTOGRAM.
@@ -291,7 +291,7 @@ class IntegerHistogramEventLogger : public EventLogger {
 
  private:
   util::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type STRING.
@@ -302,7 +302,7 @@ class StringEventLogger : public EventLogger {
 
  private:
   util::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type CUSTOM.

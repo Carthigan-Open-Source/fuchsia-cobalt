@@ -42,7 +42,7 @@ class ClearcutUploaderInterface {
 
   [[nodiscard]] const logger::InternalMetrics *internal_metrics() const {
     return internal_metrics_.get();
-  };
+  }
 
  protected:
   // NOLINTNEXTLINE(misc-non-private-member-variables-in-classes)
