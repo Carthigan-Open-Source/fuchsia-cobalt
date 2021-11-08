@@ -120,7 +120,7 @@ std::string TestName(
       break;
   }
   return name;
-};
+}
 
 void CheckDebugString(int64_t daily_report_type, AggregationProcedure *procedure) {
   switch (daily_report_type) {

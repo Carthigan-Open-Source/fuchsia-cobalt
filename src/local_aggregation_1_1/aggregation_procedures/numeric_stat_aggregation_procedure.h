@@ -40,7 +40,7 @@ class NumericStatAggregationProcedure : public AggregationProcedure {
    public:                                                                                   \
     explicit type##NumericStatAggregationProcedure(const MetricDefinition &metric,           \
                                                    const ReportDefinition &report)           \
-        : NumericStatAggregationProcedure(metric, report){};                                 \
+        : NumericStatAggregationProcedure(metric, report){}                                  \
                                                                                              \
     void UpdateAggregateData(const logger::EventRecord &event_record,                        \
                              AggregateData *aggregate_data,                                  \
@@ -50,7 +50,7 @@ class NumericStatAggregationProcedure : public AggregationProcedure {
                                                                                              \
    private:                                                                                  \
     int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;     \
-  };
+  }
 
 PROCEDURE(Sum);
 PROCEDURE(Min);
