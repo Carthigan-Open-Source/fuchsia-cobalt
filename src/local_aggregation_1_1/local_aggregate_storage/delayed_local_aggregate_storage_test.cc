@@ -51,15 +51,17 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
  private:
   void SetUp() override {
     MakeTestFolder();
-    ReplaceRegistry();
+    InitStorage();
   }
 
  public:
-  void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
+  void InitStorage(std::unique_ptr<CobaltRegistry> registry = GetRegistry(),
+                   std::chrono::milliseconds writeback_delay = std::chrono::milliseconds(200)) {
+    storage_ = nullptr;
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
     storage_ = std::make_unique<DelayedLocalAggregateStorage>(
-        test_folder(), fs(), global_project_context_factory_.get(), std::chrono::milliseconds(200));
+        test_folder(), fs(), global_project_context_factory_.get(), writeback_delay);
   }
 
  protected:
@@ -78,7 +80,7 @@ TEST_F(DelayedLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
   }
   storage_->WaitUntilSave(kMaxWait);
 
-  ReplaceRegistry();
+  InitStorage();
   {
     StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
     ASSERT_TRUE(agg_or.ok());
@@ -105,7 +107,7 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldMetrics) {
   google::protobuf::RepeatedPtrField<MetricDefinition>* metrics =
       registry->mutable_customers(0)->mutable_projects(0)->mutable_metrics();
   metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
-  ReplaceRegistry(std::move(registry));
+  InitStorage(std::move(registry));
 
   ASSERT_FALSE(storage_->GetMetricAggregate(123, 100, 1).ok());
 }
@@ -123,7 +125,7 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldProjects) {
 
   auto registry = GetRegistry();
   registry->mutable_customers(0)->mutable_projects()->RemoveLast();
-  ReplaceRegistry(std::move(registry));
+  InitStorage(std::move(registry));
 
   ASSERT_FALSE(storage_->GetMetricAggregate(123, 100, 1).ok());
 }
@@ -142,6 +144,30 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
   storage_->DeleteData();
 
   ASSERT_FALSE(storage_->HasMetricAggregate(123, 100, 1));
+}
+
+TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
+  // Construct a storage with an extremely long writeback frequency.
+  InitStorage(GetRegistry(), std::chrono::hours(99999));
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    ASSERT_TRUE(agg_or.ok());
+
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+    agg.aggregate()->set_version(100);
+    ASSERT_TRUE(agg.Save().ok());
+  }
+  // Destroy the storage. Immediate writeback should occur.
+  storage_ = nullptr;
+
+  InitStorage(GetRegistry(), std::chrono::hours(99999));
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    ASSERT_TRUE(agg_or.ok());
+
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+    ASSERT_EQ(agg.aggregate()->version(), 100);
+  }
 }
 
 class DelayedLocalAggregateStorageTestDeadlock : public util::testing::TestWithFiles {};

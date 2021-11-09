@@ -97,6 +97,9 @@ class LocalAggregateStorage {
 
   virtual void ResetInternalMetrics(logger::InternalMetrics *internal_metrics) = 0;
 
+  // Trigger the shut down procedures for the local_aggregate_storage instance.
+  virtual void ShutDown() = 0;
+
   virtual ~LocalAggregateStorage() = default;
 
  protected:
