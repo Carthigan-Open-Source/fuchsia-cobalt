@@ -68,6 +68,11 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
     internal_metrics_.reset(internal_metrics);
   }
 
+  // Causes the DelayedLocalAggregateStorage to shut down. If there is data to write, it will be
+  // written to disk. All condition variables will be notified in order to wake up any waiting
+  // threads.
+  void ShutDown() override;
+
  protected:
   util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
                                    uint32_t metric_id) override;
@@ -89,11 +94,6 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // The main method run by the worker thread. Executes a loop that exits when ShutDown() is
   // invoked.
   void Run();
-
-  // Causes the DelayedLocalAggregateStorage to shut down. If there is data to write, it will be
-  // written to disk. All condition variables will be notified in order to wake up any waiting
-  // therads.
-  void ShutDown();
 
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
