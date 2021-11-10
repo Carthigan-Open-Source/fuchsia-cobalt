@@ -5,7 +5,7 @@
 #include "src/logger/internal_metrics.h"
 
 #include <memory>
-#include <string>
+#include <sstream>
 #include <utility>
 
 #include "src/logger/internal_metrics_config.cb.h"
@@ -13,14 +13,16 @@
 
 namespace cobalt::logger {
 
-std::unique_ptr<InternalMetrics> InternalMetrics::NewWithLogger(LoggerInterface* logger) {
+std::unique_ptr<InternalMetrics> InternalMetrics::NewWithLogger(LoggerInterface* logger,
+                                                                DiagnosticsInterface* diagnostics) {
   if (logger) {
-    return std::make_unique<InternalMetricsImpl>(logger);
+    return std::make_unique<InternalMetricsImpl>(logger, diagnostics);
   }
   return std::make_unique<NoOpInternalMetrics>();
 }
 
-InternalMetricsImpl::InternalMetricsImpl(LoggerInterface* logger) : logger_(logger) {
+InternalMetricsImpl::InternalMetricsImpl(LoggerInterface* logger, DiagnosticsInterface* diagnostics)
+    : logger_(logger), diagnostics_(diagnostics) {
   CHECK(logger_);
 }
 
@@ -40,6 +42,10 @@ void InternalMetricsImpl::LoggerCalled(PerProjectLoggerCallsMadeMetricDimensionL
 
     if (status != kOK) {
       VLOG(1) << "InternalMetricsImpl::LoggerCalled: LogEventCount() returned status=" << status;
+    }
+
+    if (diagnostics_ != nullptr) {
+      diagnostics_->LoggerCalled(method, component.str());
     }
   });
 }
@@ -180,6 +186,10 @@ void InternalMetricsImpl::TrackDiskUsage(StorageClass storage_class, size_t byte
         VLOG(1) << "InternalMetricsImpl::TrackDiskUsage: LogInteger(disk_fullness) returned status="
                 << status;
       }
+    }
+
+    if (diagnostics_ != nullptr) {
+      diagnostics_->TrackDiskUsage(storage_class, static_cast<int64_t>(bytes), max_bytes);
     }
   });
 }

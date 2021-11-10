@@ -31,7 +31,7 @@ class InternalMetricsImplTest : public ::testing::Test {
 
 TEST_F(InternalMetricsImplTest, LoggerCalled) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   metrics.LoggerCalled(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod::LogMemoryUsage,
                        GetTestProject());
@@ -44,7 +44,7 @@ TEST_F(InternalMetricsImplTest, LoggerCalled) {
 
 TEST_F(InternalMetricsImplTest, LoggerCalledPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger, nullptr);
   InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
@@ -60,7 +60,7 @@ TEST_F(InternalMetricsImplTest, LoggerCalledPauseWorks) {
 
 TEST_F(InternalMetricsImplTest, BytesUploaded) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesUploaded(PerDeviceBytesUploadedMetricDimensionStatus::Attempted, kNumBytes);
@@ -74,7 +74,7 @@ TEST_F(InternalMetricsImplTest, BytesUploaded) {
 
 TEST_F(InternalMetricsImplTest, BytesUploadedPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger, nullptr);
   InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
@@ -88,7 +88,7 @@ TEST_F(InternalMetricsImplTest, BytesUploadedPauseWorks) {
 
 TEST_F(InternalMetricsImplTest, MegaBytesUploaded) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesUploaded(PerProjectBytesUploadedMetricDimensionStatus::Attempted, kNumBytes,
@@ -102,7 +102,7 @@ TEST_F(InternalMetricsImplTest, MegaBytesUploaded) {
 
 TEST_F(InternalMetricsImplTest, MegaBytesUploadedPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger, nullptr);
   InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
@@ -117,7 +117,7 @@ TEST_F(InternalMetricsImplTest, MegaBytesUploadedPauseWorks) {
 
 TEST_F(InternalMetricsImplTest, BytesStored) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.BytesStored(PerProjectBytesStoredMetricDimensionStatus::Attempted, kNumBytes,
@@ -131,7 +131,7 @@ TEST_F(InternalMetricsImplTest, BytesStored) {
 
 TEST_F(InternalMetricsImplTest, BytesStoredPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger, nullptr);
   InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
@@ -146,7 +146,7 @@ TEST_F(InternalMetricsImplTest, BytesStoredPauseWorks) {
 
 TEST_F(InternalMetricsImplTest, IdleObservationUploadWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.IdleObservationUpload(IdleObservationUploadMetricDimensionDeviceState_Active);
@@ -159,7 +159,7 @@ TEST_F(InternalMetricsImplTest, IdleObservationUploadWorks) {
 
 TEST_F(InternalMetricsImplTest, IdleObservationUploadPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger, nullptr);
   InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
@@ -173,7 +173,7 @@ TEST_F(InternalMetricsImplTest, IdleObservationUploadPauseWorks) {
 
 TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   ASSERT_EQ(logger.call_count(), 0);
   metrics.SetSoftwareDistributionInfoCalled(
@@ -187,7 +187,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
 
 TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(&logger);
+  InternalMetricsImpl inner_metrics(&logger, nullptr);
   InternalMetricsPauseWrapper metrics(&inner_metrics);
 
   metrics.PauseLogging();
@@ -202,7 +202,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
 
 TEST_F(InternalMetricsImplTest, TrackDiskUsageWorks) {
   testing::FakeLogger logger;
-  InternalMetricsImpl metrics(&logger);
+  InternalMetricsImpl metrics(&logger, nullptr);
 
   metrics.TrackDiskUsage(InternalMetrics::StorageClass::ObservationStore, 90, 100);
   metrics.Flush();

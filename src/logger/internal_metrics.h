@@ -12,6 +12,7 @@
 #include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
+#include "src/public/diagnostics_interface.h"
 #include "src/registry/project.pb.h"
 
 namespace cobalt::logger {
@@ -25,7 +26,12 @@ class InternalMetrics {
   //
   // |logger| the logger used to log internal metrics. If the pointer is null,
   // NoOpInternalMetrics will be used.
-  static std::unique_ptr<InternalMetrics> NewWithLogger(LoggerInterface* logger);
+  //
+  // |diagnostics|: The implementation to send diagnostic information about the
+  // functioning of the Cobalt Core library. If null, no diagnostic information
+  // will be sent.
+  static std::unique_ptr<InternalMetrics> NewWithLogger(LoggerInterface* logger,
+                                                        DiagnosticsInterface* diagnostics);
 
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made) and
   // (cobalt_internal::metrics::per_project_logger_calls_made) are logged for
@@ -142,7 +148,7 @@ class NoOpInternalMetrics : public InternalMetrics {
 // Logger constructor.
 class InternalMetricsImpl : public InternalMetrics {
  public:
-  explicit InternalMetricsImpl(LoggerInterface* logger);
+  InternalMetricsImpl(LoggerInterface* logger, DiagnosticsInterface* diagnostics);
 
   void LoggerCalled(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod method,
                     const Project& project) override;
@@ -180,7 +186,8 @@ class InternalMetricsImpl : public InternalMetrics {
     std::vector<std::function<void()>> queued_lambdas;
   };
   util::ProtectedFields<Protected> fields_;
-  LoggerInterface* logger_;  // not owned
+  LoggerInterface* logger_;            // not owned
+  DiagnosticsInterface* diagnostics_;  // not owned
 };
 
 // InternalMetricsPtr holds either a pointer to an InternalMetrics implementation, or a pointer to

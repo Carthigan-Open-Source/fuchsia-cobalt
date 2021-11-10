@@ -276,7 +276,7 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
   Init(kMaxSeconds, std::chrono::seconds::zero());
 
   FakeLogger logger;
-  auto metrics = logger::InternalMetrics::NewWithLogger(&logger);
+  auto metrics = logger::InternalMetrics::NewWithLogger(&logger, nullptr);
   shipping_manager_->ResetInternalMetrics(metrics.get());
 
   EXPECT_EQ(util::StatusCode::OK, AddObservation(40).error_code());
@@ -335,7 +335,7 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   Init(kMaxSeconds, std::chrono::seconds::zero());
 
   FakeLogger logger;
-  auto metrics = logger::InternalMetrics::NewWithLogger(&logger);
+  auto metrics = logger::InternalMetrics::NewWithLogger(&logger, nullptr);
   shipping_manager_->ResetInternalMetrics(metrics.get());
 
   EXPECT_EQ(util::StatusCode::OK, AddObservation(40).error_code());

@@ -13,9 +13,6 @@
 
 namespace cobalt {
 
-// TODO(fxbug.dev/49715): remove this once Fuchsia has migrated to use the lib version.
-using ReportSpec = lib::ReportSpec;
-
 // CobaltService is the primary public interface for Cobalt on client platforms.
 class CobaltServiceInterface {
  public:

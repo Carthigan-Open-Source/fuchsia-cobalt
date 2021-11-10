@@ -104,7 +104,7 @@ class LoggerTest : public util::testing::TestWithFiles {
                                                             metadata_builder_.get(), fs(),
                                                             observation_writer_.get());
     internal_logger_ = std::make_unique<testing::FakeLogger>();
-    internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get());
+    internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     // Create a mock clock which does not increment by default when called.
     // Set the time to 1 year after the start of Unix time so that the start

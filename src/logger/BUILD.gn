@@ -166,6 +166,7 @@ source_set("internal_metrics") {
     ":logger_interface",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/util:protected_fields",
+    "$cobalt_root/src/public:diagnostics_interface",
     "//third_party/abseil-cpp",
   ]
 }

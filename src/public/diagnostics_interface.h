@@ -12,9 +12,6 @@
 
 namespace cobalt {
 
-// TODO(fxbug.dev/49715): remove this once Fuchsia has migrated to use the lib version.
-using ReportSpec = lib::ReportSpec;
-
 // Interface for receiving diagnostic information about the functioning of the Cobalt Core library.
 class DiagnosticsInterface {
  public:
@@ -32,6 +29,18 @@ class DiagnosticsInterface {
   virtual void ObservationStoreUpdated(
       const std::map<lib::ReportSpec, uint64_t>& num_obs_per_report, int64_t store_byte_count,
       int64_t max_store_bytes) = 0;
+
+  // Logged for every call to Logger along with which method was called and the project
+  // that called it.
+  // TODO(fxbug.dev/49715): mark this as pure virtual once it is overridden in Fuchsia.
+  virtual void LoggerCalled(int perProjectLoggerCallsMadeMetricDimensionLoggerMethod,
+                            const std::string& project) {}
+
+  // Used to track how much data is stored per-class on disk.
+  // TODO(fxbug.dev/49715): mark this as pure virtual once it is overridden in Fuchsia.
+  // TODO(fxbug.dev/85571): use named types when InternalMetrics::TrackDiskUsage is fixed.
+  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  virtual void TrackDiskUsage(int storageClass, int64_t bytes, int64_t byte_limit) {}
 };
 
 }  // namespace cobalt

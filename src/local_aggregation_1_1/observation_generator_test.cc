@@ -327,7 +327,7 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
   observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(), nullptr,
                                                     test_folder() + "/obs_store");
   BasicLogger logger(this);
-  logger::InternalMetricsImpl internal_metrics(&logger);
+  logger::InternalMetricsImpl internal_metrics(&logger, nullptr);
   obs_store.ResetInternalMetrics(&internal_metrics);
 
   const uint32_t kMaxHourId = 101;

@@ -92,7 +92,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
                                                             observation_writer_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
-    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get());
+    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     mock_system_clock_ =
         std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));

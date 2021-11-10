@@ -121,7 +121,8 @@ CobaltService::CobaltService(CobaltConfig cfg)
           (global_project_context_factory_)
               ? NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false)
               : nullptr),
-      internal_metrics_(logger::InternalMetrics::NewWithLogger(internal_logger_.get())),
+      internal_metrics_(
+          logger::InternalMetrics::NewWithLogger(internal_logger_.get(), diagnostics_.get())),
       start_worker_threads_(cfg.start_worker_threads) {
   if (!internal_logger_) {
     LOG(ERROR) << "The global_registry provided does not include the expected internal metrics "
