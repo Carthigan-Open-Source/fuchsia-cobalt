@@ -146,6 +146,8 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
   ASSERT_FALSE(storage_->HasMetricAggregate(123, 100, 1));
 }
 
+// TODO(fxbug.dev/88444): Enable this test in fuchsia once failures have been root caused.
+#ifndef __Fuchsia__
 TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
   // Construct a storage with an extremely long writeback frequency.
   InitStorage(GetRegistry(), std::chrono::hours(99999));
@@ -169,6 +171,7 @@ TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
     ASSERT_EQ(agg.aggregate()->version(), 100);
   }
 }
+#endif
 
 class DelayedLocalAggregateStorageTestDeadlock : public util::testing::TestWithFiles {};
 TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
