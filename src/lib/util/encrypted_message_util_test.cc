@@ -174,12 +174,12 @@ TEST_F(EncryptedMessageMakerTest, ZeroKeyIndex) {
   auto key_bytes =
       MakeCobaltEncryptionKeyBytes(GetPublicKeysetBytes(), 0, CobaltEncryptionKey::SHUFFLER);
   auto result = EncryptedMessageMaker::MakeForEnvelopes(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 
   key_bytes =
       MakeCobaltEncryptionKeyBytes(GetPublicKeysetBytes(), 0, CobaltEncryptionKey::ANALYZER);
   result = EncryptedMessageMaker::MakeForObservations(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 }
 
 // Expect an error if the purpose field is unset.
@@ -187,11 +187,11 @@ TEST_F(EncryptedMessageMakerTest, PurposeUnset) {
   auto key_bytes =
       MakeCobaltEncryptionKeyBytes(GetPublicKeysetBytes(), 1, CobaltEncryptionKey::UNSET);
   auto result = EncryptedMessageMaker::MakeForEnvelopes(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 
   key_bytes = MakeCobaltEncryptionKeyBytes(GetPublicKeysetBytes(), 1, CobaltEncryptionKey::UNSET);
   result = EncryptedMessageMaker::MakeForObservations(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 }
 
 // Expect an error if trying to use an analyzer key to encrypt envelopes or
@@ -200,33 +200,33 @@ TEST_F(EncryptedMessageMakerTest, WrongPurpose) {
   auto key_bytes =
       MakeCobaltEncryptionKeyBytes(GetPublicKeysetBytes(), 1, CobaltEncryptionKey::ANALYZER);
   auto result = EncryptedMessageMaker::MakeForEnvelopes(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 
   key_bytes =
       MakeCobaltEncryptionKeyBytes(GetPublicKeysetBytes(), 1, CobaltEncryptionKey::SHUFFLER);
   result = EncryptedMessageMaker::MakeForObservations(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 }
 
 // Expect an error if the string purported to be a serialized
 // CobaltEncryptionKey is actually not.
 TEST_F(EncryptedMessageMakerTest, NotASerializedCobaltEncryptionKey) {
   auto result = EncryptedMessageMaker::MakeForEnvelopes("hello");
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 
   result = EncryptedMessageMaker::MakeForObservations("hello");
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 }
 
 // Expect an error if the serialized key is invalid.
 TEST_F(EncryptedMessageMakerTest, NotRealSerializedKey) {
   auto key_bytes = MakeCobaltEncryptionKeyBytes("not key bytes", 1, CobaltEncryptionKey::SHUFFLER);
   auto result = EncryptedMessageMaker::MakeForEnvelopes(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 
   key_bytes = MakeCobaltEncryptionKeyBytes("not key bytes", 1, CobaltEncryptionKey::ANALYZER);
   result = EncryptedMessageMaker::MakeForObservations(key_bytes);
-  EXPECT_EQ(INVALID_ARGUMENT, result.status().error_code());
+  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT, result.status().error_code());
 }
 
 }  // namespace cobalt::util

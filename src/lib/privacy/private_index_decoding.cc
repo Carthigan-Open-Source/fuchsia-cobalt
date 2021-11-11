@@ -9,7 +9,7 @@ namespace {
 
 util::Status ValidateIndexAsNumericValue(uint64_t index, uint64_t num_index_points) {
   if (index >= num_index_points) {
-    return util::Status(util::INVALID_ARGUMENT,
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
                         "index is greater than or equal to num_index_points.");
   }
   return util::Status::OkStatus();
@@ -17,10 +17,10 @@ util::Status ValidateIndexAsNumericValue(uint64_t index, uint64_t num_index_poin
 
 util::Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
   if (index < num_index_points) {
-    return util::Status(util::INVALID_ARGUMENT, "index is less than num_index_points.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT, "index is less than num_index_points.");
   }
   if (index >= 2 * num_index_points) {
-    return util::Status(util::INVALID_ARGUMENT,
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
                         "index is greater than or equal to 2 * num_index_points.");
   }
   return util::Status::OkStatus();
@@ -28,7 +28,8 @@ util::Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
 
 util::Status ValidateIndexAsHistogramBucketIndex(uint32_t index, uint32_t max_bucket_index) {
   if (index > max_bucket_index) {
-    return util::Status(util::INVALID_ARGUMENT, "index is greater than the maximum bucket index.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
+                        "index is greater than the maximum bucket index.");
   }
   return util::Status::OkStatus();
 }

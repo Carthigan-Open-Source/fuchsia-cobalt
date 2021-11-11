@@ -127,7 +127,7 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsNoAddedPrivacyReport) {
   Observation observation;
   auto status_or = MakePrivateObservations(&observation, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
-  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, MakePrivateObservationsImplemented) {
@@ -150,7 +150,7 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsImplemented) {
   for (const ReportDefinition::ReportType report_type : implemented_report_types) {
     report_def.set_report_type(report_type);
     EXPECT_NE(MakePrivateObservations(&observation, metric_def, report_def).status().error_code(),
-              util::UNIMPLEMENTED);
+              util::StatusCode::UNIMPLEMENTED);
   }
 }
 
@@ -195,7 +195,7 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
 
   auto status_or_indices = PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
   ASSERT_FALSE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or_indices.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, PerDeviceInteger) {
@@ -236,7 +236,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceIntegerInvalidObservationType) {
   auto status_or_indices =
       PrepareIndexVectorForPerDeviceIntegerReport(observation, metric_def, report_def);
   ASSERT_FALSE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or_indices.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, FleetwideMeans) {
@@ -275,7 +275,7 @@ TEST_F(PrivacyEncoderTest, FleetwideMeansInvalidObservationType) {
   auto status_or_indices =
       PrepareIndexVectorForFleetwideMeansReport(observation, metric_def, report_def);
   ASSERT_FALSE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or_indices.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, PerDeviceHistograms) {
@@ -327,7 +327,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceHistogramsInvalidObservationType) {
   auto status_or_indices =
       PrepareIndexVectorForPerDeviceHistogramsReport(observation, metric_def, report_def);
   ASSERT_FALSE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or_indices.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerMetric) {
@@ -811,7 +811,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {
 
   auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
-  EXPECT_EQ(status_or.status().error_code(), util::UNIMPLEMENTED);
+  EXPECT_EQ(status_or.status().error_code(), util::StatusCode::UNIMPLEMENTED);
 }
 
 TEST_F(PrivacyEncoderTest, AddNoisePOutOfRange) {
@@ -825,14 +825,14 @@ TEST_F(PrivacyEncoderTest, AddNoisePOutOfRange) {
   report_def.set_prob_bit_flip(p);
   auto status_or = AddNoise(indices, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
-  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 
   // Check that a value of p which is greater than 1 is rejected.
   p = 2.0;
   report_def.set_prob_bit_flip(p);
   status_or = AddNoise(indices, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
-  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, AddNoiseIndexOutOfRange) {
@@ -849,7 +849,7 @@ TEST_F(PrivacyEncoderTest, AddNoiseIndexOutOfRange) {
   report_def.set_prob_bit_flip(p);
   auto status_or = AddNoise(indices, metric_def, report_def);
   ASSERT_FALSE(status_or.ok());
-  EXPECT_EQ(status_or.status().error_code(), util::INVALID_ARGUMENT);
+  EXPECT_EQ(status_or.status().error_code(), util::StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, AddNoise) {

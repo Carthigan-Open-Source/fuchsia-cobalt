@@ -86,7 +86,7 @@ class CountMin {
   // a valid cell index.
   util::Status IncrementCell(size_t cell_index, CountType count) {
     if (cell_index >= cells_.size()) {
-      return util::Status(util::OUT_OF_RANGE, "cell index is out of range.");
+      return util::Status(util::StatusCode::OUT_OF_RANGE, "cell index is out of range.");
     }
     cells_[cell_index] += count;
     return util::Status::OkStatus();
@@ -96,7 +96,7 @@ class CountMin {
   // |cell_index| is not a valid cell index.
   [[nodiscard]] lib::statusor::StatusOr<CountType> GetCellValue(size_t cell_index) const {
     if (cell_index >= cells_.size()) {
-      return util::Status(util::OUT_OF_RANGE, "cell index is out of range.");
+      return util::Status(util::StatusCode::OUT_OF_RANGE, "cell index is out of range.");
     }
     return cells_[cell_index];
   }
@@ -117,7 +117,7 @@ class CountMin {
   util::Status initialize_with_cells(size_t num_cells_per_hash, size_t num_hashes,
                                      std::vector<CountType> cells) {
     if (cells.size() != num_cells_per_hash * num_hashes) {
-      return util::Status(util::INVALID_ARGUMENT,
+      return util::Status(util::StatusCode::INVALID_ARGUMENT,
                           "number of cells is not compatible with sketch dimensions.");
     }
     num_cells_per_hash_ = num_cells_per_hash;

@@ -28,7 +28,7 @@ lib::statusor::StatusOr<uint32_t> GetNumIntegerBuckets(const IntegerBuckets &int
       num_buckets += int_buckets.linear().num_buckets();
       break;
     default:
-      return util::Status(util::INVALID_ARGUMENT, "invalid IntegerBuckets type.");
+      return util::Status(util::StatusCode::INVALID_ARGUMENT, "invalid IntegerBuckets type.");
   }
   return num_buckets;
 }
@@ -63,7 +63,7 @@ PrivacyEncoder::MakePrivateObservations(const Observation *observation,
                                         const ReportDefinition &report_def) {
   // Check that the report has a nontrivial privacy level and return if not.
   if (report_def.privacy_level() <= ReportDefinition::NO_ADDED_PRIVACY) {
-    return util::Status(util::INVALID_ARGUMENT, "report has no added privacy.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT, "report has no added privacy.");
   }
   // If |observation| is null, then proceed with an empty list of indices.
   std::vector<uint64_t> indices;
@@ -115,7 +115,7 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
           break;
         }
         default:
-          return util::Status(util::INVALID_ARGUMENT,
+          return util::Status(util::StatusCode::INVALID_ARGUMENT,
                               "invalid metric type with FLEETWIDE_HISTOGRAMS report.");
       }
       return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.ValueOrDie() *
@@ -130,14 +130,14 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
              1;
     }
     default:
-      return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
+      return util::Status(util::StatusCode::UNIMPLEMENTED, "this is not yet implemented");
   }
 }
 
 lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinCellsPerHash(
     const ReportDefinition &report_def) {
   if (report_def.report_type() != ReportDefinition::STRING_COUNTS) {
-    return util::Status(util::INVALID_ARGUMENT, "report must have type StringCounts");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT, "report must have type StringCounts");
   }
   return kNumCountMinCellsPerHash;
 }
@@ -145,7 +145,7 @@ lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinCellsPerHash(
 lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinHashes(
     const ReportDefinition &report_def) {
   if (report_def.report_type() != ReportDefinition::STRING_COUNTS) {
-    return util::Status(util::INVALID_ARGUMENT, "report must have type StringCounts");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT, "report must have type StringCounts");
   }
   return kNumCountMinHashes;
 }
@@ -192,7 +192,7 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
     }
 
     default:
-      return util::Status(util::UNIMPLEMENTED, "this is not yet implemented");
+      return util::Status(util::StatusCode::UNIMPLEMENTED, "this is not yet implemented");
   }
   return indices;
 }
@@ -219,12 +219,13 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
 
   double p = report_def.prob_bit_flip();
   if (p < 0 || p > 1) {
-    return util::Status(util::INVALID_ARGUMENT, "prob_bit_flip is not between 0 and 1");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT, "prob_bit_flip is not between 0 and 1");
   }
 
   for (auto index : indices) {
     if (index > max_index) {
-      return util::Status(util::INVALID_ARGUMENT, "index is outside the range of valid indices.");
+      return util::Status(util::StatusCode::INVALID_ARGUMENT,
+                          "index is outside the range of valid indices.");
     }
   }
 
@@ -235,7 +236,8 @@ lib::statusor::StatusOr<std::vector<uint64_t>>
 PrivacyEncoder::PrepareIndexVectorForUniqueDeviceCount(const Observation &observation,
                                                        const MetricDefinition &metric_def) {
   if (!observation.has_integer()) {
-    return util::Status(util::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
+                        "observation type is not IntegerObservation.");
   }
   std::vector<uint64_t> occurred_indices;
   for (const auto &value : observation.integer().values()) {
@@ -253,7 +255,8 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &o
                                                             const MetricDefinition &metric_def,
                                                             const ReportDefinition &report_def) {
   if (!observation.has_integer()) {
-    return util::Status(util::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
+                        "observation type is not IntegerObservation.");
   }
 
   std::vector<uint64_t> occurred_indices;
@@ -277,7 +280,8 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &obs
                                                           const ReportDefinition &report_def) {
   std::vector<uint64_t> occurred_indices;
   if (!observation.has_sum_and_count()) {
-    return util::Status(util::INVALID_ARGUMENT, "observation type is not SumAndCountObservation.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
+                        "observation type is not SumAndCountObservation.");
   }
 
   for (const auto &value : observation.sum_and_count().sums_and_counts()) {
@@ -305,7 +309,8 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceHistogramsReport(const Observation
                                                                const ReportDefinition &report_def) {
   std::vector<uint64_t> occurred_indices;
   if (!observation.has_integer()) {
-    return util::Status(util::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
+                        "observation type is not IntegerObservation.");
   }
 
   std::unique_ptr<config::IntegerBucketConfig> integer_buckets =
@@ -329,7 +334,7 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
                                                                const ReportDefinition &report_def) {
   std::vector<uint64_t> occurred_indices;
   if (!observation.has_index_histogram()) {
-    return util::Status(util::INVALID_ARGUMENT,
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
                         "observation type is not IndexHistogramObservation.");
   }
 
@@ -358,7 +363,7 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
                                                         size_t num_cells_per_hash,
                                                         size_t num_hashes) {
   if (!observation.has_string_histogram()) {
-    return util::Status(util::INVALID_ARGUMENT,
+    return util::Status(util::StatusCode::INVALID_ARGUMENT,
                         "observation type is not StringHistogramObservation.");
   }
 

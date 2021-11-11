@@ -13,7 +13,7 @@
 
 namespace cobalt::util {
 
-enum StatusCode {
+enum class StatusCode {
   OK = 0,
   CANCELLED = 1,
   UNKNOWN = 2,

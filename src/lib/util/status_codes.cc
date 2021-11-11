@@ -54,53 +54,53 @@ std::ostream& operator<<(std::ostream& os, StatusCode code) {
 std::optional<StatusCode> ErrnoToStatusCode(int error_number) {
   switch (error_number) {
     case 0:
-      return OK;
+      return StatusCode::OK;
 
     case EINVAL:
-      return INVALID_ARGUMENT;
+      return StatusCode::INVALID_ARGUMENT;
 
     case ETIMEDOUT:
     case ETIME:
-      return DEADLINE_EXCEEDED;
+      return StatusCode::DEADLINE_EXCEEDED;
 
     case ENODEV:
     case ENOENT:
     case ENXIO:
     case ESRCH:
-      return NOT_FOUND;
+      return StatusCode::NOT_FOUND;
 
     case EEXIST:
     case EADDRNOTAVAIL:
     case EALREADY:
-      return ALREADY_EXISTS;
+      return StatusCode::ALREADY_EXISTS;
 
     case EPERM:
     case EACCES:
     case EROFS:
-      return PERMISSION_DENIED;
+      return StatusCode::PERMISSION_DENIED;
 
     case EMFILE:
     case ENFILE:
     case EMLINK:
-      return RESOURCE_EXHAUSTED;
+      return StatusCode::RESOURCE_EXHAUSTED;
 
     case EFBIG:
     case EOVERFLOW:
     case ERANGE:
-      return OUT_OF_RANGE;
+      return StatusCode::OUT_OF_RANGE;
 
     case ENOSYS:
     case ENOTSUP:
-      return UNIMPLEMENTED;
+      return StatusCode::UNIMPLEMENTED;
 
     case EAGAIN:
-      return UNAVAILABLE;
+      return StatusCode::UNAVAILABLE;
 
     case ECONNABORTED:
-      return ABORTED;
+      return StatusCode::ABORTED;
 
     case ECANCELED:
-      return CANCELLED;
+      return StatusCode::CANCELLED;
 
     default:
       return std::nullopt;
