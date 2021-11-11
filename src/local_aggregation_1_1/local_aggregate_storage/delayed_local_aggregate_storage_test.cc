@@ -104,7 +104,7 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldMetrics) {
   storage_->WaitUntilSave(kMaxWait);
 
   auto registry = GetRegistry();
-  google::protobuf::RepeatedPtrField<MetricDefinition>* metrics =
+  google::protobuf::RepeatedPtrField<MetricDefinition> *metrics =
       registry->mutable_customers(0)->mutable_projects(0)->mutable_metrics();
   metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
   InitStorage(std::move(registry));
@@ -146,8 +146,6 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
   ASSERT_FALSE(storage_->HasMetricAggregate(123, 100, 1));
 }
 
-// TODO(fxbug.dev/88444): Enable this test in fuchsia once failures have been root caused.
-#ifndef __Fuchsia__
 TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
   // Construct a storage with an extremely long writeback frequency.
   InitStorage(GetRegistry(), std::chrono::hours(99999));
@@ -171,7 +169,6 @@ TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
     ASSERT_EQ(agg.aggregate()->version(), 100);
   }
 }
-#endif
 
 class DelayedLocalAggregateStorageTestDeadlock : public util::testing::TestWithFiles {};
 TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {

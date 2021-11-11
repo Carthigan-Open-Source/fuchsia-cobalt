@@ -21,6 +21,7 @@ namespace cobalt::local_aggregation {
 
 constexpr std::chrono::milliseconds DelayedLocalAggregateStorage::kDefaultWritebackFrequency =
     std::chrono::minutes(5);
+constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::string base_directory, util::FileSystem *fs,
@@ -36,19 +37,26 @@ DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
   writeback_thread_ = std::move(t);
 }
 
-DelayedLocalAggregateStorage::~DelayedLocalAggregateStorage() { ShutDown(); }
+DelayedLocalAggregateStorage::~DelayedLocalAggregateStorage() {
+  ShutDown();
+  if (writeback_thread_.joinable()) {
+    VLOG(4) << "~DelayedLocalAggregateStorage(): Waiting for writeback thread to exit...";
+    writeback_thread_.join();
+  }
+}
 
 void DelayedLocalAggregateStorage::ShutDown() {
+  VLOG(4) << "DelayedLocalAggregateStorage::ShutDown(): shut-down requested.";
   {
     auto locked = state_.lock();
     locked->shut_down = true;
     locked->shutdown_notifier.notify_all();
     locked->data_save_notifier.notify_all();
-  }
-  VLOG(4) << "DelayedLocalAggregateStorage::ShutDown(): shut-down requested.";
-  if (writeback_thread_.joinable()) {
-    VLOG(4) << "DelayedLocalAggregateStorage::ShutDown(): Waiting for writeback thread to exit...";
-    writeback_thread_.join();
+    if (!locked->shutdown_complete_notifier.wait_for(
+            locked, kMaxShutdownDelay, [&locked] { return locked->shut_down_complete; })) {
+      LOG(ERROR) << "DelayedLocalAggregateStorage::ShutDown(): Writeback thread did not shut down "
+                    "in time. Data loss likely.";
+    }
   }
 }
 
@@ -117,10 +125,6 @@ bool DelayedLocalAggregateStorage::WaitUntilSaveStart(std::chrono::milliseconds 
 void DelayedLocalAggregateStorage::Run() {
   while (true) {
     auto locked_state = state_.lock();
-    if (locked_state->shut_down) {
-      return;
-    }
-
     VLOG(4) << "DelayedLocalAggregateStorage worker: sleeping for "
             << std::chrono::duration_cast<std::chrono::seconds>(writeback_frequency_).count()
             << " seconds.";
@@ -130,7 +134,7 @@ void DelayedLocalAggregateStorage::Run() {
                                              [&locked_state] { return locked_state->shut_down; });
 
     VLOG(4) << "DelayedLocalAggregateStorage worker: waking up from sleep. shut_down="
-            << locked_state->shut_down;
+            << locked_state->shut_down << ", data_modified=" << locked_state->data_modified;
 
     if (locked_state->data_modified) {
       locked_state->data_save_start_notifier.notify_all();
@@ -165,10 +169,16 @@ void DelayedLocalAggregateStorage::Run() {
       VLOG(4) << "DelayedLocalAggregateStorage worker: data has been modified, writing to disk.";
       util::Status status = proto_store_.Write(aggregates_);
       if (!status.ok()) {
-        LOG(WARNING) << "Failed to snapshot GlobalAggregates to disk: " << status.error_message();
+        LOG(WARNING) << "Failed to snapshot GlobalAggregates to disk: " << status;
       }
       locked_state->data_save_notifier.notify_all();
       locked_state->data_modified = false;
+    }
+
+    if (locked_state->shut_down) {
+      locked_state->shut_down_complete = true;
+      locked_state->shutdown_complete_notifier.notify_all();
+      return;
     }
   }
 }

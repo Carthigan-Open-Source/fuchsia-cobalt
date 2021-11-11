@@ -116,6 +116,9 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
     bool shut_down = false;
     // Used to wake up threads when a shutdown has been requested.
     std::condition_variable_any shutdown_notifier;
+    // Used to notify the ShutDown method that the shutdown has completed.
+    bool shut_down_complete = false;
+    std::condition_variable_any shutdown_complete_notifier;
 
     // Set to true whenever SaveMetricAggregate is called.
     bool data_modified = false;
