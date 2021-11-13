@@ -6,8 +6,6 @@ syntax = "proto3";
 
 package cobalt.local_aggregation;
 
-import "src/pb/common.proto";
-
 message GlobalAggregates {
   map<uint32, CustomerAggregates> by_customer_id = 1;
 }
