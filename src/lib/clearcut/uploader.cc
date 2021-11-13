@@ -14,9 +14,9 @@
 
 namespace cobalt::lib::clearcut {
 
+using cobalt::Status;
+using cobalt::StatusCode;
 using cobalt::util::SleeperInterface;
-using cobalt::util::Status;
-using cobalt::util::StatusCode;
 using cobalt::util::SteadyClockInterface;
 
 ClearcutUploader::ClearcutUploader(

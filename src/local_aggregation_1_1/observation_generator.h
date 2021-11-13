@@ -58,19 +58,19 @@ class ObservationGenerator {
   //
   // This method is called automatically in the background thread by 'GenerateObservations()', but
   // can be called manually while testing to avoid having to wait.
-  util::Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local);
+  Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local);
 
  private:
   void Run(util::SystemClockInterface* clock);
 
   // GenerateObservations calculates TimeInfos for UTC and LOCAL timezones, and passes them in to
   // InnerGenerateObservations().
-  util::Status GenerateObservations(std::chrono::system_clock::time_point system_time,
-                                    std::chrono::steady_clock::time_point steady_time);
+  Status GenerateObservations(std::chrono::system_clock::time_point system_time,
+                              std::chrono::steady_clock::time_point steady_time);
 
   // GenerateObservationsForReportAggregate generates all needed observations for a given
-  // ReportAggregate, returning a Status::OkStatus() if all observations were generated.
-  util::Status GenerateObservationsForReportAggregate(
+  // ReportAggregate, returning a Status::OK if all observations were generated.
+  Status GenerateObservationsForReportAggregate(
       ReportAggregate* report_aggregate, AggregationProcedure* procedure,
       util::TimeInfo end_time_info, const MetricDefinition* metric,
       const logger::MetricRef& metric_ref, const ReportDefinition& report,

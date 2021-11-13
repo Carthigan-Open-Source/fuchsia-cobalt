@@ -19,7 +19,6 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_util.h"
 #include "src/lib/util/posix_file_system.h"
-#include "src/lib/util/status.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logger/status.h"
@@ -27,6 +26,7 @@
 #include "src/pb/observation.pb.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service.h"
+#include "src/public/lib/status.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
@@ -42,7 +42,6 @@ using logger::kOK;
 using logger::LoggerInterface;
 using logger::ProjectContext;
 using logger::ProjectContextFactory;
-using logger::Status;
 using system_data::ClientSecret;
 using util::FakeValidatedClock;
 using util::IncrementingSystemClock;

@@ -11,7 +11,7 @@
 
 #include "src/algorithms/privacy/hash.h"
 #include "src/lib/statusor/statusor.h"
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt {
 
@@ -51,8 +51,7 @@ class CountMin {
   static lib::statusor::StatusOr<CountMin<CountType>> MakeSketchFromCells(
       size_t num_cells_per_hash, size_t num_hashes, std::vector<CountType> cells) {
     CountMin count_min;
-    if (util::Status init_status =
-            count_min.initialize_with_cells(num_cells_per_hash, num_hashes, cells);
+    if (Status init_status = count_min.initialize_with_cells(num_cells_per_hash, num_hashes, cells);
         !init_status.ok()) {
       return init_status;
     }
@@ -84,19 +83,19 @@ class CountMin {
 
   // Increments the value at |cell_index| by |count|. Returns an error status if |cell_index| is not
   // a valid cell index.
-  util::Status IncrementCell(size_t cell_index, CountType count) {
+  Status IncrementCell(size_t cell_index, CountType count) {
     if (cell_index >= cells_.size()) {
-      return util::Status(util::StatusCode::OUT_OF_RANGE, "cell index is out of range.");
+      return Status(StatusCode::OUT_OF_RANGE, "cell index is out of range.");
     }
     cells_[cell_index] += count;
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
   // Gets the value of the sketch cell with index |cell_index|. Returns an error status if
   // |cell_index| is not a valid cell index.
   [[nodiscard]] lib::statusor::StatusOr<CountType> GetCellValue(size_t cell_index) const {
     if (cell_index >= cells_.size()) {
-      return util::Status(util::StatusCode::OUT_OF_RANGE, "cell index is out of range.");
+      return Status(StatusCode::OUT_OF_RANGE, "cell index is out of range.");
     }
     return cells_[cell_index];
   }
@@ -114,16 +113,16 @@ class CountMin {
 
   // Sets the dimensions of the sketch and sets |cells_| to the provided vector |cells|. Returns an
   // error status if the size of |cells| is not equal to |num_cells_per_hash| * |num_hashes|.
-  util::Status initialize_with_cells(size_t num_cells_per_hash, size_t num_hashes,
-                                     std::vector<CountType> cells) {
+  Status initialize_with_cells(size_t num_cells_per_hash, size_t num_hashes,
+                               std::vector<CountType> cells) {
     if (cells.size() != num_cells_per_hash * num_hashes) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                          "number of cells is not compatible with sketch dimensions.");
+      return Status(StatusCode::INVALID_ARGUMENT,
+                    "number of cells is not compatible with sketch dimensions.");
     }
     num_cells_per_hash_ = num_cells_per_hash;
     num_hashes_ = num_hashes;
     cells_ = std::move(cells);
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
   // Increments the number of observations of |data| which has length |len| by |count|.

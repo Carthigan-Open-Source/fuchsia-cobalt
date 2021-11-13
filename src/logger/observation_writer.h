@@ -48,9 +48,9 @@ class ObservationWriter {
   // with the unencrypted metadata to the Observation Store, and notifies the UpdateRecipient that
   // an Observation has been added to the store. If |is_contribution| is true, a random contribution
   // ID is added to the encrypted observation.
-  [[nodiscard]] util::Status WriteObservation(const std::unique_ptr<Observation>& observation,
-                                              std::unique_ptr<ObservationMetadata> metadata,
-                                              bool is_contribution) const;
+  [[nodiscard]] ::cobalt::Status WriteObservation(const std::unique_ptr<Observation>& observation,
+                                                  std::unique_ptr<ObservationMetadata> metadata,
+                                                  bool is_contribution) const;
 
  private:
   // Generates a random ID and populates the |random_id| field of |observation|. Currently we use an

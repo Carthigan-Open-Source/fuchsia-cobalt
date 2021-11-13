@@ -13,13 +13,12 @@
 
 #include "src/lib/statusor/status_macros.h"
 #include "src/lib/statusor/statusor.h"
-#include "src/lib/util/status.h"
 #include "src/public/lib/http_client.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::lib::clearcut {
 
 using lib::statusor::StatusOr;
-using util::Status;
 
 // CurlHandle wraps around a CURL * to make it easier to interact with curl.
 class CurlHandle {

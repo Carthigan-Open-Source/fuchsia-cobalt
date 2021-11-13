@@ -32,9 +32,9 @@ LocalAggregation::LocalAggregation(
                              metadata_builder_, observation_writer,
                              logger::PrivacyEncoder::MakeSecurePrivacyEncoder()) {}
 
-util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
+Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
   if (IsDisabled()) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
   CB_ASSIGN_OR_RETURN(
@@ -71,8 +71,7 @@ void LocalAggregation::ShutDown() {
   aggregate_storage_->ShutDown();
 }
 
-util::Status LocalAggregation::GenerateAggregatedObservations(util::TimeInfo utc,
-                                                              util::TimeInfo local) {
+Status LocalAggregation::GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local) {
   return observation_generator_.GenerateObservationsOnce(utc, local);
 }
 

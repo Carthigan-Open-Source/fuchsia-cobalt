@@ -74,8 +74,8 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   void ShutDown() override;
 
  protected:
-  util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
-                                   uint32_t metric_id) override;
+  Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
+                             uint32_t metric_id) override;
 
  private:
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes

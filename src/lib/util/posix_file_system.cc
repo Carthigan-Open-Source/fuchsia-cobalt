@@ -19,8 +19,6 @@
 namespace cobalt::util {
 
 using lib::statusor::StatusOr;
-using util::Status;
-using util::StatusCode;
 
 bool PosixFileSystem::MakeDirectory(const std::string &directory) {
   return mkdir(directory.c_str(), S_IRWXU | S_IRWXG | S_IRWXO) == 0;

@@ -7,8 +7,8 @@
 
 #include <map>
 
-#include "src/lib/util/status.h"
 #include "src/public/lib/report_spec.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt {
 
@@ -21,7 +21,7 @@ class DiagnosticsInterface {
   // Called when Cobalt finishes an attempt to send observations to the server.
   //
   // |status| is the result of the attempt.
-  virtual void SentObservationResult(const cobalt::util::Status& status) = 0;
+  virtual void SentObservationResult(const cobalt::Status& status) = 0;
 
   // Called when the Cobalt local Observation Store is updated.
   //

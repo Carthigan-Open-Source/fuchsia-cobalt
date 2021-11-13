@@ -9,11 +9,11 @@
 
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/file_system.h"
-#include "src/lib/util/status.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::local_aggregation {
 
@@ -62,9 +62,7 @@ class LocalAggregateStorage {
     MetricAggregate *aggregate() { return aggregate_; }
 
     // Triggers the source LocalAggregateStorage to save the given MetricAggregate.
-    util::Status Save() {
-      return self_->SaveMetricAggregate(customer_id_, project_id_, metric_id_);
-    }
+    Status Save() { return self_->SaveMetricAggregate(customer_id_, project_id_, metric_id_); }
 
    private:
     uint32_t customer_id_;
@@ -107,8 +105,8 @@ class LocalAggregateStorage {
   // (customer, project, metric) tuple to disk.
   //
   // Note: This should be called after modifying the MetricAggregate returned by GetMetricAggregate.
-  virtual util::Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
-                                           uint32_t metric_id) = 0;
+  virtual Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
+                                     uint32_t metric_id) = 0;
 };
 
 }  // namespace cobalt::local_aggregation

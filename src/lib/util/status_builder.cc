@@ -5,9 +5,9 @@
 
 #include "src/lib/util/status_builder.h"
 
-#include "src/lib/util/status.h"
-#include "src/lib/util/status_codes.h"
 #include "src/logging.h"
+#include "src/public/lib/status.h"
+#include "src/public/lib/status_codes.h"
 
 namespace cobalt::util {
 
@@ -53,7 +53,7 @@ Status StatusBuilder::Build() {
     return Status::OkStatus();
   }
 
-  util::Status result = util::Status(code_, error_message_.str(), error_details_.str());
+  Status result = Status(code_, error_message_.str(), error_details_.str());
 
   switch (log_level_) {
     case LogLevel::ERROR:

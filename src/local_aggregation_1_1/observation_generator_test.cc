@@ -123,7 +123,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
 
   void TearDown() override { observation_generator_->ShutDown(); }
 
-  util::Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local) {
+  Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local) {
     return observation_generator_->GenerateObservationsOnce(utc, local);
   }
 
@@ -146,10 +146,10 @@ class TestObservationStoreWriter : public observation_store::ObservationStoreWri
           watcher)
       : watcher_(std::move(watcher)) {}
 
-  util::Status StoreObservation(std::unique_ptr<observation_store::StoredObservation> observation,
-                                std::unique_ptr<ObservationMetadata> metadata) override {
+  Status StoreObservation(std::unique_ptr<observation_store::StoredObservation> observation,
+                          std::unique_ptr<ObservationMetadata> metadata) override {
     watcher_(std::move(observation), std::move(metadata));
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
  private:

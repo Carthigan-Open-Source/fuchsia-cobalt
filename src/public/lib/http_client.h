@@ -9,11 +9,11 @@
 #include <map>
 
 #include "src/lib/statusor/statusor.h"
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::lib {
 
-using cobalt::util::Status;
+using cobalt::Status;
 using lib::statusor::StatusOr;
 
 // HTTPResponse contains the response from the server.

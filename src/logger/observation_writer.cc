@@ -20,18 +20,18 @@ void ObservationWriter::AddRandomId(Observation* observation) const {
   random_.RandomString(observation->mutable_random_id());
 }
 
-util::Status ObservationWriter::WriteObservation(const std::unique_ptr<Observation>& observation,
-                                                 std::unique_ptr<ObservationMetadata> metadata,
-                                                 bool is_contribution) const {
+::cobalt::Status ObservationWriter::WriteObservation(
+    const std::unique_ptr<Observation>& observation, std::unique_ptr<ObservationMetadata> metadata,
+    bool is_contribution) const {
   TRACE_DURATION("cobalt_core", "ObservationWriter::WriteObservation");
 
   AddRandomId(observation.get());
 
-  util::Status store_status;
+  ::cobalt::Status store_status;
   if (observation_encrypter_) {
     auto encrypted_observation = std::make_unique<EncryptedMessage>();
     if (!observation_encrypter_->Encrypt(*observation, encrypted_observation.get())) {
-      util::Status result(util::StatusCode::INTERNAL, "Encryption of an Observation failed.");
+      ::cobalt::Status result(StatusCode::INTERNAL, "Encryption of an Observation failed.");
       LOG(ERROR) << result;
       return result;
     }
@@ -50,7 +50,7 @@ util::Status ObservationWriter::WriteObservation(const std::unique_ptr<Observati
   if (update_recipient_) {
     update_recipient_->NotifyObservationsAdded();
   }
-  return util::Status::OkStatus();
+  return ::cobalt::Status::OK;
 }
 
 }  // namespace cobalt::logger

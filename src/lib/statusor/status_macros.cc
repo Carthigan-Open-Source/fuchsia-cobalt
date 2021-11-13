@@ -9,13 +9,13 @@
 #include <google/protobuf/stubs/strutil.h>
 
 #include "glog/logging.h"
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::lib::statusor::status_macros {
 
-using cobalt::util::Status;
+using cobalt::Status;
 
-static Status MakeStatus(cobalt::util::StatusCode code, const std::string& message) {
+static Status MakeStatus(cobalt::StatusCode code, const std::string& message) {
   return Status(code, message);
 }
 
@@ -52,12 +52,12 @@ static void LogError(const Status& status, const char* /*filename*/, int /*line*
 // NUM_SEVERITIES).  If should_log_stack_trace is true, the stack
 // trace is included in the log message (ignored if should_log is
 // false).
-static Status MakeError(const char* filename, int line, cobalt::util::StatusCode code,
+static Status MakeError(const char* filename, int line, cobalt::StatusCode code,
                         const std::string& message, bool should_log, int log_severity,
                         bool should_log_stack_trace) {
-  if (code == cobalt::util::StatusCode::OK) {
+  if (code == cobalt::StatusCode::OK) {
     LOG(ERROR) << "Cannot create error with status OK";
-    code = cobalt::util::StatusCode::UNKNOWN;
+    code = cobalt::StatusCode::UNKNOWN;
   }
   Status status = MakeStatus(code, message);
   if (should_log) {
@@ -70,7 +70,7 @@ static Status MakeError(const char* filename, int line, cobalt::util::StatusCode
 // generating a lot of inline code for error cases in all callers.
 void MakeErrorStream::CheckNotDone() const { impl_->CheckNotDone(); }
 
-MakeErrorStream::Impl::Impl(const char* file, int line, cobalt::util::StatusCode code,
+MakeErrorStream::Impl::Impl(const char* file, int line, cobalt::StatusCode code,
                             MakeErrorStream* error_stream, bool is_logged_by_default)
     : file_(file),
       line_(line),
@@ -86,7 +86,7 @@ MakeErrorStream::Impl::Impl(const Status& status, PriorMessageHandling prior_mes
     : file_(file),
       line_(line),
       // Make sure we show some error, even if the call is incorrect.
-      code_(!status.ok() ? status.error_code() : cobalt::util::StatusCode::UNKNOWN),
+      code_(!status.ok() ? status.error_code() : cobalt::StatusCode::UNKNOWN),
       prior_message_handling_(prior_message_handling),
       prior_message_(status.error_message()),
       is_done_(false),

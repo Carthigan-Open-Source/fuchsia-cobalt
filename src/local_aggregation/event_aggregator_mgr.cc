@@ -120,7 +120,7 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
       LOG_FIRST_N(ERROR, 10) << "EventAggregator is skipping Observation generation because the "
                                 "current day index is too small.";
     } else {
-      util::Status obs_status =
+      Status obs_status =
           aggregate_store_->GenerateObservations(yesterday_utc, yesterday_local_time);
       if (obs_status.ok()) {
         aggregate_store_->BackUpObservationHistory();
@@ -135,8 +135,7 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
       LOG_FIRST_N(ERROR, 10) << "EventAggregator is skipping garbage collection because the "
                                 "current day index is too small.";
     } else {
-      util::Status gc_status =
-          aggregate_store_->GarbageCollect(yesterday_utc, yesterday_local_time);
+      Status gc_status = aggregate_store_->GarbageCollect(yesterday_utc, yesterday_local_time);
       if (gc_status.ok()) {
         aggregate_store_->BackUpLocalAggregateStore();
       } else {
@@ -146,11 +145,11 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
   }
 }
 
-util::Status EventAggregatorManager::GenerateObservationsNoWorker(uint32_t final_day_index_utc,
-                                                                  uint32_t final_day_index_local) {
+Status EventAggregatorManager::GenerateObservationsNoWorker(uint32_t final_day_index_utc,
+                                                            uint32_t final_day_index_local) {
   if (worker_thread_.joinable()) {
     return util::StatusBuilder(
-               util::StatusCode::ABORTED,
+               StatusCode::ABORTED,
                "GenerateObservationsNoWorker() was called while worker thread was running.")
         .LogError()
         .Build();

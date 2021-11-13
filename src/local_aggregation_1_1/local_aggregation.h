@@ -7,7 +7,6 @@
 
 #include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
-#include "src/lib/util/status.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/observation_generator.h"
@@ -17,6 +16,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
+#include "src/public/lib/status.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {
@@ -55,10 +55,10 @@ class LocalAggregation {
   // |local| A TimeInfo for LOCAL based metrics. Can be created from a day_index using
   //         `TimeInfo::FromDayIndex(day_index)`. (This may be set to the same value as utc in
   //         testing)
-  util::Status GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local);
+  Status GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local);
 
   // AddEvent adds an EventRecord to local aggregation.
-  util::Status AddEvent(const logger::EventRecord &event_record);
+  Status AddEvent(const logger::EventRecord &event_record);
 
   // Disable allows enabling/disabling LocalAggregation. When aggregation is disabled, AddEvent()
   // will return kOk, but the event will not be stored.

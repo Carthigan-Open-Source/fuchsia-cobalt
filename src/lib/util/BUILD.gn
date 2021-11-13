@@ -55,11 +55,11 @@ source_set("encrypted_message_util") {
   deps = [
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/public/lib:status",
     "//third_party/abseil-cpp/absl/strings",
   ]
 
   public_deps = [
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/pb",
@@ -112,10 +112,10 @@ static_library("file_util") {
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
   deps = [
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/public/lib:status",
     "//third_party/abseil-cpp/absl/strings",
   ]
   visibility += [ "//src/cobalt/bin/app:lib" ]
@@ -163,16 +163,6 @@ static_library("pem_util") {
   visibility += [ "//src/cobalt/bin/app:lib" ]
 }
 
-static_library("status") {
-  sources = [
-    "status.cc",
-    "status.h",
-    "status_codes.cc",
-    "status_codes.h",
-  ]
-  configs += [ "$cobalt_root:cobalt_config" ]
-}
-
 source_set("status_builder") {
   sources = [
     "source_location.h",
@@ -180,9 +170,9 @@ source_set("status_builder") {
     "status_builder.h",
   ]
   deps = [
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/pb",
+    "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
@@ -232,10 +222,10 @@ static_library("consistent_proto_store") {
   configs += [ "$cobalt_root:cobalt_config" ]
   deps = [
     ":proto_serialization",
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/lib/util:posix_file_system",
+    "$cobalt_root/src/public/lib:status",
     "//third_party/abseil-cpp/absl/strings",
   ]
   public_deps = [ "//third_party/protobuf:protobuf_lite" ]

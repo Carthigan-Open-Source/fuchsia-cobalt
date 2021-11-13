@@ -44,7 +44,7 @@ class EventAggregator {
   // previously provided report, then the new report is ignored, even if other
   // properties of the customer, Project, MetricDefinition, or
   // ReportDefinition differ from those of the existing report.
-  util::Status UpdateAggregationConfigs(const logger::ProjectContext& project_context);
+  Status UpdateAggregationConfigs(const logger::ProjectContext& project_context);
 
   // Adds an Event associated to a report of type UNIQUE_N_DAY_ACTIVES to the
   // AggregateStore.
@@ -67,7 +67,7 @@ class EventAggregator {
   // aggregates associated with invalid event codes will be garbage-collected
   // together with valid aggregates when EventAggregator::GarbageCollect() is
   // called.
-  util::Status AddUniqueActivesEvent(uint32_t report_id, const logger::EventRecord& event_record);
+  Status AddUniqueActivesEvent(uint32_t report_id, const logger::EventRecord& event_record);
 
   // AddEventCountEvent,AddElapsedTimeEvent:
   //
@@ -85,13 +85,13 @@ class EventAggregator {
   // EventRecord is not of the expected type.
   //
   // AddEventCountEvent: |event_record| should wrap a EventCountEvent.
-  util::Status AddEventCountEvent(uint32_t report_id, const logger::EventRecord& event_record);
+  Status AddEventCountEvent(uint32_t report_id, const logger::EventRecord& event_record);
   // AddElapsedTimeEvent: |event_record| should wrap an ElapsedTimeEvent.
-  util::Status AddElapsedTimeEvent(uint32_t report_id, const logger::EventRecord& event_record);
+  Status AddElapsedTimeEvent(uint32_t report_id, const logger::EventRecord& event_record);
   // AddFrameRateEvent: |event_record| should wrap a FrameRateEvent.
-  util::Status AddFrameRateEvent(uint32_t report_id, const logger::EventRecord& event_record);
+  Status AddFrameRateEvent(uint32_t report_id, const logger::EventRecord& event_record);
   // AddMemoryUsageEvent: |event_record| should wrap a MemoryUsageEvent.
-  util::Status AddMemoryUsageEvent(uint32_t report_id, const logger::EventRecord& event_record);
+  Status AddMemoryUsageEvent(uint32_t report_id, const logger::EventRecord& event_record);
 
  private:
   AggregateStore* aggregate_store_;  // not owned

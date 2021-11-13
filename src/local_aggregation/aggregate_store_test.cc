@@ -243,11 +243,11 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_->aggregate_store_->backfill_days_ = num_days;
   }
 
-  util::Status BackUpLocalAggregateStore() {
+  Status BackUpLocalAggregateStore() {
     return event_aggregator_mgr_->aggregate_store_->BackUpLocalAggregateStore();
   }
 
-  util::Status BackUpObservationHistory() {
+  Status BackUpObservationHistory() {
     return event_aggregator_mgr_->aggregate_store_->BackUpObservationHistory();
   }
 
@@ -261,11 +261,11 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     return event_aggregator_mgr_->aggregate_store_->MakeNewObservationHistoryStore(version);
   }
 
-  util::Status MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
+  Status MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
     return event_aggregator_mgr_->aggregate_store_->MaybeUpgradeLocalAggregateStore(store);
   }
 
-  util::Status MaybeUpgradeObservationHistoryStore(AggregatedObservationHistoryStore* store) {
+  Status MaybeUpgradeObservationHistoryStore(AggregatedObservationHistoryStore* store) {
     return event_aggregator_mgr_->aggregate_store_->MaybeUpgradeObservationHistoryStore(store);
   }
 
@@ -273,8 +273,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     return event_aggregator_mgr_->aggregate_store_->CopyLocalAggregateStore();
   }
 
-  util::Status GenerateObservations(uint32_t final_day_index_utc,
-                                    uint32_t final_day_index_local = 0u) {
+  Status GenerateObservations(uint32_t final_day_index_utc, uint32_t final_day_index_local = 0u) {
     return event_aggregator_mgr_->aggregate_store_->GenerateObservations(final_day_index_utc,
                                                                          final_day_index_local);
   }
@@ -362,7 +361,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
 
   AggregateStore* GetAggregateStore() { return event_aggregator_mgr_->aggregate_store_.get(); }
 
-  util::Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
+  Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
     return event_aggregator_mgr_->aggregate_store_->GarbageCollect(day_index_utc, day_index_local);
   }
 
@@ -388,16 +387,15 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   // and an event code, adds an EventOccurredEvent to the EventAggregator for
   // that report, day index, and event code. If a non-null LoggedActivity map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddUniqueActivesEvent(std::shared_ptr<const ProjectContext> project_context,
-                                     const MetricReportId& metric_report_id, uint32_t day_index,
-                                     uint32_t event_code,
-                                     LoggedActivity* logged_activity = nullptr) {
+  Status AddUniqueActivesEvent(std::shared_ptr<const ProjectContext> project_context,
+                               const MetricReportId& metric_report_id, uint32_t day_index,
+                               uint32_t event_code, LoggedActivity* logged_activity = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
     event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddUniqueActivesEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddUniqueActivesEvent(
         metric_report_id.second, *event_record);
     if (logged_activity == nullptr) {
       return status;
@@ -405,7 +403,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Could not serialize");
+      return Status(StatusCode::INVALID_ARGUMENT, "Could not serialize");
     }
     (*logged_activity)[key][event_code].insert(day_index);
     return status;
@@ -417,11 +415,10 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   // code, adds a EventCountEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceEventCountEvent(std::shared_ptr<const ProjectContext> project_context,
-                                           const MetricReportId& metric_report_id,
-                                           uint32_t day_index, const std::string& component,
-                                           uint32_t event_code, int64_t count,
-                                           LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceEventCountEvent(std::shared_ptr<const ProjectContext> project_context,
+                                     const MetricReportId& metric_report_id, uint32_t day_index,
+                                     const std::string& component, uint32_t event_code,
+                                     int64_t count, LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -430,7 +427,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     event_count_event->set_component(component);
     event_count_event->add_event_code(event_code);
     event_count_event->set_count(count);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -438,7 +435,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Could not serialize");
+      return Status(StatusCode::INVALID_ARGUMENT, "Could not serialize");
     }
     (*logged_values)[key][component][event_code][day_index].push_back(count);
     return status;
@@ -450,11 +447,10 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   // code, logs an ElapsedTimeEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceElapsedTimeEvent(std::shared_ptr<const ProjectContext> project_context,
-                                            const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            uint32_t event_code, int64_t micros,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceElapsedTimeEvent(std::shared_ptr<const ProjectContext> project_context,
+                                      const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component, uint32_t event_code,
+                                      int64_t micros, LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -463,7 +459,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     elapsed_time_event->set_component(component);
     elapsed_time_event->add_event_code(event_code);
     elapsed_time_event->set_elapsed_micros(micros);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -471,7 +467,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialize failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialize failed");
     }
     (*logged_values)[key][component][event_code][day_index].push_back(micros);
     return status;
@@ -483,11 +479,10 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   // code, logs a FrameRateEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceFrameRateEvent(std::shared_ptr<const ProjectContext> project_context,
-                                          const MetricReportId& metric_report_id,
-                                          uint32_t day_index, const std::string& component,
-                                          uint32_t event_code, float fps,
-                                          LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceFrameRateEvent(std::shared_ptr<const ProjectContext> project_context,
+                                    const MetricReportId& metric_report_id, uint32_t day_index,
+                                    const std::string& component, uint32_t event_code, float fps,
+                                    LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -497,7 +492,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     frame_rate_event->add_event_code(event_code);
     int64_t frames_per_1000_seconds = std::lround(fps * 1000.0);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -505,7 +500,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialize failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialize failed");
     }
     (*logged_values)[key][component][event_code][day_index].push_back(frames_per_1000_seconds);
     return status;
@@ -517,11 +512,11 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   // code, logs a MemoryUsageEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceMemoryUsageEvent(std::shared_ptr<const ProjectContext> project_context,
-                                            const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            const std::vector<uint32_t>& event_codes, int64_t bytes,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceMemoryUsageEvent(std::shared_ptr<const ProjectContext> project_context,
+                                      const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component,
+                                      const std::vector<uint32_t>& event_codes, int64_t bytes,
+                                      LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -532,7 +527,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
       memory_usage_event->add_event_code(event_code);
     }
     memory_usage_event->set_bytes(bytes);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -540,7 +535,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialize failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialize failed");
     }
 
     (*logged_values)[key][component][PackEventCodes(event_codes)][day_index].push_back(bytes);
@@ -928,9 +923,8 @@ class AggregateStoreTestWithProjectContext : public AggregateStoreTest {
   // Adds an EventOccurredEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // AggregateStoreTest::AddUniqueActivesEvent.
-  util::Status AddUniqueActivesEvent(const MetricReportId& metric_report_id, uint32_t day_index,
-                                     uint32_t event_code,
-                                     LoggedActivity* logged_activity = nullptr) {
+  Status AddUniqueActivesEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                               uint32_t event_code, LoggedActivity* logged_activity = nullptr) {
     return AggregateStoreTest::AddUniqueActivesEvent(project_context_, metric_report_id, day_index,
                                                      event_code, logged_activity);
   }
@@ -938,10 +932,9 @@ class AggregateStoreTestWithProjectContext : public AggregateStoreTest {
   // Logs a EventCountEvent for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // AggregateStoreTest::AddPerDeviceEventCountEvent.
-  util::Status AddPerDeviceEventCountEvent(const MetricReportId& metric_report_id,
-                                           uint32_t day_index, const std::string& component,
-                                           uint32_t event_code, int64_t count,
-                                           LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceEventCountEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                     const std::string& component, uint32_t event_code,
+                                     int64_t count, LoggedValues* logged_values = nullptr) {
     return AggregateStoreTest::AddPerDeviceEventCountEvent(
         project_context_, metric_report_id, day_index, component, event_code, count, logged_values);
   }
@@ -949,10 +942,9 @@ class AggregateStoreTestWithProjectContext : public AggregateStoreTest {
   // Adds an ElapsedTimeEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // AggregateStoreTest::AddPerDeviceElapsedTimeEvent.
-  util::Status AddPerDeviceElapsedTimeEvent(const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            uint32_t event_code, int64_t micros,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceElapsedTimeEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component, uint32_t event_code,
+                                      int64_t micros, LoggedValues* logged_values = nullptr) {
     return AggregateStoreTest::AddPerDeviceElapsedTimeEvent(project_context_, metric_report_id,
                                                             day_index, component, event_code,
                                                             micros, logged_values);
@@ -961,10 +953,9 @@ class AggregateStoreTestWithProjectContext : public AggregateStoreTest {
   // Logs a FrameRateEvent for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // AggregateStoreTest::AddPerDeviceFrameRateEvent.
-  util::Status AddPerDeviceFrameRateEvent(const MetricReportId& metric_report_id,
-                                          uint32_t day_index, const std::string& component,
-                                          uint32_t event_code, float fps,
-                                          LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceFrameRateEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                    const std::string& component, uint32_t event_code, float fps,
+                                    LoggedValues* logged_values = nullptr) {
     return AggregateStoreTest::AddPerDeviceFrameRateEvent(
         project_context_, metric_report_id, day_index, component, event_code, fps, logged_values);
   }
@@ -972,10 +963,10 @@ class AggregateStoreTestWithProjectContext : public AggregateStoreTest {
   // Adds a MemoryUsageEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // AggregateStoreTest::AddPerDeviceMemoryUsageEvent.
-  util::Status AddPerDeviceMemoryUsageEvent(const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            const std::vector<uint32_t>& event_codes, int64_t bytes,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceMemoryUsageEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component,
+                                      const std::vector<uint32_t>& event_codes, int64_t bytes,
+                                      LoggedValues* logged_values = nullptr) {
     return AggregateStoreTest::AddPerDeviceMemoryUsageEvent(project_context_, metric_report_id,
                                                             day_index, component, event_codes,
                                                             bytes, logged_values);
@@ -1064,8 +1055,8 @@ TEST_F(AggregateStoreTest, ReadProtosFromFiles) {
 // the Write() method of a ConsistentProtoStore is called once when its
 // respective BackUp*() method is called.
 TEST_F(AggregateStoreTest, BackUpProtos) {
-  EXPECT_EQ(util::StatusCode::OK, BackUpLocalAggregateStore().error_code());
-  EXPECT_EQ(util::StatusCode::OK, BackUpObservationHistory().error_code());
+  EXPECT_EQ(StatusCode::OK, BackUpLocalAggregateStore().error_code());
+  EXPECT_EQ(StatusCode::OK, BackUpObservationHistory().error_code());
   EXPECT_EQ(1, fs()->TimesWritten(aggregate_store_path()));
   EXPECT_EQ(1, fs()->TimesWritten(obs_history_path()));
 }
@@ -1076,18 +1067,17 @@ TEST_F(AggregateStoreTest, MaybeUpgradeLocalAggregateStoreCurrent) {
   auto store = MakeNewLocalAggregateStore();
   std::string store_before = SerializeAsStringDeterministic(store);
   ASSERT_EQ(kCurrentLocalAggregateStoreVersion, store.version());
-  EXPECT_EQ(util::StatusCode::OK, MaybeUpgradeLocalAggregateStore(&store).error_code());
+  EXPECT_EQ(StatusCode::OK, MaybeUpgradeLocalAggregateStore(&store).error_code());
   EXPECT_EQ(store_before, SerializeAsStringDeterministic(store));
 }
 
-// MaybeUpgradeLocalAggregateStore should return util::StatusCode::INVALID_ARGUMENT if it is not
+// MaybeUpgradeLocalAggregateStore should return StatusCode::INVALID_ARGUMENT if it is not
 // possible to upgrade to the current version.
 TEST_F(AggregateStoreTest, MaybeUpgradeLocalAggregateStoreUnsupported) {
   const uint32_t kFutureVersion = kCurrentLocalAggregateStoreVersion + 1;
   auto store = MakeNewLocalAggregateStore(kFutureVersion);
   ASSERT_EQ(kFutureVersion, store.version());
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
-            MaybeUpgradeLocalAggregateStore(&store).error_code());
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT, MaybeUpgradeLocalAggregateStore(&store).error_code());
 }
 
 // It should be possible to upgrade the LocalAggregateStore from v0 to the current version. The
@@ -1116,7 +1106,7 @@ TEST_F(AggregateStoreTest, MaybeUpgradeLocalAggregateStoreFromV0) {
   (*expected_store.mutable_by_report_key())[kKey] = expected_report_aggregates;
 
   // Upgrade and check that the upgraded store is as expected.
-  EXPECT_EQ(util::StatusCode::OK, MaybeUpgradeLocalAggregateStore(&store).error_code());
+  EXPECT_EQ(StatusCode::OK, MaybeUpgradeLocalAggregateStore(&store).error_code());
   EXPECT_EQ(SerializeAsStringDeterministic(expected_store), SerializeAsStringDeterministic(store));
 }
 
@@ -1126,7 +1116,7 @@ TEST_F(AggregateStoreTest, MaybeUpgradeObservationHistoryStoreCurrent) {
   auto store = MakeNewObservationHistoryStore();
   std::string store_before = SerializeAsStringDeterministic(store);
   ASSERT_EQ(kCurrentObservationHistoryStoreVersion, store.version());
-  EXPECT_EQ(util::StatusCode::OK, MaybeUpgradeObservationHistoryStore(&store).error_code());
+  EXPECT_EQ(StatusCode::OK, MaybeUpgradeObservationHistoryStore(&store).error_code());
   EXPECT_EQ(store_before, SerializeAsStringDeterministic(store));
 }
 
@@ -1136,8 +1126,7 @@ TEST_F(AggregateStoreTest, MaybeUpgradeObservationHistoryStoreUnsupported) {
   const uint32_t kFutureVersion = kCurrentObservationHistoryStoreVersion + 1;
   auto store = MakeNewObservationHistoryStore(kFutureVersion);
   ASSERT_EQ(kFutureVersion, store.version());
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
-            MaybeUpgradeObservationHistoryStore(&store).error_code());
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT, MaybeUpgradeObservationHistoryStore(&store).error_code());
 }
 
 // MaybeInsertReportConfig successfully updates the store.
@@ -1148,7 +1137,7 @@ TEST_F(AggregateStoreTest, MaybeInsertReportConfig) {
 
   EXPECT_FALSE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
   ASSERT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
   EXPECT_TRUE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
 }
@@ -1161,10 +1150,10 @@ TEST_F(AggregateStoreTest, MaybeInsertReportConfigTwice) {
 
   EXPECT_FALSE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
   ASSERT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
   ASSERT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
   EXPECT_TRUE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
 }
@@ -1178,7 +1167,7 @@ TEST_F(AggregateStoreTest, MaybeInsertReportConfigFail) {
 
   EXPECT_FALSE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
 }
 
@@ -1188,16 +1177,16 @@ TEST_F(AggregateStoreTest, SetActive) {
                                                           kTestMetricId, kTestReportId);
   auto project_context = GetProjectContextFor(metric);
 
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
 
   EXPECT_FALSE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                         kTestEventCode, kTestDayIndex));
-  ASSERT_EQ(util::StatusCode::OK, GetAggregateStore()
-                                      ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                                  kTestReportId, kTestEventCode, kTestDayIndex)
-                                      .error_code());
+  ASSERT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
+                                            kTestReportId, kTestEventCode, kTestDayIndex)
+                                .error_code());
   EXPECT_TRUE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                        kTestEventCode, kTestDayIndex));
 }
@@ -1208,20 +1197,20 @@ TEST_F(AggregateStoreTest, SetActiveTwice) {
                                                           kTestMetricId, kTestReportId);
   auto project_context = GetProjectContextFor(metric);
 
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
   EXPECT_FALSE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                         kTestEventCode, kTestDayIndex));
 
-  ASSERT_EQ(util::StatusCode::OK, GetAggregateStore()
-                                      ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                                  kTestReportId, kTestEventCode, kTestDayIndex)
-                                      .error_code());
-  ASSERT_EQ(util::StatusCode::OK, GetAggregateStore()
-                                      ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                                  kTestReportId, kTestEventCode, kTestDayIndex)
-                                      .error_code());
+  ASSERT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
+                                            kTestReportId, kTestEventCode, kTestDayIndex)
+                                .error_code());
+  ASSERT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
+                                            kTestReportId, kTestEventCode, kTestDayIndex)
+                                .error_code());
   EXPECT_TRUE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                        kTestEventCode, kTestDayIndex));
 }
@@ -1233,10 +1222,10 @@ TEST_F(AggregateStoreTest, SetActiveFail) {
                                                                  kTestMetricId, kTestReportId);
   auto project_context = GetProjectContextFor(metric);
 
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             GetAggregateStore()
                 ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                             kTestEventCode, kTestDayIndex)
@@ -1253,24 +1242,22 @@ TEST_F(AggregateStoreTest, UpdateAggregationSUM) {
   const int64_t kFirstValue = 3;
   const int64_t kSecondValue = 7;
 
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
 
-  EXPECT_EQ(
-      util::StatusCode::OK,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, kFirstValue)
-          .error_code());
+  EXPECT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId,
+                                                         kTestMetricId, kTestReportId, "",
+                                                         kTestEventCode, kTestDayIndex, kFirstValue)
+                                .error_code());
   EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
                                   kTestEventCode, kTestDayIndex));
-  EXPECT_EQ(
-      util::StatusCode::OK,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, kSecondValue)
-          .error_code());
+  EXPECT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->UpdateNumericAggregate(
+                                    kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
+                                    "", kTestEventCode, kTestDayIndex, kSecondValue)
+                                .error_code());
   EXPECT_EQ(kSecondValue + kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId,
                                                  kTestReportId, "", kTestEventCode, kTestDayIndex));
 }
@@ -1285,24 +1272,22 @@ TEST_F(AggregateStoreTest, UpdateAggregationMAX) {
   const int64_t kFirstValue = 3;
   const int64_t kSecondValue = 7;
 
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
 
-  EXPECT_EQ(
-      util::StatusCode::OK,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, kFirstValue)
-          .error_code());
+  EXPECT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId,
+                                                         kTestMetricId, kTestReportId, "",
+                                                         kTestEventCode, kTestDayIndex, kFirstValue)
+                                .error_code());
   EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
                                   kTestEventCode, kTestDayIndex));
-  EXPECT_EQ(
-      util::StatusCode::OK,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, kSecondValue)
-          .error_code());
+  EXPECT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->UpdateNumericAggregate(
+                                    kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
+                                    "", kTestEventCode, kTestDayIndex, kSecondValue)
+                                .error_code());
   EXPECT_EQ(kSecondValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                                    "", kTestEventCode, kTestDayIndex));
 }
@@ -1316,24 +1301,22 @@ TEST_F(AggregateStoreTest, UpdateAggregationMIN) {
   const int64_t kFirstValue = 3;
   const int64_t kSecondValue = 7;
 
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
 
-  EXPECT_EQ(
-      util::StatusCode::OK,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, kFirstValue)
-          .error_code());
+  EXPECT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId,
+                                                         kTestMetricId, kTestReportId, "",
+                                                         kTestEventCode, kTestDayIndex, kFirstValue)
+                                .error_code());
   EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
                                   kTestEventCode, kTestDayIndex));
-  EXPECT_EQ(
-      util::StatusCode::OK,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, kSecondValue)
-          .error_code());
+  EXPECT_EQ(StatusCode::OK, GetAggregateStore()
+                                ->UpdateNumericAggregate(
+                                    kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
+                                    "", kTestEventCode, kTestDayIndex, kSecondValue)
+                                .error_code());
   EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
                                   kTestEventCode, kTestDayIndex));
 }
@@ -1346,7 +1329,7 @@ TEST_F(AggregateStoreTest, UpdateAggregationFail) {
   auto project_context = GetProjectContextFor(metric);
 
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       GetAggregateStore()
           ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
                                    "", kTestEventCode, kTestDayIndex, /*value*/ 4)
@@ -1396,11 +1379,11 @@ TEST_F(AggregateStoreTest, SetReportParticipationLastGeneratedDayIndex) {
 TEST_F(AggregateStoreTest, GenerateObservationsNoEvents) {
   // Provide the all_report_types test registry to the EventAggregator.
   auto project_context = GetTestProject(logger::testing::all_report_types::kCobaltRegistryBase64);
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
   // Generate locally aggregated Observations for the current day index.
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(CurrentDayIndex()).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(CurrentDayIndex()).error_code());
   std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::all_report_types::kExpectedAggregationParams,
@@ -1412,13 +1395,13 @@ TEST_F(AggregateStoreTest, GenerateObservationsNoEvents) {
 TEST_F(AggregateStoreTest, GenerateObservationsTwice) {
   // Provide the all_report_types test registry to the EventAggregator.
   auto project_context = GetTestProject(logger::testing::all_report_types::kCobaltRegistryBase64);
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
   // Check that Observations are generated when GenerateObservations is called
   // for the current day index for the first time.
   auto current_day_index = CurrentDayIndex();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(current_day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(current_day_index).error_code());
   std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::all_report_types::kExpectedAggregationParams,
@@ -1426,7 +1409,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsTwice) {
   // Check that no Observations are generated when GenerateObservations is
   // called for the currentday index for the second time.
   ResetObservationStore();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(current_day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(current_day_index).error_code());
   EXPECT_EQ(0u, observation_store_->messages_received.size());
 }
 
@@ -1440,7 +1423,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsFromBadStore) {
   EXPECT_TRUE(bad_store->SerializeToZeroCopyStream(stream.get()));
   // Read the bad store in to the EventAggregator.
   ResetEventAggregator();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(CurrentDayIndex()).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(CurrentDayIndex()).error_code());
   EXPECT_EQ(0u, observation_store_->messages_received.size());
 }
 
@@ -1456,10 +1439,10 @@ TEST_F(AggregateStoreTest, GenerateObservationsFromBadStoreMultiReport) {
   ResetEventAggregator();
   // Provide the all_report_types test registry to the EventAggregator.
   auto project_context = GetTestProject(logger::testing::all_report_types::kCobaltRegistryBase64);
-  EXPECT_EQ(util::StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
-                                      ->UpdateAggregationConfigs(*project_context)
-                                      .error_code());
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(CurrentDayIndex()).error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
+                                ->UpdateAggregationConfigs(*project_context)
+                                .error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(CurrentDayIndex()).error_code());
   std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::all_report_types::kExpectedAggregationParams,
@@ -1475,7 +1458,7 @@ TEST_F(AggregateStoreTest, GarbageCollectBadStore) {
   EXPECT_TRUE(bad_store->SerializeToZeroCopyStream(stream.get()));
   // Read the bad store in to the EventAggregator.
   ResetEventAggregator();
-  EXPECT_EQ(util::StatusCode::OK, GarbageCollect(CurrentDayIndex()).error_code());
+  EXPECT_EQ(StatusCode::OK, GarbageCollect(CurrentDayIndex()).error_code());
 }
 
 // Tests GarbageCollect() for UniqueActivesReportAggregates.
@@ -1496,14 +1479,14 @@ TEST_F(UniqueActivesAggregateStoreTest, GarbageCollect) {
            logger::testing::unique_actives::kExpectedAggregationParams.metric_report_ids) {
         // Add 2 events to the local aggregations with event code 0.
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddUniqueActivesEvent(metric_report_id, day_index, 0u, &logged_activity).error_code());
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddUniqueActivesEvent(metric_report_id, day_index, 0u, &logged_activity).error_code());
         if (offset < 3) {
           // Add 1 event to the local aggregations with event code 1.
-          EXPECT_EQ(util::StatusCode::OK,
+          EXPECT_EQ(StatusCode::OK,
                     AddUniqueActivesEvent(metric_report_id, day_index, 1u, &logged_activity)
                         .error_code());
         }
@@ -1511,7 +1494,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GarbageCollect) {
       AdvanceClock(kDay);
     }
     auto end_day_index = CurrentDayIndex();
-    EXPECT_EQ(util::StatusCode::OK, GarbageCollect(end_day_index).error_code());
+    EXPECT_EQ(StatusCode::OK, GarbageCollect(end_day_index).error_code());
     day_last_garbage_collected_ = end_day_index;
     EXPECT_TRUE(CheckUniqueActivesAggregates(logged_activity, end_day_index));
     TearDown();
@@ -1538,23 +1521,23 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservations) {
     auto day_index = CurrentDayIndex();
     observations.clear();
     ResetObservationStore();
-    EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index - 1).error_code());
+    EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index - 1).error_code());
     EXPECT_TRUE(FetchAggregatedObservations(
         &observations, logger::testing::unique_actives::kExpectedAggregationParams,
         observation_store_.get(), update_recipient_.get()));
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kNetworkActivityWindowSizeMetricReportId,
                     day_index, 0u)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddUniqueActivesEvent(
               logger::testing::unique_actives::kNetworkActivityAggregationWindowMetricReportId,
               day_index, 0u)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kFeaturesActiveMetricReportId, day_index, 0u)
                     .error_code());
@@ -1563,7 +1546,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservations) {
   }
   observations.clear();
   ResetObservationStore();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(CurrentDayIndex() - 1).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(CurrentDayIndex() - 1).error_code());
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::unique_actives::kExpectedAggregationParams,
       observation_store_.get(), update_recipient_.get()));
@@ -1590,24 +1573,24 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithGc) {
     auto day_index = CurrentDayIndex();
     observations.clear();
     ResetObservationStore();
-    EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index - 1).error_code());
+    EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index - 1).error_code());
     EXPECT_TRUE(FetchAggregatedObservations(
         &observations, logger::testing::unique_actives::kExpectedAggregationParams,
         observation_store_.get(), update_recipient_.get()));
-    EXPECT_EQ(util::StatusCode::OK, GarbageCollect(day_index).error_code());
+    EXPECT_EQ(StatusCode::OK, GarbageCollect(day_index).error_code());
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kNetworkActivityWindowSizeMetricReportId,
                     day_index, 0u)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddUniqueActivesEvent(
               logger::testing::unique_actives::kNetworkActivityAggregationWindowMetricReportId,
               day_index, 0u)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kFeaturesActiveMetricReportId, day_index, 0u)
                     .error_code());
@@ -1617,11 +1600,11 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithGc) {
   observations.clear();
   ResetObservationStore();
   auto day_index = CurrentDayIndex();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index - 1).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index - 1).error_code());
   EXPECT_TRUE(FetchAggregatedObservations(
       &observations, logger::testing::unique_actives::kExpectedAggregationParams,
       observation_store_.get(), update_recipient_.get()));
-  EXPECT_EQ(util::StatusCode::OK, GarbageCollect(day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GarbageCollect(day_index).error_code());
 }
 
 // Tests that GenerateObservations() returns a positive status and that the
@@ -1657,25 +1640,25 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfill) {
   for (int offset = 0; offset < 35; offset++) {
     auto day_index = CurrentDayIndex();
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kNetworkActivityWindowSizeMetricReportId,
                     day_index, 0u)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddUniqueActivesEvent(
               logger::testing::unique_actives::kNetworkActivityAggregationWindowMetricReportId,
               day_index, 0u)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kFeaturesActiveMetricReportId, day_index, 0u)
                     .error_code());
     }
     observation_store_->ResetObservationCounter();
     if (offset % 10 < 5 || offset % 10 == 6) {
-      EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
     }
     auto num_new_obs = observation_store_->num_observations_added();
     EXPECT_GE(num_new_obs, 0u);
@@ -1740,26 +1723,26 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfillAndGc) {
   for (int offset = 0; offset < num_days; offset++) {
     auto day_index = CurrentDayIndex();
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kNetworkActivityWindowSizeMetricReportId,
                     day_index, 0u)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddUniqueActivesEvent(
               logger::testing::unique_actives::kNetworkActivityAggregationWindowMetricReportId,
               day_index, 0u)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddUniqueActivesEvent(
                     logger::testing::unique_actives::kFeaturesActiveMetricReportId, day_index, 0u)
                     .error_code());
     }
     observation_store_->ResetObservationCounter();
     if (offset % 10 < 5 || offset % 10 == 6) {
-      EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
-      EXPECT_EQ(util::StatusCode::OK, GarbageCollect(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GarbageCollect(day_index).error_code());
     }
     auto num_new_obs = observation_store_->num_observations_added();
     EXPECT_GE(num_new_obs, 0u);
@@ -1797,7 +1780,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfillAndGc) {
 // EventAggregator.
 TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesNoEvents) {
   auto current_day_index = CurrentDayIndex();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(current_day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(current_day_index).error_code());
   auto expected_obs = MakeNullExpectedUniqueActivesObservations(
       logger::testing::unique_actives_noise_free::kExpectedAggregationParams, current_day_index);
   EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs, observation_store_.get(),
@@ -1844,22 +1827,22 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesSingleDay
   auto day_index = CurrentDayIndex();
   // Adds several events to the local aggregations on |day_index|.
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       AddUniqueActivesEvent(
           logger::testing::unique_actives_noise_free::kFeaturesActiveMetricReportId, day_index, 0u)
           .error_code());
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       AddUniqueActivesEvent(
           logger::testing::unique_actives_noise_free::kFeaturesActiveMetricReportId, day_index, 0u)
           .error_code());
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       AddUniqueActivesEvent(
           logger::testing::unique_actives_noise_free::kEventsOccurredMetricReportId, day_index, 1u)
           .error_code());
   // Generate locally aggregated Observations for |day_index|.
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
 
   // Form the expected observations.
   auto expected_obs = MakeNullExpectedUniqueActivesObservations(
@@ -1972,14 +1955,14 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesMultiDay)
              expected_id);
          event_code++) {
       if (offset % (3 * event_code) == 0) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   AddUniqueActivesEvent(expected_id, day_index, event_code).error_code());
       }
     }
     // Clear the FakeObservationStore.
     ResetObservationStore();
     // Generate locally aggregated Observations.
-    EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+    EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
     // Check the generated Observations against the expectation.
     EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs[offset], observation_store_.get(),
                                                update_recipient_.get()));
@@ -2084,7 +2067,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest,
              expected_id);
          event_code++) {
       if (offset % (3 * event_code) == 0) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   AddUniqueActivesEvent(expected_id, day_index, event_code).error_code());
       }
     }
@@ -2175,12 +2158,12 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackf
     for (uint32_t event_code = 0; event_code < expected_params.num_event_codes.at(expected_id);
          event_code++) {
       if (event_code == offset || (2 * event_code) == offset) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   AddUniqueActivesEvent(expected_id, day_index, event_code).error_code());
       }
     }
     if (offset < 6 || offset == 8) {
-      EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
     }
     // Make the set of Observations which are expected to be generated on
     // |start_day_index + offset| and check it against the contents of the
@@ -2346,7 +2329,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackf
     for (uint32_t event_code = 0; event_code < expected_params.num_event_codes.at(expected_id);
          event_code++) {
       if (event_code == offset || (2 * event_code) == offset) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   AddUniqueActivesEvent(expected_id, day_index, event_code).error_code());
       }
     }
@@ -2477,16 +2460,16 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GarbageCollect) {
         for (const auto& component : {"component_A", "component_B", "component_C"}) {
           // Adds 2 events to the local aggregations with event code 0, for each component A, B,
           // C.
-          EXPECT_EQ(util::StatusCode::OK,
+          EXPECT_EQ(StatusCode::OK,
                     AddPerDeviceEventCountEvent(id, day_index, component, 0u, 2, &logged_values)
                         .error_code());
-          EXPECT_EQ(util::StatusCode::OK,
+          EXPECT_EQ(StatusCode::OK,
                     AddPerDeviceEventCountEvent(id, day_index, component, 0u, 3, &logged_values)
                         .error_code());
         }
         if (offset < 3) {
           // Adds 1 event to the local aggregations for component D and event code 1.
-          EXPECT_EQ(util::StatusCode::OK,
+          EXPECT_EQ(StatusCode::OK,
                     AddPerDeviceEventCountEvent(id, day_index, "component_D", 1u, 4, &logged_values)
                         .error_code());
         }
@@ -2494,34 +2477,32 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GarbageCollect) {
       for (const auto& id : elapsed_time_metric_report_ids) {
         for (const auto& component : {"component_A", "component_B", "component_C"}) {
           // Add 2 events to the local aggregations with event code 0, for each component A, B, C.
-          EXPECT_EQ(util::StatusCode::OK,
+          EXPECT_EQ(StatusCode::OK,
                     AddPerDeviceElapsedTimeEvent(id, day_index, component, 0u, 2, &logged_values)
                         .error_code());
-          EXPECT_EQ(util::StatusCode::OK,
+          EXPECT_EQ(StatusCode::OK,
                     AddPerDeviceElapsedTimeEvent(id, day_index, component, 0u, 3, &logged_values)
                         .error_code());
         }
         if (offset < 3) {
           // Add 1 event to the local aggregations for component D and event code 1.
-          EXPECT_EQ(util::StatusCode::OK, AddPerDeviceElapsedTimeEvent(id, day_index, "component_D",
-                                                                       1u, 4, &logged_values)
-                                              .error_code());
+          EXPECT_EQ(StatusCode::OK, AddPerDeviceElapsedTimeEvent(id, day_index, "component_D", 1u,
+                                                                 4, &logged_values)
+                                        .error_code());
         }
       }
       for (const auto& component : {"component_A", "component_B"}) {
-        EXPECT_EQ(util::StatusCode::OK,
-                  AddPerDeviceFrameRateEvent(frame_rate_metric_report_id, day_index, component, 0u,
-                                             2.25, &logged_values)
-                      .error_code());
-        EXPECT_EQ(util::StatusCode::OK,
-                  AddPerDeviceFrameRateEvent(frame_rate_metric_report_id, day_index, component, 0u,
-                                             1.75, &logged_values)
-                      .error_code());
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK, AddPerDeviceFrameRateEvent(frame_rate_metric_report_id, day_index,
+                                                             component, 0u, 2.25, &logged_values)
+                                      .error_code());
+        EXPECT_EQ(StatusCode::OK, AddPerDeviceFrameRateEvent(frame_rate_metric_report_id, day_index,
+                                                             component, 0u, 1.75, &logged_values)
+                                      .error_code());
+        EXPECT_EQ(StatusCode::OK,
                   AddPerDeviceMemoryUsageEvent(memory_usage_metric_report_id, day_index, component,
                                                std::vector<uint32_t>{0u, 0u}, 300, &logged_values)
                       .error_code());
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   AddPerDeviceMemoryUsageEvent(memory_usage_metric_report_id, day_index, component,
                                                std::vector<uint32_t>{1u, 0u}, 300, &logged_values)
                       .error_code());
@@ -2529,7 +2510,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GarbageCollect) {
       AdvanceClock(kDay);
     }
     auto end_day_index = CurrentDayIndex();
-    EXPECT_EQ(util::StatusCode::OK, GarbageCollect(end_day_index).error_code());
+    EXPECT_EQ(StatusCode::OK, GarbageCollect(end_day_index).error_code());
     day_last_garbage_collected_ = end_day_index;
     EXPECT_TRUE(CheckPerDeviceNumericAggregates(logged_values, end_day_index));
     TearDown();
@@ -2560,27 +2541,27 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservations) {
     auto day_index = CurrentDayIndex();
     observations.clear();
     ResetObservationStore();
-    EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index - 1).error_code());
+    EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index - 1).error_code());
     EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_params,
                                             observation_store_.get(), update_recipient_.get()));
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddPerDeviceEventCountEvent(
               logger::testing::per_device_numeric_stats::kSettingsChangedWindowSizeMetricReportId,
               day_index, "component_B", 0u, 5)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(logger::testing::per_device_numeric_stats::
                                                 kSettingsChangedAggregationWindowMetricReportId,
                                             day_index, "component_B", 0u, 5)
@@ -2604,7 +2585,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservations) {
   }
   observations.clear();
   ResetObservationStore();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(CurrentDayIndex() - 1).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(CurrentDayIndex() - 1).error_code());
   EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_params, observation_store_.get(),
                                           update_recipient_.get()));
 }
@@ -2633,28 +2614,28 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithGc) {
     auto day_index = CurrentDayIndex();
     observations.clear();
     ResetObservationStore();
-    EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index - 1).error_code());
+    EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index - 1).error_code());
     EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_params,
                                             observation_store_.get(), update_recipient_.get()));
-    EXPECT_EQ(util::StatusCode::OK, GarbageCollect(day_index).error_code());
+    EXPECT_EQ(StatusCode::OK, GarbageCollect(day_index).error_code());
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddPerDeviceEventCountEvent(
               logger::testing::per_device_numeric_stats::kSettingsChangedWindowSizeMetricReportId,
               day_index, "component_B", 0u, 5)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(logger::testing::per_device_numeric_stats::
                                                 kSettingsChangedAggregationWindowMetricReportId,
                                             day_index, "component_B", 0u, 5)
@@ -2679,10 +2660,10 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithGc) {
   observations.clear();
   ResetObservationStore();
   auto day_index = CurrentDayIndex();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index - 1).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index - 1).error_code());
   EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_params, observation_store_.get(),
                                           update_recipient_.get()));
-  EXPECT_EQ(util::StatusCode::OK, GarbageCollect(day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GarbageCollect(day_index).error_code());
 }
 
 // Tests that GenerateObservations() returns a positive status and that the
@@ -2720,23 +2701,23 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfill) {
   for (int offset = 0; offset < 35; offset++) {
     auto day_index = CurrentDayIndex();
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddPerDeviceEventCountEvent(
               logger::testing::per_device_numeric_stats::kSettingsChangedWindowSizeMetricReportId,
               day_index, "component_B", 0u, 5)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(logger::testing::per_device_numeric_stats::
                                                 kSettingsChangedAggregationWindowMetricReportId,
                                             day_index, "component_B", 0u, 5)
@@ -2744,7 +2725,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfill) {
     }
     auto num_obs_before = observation_store_->messages_received.size();
     if (offset % 10 < 5 || offset % 10 == 6) {
-      EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
     }
     auto num_obs_after = observation_store_->messages_received.size();
     EXPECT_GE(num_obs_after, num_obs_before);
@@ -2822,18 +2803,18 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfillAndGc
   for (int offset = 0; offset < num_days; offset++) {
     auto day_index = CurrentDayIndex();
     for (int i = 0; i < 2; i++) {
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(
                     logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                     day_index, "component_A", 0u, 1)
                     .error_code());
       EXPECT_EQ(
-          util::StatusCode::OK,
+          StatusCode::OK,
           AddPerDeviceEventCountEvent(
               logger::testing::per_device_numeric_stats::kSettingsChangedWindowSizeMetricReportId,
               day_index, "component_B", 0u, 5)
               .error_code());
-      EXPECT_EQ(util::StatusCode::OK,
+      EXPECT_EQ(StatusCode::OK,
                 AddPerDeviceEventCountEvent(logger::testing::per_device_numeric_stats::
                                                 kSettingsChangedAggregationWindowMetricReportId,
                                             day_index, "component_B", 0u, 5)
@@ -2841,8 +2822,8 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfillAndGc
     }
     auto num_obs_before = observation_store_->messages_received.size();
     if (offset % 10 < 5 || offset % 10 == 6) {
-      EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
-      EXPECT_EQ(util::StatusCode::OK, GarbageCollect(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GarbageCollect(day_index).error_code());
     }
     auto num_obs_after = observation_store_->messages_received.size();
     EXPECT_GE(num_obs_after, num_obs_before);
@@ -2887,7 +2868,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfillAndGc
 // PerDeviceNumericObservations.
 TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesNoEvents) {
   const auto current_day_index = CurrentDayIndex();
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(current_day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(current_day_index).error_code());
   const auto& expected_report_participation_obs = MakeExpectedReportParticipationObservations(
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams, current_day_index);
   EXPECT_TRUE(CheckPerDeviceNumericObservations({}, expected_report_participation_obs,
@@ -2901,42 +2882,42 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesNoEvents) {
 TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesSingleDay) {
   const auto day_index = CurrentDayIndex();
   // Add several events to the local aggregations on |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                 day_index, "component_A", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                 day_index, "component_B", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                 day_index, "component_A", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId,
                 day_index, "component_A", 1u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_numeric_stats::kSettingsChangedWindowSizeMetricReportId,
                 day_index, "component_C", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_numeric_stats::kSettingsChangedWindowSizeMetricReportId,
                 day_index, "component_C", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(logger::testing::per_device_numeric_stats::
                                             kSettingsChangedAggregationWindowMetricReportId,
                                         day_index, "component_C", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(logger::testing::per_device_numeric_stats::
                                             kSettingsChangedAggregationWindowMetricReportId,
                                         day_index, "component_C", 0u, 5)
@@ -2947,15 +2928,15 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesSingleDay) {
       logger::testing::per_device_numeric_stats::kStreamingTimeMinMetricReportId,
       logger::testing::per_device_numeric_stats::kStreamingTimeMaxMetricReportId};
   for (const auto& id : streaming_time_ids) {
-    EXPECT_EQ(util::StatusCode::OK,
+    EXPECT_EQ(StatusCode::OK,
               AddPerDeviceElapsedTimeEvent(id, day_index, "component_D", 0u, 15).error_code());
-    EXPECT_EQ(util::StatusCode::OK,
+    EXPECT_EQ(StatusCode::OK,
               AddPerDeviceElapsedTimeEvent(id, day_index, "component_D", 1u, 5).error_code());
-    EXPECT_EQ(util::StatusCode::OK,
+    EXPECT_EQ(StatusCode::OK,
               AddPerDeviceElapsedTimeEvent(id, day_index, "component_D", 0u, 10).error_code());
   }
   // Generate locally aggregated Observations for |day_index|.
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
 
   // Form the expected Observations.
   auto expected_report_participation_obs = MakeExpectedReportParticipationObservations(
@@ -3100,19 +3081,19 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesMultiDay) {
     for (uint32_t event_code = 1; event_code < 3; event_code++) {
       if (offset > 0 && offset % event_code == 0) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "A", event_code, 3).error_code());
       }
       if (offset > 0 && offset % (2 * event_code) == 0) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "B", event_code, 2).error_code());
       }
     }
     // Clear the FakeObservationStore.
     ResetObservationStore();
     // Generate locally aggregated Observations.
-    EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+    EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
     EXPECT_TRUE(CheckPerDeviceNumericObservations(
         expected_per_device_numeric_obs[offset], expected_report_participation_obs[offset],
         observation_store_.get(), update_recipient_.get()))
@@ -3174,12 +3155,12 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesMultiDayWithGar
     for (uint32_t event_code = 1; event_code < 3; event_code++) {
       if (offset > 0 && offset % event_code == 0) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "A", event_code, 3).error_code());
       }
       if (offset > 0 && offset % (2 * event_code) == 0) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "B", event_code, 2).error_code());
       }
     }
@@ -3225,17 +3206,17 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesWithBackfill) {
     for (uint32_t event_code = 1; event_code < 3; event_code++) {
       if (offset > 0 && (offset % event_code == 0)) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "A", event_code, 3).error_code());
       }
       if (offset > 0 && offset % (2 * event_code) == 0) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "B", event_code, 2).error_code());
       }
     }
     if (offset < 6 || offset == 8) {
-      EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+      EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
     }
     // Make the set of Observations which are expected to be generated on
     // |start_day_index + offset| and check it against the contents of the
@@ -3369,12 +3350,12 @@ TEST_F(PerDeviceNumericAggregateStoreTest, EventCountCheckObservationValuesWithB
     for (uint32_t event_code = 1; event_code < 3; event_code++) {
       if (offset > 0 && (offset % event_code == 0)) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "A", event_code, 3).error_code());
       }
       if (offset > 0 && offset % (2 * event_code) == 0) {
         EXPECT_EQ(
-            util::StatusCode::OK,
+            StatusCode::OK,
             AddPerDeviceEventCountEvent(expected_id, day_index, "B", event_code, 2).error_code());
       }
     }
@@ -3609,12 +3590,12 @@ TEST_F(PerDeviceNumericAggregateStoreTest, ElapsedTimeCheckObservationValuesWith
       for (const auto& report_id : streaming_time_ids) {
         if (offset > 0 && (offset % event_code == 0)) {
           EXPECT_EQ(
-              util::StatusCode::OK,
+              StatusCode::OK,
               AddPerDeviceElapsedTimeEvent(report_id, day_index, "A", event_code, 3).error_code());
         }
         if (offset > 0 && offset % (2 * event_code) == 0) {
           EXPECT_EQ(
-              util::StatusCode::OK,
+              StatusCode::OK,
               AddPerDeviceElapsedTimeEvent(report_id, day_index, "B", event_code, 2).error_code());
         }
       }
@@ -3777,19 +3758,19 @@ TEST_F(PerDeviceNumericAggregateStoreTest, ElapsedTimeCheckObservationValuesWith
 TEST_F(PerDeviceHistogramAggregateStoreTest, GenerateObservations) {
   const auto day_index = CurrentDayIndex();
   // Add several events to the local aggregations on |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_histogram::kSettingsChangedMetricReportId, day_index,
                 "component_C", 0u, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             AddPerDeviceEventCountEvent(
                 logger::testing::per_device_histogram::kSettingsChangedMetricReportId, day_index,
                 "component_C", 0u, 5)
                 .error_code());
 
   // Generate locally aggregated Observations for |day_index|.
-  EXPECT_EQ(util::StatusCode::OK, GenerateObservations(day_index).error_code());
+  EXPECT_EQ(StatusCode::OK, GenerateObservations(day_index).error_code());
 }
 
 // Tests GenerateObservations() and GarbageCollect() in the case where the

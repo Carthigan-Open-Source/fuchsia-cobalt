@@ -21,8 +21,6 @@ namespace cobalt::observation_store {
 
 using lib::statusor::StatusOr;
 using util::FileSystem;
-using util::Status;
-using util::StatusCode;
 
 constexpr char kActiveFileName[] = "in_progress.data";
 // The first part of the filename is 13 digits representing the milliseconds
@@ -78,10 +76,10 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
   }
 }
 
-util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation> observation,
-                                                    std::unique_ptr<ObservationMetadata> metadata) {
+Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                              std::unique_ptr<ObservationMetadata> metadata) {
   if (IsDisabled()) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
   TRACE_DURATION("cobalt_core", "FileObservationStore::StoreObservation");
@@ -95,7 +93,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
   if (active_file == nullptr) {
     std::stringstream err;
     err << "Failed to open " << kActiveFileName;
-    return util::Status(util::StatusCode::UNAVAILABLE, err.str());
+    return Status(StatusCode::UNAVAILABLE, err.str());
   }
 
   auto metadata_str = metadata->SerializeAsString();
@@ -107,7 +105,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
            "FileObservationStore::StoreObservation(): "
         << obs_size;
     LOG(WARNING) << err.str();
-    return util::Status(util::StatusCode::FAILED_PRECONDITION, err.str());
+    return Status(StatusCode::FAILED_PRECONDITION, err.str());
   }
 
   VLOG(6) << name_ << ": StoreObservation() metric=(" << metadata->customer_id() << ","
@@ -121,7 +119,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
         << ": The observation store is full. estimated_new_byte_count=" << estimated_new_byte_count
         << " > " << max_bytes_total_ << ".";
     VLOG(4) << err.str();
-    return util::Status(util::StatusCode::RESOURCE_EXHAUSTED, err.str());
+    return Status(StatusCode::RESOURCE_EXHAUSTED, err.str());
   }
 
   if (!fields->metadata_written || metadata_str != fields->last_written_metadata) {
@@ -132,7 +130,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
       std::stringstream err;
       err << name_ << ": Unable to write metadata to `" << active_file_name_ << "`";
       LOG(WARNING) << err.str();
-      return util::Status(util::StatusCode::DATA_LOSS, err.str());
+      return Status(StatusCode::DATA_LOSS, err.str());
     }
     // Swap needed to report the customer id and project id to the internal metrics.
     metadata->Swap(stored_metadata.mutable_meta_data());
@@ -150,13 +148,13 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
     std::stringstream err;
     err << "Recieved StoredObservation of unexpected type.";
     LOG(ERROR) << err.str();
-    return util::Status(util::StatusCode::DATA_LOSS, err.str());
+    return Status(StatusCode::DATA_LOSS, err.str());
   }
   if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(stored_message, active_file)) {
     std::stringstream err;
     err << "Unable to write encrypted_observation to `" << active_file_name_ << "`";
     LOG(WARNING) << err.str();
-    return util::Status(util::StatusCode::DATA_LOSS, err.str());
+    return Status(StatusCode::DATA_LOSS, err.str());
   }
 
   if (active_file->ByteCount() >= static_cast<int64_t>(max_bytes_per_envelope_)) {
@@ -167,7 +165,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
       std::stringstream err;
       err << "Unable to finalize `" << active_file_name_;
       LOG(WARNING) << err.str();
-      return util::Status(util::StatusCode::DATA_LOSS, err.str());
+      return Status(StatusCode::DATA_LOSS, err.str());
     }
   }
 
@@ -187,7 +185,7 @@ util::Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObserv
                                     static_cast<int64_t>(estimated_new_byte_count),
                                     static_cast<int64_t>(max_bytes_total_));
 
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 bool FileObservationStore::FinalizeActiveFile(

@@ -170,7 +170,7 @@ size_t ShippingManager::num_failed_attempts() const {
   return protected_fields_.const_lock()->num_failed_attempts;
 }
 
-cobalt::util::Status ShippingManager::last_send_status() const {
+cobalt::Status ShippingManager::last_send_status() const {
   return protected_fields_.const_lock()->last_send_status;
 }
 
@@ -386,7 +386,7 @@ std::unique_ptr<EnvelopeHolder> ClearcutV1ShippingManager::SendEnvelopeToBackend
   auto envelope = envelope_to_send->GetEnvelope(encrypt_to_analyzer_);
   envelope.set_api_key(api_key_);
 
-  util::Status status = SendEnvelopeToClearcutDestination(envelope, envelope_to_send->Size());
+  Status status = SendEnvelopeToClearcutDestination(envelope, envelope_to_send->Size());
   if (diagnostics_ != nullptr) {
     diagnostics_->SentObservationResult(status);
   }
@@ -398,14 +398,14 @@ std::unique_ptr<EnvelopeHolder> ClearcutV1ShippingManager::SendEnvelopeToBackend
   return nullptr;
 }
 
-util::Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelope& envelope,
-                                                                          size_t envelope_size) {
+Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelope& envelope,
+                                                                    size_t envelope_size) {
   auto log_extension = std::make_unique<LogEventExtension>();
 
   if (!encrypt_to_shuffler_->Encrypt(envelope,
                                      log_extension->mutable_cobalt_encrypted_envelope())) {
     LOG_FIRST_N(ERROR, 10) << "Failed to encrypt an envelope to the shuffler. Dropping envelope.";
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
   for (const auto& observation_batch : envelope.batch()) {
@@ -422,7 +422,7 @@ util::Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const 
   request.set_log_source(log_source_id_);
   request.add_log_event()->SetAllocatedExtension(LogEventExtension::ext, log_extension.release());
 
-  util::Status status;
+  Status status;
   {
     std::lock_guard<std::mutex> lock(clearcut_mutex_);
     status = clearcut_->UploadEvents(&request, static_cast<int32_t>(max_attempts_per_upload_));
@@ -497,7 +497,7 @@ std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
   VLOG(5) << name() << " worker: Saving Envelope of size " << envelope_to_send->Size()
           << " bytes to local file.";
 
-  util::Status status = util::Status::OkStatus();
+  Status status = Status::OK;
 
   auto ofs = fs_->NewProtoOutputStream(output_file_path_, /*append=*/true);
   if (ofs.ok()) {

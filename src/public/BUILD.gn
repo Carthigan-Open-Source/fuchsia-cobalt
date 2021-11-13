@@ -32,8 +32,8 @@ source_set("diagnostics_interface") {
   sources = [ "diagnostics_interface.h" ]
   configs += [ "$cobalt_root:cobalt_config" ]
   public_deps = [
-    "$cobalt_root/src/lib/util:status",
     "$cobalt_root/src/public/lib:report_spec",
+    "$cobalt_root/src/public/lib:status",
   ]
 }
 

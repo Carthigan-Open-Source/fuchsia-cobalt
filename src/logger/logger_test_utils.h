@@ -17,7 +17,6 @@
 
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/posix_file_system.h"
-#include "src/lib/util/status.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_interface.h"
@@ -25,6 +24,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
+#include "src/public/lib/status.h"
 #include "src/registry/project_configs.h"
 
 namespace cobalt::logger::testing {
@@ -93,13 +93,13 @@ class FakeObservationStore : public ::cobalt::observation_store::ObservationStor
  public:
   using ::cobalt::observation_store::ObservationStoreWriterInterface::StoreObservation;
 
-  util::Status StoreObservation(
+  ::cobalt::Status StoreObservation(
       std::unique_ptr<::cobalt::observation_store::StoredObservation> message,
       std::unique_ptr<ObservationMetadata> metadata) override {
     messages_received.emplace_back(std::move(message));
     metadata_received.emplace_back(std::move(metadata));
     num_observations_added_++;
-    return util::Status::OkStatus();
+    return ::cobalt::Status::OK;
   }
 
   std::vector<std::unique_ptr<::cobalt::observation_store::StoredObservation>>
@@ -135,18 +135,18 @@ class MockConsistentProtoStore : public ::cobalt::util::ConsistentProtoStore {
   ~MockConsistentProtoStore() override = default;
 
   // To set the stored proto in a test, use |set_stored_proto| instead of Write.
-  ::cobalt::util::Status Write(const google::protobuf::MessageLite& /*proto*/) override {
+  ::cobalt::Status Write(const google::protobuf::MessageLite& /*proto*/) override {
     write_count_++;
-    return ::cobalt::util::Status::OkStatus();
+    return ::cobalt::Status::OK;
   }
 
-  ::cobalt::util::Status Read(google::protobuf::MessageLite* proto) override {
+  ::cobalt::Status Read(google::protobuf::MessageLite* proto) override {
     if (stored_proto_) {
       proto->Clear();
       proto->CheckTypeAndMergeFrom(*stored_proto_);
     }
     read_count_++;
-    return ::cobalt::util::Status::OkStatus();
+    return ::cobalt::Status::OK;
   }
 
   void ResetCounts() {

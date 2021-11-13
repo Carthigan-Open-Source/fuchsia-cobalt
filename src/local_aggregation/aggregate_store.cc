@@ -13,11 +13,11 @@
 #include "src/algorithms/rappor/rappor_config_helper.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/proto_util.h"
-#include "src/lib/util/status.h"
 #include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/status.h"
+#include "src/public/lib/status.h"
 #include "src/registry/aggregation_window.pb.h"
 #include "src/registry/packed_event_codes.h"
 
@@ -31,7 +31,6 @@ using logger::ProjectContext;
 using rappor::RapporConfigHelper;
 using util::ConsistentProtoStore;
 using util::SerializeToBase64;
-using util::StatusCode;
 
 namespace {
 
@@ -161,10 +160,10 @@ void ConvertWindowSizesToAggregationDays(LocalAggregateStore* store) {
 }
 
 // Upgrades the LocalAggregateStore from version 0 to |kCurrentLocalAggregateStoreVersion|.
-util::Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
+Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
   ConvertWindowSizesToAggregationDays(store);
   store->set_version(kCurrentLocalAggregateStoreVersion);
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 }  // namespace
@@ -244,14 +243,14 @@ AggregateStore::AggregateStore(
   }
 }
 
-util::Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_context,
-                                                     const MetricDefinition& metric,
-                                                     const ReportDefinition& report) {
+Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_context,
+                                               const MetricDefinition& metric,
+                                               const ReportDefinition& report) {
   auto locked = protected_aggregate_store_.lock();
   std::string key;
   auto err = [&](const std::string& msg,
                  util::SourceLocation location = util::SourceLocation::current()) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, msg, location)
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location)
         .WithContexts(report, metric, project_context);
   };
   if (!PopulateReportKey(project_context.project().customer_id(),
@@ -274,25 +273,25 @@ util::Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& proje
     }
     (*locked->empty_local_aggregate_store.mutable_by_report_key())[key] = empty_report_aggregates;
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status AggregateStore::SetActive(
+Status AggregateStore::SetActive(
     uint32_t customer_id, uint32_t project_id,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t metric_id, uint32_t report_id, uint64_t event_code, uint32_t day_index) {
   if (is_disabled_) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
   std::string key;
   if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &key)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Could not populate report key")
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Could not populate report key")
         .Build();
   }
 
   auto err = [&](const std::string& msg,
                  util::SourceLocation location = util::SourceLocation::current()) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, msg, location)
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location)
         .WithContext("ReportId", report_id)
         .WithContext("MetricId", metric_id)
         .WithContext("ProjectId", project_id)
@@ -314,20 +313,20 @@ util::Status AggregateStore::SetActive(
         .mutable_by_day_index())[day_index]
       .mutable_activity_daily_aggregate()
       ->set_activity_indicator(true);
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status AggregateStore::UpdateNumericAggregate(
+Status AggregateStore::UpdateNumericAggregate(
     uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
     const std::string& component,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint64_t event_code, uint32_t day_index, int64_t value) {
   if (is_disabled_) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
   auto err = [&](const std::string& msg,
                  util::SourceLocation location = util::SourceLocation::current()) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, msg, location)
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location)
         .WithContext("ReportId", report_id)
         .WithContext("MetricId", metric_id)
         .WithContext("ProjectId", project_id)
@@ -375,7 +374,7 @@ RepeatedField<uint32_t> UnpackEventCodesProto(uint64_t packed_event_codes) {
   return fields;
 }
 
-util::Status AggregateStore::BackUpLocalAggregateStore() {
+Status AggregateStore::BackUpLocalAggregateStore() {
   // Lock, copy the LocalAggregateStore, and release the lock. Write the copy
   // to |local_aggregate_proto_store_|.
   auto local_aggregate_store = CopyLocalAggregateStore();
@@ -388,10 +387,10 @@ util::Status AggregateStore::BackUpLocalAggregateStore() {
     LOG(ERROR) << "Failed to back up the LocalAggregateStore with error " << status;
     return status;
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status AggregateStore::BackUpObservationHistory() {
+Status AggregateStore::BackUpObservationHistory() {
   auto obs_history = protected_obs_history_.lock()->obs_history;
   size_t history_size = obs_history.ByteSizeLong();
   // Cannot cause a loop, since TrackDiskUsage does not use any Cobalt 1.0 metrics
@@ -402,7 +401,7 @@ util::Status AggregateStore::BackUpObservationHistory() {
     LOG(ERROR) << "Failed to back up the AggregatedObservationHistoryStore. " << status;
     return status;
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 ////////////////////// GarbageCollect and helper functions //////////////////
@@ -466,7 +465,7 @@ void GarbageCollectNumericReportAggregates(uint32_t day_index, uint32_t max_aggr
 
 }  // namespace
 
-util::Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local) {
+Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local) {
   if (day_index_local == 0u) {
     day_index_local = day_index_utc;
   }
@@ -534,11 +533,11 @@ util::Status AggregateStore::GarbageCollect(uint32_t day_index_utc, uint32_t day
         continue;
     }
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
-                                                  uint32_t final_day_index_local) {
+Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
+                                            uint32_t final_day_index_local) {
   if (final_day_index_local == 0u) {
     final_day_index_local = final_day_index_utc;
   }
@@ -595,8 +594,8 @@ util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
 
         switch (report.report_type()) {
           case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-            util::Status status = GenerateUniqueActivesObservations(
-                metric_ref, report_key, aggregates, num_event_codes, final_day_index);
+            Status status = GenerateUniqueActivesObservations(metric_ref, report_key, aggregates,
+                                                              num_event_codes, final_day_index);
             if (!status.ok()) {
               return status;
             }
@@ -614,8 +613,8 @@ util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
         switch (report.report_type()) {
           case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
           case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-            util::Status status = GenerateObsFromNumericAggregates(metric_ref, report_key,
-                                                                   aggregates, final_day_index);
+            Status status = GenerateObsFromNumericAggregates(metric_ref, report_key, aggregates,
+                                                             final_day_index);
             if (!status.ok()) {
               return status;
             }
@@ -630,7 +629,7 @@ util::Status AggregateStore::GenerateObservations(uint32_t final_day_index_utc,
         continue;
     }
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 ////////// GenerateUniqueActivesObservations and helper methods ////////////////
@@ -696,7 +695,7 @@ void AggregateStore::SetUniqueActivesLastGeneratedDayIndex(const std::string& re
         .mutable_by_window_size())[aggregation_days] = value;
 }
 
-util::Status AggregateStore::GenerateSingleUniqueActivesObservation(
+Status AggregateStore::GenerateSingleUniqueActivesObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     uint32_t event_code, const OnDeviceAggregationWindow& window, bool was_active) const {
   auto encoder_result = encoder_->EncodeUniqueActivesObservation(metric_ref, report, obs_day_index,
@@ -705,8 +704,7 @@ util::Status AggregateStore::GenerateSingleUniqueActivesObservation(
     return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    return util::StatusBuilder(util::StatusCode::INTERNAL,
-                               "Failed to encode UniqueActivesObservation")
+    return util::StatusBuilder(StatusCode::INTERNAL, "Failed to encode UniqueActivesObservation")
         .WithContexts(*report, metric_ref)
         .LogError()
         .Build();
@@ -716,7 +714,7 @@ util::Status AggregateStore::GenerateSingleUniqueActivesObservation(
                                                std::move(encoder_result.metadata), false);
 }
 
-util::Status AggregateStore::GenerateUniqueActivesObservations(
+Status AggregateStore::GenerateUniqueActivesObservations(
     const MetricRef metric_ref, const std::string& report_key,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const ReportAggregates& report_aggregates, uint32_t num_event_codes, uint32_t final_day_index) {
@@ -774,7 +772,7 @@ util::Status AggregateStore::GenerateUniqueActivesObservations(
             was_active = IsActivityInWindow(active_day_index, obs_day_index, window.days());
           }
         }
-        util::Status status = GenerateSingleUniqueActivesObservation(
+        Status status = GenerateSingleUniqueActivesObservation(
             metric_ref, &report_aggregates.aggregation_config().report(), obs_day_index, event_code,
             window, was_active);
         if (!status.ok()) {
@@ -785,7 +783,7 @@ util::Status AggregateStore::GenerateUniqueActivesObservations(
       }
     }
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 ////////// GenerateObsFromNumericAggregates and helper methods /////////////
@@ -867,7 +865,7 @@ void AggregateStore::Disable(bool is_disabled) {
   is_disabled_ = is_disabled;
 }
 
-util::Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
+Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
@@ -878,8 +876,7 @@ util::Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
     return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    return util::StatusBuilder(util::StatusCode::INTERNAL,
-                               "Failed to encode PerDeviceNumericObservation")
+    return util::StatusBuilder(StatusCode::INTERNAL, "Failed to encode PerDeviceNumericObservation")
         .WithContexts(*report, metric_ref)
         .LogError()
         .Build();
@@ -889,7 +886,7 @@ util::Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
                                                std::move(encoder_result.metadata), false);
 }
 
-util::Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
+Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
@@ -901,7 +898,7 @@ util::Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
     return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    return util::StatusBuilder(util::StatusCode::INTERNAL,
+    return util::StatusBuilder(StatusCode::INTERNAL,
                                "Failed to encode PerDeviceHistogramObservation")
         .WithContexts(*report, metric_ref)
         .LogError()
@@ -912,15 +909,16 @@ util::Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
                                                std::move(encoder_result.metadata), false);
 }
 
-util::Status AggregateStore::GenerateSingleReportParticipationObservation(
-    const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index) const {
+Status AggregateStore::GenerateSingleReportParticipationObservation(const MetricRef metric_ref,
+                                                                    const ReportDefinition* report,
+                                                                    uint32_t obs_day_index) const {
   auto encoder_result =
       encoder_->EncodeReportParticipationObservation(metric_ref, report, obs_day_index);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }
   if (encoder_result.observation == nullptr || encoder_result.metadata == nullptr) {
-    return util::StatusBuilder(util::StatusCode::INTERNAL,
+    return util::StatusBuilder(StatusCode::INTERNAL,
                                "Failed to encode ReportParticipationObservation")
         .WithContexts(*report, metric_ref)
         .LogError()
@@ -931,9 +929,10 @@ util::Status AggregateStore::GenerateSingleReportParticipationObservation(
                                                std::move(encoder_result.metadata), false);
 }
 
-util::Status AggregateStore::GenerateObsFromNumericAggregates(
-    const MetricRef metric_ref, const std::string& report_key,
-    const ReportAggregates& report_aggregates, uint32_t final_day_index) {
+Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_ref,
+                                                        const std::string& report_key,
+                                                        const ReportAggregates& report_aggregates,
+                                                        uint32_t final_day_index) {
   CHECK_GT(final_day_index, backfill_days_);
   // The first day index for which we might have to generate an Observation.
   auto backfill_period_start = uint32_t(final_day_index - backfill_days_);
@@ -1014,7 +1013,7 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
                 }
                 break;
               default:
-                return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+                return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
                                            "Unexpected aggregation type")
                     .WithContexts(aggregation_type, metric_ref)
                     .LogError()
@@ -1023,7 +1022,7 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
             num_days++;
           }
           if (found_value_for_window) {
-            util::Status status;
+            Status status;
             const ReportDefinition* report = &report_aggregates.aggregation_config().report();
             switch (report->report_type()) {
               case ReportDefinition::PER_DEVICE_NUMERIC_STATS: {
@@ -1044,8 +1043,7 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
                 }
                 break;
               default:
-                return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
-                                           "Unexpected report type")
+                return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Unexpected report type")
                     .WithContexts(report->report_type(), *report, metric_ref)
                     .LogError()
                     .Build();
@@ -1067,7 +1065,7 @@ util::Status AggregateStore::GenerateObsFromNumericAggregates(
         metric_ref, &report_aggregates.aggregation_config().report(), obs_day_index);
     SetReportParticipationLastGeneratedDayIndex(report_key, obs_day_index);
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 LocalAggregateStore AggregateStore::MakeNewLocalAggregateStore(uint32_t version) {
@@ -1083,17 +1081,17 @@ AggregatedObservationHistoryStore AggregateStore::MakeNewObservationHistoryStore
 }
 
 // We can upgrade from v0, but no other versions.
-util::Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
+Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store) {
   uint32_t version = store->version();
   if (version == kCurrentLocalAggregateStoreVersion) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
   VLOG(4) << "Attempting to upgrade LocalAggregateStore from version " << version;
   switch (version) {
     case 0u:
       return UpgradeLocalAggregateStoreFromVersion0(store);
     default: {
-      return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+      return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
                                  "Cannot upgrade LocalAggregateStore from version ")
           .AppendMsg(version)
           .LogError()
@@ -1103,13 +1101,13 @@ util::Status AggregateStore::MaybeUpgradeLocalAggregateStore(LocalAggregateStore
 }
 
 // The current version is the earliest version, so no other versions are accepted.
-util::Status AggregateStore::MaybeUpgradeObservationHistoryStore(
+Status AggregateStore::MaybeUpgradeObservationHistoryStore(
     AggregatedObservationHistoryStore* store) {
   uint32_t version = store->version();
   if (version == kCurrentObservationHistoryStoreVersion) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
-  return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT,
+  return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
                              "Cannot upgrade AggregatedObservationHistoryStore from version ")
       .AppendMsg(version)
       .LogError()

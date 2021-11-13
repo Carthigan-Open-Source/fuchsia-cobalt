@@ -8,9 +8,9 @@
 #include <string>
 
 #include "src/lib/util/source_location.h"
-#include "src/lib/util/status.h"
-#include "src/lib/util/status_codes.h"
 #include "src/pb/event.pb.h"
+#include "src/public/lib/status.h"
+#include "src/public/lib/status_codes.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
@@ -106,7 +106,7 @@ class [[nodiscard]] StatusBuilder {
   // while maintaining the error_code, and error_message.
   //
   // Example:
-  //   util::Status result = DoSomething();
+  //   Status result = DoSomething();
   //   if (!status.ok()) {
   //     // This will add 'Metric=<metric_id>' to the error_details string.
   //     return util::StatusBuilder(result).WithContext("Metric", metric_id);

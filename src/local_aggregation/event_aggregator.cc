@@ -23,8 +23,8 @@ using logger::ProjectContext;
 EventAggregator::EventAggregator(AggregateStore* aggregate_store)
     : aggregate_store_(aggregate_store) {}
 
-util::Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_context) {
-  util::Status status;
+Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_context) {
+  Status status;
   for (const auto& metric : project_context.metrics()) {
     switch (metric.metric_type()) {
       case MetricDefinition::EVENT_OCCURRED: {
@@ -63,7 +63,7 @@ util::Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& pro
         continue;
     }
   }
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 // Helper functions for the Log*Event() methods.
@@ -82,11 +82,10 @@ bool ValidateEventType(Event::TypeCase expected_event_type, const Event& event) 
 
 }  // namespace
 
-util::Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id,
-                                                    const EventRecord& event_record) {
+Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id, const EventRecord& event_record) {
   Event* event = event_record.event();
   if (!ValidateEventType(Event::kEventOccurredEvent, *event)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
         .WithContexts(event_record)
         .Build();
@@ -97,11 +96,10 @@ util::Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id,
                                      event->day_index());
 }
 
-util::Status EventAggregator::AddEventCountEvent(uint32_t report_id,
-                                                 const EventRecord& event_record) {
+Status EventAggregator::AddEventCountEvent(uint32_t report_id, const EventRecord& event_record) {
   Event* event = event_record.event();
   if (!ValidateEventType(Event::kEventCountEvent, *event)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
         .WithContexts(event_record)
         .Build();
@@ -116,11 +114,10 @@ util::Status EventAggregator::AddEventCountEvent(uint32_t report_id,
       event->day_index(), event_count_event.count());
 }
 
-util::Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id,
-                                                  const EventRecord& event_record) {
+Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id, const EventRecord& event_record) {
   Event* event = event_record.event();
   if (!ValidateEventType(Event::kElapsedTimeEvent, *event)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
         .WithContexts(event_record)
         .Build();
@@ -135,11 +132,10 @@ util::Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id,
       event->day_index(), elapsed_time_event.elapsed_micros());
 }
 
-util::Status EventAggregator::AddFrameRateEvent(uint32_t report_id,
-                                                const EventRecord& event_record) {
+Status EventAggregator::AddFrameRateEvent(uint32_t report_id, const EventRecord& event_record) {
   Event* event = event_record.event();
   if (!ValidateEventType(Event::kFrameRateEvent, *event)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
         .WithContexts(event_record)
         .Build();
@@ -153,11 +149,10 @@ util::Status EventAggregator::AddFrameRateEvent(uint32_t report_id,
       event->day_index(), frame_rate_event.frames_per_1000_seconds());
 }
 
-util::Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id,
-                                                  const EventRecord& event_record) {
+Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id, const EventRecord& event_record) {
   Event* event = event_record.event();
   if (!ValidateEventType(Event::kMemoryUsageEvent, *event)) {
-    return util::StatusBuilder(util::StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Failed to validate arguments")
         .WithContext("ReportId", report_id)
         .WithContexts(event_record)
         .Build();

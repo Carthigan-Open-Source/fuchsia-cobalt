@@ -23,7 +23,7 @@ CurlHandle::~CurlHandle() {
 StatusOr<std::unique_ptr<CurlHandle>> CurlHandle::Init() {
   CURL *handle_ptr = curl_easy_init();
   if (handle_ptr == nullptr) {
-    return Status(util::StatusCode::INTERNAL, "curl_easy_init() returned nullptr");
+    return Status(StatusCode::INTERNAL, "curl_easy_init() returned nullptr");
   }
   std::unique_ptr<CurlHandle> handle(new CurlHandle(handle_ptr));
   CB_RETURN_IF_ERROR(handle->Setopt(CURLOPT_ERRORBUFFER, handle->errbuf_));
@@ -73,7 +73,7 @@ Status CurlHandle::CURLCodeToStatus(CURLcode code) {
   if (strlen(errbuf_) != 0) {
     details = errbuf_;
   }
-  return Status(util::StatusCode::INTERNAL, curl_easy_strerror(code), details);
+  return Status(StatusCode::INTERNAL, curl_easy_strerror(code), details);
 }
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
@@ -89,7 +89,7 @@ StatusOr<HTTPResponse> CurlHandle::Post(const std::string &url, std::string body
       curl_easy_getinfo(handle_, CURLINFO_RESPONSE_CODE, &response_code);
       return HTTPResponse(response_body_, Status::OkStatus(), response_code);
     case CURLE_OPERATION_TIMEDOUT:
-      return Status(util::StatusCode::DEADLINE_EXCEEDED, "Post request timed out.");
+      return Status(StatusCode::DEADLINE_EXCEEDED, "Post request timed out.");
     default:
       return CURLCodeToStatus(result);
   }

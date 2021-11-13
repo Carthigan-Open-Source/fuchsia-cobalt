@@ -8,11 +8,11 @@
 #include <vector>
 
 #include "google/protobuf/message_lite.h"
-#include "src/lib/util/status.h"
-#include "src/lib/util/status_codes.h"
 #include "src/logging.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/pb/key.pb.h"
+#include "src/public/lib/status.h"
+#include "src/public/lib/status_codes.h"
 #include "src/tracing.h"
 
 #if TQ_COBALT_USE_TINK
@@ -33,18 +33,18 @@ lib::statusor::StatusOr<cobalt::CobaltEncryptionKey> ParseCobaltEncryptionKey(
     const std::string& cobalt_encryption_key_bytes) {
   cobalt::CobaltEncryptionKey cobalt_encryption_key;
   if (!cobalt_encryption_key.ParseFromString(cobalt_encryption_key_bytes)) {
-    return Status(util::StatusCode::INVALID_ARGUMENT,
+    return Status(StatusCode::INVALID_ARGUMENT,
                   "EncryptedMessageMaker: Invalid Cobalt encryption key.");
   }
 
   if (cobalt_encryption_key.key_index() == 0) {
-    return Status(util::StatusCode::INVALID_ARGUMENT,
+    return Status(StatusCode::INVALID_ARGUMENT,
                   "EncryptedMessageMaker: Invalid Cobalt key_index: 0.");
   }
 
   if (cobalt_encryption_key.purpose() != cobalt::CobaltEncryptionKey::SHUFFLER &&
       cobalt_encryption_key.purpose() != cobalt::CobaltEncryptionKey::ANALYZER) {
-    return Status(util::StatusCode::INVALID_ARGUMENT,
+    return Status(StatusCode::INVALID_ARGUMENT,
                   "EncryptedMessageMaker: Invalid Cobalt key purpose.");
   }
 
@@ -67,8 +67,7 @@ EncryptedMessageMaker::MakeForEnvelopes(const std::string& cobalt_encryption_key
   auto cobalt_encryption_key = cobalt_encryption_key_or_result.ValueOrDie();
 
   if (cobalt_encryption_key.purpose() != cobalt::CobaltEncryptionKey::SHUFFLER) {
-    return Status(util::StatusCode::INVALID_ARGUMENT,
-                  "EncryptedMessageMaker: Expected a shuffler key.");
+    return Status(StatusCode::INVALID_ARGUMENT, "EncryptedMessageMaker: Expected a shuffler key.");
   }
 
 #if TQ_COBALT_USE_TINK
@@ -90,8 +89,7 @@ EncryptedMessageMaker::MakeForObservations(const std::string& cobalt_encryption_
   auto cobalt_encryption_key = cobalt_encryption_key_or_result.ValueOrDie();
 
   if (cobalt_encryption_key.purpose() != cobalt::CobaltEncryptionKey::ANALYZER) {
-    return Status(util::StatusCode::INVALID_ARGUMENT,
-                  "EncryptedMessageMaker: Expected an analyzer key.");
+    return Status(StatusCode::INVALID_ARGUMENT, "EncryptedMessageMaker: Expected an analyzer key.");
   }
 
 #if TQ_COBALT_USE_TINK

@@ -149,10 +149,10 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     update_recipient_->invocation_count = 0;
   }
 
-  util::Status LogEvent(uint32_t metric_id, uint32_t event_code) {
+  ::cobalt::Status LogEvent(uint32_t metric_id, uint32_t event_code) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::EVENT_OCCURRED,
                                                    event_record.get()))
              .ok()) {
@@ -161,9 +161,9 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                             const std::string& component, int64_t period_duration_micros,
-                             uint32_t count) {
+  ::cobalt::Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                 const std::string& component, int64_t period_duration_micros,
+                                 uint32_t count) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
@@ -171,7 +171,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     event_count_event->set_count(count);
     event_count_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::EVENT_COUNT,
                                                    event_record.get()))
              .ok()) {
@@ -180,15 +180,15 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                              const std::string& component, int64_t elapsed_micros) {
+  ::cobalt::Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                  const std::string& component, int64_t elapsed_micros) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
     elapsed_time_event->set_elapsed_micros(elapsed_micros);
     elapsed_time_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::ELAPSED_TIME,
                                                    event_record.get()))
              .ok()) {
@@ -197,15 +197,15 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                            const std::string& component, int64_t frames_per_1000_seconds) {
+  ::cobalt::Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                const std::string& component, int64_t frames_per_1000_seconds) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
     frame_rate_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::FRAME_RATE,
                                                    event_record.get()))
              .ok()) {
@@ -214,15 +214,15 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                              const std::string& component, int64_t bytes) {
+  ::cobalt::Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                  const std::string& component, int64_t bytes) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
     memory_usage_event->set_bytes(bytes);
     memory_usage_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::MEMORY_USAGE,
                                                    event_record.get()))
              .ok()) {
@@ -231,16 +231,17 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                               const std::string& component, const std::vector<uint32_t>& indices,
-                               const std::vector<uint32_t>& counts) {
+  ::cobalt::Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                   const std::string& component,
+                                   const std::vector<uint32_t>& indices,
+                                   const std::vector<uint32_t>& counts) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* int_histogram_event = event_record->event()->mutable_int_histogram_event();
     int_histogram_event->set_component(component);
     int_histogram_event->mutable_buckets()->Swap(testing::NewHistogram(indices, counts).get());
     int_histogram_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::INT_HISTOGRAM,
                                                    event_record.get()))
              .ok()) {
@@ -249,12 +250,13 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogCustomEvent(uint32_t metric_id, const std::vector<std::string>& dimension_names,
-                              const std::vector<CustomDimensionValue>& values) {
+  ::cobalt::Status LogCustomEvent(uint32_t metric_id,
+                                  const std::vector<std::string>& dimension_names,
+                                  const std::vector<CustomDimensionValue>& values) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* custom_event = event_record->event()->mutable_custom_event();
     custom_event->mutable_values()->swap(*testing::NewCustomEvent(dimension_names, values));
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
                                                    event_record.get()))
              .ok()) {
@@ -263,11 +265,12 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  util::Status LogSerializedCustomEvent(uint32_t metric_id, const std::string& serialized_proto) {
+  ::cobalt::Status LogSerializedCustomEvent(uint32_t metric_id,
+                                            const std::string& serialized_proto) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* custom_event = event_record->event()->mutable_custom_event();
     custom_event->set_serialized_proto(serialized_proto);
-    util::Status valid;
+    ::cobalt::Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
                                                    event_record.get()))
              .ok()) {
@@ -361,11 +364,11 @@ class PerDeviceNumericMemoryUsageEventLoggerTest
 // Tests the EventOccurredEventLogger.
 TEST_F(EventOccurredEventLoggerTest, Log) {
   // Attempt to use an event code larger than max_event_code.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogEvent(testing::all_report_types::kErrorOccurredMetricId, 101).error_code());
 
   // Now use good arguments.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   Observation observation;
   uint32_t expected_report_id = testing::all_report_types::kErrorOccurredErrorCountsByCodeReportId;
@@ -384,14 +387,14 @@ TEST_F(EventCountEventLoggerTest, Log) {
 
   // Attempt to use an event code larger than max_event_code.
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {112}, "component2", 1, 303)
           .error_code());
 
   // All good
-  ASSERT_EQ(util::StatusCode::OK, LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
-                                                {43}, "component2", 1, 303)
-                                      .error_code());
+  ASSERT_EQ(StatusCode::OK, LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {43},
+                                          "component2", 1, 303)
+                                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "component2", 303,
                                             observation_store_.get(), update_recipient_.get()));
 
@@ -399,7 +402,7 @@ TEST_F(EventCountEventLoggerTest, Log) {
   ResetObservationStore();
 
   // No problem using event code 0.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {0}, "", 1, 303)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 303,
@@ -413,13 +416,13 @@ TEST_F(EventCountEventLoggerTest, LogMultiDimension) {
       testing::all_report_types::kReadCacheHitsReadCacheHitHistogramsReportId,
       testing::all_report_types::kReadCacheHitsReadCacheHitStatsReportId};
 
-  // Use a metric ID for the wrong type of metric. Expect util::StatusCode::INVALID_ARGUMENT.
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  // Use a metric ID for the wrong type of metric. Expect StatusCode::INVALID_ARGUMENT.
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             LogEventCount(testing::all_report_types::kErrorOccurredMetricId, {43}, "", 0, 303)
                 .error_code());
 
   // Use no event codes when the metric has one dimension. Expect kOK.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {}, "", 0, 303)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
@@ -427,19 +430,19 @@ TEST_F(EventCountEventLoggerTest, LogMultiDimension) {
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
-  // util::StatusCode::INVALID_ARGUMENT.
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  // StatusCode::INVALID_ARGUMENT.
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {43, 44}, "", 0, 303)
                 .error_code());
 
   // Use an event code that exceeds the specified max_event_code. Expect
-  // util::StatusCode::INVALID_ARGUMENT.
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  // StatusCode::INVALID_ARGUMENT.
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {200}, "", 0, 303)
                 .error_code());
 
   // All good, expect OK.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {43}, "", 0, 303)
                 .error_code());
 
@@ -456,15 +459,15 @@ TEST_F(ElapsedTimeEventLoggerTest, Log) {
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId, {44}, "component4", 4004)
           .error_code());
 
   // Use a zero event code when the metric does not have any metric dimensions
   // set. This is OK by convention. The zero will be ignored.
-  ASSERT_EQ(util::StatusCode::OK, LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
-                                                 {0}, "component4", 4004)
-                                      .error_code());
+  ASSERT_EQ(StatusCode::OK, LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId, {0},
+                                           "component4", 4004)
+                                .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
                                             observation_store_.get(), update_recipient_.get()));
@@ -479,22 +482,22 @@ TEST_F(ElapsedTimeEventLoggerTest, LogMultiDimension) {
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId, {44}, "component4", 4004)
           .error_code());
 
   // Use two event codes even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId, {0, 0}, "component4", 4004)
           .error_code());
 
   // Use no event codes when the metric does not have any metric
   // dimensions set. This is good.
-  ASSERT_EQ(util::StatusCode::OK, LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
-                                                 {}, "component4", 4004)
-                                      .error_code());
+  ASSERT_EQ(StatusCode::OK, LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId, {},
+                                           "component4", 4004)
+                                .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
                                             observation_store_.get(), update_recipient_.get()));
@@ -507,16 +510,15 @@ TEST_F(FrameRateEventLoggerTest, Log) {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
 
   // There is no max_event_code set so only the specified code of 45 is allowed.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {0},
                          "component5", 5123)
                 .error_code());
 
   // All good.
-  ASSERT_EQ(util::StatusCode::OK,
-            LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {45},
-                         "component5", 5123)
-                .error_code());
+  ASSERT_EQ(StatusCode::OK, LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
+                                         {45}, "component5", 5123)
+                                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component5", 5123,
                                             observation_store_.get(), update_recipient_.get()));
 }
@@ -527,13 +529,13 @@ TEST_F(FrameRateEventLoggerTest, LogMultiDimension) {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
 
-  // Use a metric ID for the wrong type of metric. Expect util::StatusCode::INVALID_ARGUMENT.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  // Use a metric ID for the wrong type of metric. Expect StatusCode::INVALID_ARGUMENT.
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogFrameRate(testing::all_report_types::kModuleLoadTimeMetricId, {45}, "", 5123)
                 .error_code());
 
   // Use no event codes when the metric has one dimension. Expect kOK.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {}, "", 5123)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 5123,
@@ -542,19 +544,19 @@ TEST_F(FrameRateEventLoggerTest, LogMultiDimension) {
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
-  // util::StatusCode::INVALID_ARGUMENT.
+  // StatusCode::INVALID_ARGUMENT.
   ASSERT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {45, 46}, "", 5123)
           .error_code());
 
   // There is no max_event_code set so only the specified code of 45 is allowed.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {44}, "", 5123)
                 .error_code());
 
   // All good
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {45}, "", 5123)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
@@ -568,10 +570,9 @@ TEST_F(MemoryUsageEventLoggerTest, Log) {
       testing::all_report_types::kLedgerMemoryUsageLedgerMemoryUsageHistogramReportId};
 
   // The simple version of LogMemoryUsage() can be used, even though the metric has two dimensions.
-  ASSERT_EQ(
-      util::StatusCode::OK,
-      LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {46}, "component6", 606)
-          .error_code());
+  ASSERT_EQ(StatusCode::OK, LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                           {46}, "component6", 606)
+                                .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 46, "component6", 606,
                                             observation_store_.get(), update_recipient_.get()));
@@ -583,17 +584,16 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
       testing::all_report_types::kLedgerMemoryUsageLedgerMemoryUsageAggregatedReportId,
       testing::all_report_types::kLedgerMemoryUsageLedgerMemoryUsageHistogramReportId};
 
-  // Use a metric ID for the wrong type of metric. Expect util::StatusCode::INVALID_ARGUMENT.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  // Use a metric ID for the wrong type of metric. Expect StatusCode::INVALID_ARGUMENT.
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogMemoryUsage(testing::all_report_types::kLoginModuleFrameRateMetricId, {45, 46},
                            "component6", 606)
                 .error_code());
 
   // Use no event codes when the metric has two dimension. Expect kOK.
-  ASSERT_EQ(
-      util::StatusCode::OK,
-      LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {}, "component6", 606)
-          .error_code());
+  ASSERT_EQ(StatusCode::OK, LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                           {}, "component6", 606)
+                                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "component6", 606,
                                             observation_store_.get(), update_recipient_.get()));
 
@@ -601,10 +601,9 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
   ResetObservationStore();
 
   // Use one event code when the metric has two dimension. Expect kOK.
-  ASSERT_EQ(
-      util::StatusCode::OK,
-      LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {45}, "component6", 606)
-          .error_code());
+  ASSERT_EQ(StatusCode::OK, LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                           {45}, "component6", 606)
+                                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component6", 606,
                                             observation_store_.get(), update_recipient_.get()));
 
@@ -612,24 +611,23 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
   ResetObservationStore();
 
   // Use three event codes when the metric has two dimension. Expect
-  // util::StatusCode::INVALID_ARGUMENT.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  // StatusCode::INVALID_ARGUMENT.
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {45, 46, 47},
                            "component6", 606)
                 .error_code());
 
   // There is no max_event_code set for the second dimension so only the
   // specified codes of 1 or 46 are allowed.
-  ASSERT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {1, 45},
                            "component6", 606)
                 .error_code());
 
   // All good
-  ASSERT_EQ(util::StatusCode::OK,
-            LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {1, 46},
-                           "component6", 606)
-                .error_code());
+  ASSERT_EQ(StatusCode::OK, LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                           {1, 46}, "component6", 606)
+                                .error_code());
   uint64_t expected_packed_event_code = (1) | (46 << 10);
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, expected_packed_event_code,
@@ -640,10 +638,9 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
   ResetObservationStore();
 
   // No problem with the first event code being zero.
-  ASSERT_EQ(util::StatusCode::OK,
-            LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {0, 46},
-                           "component6", 606)
-                .error_code());
+  ASSERT_EQ(StatusCode::OK, LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                           {0, 46}, "component6", 606)
+                                .error_code());
   expected_packed_event_code = (0) | (46 << 10);
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, expected_packed_event_code,
@@ -656,7 +653,7 @@ TEST_F(IntHistogramEventLoggerTest, Log) {
   std::vector<uint32_t> indices = {0, 1, 2, 3};
   std::vector<uint32_t> counts = {100, 101, 102, 103};
 
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogIntHistogram(testing::all_report_types::kFileSystemWriteTimesMetricId, {47},
                             "component7", indices, counts)
                 .error_code());
@@ -684,9 +681,9 @@ TEST_F(CustomEventLoggerTest, LogCustomEvent) {
   number_value.set_int_value(3);
   std::vector<std::string> dimension_names = {"module", "number"};
   std::vector<CustomDimensionValue> values = {module_value, number_value};
-  ASSERT_EQ(util::StatusCode::OK, LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
-                                                 dimension_names, values)
-                                      .error_code());
+  ASSERT_EQ(StatusCode::OK, LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
+                                           dimension_names, values)
+                                .error_code());
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
@@ -706,7 +703,7 @@ TEST_F(CustomEventLoggerTest, LogCustomEvent) {
 TEST_F(CustomEventLoggerTest, LogSerializedCustomEvent) {
   std::string serialized_proto = "serialized proto";
   ASSERT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       LogSerializedCustomEvent(testing::all_report_types::kModuleInstallsMetricId, serialized_proto)
           .error_code());
   Observation observation;
@@ -723,7 +720,7 @@ TEST_F(CustomEventLoggerTest, LogSerializedCustomEvent) {
 TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesNoEvents) {
   const auto current_day_index = CurrentDayIndex(MetricDefinition::UTC);
   // Generate locally aggregated Observations without logging any events.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations((current_day_index)).error_code());
   // Check that all generated Observations are of non-activity.
   auto expected_obs =
@@ -739,18 +736,18 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesSingleDay) {
   const auto current_day_index = CurrentDayIndex(MetricDefinition::UTC);
   // Log 2 occurrences of event code 0 for the DeviceBoots metric, which has 1
   // locally aggregated report and no immediate reports.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::unique_actives_noise_free::kDeviceBootsMetricId, 0).error_code());
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::unique_actives_noise_free::kDeviceBootsMetricId, 0).error_code());
   // Log 2 occurrences of different event codes for the SomeFeaturesActive
   // metric, which has 1 locally aggregated report and no immediate reports.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::unique_actives_noise_free::kFeaturesActiveMetricId, 0).error_code());
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::unique_actives_noise_free::kFeaturesActiveMetricId, 1).error_code());
   // Generate locally aggregated observations for the current day index.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations((current_day_index)).error_code());
   // Form the expected observations for the current day index.
   auto expected_obs =
@@ -846,7 +843,7 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesMultiDay) {
       for (uint32_t event_code = 1; event_code < 5; event_code++) {
         if (i % (3 * event_code) == 0) {
           ASSERT_EQ(
-              util::StatusCode::OK,
+              StatusCode::OK,
               LogEvent(testing::unique_actives_noise_free::kEventsOccurredMetricId, event_code)
                   .error_code());
         }
@@ -859,7 +856,7 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesMultiDay) {
     // Generate locally aggregated Observations for the previous day
     // index.
     ASSERT_EQ(
-        util::StatusCode::OK,
+        StatusCode::OK,
         event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC) - 1))
             .error_code());
     // Check the generated Observations against the expectation.
@@ -867,7 +864,7 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesMultiDay) {
                                                update_recipient_.get()));
     // Garbage-collect the LocalAggregateStore for the current day index.
     ASSERT_EQ(
-        util::StatusCode::OK,
+        StatusCode::OK,
         event_aggregator_mgr_->GarbageCollect(CurrentDayIndex(MetricDefinition::UTC)).error_code());
   }
 }
@@ -878,8 +875,7 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesMultiDay) {
 // PerDeviceNumericObservations.
 TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValuesNoEvents) {
   const auto day_index = CurrentDayIndex(MetricDefinition::UTC);
-  EXPECT_EQ(util::StatusCode::OK,
-            event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
   const auto& expected_report_participation_obs = MakeExpectedReportParticipationObservations(
       testing::per_device_numeric_stats::kExpectedAggregationParams, day_index);
   EXPECT_TRUE(CheckPerDeviceNumericObservations({}, expected_report_participation_obs,
@@ -893,27 +889,27 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
   const auto day_index = CurrentDayIndex(MetricDefinition::UTC);
 
   // Log several events on |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::per_device_numeric_stats::kConnectionFailuresMetricId, {0},
                           "component_A", 0, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::per_device_numeric_stats::kConnectionFailuresMetricId, {0},
                           "component_B", 0, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::per_device_numeric_stats::kConnectionFailuresMetricId, {0},
                           "component_A", 0, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::per_device_numeric_stats::kConnectionFailuresMetricId, {1},
                           "component_A", 0, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::per_device_numeric_stats::kSettingsChangedMetricId, {0},
                           "component_C", 0, 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::per_device_numeric_stats::kSettingsChangedMetricId, {0},
                           "component_C", 0, 5)
                 .error_code());
@@ -930,8 +926,7 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
   // Clear the FakeObservationStore.
   ResetObservationStore();
   // Generate locally aggregated Observations for |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
-            event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
   // Form the expected locally aggregated Observations.
   auto expected_report_participation_obs = MakeExpectedReportParticipationObservations(
       testing::per_device_numeric_stats::kExpectedAggregationParams, day_index);
@@ -962,27 +957,27 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
 TEST_F(PerDeviceNumericFrameRateEventLoggerTest, CheckPerDeviceNumericObsValuesFrameRateSingleDay) {
   const auto day_index = CurrentDayIndex(MetricDefinition::UTC);
   // Log several events on |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogFrameRate(testing::per_device_numeric_stats::kLoginModuleFrameRateMetricId, {0},
                          "component_A", 5000)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogFrameRate(testing::per_device_numeric_stats::kLoginModuleFrameRateMetricId, {0},
                          "component_B", 4200)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogFrameRate(testing::per_device_numeric_stats::kLoginModuleFrameRateMetricId, {0},
                          "component_A", 3750)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogFrameRate(testing::per_device_numeric_stats::kLoginModuleFrameRateMetricId, {1},
                          "component_A", 2000)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogFrameRate(testing::per_device_numeric_stats::kLoginModuleFrameRateMetricId, {0},
                          "component_C", 7900)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogFrameRate(testing::per_device_numeric_stats::kLoginModuleFrameRateMetricId, {0},
                          "component_C", 4000)
                 .error_code());
@@ -999,8 +994,7 @@ TEST_F(PerDeviceNumericFrameRateEventLoggerTest, CheckPerDeviceNumericObsValuesF
   // Clear the FakeObservationStore.
   ResetObservationStore();
   // Generate locally aggregated Observations for |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
-            event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
   // Form the expected locally aggregated Observations.
   auto expected_report_participation_obs = MakeExpectedReportParticipationObservations(
       testing::per_device_numeric_stats::kExpectedAggregationParams, day_index);
@@ -1029,27 +1023,27 @@ TEST_F(PerDeviceNumericMemoryUsageEventLoggerTest,
        CheckPerDeviceNumericObsValuesMemoryUsageSingleDay) {
   const auto day_index = CurrentDayIndex(MetricDefinition::UTC);
   // Log several events on |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogMemoryUsage(testing::per_device_numeric_stats::kLedgerMemoryUsageMetricId,
                            std::vector<uint32_t>{0u, 0u}, "component_A", 5)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogMemoryUsage(testing::per_device_numeric_stats::kLedgerMemoryUsageMetricId,
                            std::vector<uint32_t>{0u, 0u}, "component_B", 4)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogMemoryUsage(testing::per_device_numeric_stats::kLedgerMemoryUsageMetricId,
                            std::vector<uint32_t>{0u, 0u}, "component_A", 3)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogMemoryUsage(testing::per_device_numeric_stats::kLedgerMemoryUsageMetricId,
                            std::vector<uint32_t>{1u, 0u}, "component_A", 2)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogMemoryUsage(testing::per_device_numeric_stats::kLedgerMemoryUsageMetricId,
                            std::vector<uint32_t>{0u, 0u}, "component_C", 7)
                 .error_code());
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             LogMemoryUsage(testing::per_device_numeric_stats::kLedgerMemoryUsageMetricId,
                            std::vector<uint32_t>{0u, 0u}, "component_C", 4)
                 .error_code());
@@ -1065,8 +1059,7 @@ TEST_F(PerDeviceNumericMemoryUsageEventLoggerTest,
   // Clear the FakeObservationStore.
   ResetObservationStore();
   // Generate locally aggregated Observations for |day_index|.
-  EXPECT_EQ(util::StatusCode::OK,
-            event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
+  EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
   // Form the expected locally aggregated Observations.
   auto expected_report_participation_obs = MakeExpectedReportParticipationObservations(
       testing::per_device_numeric_stats::kExpectedAggregationParams, day_index);
@@ -1183,13 +1176,13 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
     auto day_index = CurrentDayIndex(MetricDefinition::UTC);
     for (uint32_t event_code = 1; event_code < 3; event_code++) {
       if (offset > 0 && offset % event_code == 0) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   LogEventCount(testing::per_device_numeric_stats::kSettingsChangedMetricId,
                                 {event_code}, "A", 0, 3)
                       .error_code());
       }
       if (offset > 0 && offset % (2 * event_code) == 0) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   LogEventCount(testing::per_device_numeric_stats::kSettingsChangedMetricId,
                                 {event_code}, "B", 0, 2)
                       .error_code());
@@ -1198,7 +1191,7 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
     // Clear the FakeObservationStore.
     ResetObservationStore();
     // Generate locally aggregated Observations.
-    EXPECT_EQ(util::StatusCode::OK,
+    EXPECT_EQ(StatusCode::OK,
               event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
     EXPECT_TRUE(CheckPerDeviceNumericObservations(
         expected_per_device_numeric_obs[offset], expected_report_participation_obs[offset],
@@ -1389,13 +1382,13 @@ TEST_F(PerDeviceNumericElapsedTimeEventLoggerTest, ElapsedTimeCheckObservationVa
     auto day_index = CurrentDayIndex(MetricDefinition::UTC);
     for (uint32_t event_code = 1; event_code < 3; event_code++) {
       if (offset > 0 && offset % event_code == 0) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   LogElapsedTime(testing::per_device_numeric_stats::kStreamingTimeMetricId,
                                  {event_code}, "A", 3)
                       .error_code());
       }
       if (offset > 0 && offset % (2 * event_code) == 0) {
-        EXPECT_EQ(util::StatusCode::OK,
+        EXPECT_EQ(StatusCode::OK,
                   LogElapsedTime(testing::per_device_numeric_stats::kStreamingTimeMetricId,
                                  {event_code}, "B", 2)
                       .error_code());
@@ -1404,7 +1397,7 @@ TEST_F(PerDeviceNumericElapsedTimeEventLoggerTest, ElapsedTimeCheckObservationVa
     // Clear the FakeObservationStore.
     ResetObservationStore();
     // Generate locally aggregated Observations.
-    EXPECT_EQ(util::StatusCode::OK,
+    EXPECT_EQ(StatusCode::OK,
               event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
     EXPECT_TRUE(CheckPerDeviceNumericObservations(
         expected_per_device_numeric_obs[offset], expected_report_participation_obs[offset],
@@ -1417,7 +1410,7 @@ TEST_F(PerDeviceNumericElapsedTimeEventLoggerTest, ElapsedTimeCheckObservationVa
 // Tests that the expected number of locally aggregated Observations are
 // generated when no events have been logged.
 TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsNoEvents) {
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC)))
                 .error_code());
   std::vector<Observation> observations(0);
@@ -1430,7 +1423,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsNoEvents) {
 TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
   // Log 1 occurrence of event code 0 for the DeviceBoots metric, which has no
   // immediate reports.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::all_report_types::kDeviceBootsMetricId, 0).error_code());
   // Check that no immediate Observation was generated.
   std::vector<Observation> immediate_observations(0);
@@ -1438,7 +1431,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
                                 observation_store_.get(), update_recipient_.get()));
   // Generate locally aggregated observations for the current day index.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC)))
                 .error_code());
   // Check that the expected numbers of aggregated observations were generated.
@@ -1453,11 +1446,11 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
 TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsImmediateAndAggregatedEvents) {
   // Log 3 occurrences of event codes for the EventsOccurred metric, which
   // has 1 locally aggregated report and 1 immediate report.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::all_report_types::kEventsOccurredMetricId, 0).error_code());
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::all_report_types::kEventsOccurredMetricId, 0).error_code());
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             LogEvent(testing::all_report_types::kEventsOccurredMetricId, 2).error_code());
   // Check that each of the 3 logged events resulted in an immediate
   // Observation.
@@ -1469,7 +1462,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsImmediateAndAggregated
   // Clear the FakeObservationStore.
   ResetObservationStore();
   // Generate locally aggregated observations for the current day index.
-  ASSERT_EQ(util::StatusCode::OK,
+  ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC)))
                 .error_code());
   // Check that the expected aggregated observations were generated.
@@ -1576,9 +1569,9 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
                                                          event_record);
   }
 
-  static util::Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
-                                                  const ReportDefinition& report,
-                                                  const EventRecord& event_record) {
+  static ::cobalt::Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
+                                                      const ReportDefinition& report,
+                                                      const EventRecord& event_record) {
     return event_logger->MaybeUpdateLocalAggregation(report, event_record);
   }
 
@@ -1607,7 +1600,7 @@ TEST_F(EventLoggersAddEventTest, EventCountPerDeviceHistogramNoImmediateObservat
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::EVENT_COUNT);
   auto result = MaybeEncodeImmediateObservation(event_logger.get(), report, event_record.get());
 
-  EXPECT_EQ(util::StatusCode::OK, result.status.error_code());
+  EXPECT_EQ(StatusCode::OK, result.status.error_code());
   EXPECT_EQ(nullptr, result.observation);
   EXPECT_EQ(nullptr, result.metadata);
   EXPECT_EQ(0, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
@@ -1623,7 +1616,7 @@ TEST_F(EventLoggersAddEventTest, EventCountPerDeviceHistogramAddToEventAggregato
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::EVENT_COUNT);
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
-  EXPECT_EQ(util::StatusCode::OK, status.error_code());
+  EXPECT_EQ(StatusCode::OK, status.error_code());
   EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
 
@@ -1637,7 +1630,7 @@ TEST_F(EventLoggersAddEventTest, ElapsedTimePerDeviceHistogramNoImmediateObserva
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::ELAPSED_TIME);
   auto result = MaybeEncodeImmediateObservation(event_logger.get(), report, event_record.get());
 
-  EXPECT_EQ(util::StatusCode::OK, result.status.error_code());
+  EXPECT_EQ(StatusCode::OK, result.status.error_code());
   EXPECT_EQ(nullptr, result.observation);
   EXPECT_EQ(nullptr, result.metadata);
   EXPECT_EQ(0, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
@@ -1653,7 +1646,7 @@ TEST_F(EventLoggersAddEventTest, ElapsedTimePerDeviceHistogramAddToEventAggregat
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::ELAPSED_TIME);
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
-  EXPECT_EQ(util::StatusCode::OK, status.error_code());
+  EXPECT_EQ(StatusCode::OK, status.error_code());
   EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
 
@@ -1667,7 +1660,7 @@ TEST_F(EventLoggersAddEventTest, FrameRatePerDeviceHistogramNoImmediateObservati
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::FRAME_RATE);
   auto result = MaybeEncodeImmediateObservation(event_logger.get(), report, event_record.get());
 
-  EXPECT_EQ(util::StatusCode::OK, result.status.error_code());
+  EXPECT_EQ(StatusCode::OK, result.status.error_code());
   EXPECT_EQ(nullptr, result.observation);
   EXPECT_EQ(nullptr, result.metadata);
   EXPECT_EQ(0, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
@@ -1683,7 +1676,7 @@ TEST_F(EventLoggersAddEventTest, FrameRatePerDeviceHistogramAddToEventAggregator
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::FRAME_RATE);
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
-  EXPECT_EQ(util::StatusCode::OK, status.error_code());
+  EXPECT_EQ(StatusCode::OK, status.error_code());
   EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
 
@@ -1697,7 +1690,7 @@ TEST_F(EventLoggersAddEventTest, MemoryUsagePerDeviceHistogramNoImmediateObserva
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::MEMORY_USAGE);
   auto result = MaybeEncodeImmediateObservation(event_logger.get(), report, event_record.get());
 
-  EXPECT_EQ(util::StatusCode::OK, result.status.error_code());
+  EXPECT_EQ(StatusCode::OK, result.status.error_code());
   EXPECT_EQ(nullptr, result.observation);
   EXPECT_EQ(nullptr, result.metadata);
   EXPECT_EQ(0, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
@@ -1713,7 +1706,7 @@ TEST_F(EventLoggersAddEventTest, MemoryUsagePerDeviceHistogramAddToEventAggregat
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::MEMORY_USAGE);
   auto status = MaybeUpdateLocalAggregation(event_logger.get(), report, *event_record);
 
-  EXPECT_EQ(util::StatusCode::OK, status.error_code());
+  EXPECT_EQ(StatusCode::OK, status.error_code());
   EXPECT_EQ(1, event_aggregator_mgr_->NumPerDeviceNumericAggregatesInStore());
 }
 
@@ -1821,9 +1814,9 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     return report_definition;
   }
 
-  static util::Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
-                                                  const ReportDefinition& report,
-                                                  const EventRecord& event_record) {
+  static ::cobalt::Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
+                                                      const ReportDefinition& report,
+                                                      const EventRecord& event_record) {
     return event_logger->MaybeUpdateLocalAggregation(report, event_record);
   }
 
@@ -1846,7 +1839,7 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistogramsValidat
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kSettingsChangedMetricId,
                                                    MetricDefinition::OCCURRENCE);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::OCCURRENCE);
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kSettingsChangedMetricId,
                                           MetricDefinition::OCCURRENCE, event_record.get())
@@ -1857,7 +1850,7 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistogramsValidat
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kSettingsChangedMetricId,
                                                    MetricDefinition::INTEGER);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::OCCURRENCE);
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kSettingsChangedMetricId,
                                           MetricDefinition::OCCURRENCE, event_record.get())
@@ -1872,7 +1865,7 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistograms) {
                                                    MetricDefinition::OCCURRENCE);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::OCCURRENCE);
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       event_logger->Log(std::move(event_record), std::chrono::system_clock::now()).error_code());
 
   event_record = GetEventRecordWithMetricType(testing::cobalt_new::kSettingsChangedMetricId,
@@ -1892,7 +1885,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeansValidation) {
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kStreamingTimeMetricId,
                                                    MetricDefinition::INTEGER);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER);
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kStreamingTimeMetricId,
                                           MetricDefinition::INTEGER, event_record.get())
@@ -1903,7 +1896,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeansValidationWrongTyp
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kStreamingTimeMetricId,
                                                    MetricDefinition::OCCURRENCE);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER);
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kStreamingTimeMetricId,
                                           MetricDefinition::INTEGER, event_record.get())
@@ -1919,7 +1912,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeans) {
 
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER);
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       event_logger->Log(std::move(event_record), std::chrono::system_clock::now()).error_code());
 
   event_record = GetEventRecordWithMetricType(testing::cobalt_new::kStreamingTimeMetricId,
@@ -1940,7 +1933,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistogramsVali
   auto event_record = GetEventRecordWithMetricType(
       testing::cobalt_new::kFileSystemWriteTimesMetricId, MetricDefinition::INTEGER_HISTOGRAM);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kFileSystemWriteTimesMetricId,
                                           MetricDefinition::INTEGER_HISTOGRAM, event_record.get())
@@ -1951,7 +1944,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistogramsVali
   auto event_record = GetEventRecordWithMetricType(
       testing::cobalt_new::kFileSystemWriteTimesMetricId, MetricDefinition::INTEGER);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kFileSystemWriteTimesMetricId,
                                           MetricDefinition::INTEGER_HISTOGRAM, event_record.get())
@@ -1968,7 +1961,7 @@ TEST_F(EventLoggersLocalAggregationTest,
   event_record->event()->mutable_integer_histogram_event()->mutable_buckets()->Swap(
       testing::NewHistogram({0, 1, 2, 12}, {100, 101, 102, 103}).get());
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kFileSystemWriteTimesMetricId,
                                           MetricDefinition::INTEGER_HISTOGRAM, event_record.get())
@@ -1984,7 +1977,7 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
 
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       event_logger->Log(std::move(event_record), std::chrono::system_clock::now()).error_code());
 
   event_record = GetEventRecordWithMetricType(testing::cobalt_new::kFileSystemWriteTimesMetricId,
@@ -2009,7 +2002,7 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistogramsValidation) {
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kComponentMetricId,
                                                    MetricDefinition::STRING);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::STRING);
-  EXPECT_EQ(util::StatusCode::OK,
+  EXPECT_EQ(StatusCode::OK,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kComponentMetricId,
                                           MetricDefinition::STRING, event_record.get())
@@ -2020,7 +2013,7 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistogramsValidationWrongTy
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kComponentMetricId,
                                                    MetricDefinition::INTEGER);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::STRING);
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_logger
                 ->PrepareAndValidateEvent(testing::cobalt_new::kComponentMetricId,
                                           MetricDefinition::STRING, event_record.get())
@@ -2035,7 +2028,7 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistograms) {
 
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::STRING);
   EXPECT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       event_logger->Log(std::move(event_record), std::chrono::system_clock::now()).error_code());
 
   event_record = GetEventRecordWithMetricType(testing::cobalt_new::kComponentMetricId,

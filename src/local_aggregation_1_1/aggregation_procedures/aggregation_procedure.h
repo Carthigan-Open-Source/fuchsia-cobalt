@@ -182,7 +182,7 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<EventCodeAggregate *> & /* aggregates */,
       const std::set<std::vector<uint32_t>> & /*event_vectors*/) override {
-    return util::StatusBuilder(util::StatusCode::CANCELLED,
+    return util::StatusBuilder(StatusCode::CANCELLED,
                                "GeneratingSingleObservation is UNIMPLEMENTED for ")
         .AppendMsg(DebugString())
         .LogError()

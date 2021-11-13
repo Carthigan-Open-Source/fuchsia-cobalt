@@ -78,7 +78,7 @@ source_set("count_min") {
   deps = [
     ":hash",
     "$cobalt_root/src/lib/statusor",
-    "$cobalt_root/src/lib/util:status",
+    "$cobalt_root/src/public/lib:status",
   ]
 }
 

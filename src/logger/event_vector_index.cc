@@ -48,8 +48,8 @@ lib::statusor::StatusOr<uint64_t> EventCodeToIndexForDimension(
   // If |metric_dim| has a max_event_code, just cast |event_code| to a uint64.
   if (metric_dim.max_event_code() != 0u) {
     if (event_code > metric_dim.max_event_code()) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                          "event_code is larger than max_event_code.");
+      return ::cobalt::Status(StatusCode::INVALID_ARGUMENT,
+                              "event_code is larger than max_event_code.");
     }
     return event_code;
   }
@@ -61,8 +61,7 @@ lib::statusor::StatusOr<uint64_t> EventCodeToIndexForDimension(
       return i;
     }
   }
-  return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                      "event_code not found in MetricDimension.");
+  return ::cobalt::Status(StatusCode::INVALID_ARGUMENT, "event_code not found in MetricDimension.");
 }
 
 lib::statusor::StatusOr<uint32_t> EventCodeFromIndexForDimension(
@@ -70,16 +69,16 @@ lib::statusor::StatusOr<uint32_t> EventCodeFromIndexForDimension(
   // If |metric_dim| has a max_event_code, just cast |index| to a uint32.
   if (metric_dim.max_event_code() != 0) {
     if (index > metric_dim.max_event_code()) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                          "event_code not found in MetricDimension.");
+      return ::cobalt::Status(StatusCode::INVALID_ARGUMENT,
+                              "event_code not found in MetricDimension.");
     }
     return static_cast<uint32_t>(index);
   }
   // Otherwise, |index| is an index into the sorted list of enumerated event
   // codes.
   if (index >= static_cast<uint64_t>(metric_dim.event_codes_size())) {
-    return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                        "event_code not found in MetricDimension.");
+    return ::cobalt::Status(StatusCode::INVALID_ARGUMENT,
+                            "event_code not found in MetricDimension.");
   }
   std::vector<uint32_t> event_codes = GetSortedEnumeratedEventCodes(metric_dim);
   return event_codes[index];
@@ -88,8 +87,8 @@ lib::statusor::StatusOr<uint32_t> EventCodeFromIndexForDimension(
 lib::statusor::StatusOr<uint64_t> EventVectorToIndex(std::vector<uint32_t> event_vector,
                                                      const MetricDefinition &metric_def) {
   if (int(event_vector.size()) != metric_def.metric_dimensions_size()) {
-    return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                        "event_vector size differs from number of metric dimensions");
+    return ::cobalt::Status(StatusCode::INVALID_ARGUMENT,
+                            "event_vector size differs from number of metric dimensions");
   }
   uint64_t multiplier = 1;
   uint64_t result = 0;
@@ -121,8 +120,8 @@ lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
   }
 
   if (index > 0) {
-    return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                        "index is too large to correspond to an event vector");
+    return ::cobalt::Status(StatusCode::INVALID_ARGUMENT,
+                            "index is too large to correspond to an event vector");
   }
   return result;
 }

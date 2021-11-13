@@ -5,7 +5,7 @@
 #ifndef COBALT_SRC_LOGGER_STATUS_H_
 #define COBALT_SRC_LOGGER_STATUS_H_
 
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::logger {
 
@@ -30,8 +30,8 @@ enum Status {
   kOther = 5
 };
 
-// Temporary conversion to support using util::Status in layers below Logger.
-Status StatusFromUtilStatus(const util::Status &s);
+// Temporary conversion to support using ::cobalt::Status in layers below Logger.
+Status StatusFromUtilStatus(const ::cobalt::Status &s);
 
 }  // namespace cobalt::logger
 

@@ -13,9 +13,9 @@
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/sleeper.h"
-#include "src/lib/util/status.h"
 #include "src/logger/internal_metrics.h"
 #include "src/public/lib/http_client.h"
+#include "src/public/lib/status.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::lib::clearcut {

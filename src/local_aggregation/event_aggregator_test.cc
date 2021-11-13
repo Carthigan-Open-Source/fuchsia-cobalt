@@ -180,10 +180,9 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // and an event code, logs an EventOccurredEvent to the EventAggregator for
   // that report, day index, and event code. If a non-null LoggedActivity map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddUniqueActivesEvent(std::shared_ptr<const ProjectContext> project_context,
-                                     const MetricReportId& metric_report_id, uint32_t day_index,
-                                     uint32_t event_code,
-                                     LoggedActivity* logged_activity = nullptr) {
+  Status AddUniqueActivesEvent(std::shared_ptr<const ProjectContext> project_context,
+                               const MetricReportId& metric_report_id, uint32_t day_index,
+                               uint32_t event_code, LoggedActivity* logged_activity = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -197,7 +196,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialization failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialization failed");
     }
     (*logged_activity)[key][event_code].insert(day_index);
     return status;
@@ -209,11 +208,10 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // code, logs a EventCountEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceEventCountEvent(std::shared_ptr<const ProjectContext> project_context,
-                                           const MetricReportId& metric_report_id,
-                                           uint32_t day_index, const std::string& component,
-                                           uint32_t event_code, int64_t count,
-                                           LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceEventCountEvent(std::shared_ptr<const ProjectContext> project_context,
+                                     const MetricReportId& metric_report_id, uint32_t day_index,
+                                     const std::string& component, uint32_t event_code,
+                                     int64_t count, LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -222,7 +220,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     event_count_event->set_component(component);
     event_count_event->add_event_code(event_code);
     event_count_event->set_count(count);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -230,7 +228,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialization failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialization failed");
     }
     (*logged_values)[key][component][event_code][day_index].push_back(count);
     return status;
@@ -242,11 +240,10 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // code, logs an ElapsedTimeEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceElapsedTimeEvent(std::shared_ptr<const ProjectContext> project_context,
-                                            const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            uint32_t event_code, int64_t micros,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceElapsedTimeEvent(std::shared_ptr<const ProjectContext> project_context,
+                                      const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component, uint32_t event_code,
+                                      int64_t micros, LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -255,7 +252,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     elapsed_time_event->set_component(component);
     elapsed_time_event->add_event_code(event_code);
     elapsed_time_event->set_elapsed_micros(micros);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -263,7 +260,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialization failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialization failed");
     }
     (*logged_values)[key][component][event_code][day_index].push_back(micros);
     return status;
@@ -275,11 +272,10 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // code, logs a FrameRateEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceFrameRateEvent(std::shared_ptr<const ProjectContext> project_context,
-                                          const MetricReportId& metric_report_id,
-                                          uint32_t day_index, const std::string& component,
-                                          uint32_t event_code, float fps,
-                                          LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceFrameRateEvent(std::shared_ptr<const ProjectContext> project_context,
+                                    const MetricReportId& metric_report_id, uint32_t day_index,
+                                    const std::string& component, uint32_t event_code, float fps,
+                                    LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -289,7 +285,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     frame_rate_event->add_event_code(event_code);
     int64_t frames_per_1000_seconds = std::lround(fps * 1000.0);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -297,7 +293,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialization failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialization failed");
     }
     (*logged_values)[key][component][event_code][day_index].push_back(frames_per_1000_seconds);
     return status;
@@ -309,11 +305,11 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // code, logs a MemoryUsageEvent to the EventAggregator for that report, day
   // index, component, and event code. If a non-null LoggedValues map is
   // provided, updates the map with information about the logged Event.
-  util::Status AddPerDeviceMemoryUsageEvent(std::shared_ptr<const ProjectContext> project_context,
-                                            const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            const std::vector<uint32_t>& event_codes, int64_t bytes,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceMemoryUsageEvent(std::shared_ptr<const ProjectContext> project_context,
+                                      const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component,
+                                      const std::vector<uint32_t>& event_codes, int64_t bytes,
+                                      LoggedValues* logged_values = nullptr) {
     auto event_record =
         EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
             .ValueOrDie();
@@ -324,7 +320,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
       memory_usage_event->add_event_code(event_code);
     }
     memory_usage_event->set_bytes(bytes);
-    util::Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -332,7 +328,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     std::string key;
     if (!SerializeToBase64(MakeAggregationKey(*event_record->project_context(), metric_report_id),
                            &key)) {
-      return util::Status(util::StatusCode::INVALID_ARGUMENT, "Serialization failed");
+      return Status(StatusCode::INVALID_ARGUMENT, "Serialization failed");
     }
     (*logged_values)[key][component][PackEventCodes(event_codes)][day_index].push_back(bytes);
     return status;
@@ -719,9 +715,8 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
   // Adds an EventOccurredEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddUniqueActivesEvent.
-  util::Status AddUniqueActivesEvent(const MetricReportId& metric_report_id, uint32_t day_index,
-                                     uint32_t event_code,
-                                     LoggedActivity* logged_activity = nullptr) {
+  Status AddUniqueActivesEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                               uint32_t event_code, LoggedActivity* logged_activity = nullptr) {
     return EventAggregatorTest::AddUniqueActivesEvent(project_context_, metric_report_id, day_index,
                                                       event_code, logged_activity);
   }
@@ -729,10 +724,9 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
   // Adds a EventCountEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddPerDeviceEventCountEvent.
-  util::Status AddPerDeviceEventCountEvent(const MetricReportId& metric_report_id,
-                                           uint32_t day_index, const std::string& component,
-                                           uint32_t event_code, int64_t count,
-                                           LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceEventCountEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                     const std::string& component, uint32_t event_code,
+                                     int64_t count, LoggedValues* logged_values = nullptr) {
     return EventAggregatorTest::AddPerDeviceEventCountEvent(
         project_context_, metric_report_id, day_index, component, event_code, count, logged_values);
   }
@@ -740,10 +734,9 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
   // Adds an ElapsedTimeEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddPerDeviceElapsedTimeEvent.
-  util::Status AddPerDeviceElapsedTimeEvent(const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            uint32_t event_code, int64_t micros,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceElapsedTimeEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component, uint32_t event_code,
+                                      int64_t micros, LoggedValues* logged_values = nullptr) {
     return EventAggregatorTest::AddPerDeviceElapsedTimeEvent(project_context_, metric_report_id,
                                                              day_index, component, event_code,
                                                              micros, logged_values);
@@ -752,10 +745,9 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
   // Adds a FrameRateEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddPerDeviceFrameRateEvent.
-  util::Status AddPerDeviceFrameRateEvent(const MetricReportId& metric_report_id,
-                                          uint32_t day_index, const std::string& component,
-                                          uint32_t event_code, float fps,
-                                          LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceFrameRateEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                    const std::string& component, uint32_t event_code, float fps,
+                                    LoggedValues* logged_values = nullptr) {
     return EventAggregatorTest::AddPerDeviceFrameRateEvent(
         project_context_, metric_report_id, day_index, component, event_code, fps, logged_values);
   }
@@ -763,10 +755,10 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
   // Adds a MemoryUsageEvent to the local aggregations for the MetricReportId of a locally
   // aggregated report of the ProjectContext. Overrides the method
   // EventAggregatorTest::AddPerDeviceMemoryUsageEvent.
-  util::Status AddPerDeviceMemoryUsageEvent(const MetricReportId& metric_report_id,
-                                            uint32_t day_index, const std::string& component,
-                                            const std::vector<uint32_t>& event_codes, int64_t bytes,
-                                            LoggedValues* logged_values = nullptr) {
+  Status AddPerDeviceMemoryUsageEvent(const MetricReportId& metric_report_id, uint32_t day_index,
+                                      const std::string& component,
+                                      const std::vector<uint32_t>& event_codes, int64_t bytes,
+                                      LoggedValues* logged_values = nullptr) {
     return EventAggregatorTest::AddPerDeviceMemoryUsageEvent(project_context_, metric_report_id,
                                                              day_index, component, event_codes,
                                                              bytes, logged_values);
@@ -953,7 +945,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
                               .ValueOrDie();
   bad_event_record->event()->set_day_index(CurrentDayIndex());
   bad_event_record->event()->mutable_event_occurred_event()->set_event_code(0u);
-  EXPECT_EQ(util::StatusCode::INVALID_ARGUMENT,
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_aggregator_mgr_->GetEventAggregator()
                 ->AddUniqueActivesEvent(logger::testing::unique_actives_noise_free::
                                             kEventsOccurredEventsOccurredUniqueDevicesReportId,
@@ -968,7 +960,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
           .ValueOrDie();
   bad_event_record2->event()->mutable_event_count_event();
   EXPECT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       event_aggregator_mgr_->GetEventAggregator()
           ->AddUniqueActivesEvent(
               logger::testing::unique_actives::kFeaturesActiveFeaturesActiveUniqueDevicesReportId,
@@ -984,7 +976,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
           .ValueOrDie();
   bad_event_record3->event()->mutable_event_occurred_event();
   EXPECT_EQ(
-      util::StatusCode::INVALID_ARGUMENT,
+      StatusCode::INVALID_ARGUMENT,
       event_aggregator_mgr_->GetEventAggregator()
           ->AddEventCountEvent(logger::testing::per_device_numeric_stats::
                                    kConnectionFailuresConnectionFailuresPerDeviceCountReportId,

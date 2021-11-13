@@ -9,13 +9,13 @@
 #include "absl/strings/str_cat.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/file_system.h"
-#include "src/lib/util/status.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::local_aggregation {
 
@@ -167,7 +167,7 @@ void DelayedLocalAggregateStorage::Run() {
       locked_state.lock();
 
       VLOG(4) << "DelayedLocalAggregateStorage worker: data has been modified, writing to disk.";
-      util::Status status = proto_store_.Write(aggregates_);
+      Status status = proto_store_.Write(aggregates_);
       if (!status.ok()) {
         LOG(WARNING) << "Failed to snapshot GlobalAggregates to disk: " << status;
       }
@@ -225,22 +225,20 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
                                 &(*project.mutable_by_metric_id())[metric_id], this,
                                 std::move(data_lock));
     }
-    return util::Status(
-        util::StatusCode::NOT_FOUND,
-        absl::StrCat("Metric id `", metric_id, "` not found in registry for project (", customer_id,
-                     ", ", project_id, ")"));
+    return Status(StatusCode::NOT_FOUND,
+                  absl::StrCat("Metric id `", metric_id, "` not found in registry for project (",
+                               customer_id, ", ", project_id, ")"));
   }
 
-  return util::Status(
-      util::StatusCode::NOT_FOUND,
-      absl::StrCat("Project (", customer_id, ", ", project_id, ") not found in registry"));
+  return Status(StatusCode::NOT_FOUND, absl::StrCat("Project (", customer_id, ", ", project_id,
+                                                    ") not found in registry"));
 }
 
-util::Status DelayedLocalAggregateStorage::SaveMetricAggregate(uint32_t /* customer_id */,
-                                                               uint32_t /* project_id */,
-                                                               uint32_t /* metric_id */) {
+Status DelayedLocalAggregateStorage::SaveMetricAggregate(uint32_t /* customer_id */,
+                                                         uint32_t /* project_id */,
+                                                         uint32_t /* metric_id */) {
   state_.lock()->data_modified = true;
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt::local_aggregation

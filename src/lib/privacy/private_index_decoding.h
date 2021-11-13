@@ -7,7 +7,7 @@
 
 #include <google/protobuf/repeated_field.h>
 
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt {
@@ -25,7 +25,7 @@ struct SumOrCount {
 // Populates |event_vector| with the event vector which corresponds to |index| according to the
 // contents of |metric_dimensions| and returns an OK status, or returns an error status if |index|
 // does not represent a valid event vector according to |metric_dimensions|.
-util::Status DecodePrivateIndexAsEventVector(
+Status DecodePrivateIndexAsEventVector(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     std::vector<uint32_t>* event_vector);
@@ -34,7 +34,7 @@ util::Status DecodePrivateIndexAsEventVector(
 // correspond to |index| according to |metric_dimensions|, |min_value|, |max_value|, and
 // |num_index_points|, or returns an error status if |index| does not represent a valid
 // (event_vector, integer_value) pair.
-util::Status DecodePrivateIndexAsInteger(
+Status DecodePrivateIndexAsInteger(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     int64_t min_value, int64_t max_value, uint64_t num_index_points,
@@ -44,7 +44,7 @@ util::Status DecodePrivateIndexAsInteger(
 // correspond to |index| according to |metric_dimensions|, |min_value|, |max_value|, and
 // |num_index_points|, or returns an error status if |index| does not represent a valid
 // (event_vector, double_value) pair.
-util::Status DecodePrivateIndexAsDouble(
+Status DecodePrivateIndexAsDouble(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     int64_t min_value, int64_t max_value, uint64_t num_index_points,
@@ -59,7 +59,7 @@ util::Status DecodePrivateIndexAsDouble(
 // either SUM or COUNT. If the |type| is SUM, then the |sum| field is populated with a signed int
 // representing a sum; if the |type| is COUNT, then the |count| field is populated with an unsigned
 // int representing a count.
-util::Status DecodePrivateIndexAsSumOrCount(
+Status DecodePrivateIndexAsSumOrCount(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
@@ -68,7 +68,7 @@ util::Status DecodePrivateIndexAsSumOrCount(
 // Populates |event_vector| and |bucket_index| with the event vector and histogram bucket index
 // which correspond to |index| according to |metric_dimensions| and |max_bucket_index|, or returns
 // an error status if |index| does not represent a valid (event_vector, bucket_index) pair.
-util::Status DecodePrivateIndexAsHistogramBucketIndex(
+Status DecodePrivateIndexAsHistogramBucketIndex(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     uint32_t max_bucket_index, std::vector<uint32_t>* event_vector, uint32_t* bucket_index);
@@ -77,7 +77,7 @@ util::Status DecodePrivateIndexAsHistogramBucketIndex(
 // bucket index, and bucket count which correspond to |index| according to |metric_dimensions|,
 // |max_bucket_index|, |max_count|, and |num_index_points|, or else returns an error status if
 // |index| does not represent a valid (event_vector, bucket_index, bucket_count) tuple.
-util::Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
+Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,

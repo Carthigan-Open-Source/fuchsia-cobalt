@@ -8,9 +8,9 @@
 
 #include <gtest/gtest.h>
 
-#include "src/lib/util/status_codes.h"
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
+#include "src/public/lib/status_codes.h"
 #include "third_party/gflags/include/gflags/gflags.h"
 
 namespace cobalt::observation_store {
@@ -56,7 +56,7 @@ class EnvelopeMakerTest : public ::testing::Test {
   // batch, including the new Observation.
   void AddObservation(size_t num_bytes, uint32_t metric_id, int expected_num_batches,
                       int expected_this_batch_index, int expected_this_batch_size,
-                      util::StatusCode expected_status_code,
+                      StatusCode expected_status_code,
                       const std::string& contribution_id = std::string()) {
     // Create an EncryptedMessage and an ObservationMetadata
     auto message = std::make_unique<EncryptedMessage>();
@@ -79,13 +79,13 @@ class EnvelopeMakerTest : public ::testing::Test {
     ASSERT_EQ(expected_status_code,
               envelope_maker_->StoreObservation(std::move(m), std::move(metadata)).error_code());
     size_t size_after_add = envelope_maker_->Size();
-    size_t expected_size_change = (expected_status_code == util::StatusCode::OK ? num_bytes : 0);
+    size_t expected_size_change = (expected_status_code == StatusCode::OK ? num_bytes : 0);
     EXPECT_EQ(expected_size_change, size_after_add - size_before_add);
 
     // Check the number of batches currently in the envelope.
     ASSERT_EQ(expected_num_batches, envelope_maker_->GetEnvelope(encrypt_.get()).batch_size());
 
-    if (expected_status_code != util::StatusCode::OK) {
+    if (expected_status_code != StatusCode::OK) {
       return;
     }
 
@@ -121,7 +121,7 @@ class EnvelopeMakerTest : public ::testing::Test {
                            int expected_this_batch_index, int expected_this_batch_size) {
     for (int i = first; i < limit; i++) {
       AddObservation(10 + i, metric_id, expected_num_batches, expected_this_batch_index,
-                     ++expected_this_batch_size, util::StatusCode::OK);
+                     ++expected_this_batch_size, StatusCode::OK);
     }
   }
 
@@ -289,24 +289,24 @@ TEST_F(EnvelopeMakerTest, ObservationTooBig) {
 
   // Add an observation that is not too big.
   AddObservation(105, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::OK);
+                 expected_this_batch_size, StatusCode::OK);
 
   // Try to add an observation that is too big.
   // We expect the Observation to not be added to the Envelope and so for
   // the Envelope size to not change.
   AddObservation(106, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::FAILED_PRECONDITION);
+                 expected_this_batch_size, StatusCode::FAILED_PRECONDITION);
 
   // Add another observation that is not too big.
   expected_this_batch_size = 2;
   AddObservation(104, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::OK);
+                 expected_this_batch_size, StatusCode::OK);
 
   // Try to add another observation that is too big.
   // We expect the Observation to not be added to the Envelope and so for
   // the Envelope size to not change.
   AddObservation(107, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::FAILED_PRECONDITION);
+                 expected_this_batch_size, StatusCode::FAILED_PRECONDITION);
 }
 
 // Tests that EnvelopeMaker returns kStoreFull when it is supposed to.
@@ -320,7 +320,7 @@ TEST_F(EnvelopeMakerTest, EnvelopeFull) {
   for (int i = 0; i < 19; i++) {
     // Add 19 observations of size 50 for a total of 950 bytes
     AddObservation(50, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                   expected_this_batch_size++, util::StatusCode::OK);
+                   expected_this_batch_size++, StatusCode::OK);
   }
   EXPECT_EQ(950u, envelope_maker_->Size());
 
@@ -331,17 +331,17 @@ TEST_F(EnvelopeMakerTest, EnvelopeFull) {
   // the Envelope size to not change.
 
   AddObservation(101, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::FAILED_PRECONDITION);
+                 expected_this_batch_size, StatusCode::FAILED_PRECONDITION);
 
   // If we try to add an observation of 65 bytes we should
   // get kStoreFull
 
   AddObservation(65, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::RESOURCE_EXHAUSTED);
+                 expected_this_batch_size, StatusCode::RESOURCE_EXHAUSTED);
 
   // We can add one more observation of size 50.
   AddObservation(50, kFirstMetricId, expected_num_batches, expected_this_batch_index,
-                 expected_this_batch_size, util::StatusCode::OK);
+                 expected_this_batch_size, StatusCode::OK);
 }
 
 TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
@@ -357,7 +357,7 @@ TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
   metadata->set_metric_id(10);
 
   ASSERT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       envelope_maker_->StoreObservation(std::move(observation), std::move(metadata)).error_code());
 }
 
@@ -406,7 +406,7 @@ TEST_F(EnvelopeMakerTest, CanReadWriteUnencrypted) {
   metadata->set_metric_id(10);
 
   ASSERT_EQ(
-      util::StatusCode::OK,
+      StatusCode::OK,
       envelope_maker_->StoreObservation(std::move(observation), std::move(metadata)).error_code());
 
   auto read_env = envelope_maker_->GetEnvelope(encrypt_.get());

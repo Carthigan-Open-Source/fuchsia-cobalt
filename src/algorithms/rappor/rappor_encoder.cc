@@ -47,9 +47,9 @@ std::string DebugString(const ValuePart& value) {
 //
 // p = prob_0_becomes_1
 // q = prob_1_stays_1
-util::Status FlipBits(Prob0Becomes1 p, Prob1Stays1 q, crypto::Random* random, std::string* data) {
+Status FlipBits(Prob0Becomes1 p, Prob1Stays1 q, crypto::Random* random, std::string* data) {
   if (p.get() <= 0.0 && q.get() >= 1.0) {
-    return util::Status::OkStatus();
+    return Status::OkStatus();
   }
 
   TRACE_DURATION("cobalt_core", "FlipBits", "sz", data->size());
@@ -57,15 +57,15 @@ util::Status FlipBits(Prob0Becomes1 p, Prob1Stays1 q, crypto::Random* random, st
   auto q_mask = std::make_unique<byte[]>(data->size());
   if (!random->RandomBits(static_cast<float>(p.get()), p_mask.get(), data->size()) ||
       !random->RandomBits(static_cast<float>(q.get()), q_mask.get(), data->size())) {
-    return util::Status(util::StatusCode::INVALID_ARGUMENT,
-                        "Data size exceeds maximum supported for bit flipping");
+    return Status(StatusCode::INVALID_ARGUMENT,
+                  "Data size exceeds maximum supported for bit flipping");
   }
 
   for (size_t i = 0; i < data->size(); i++) {
     data->at(i) = static_cast<char>((p_mask[i] & ~data->at(i)) | (q_mask[i] & data->at(i)));
   }
 
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 constexpr uint32_t kBitsPerByte = 8;
@@ -77,11 +77,10 @@ BasicRapporEncoder::BasicRapporEncoder(const BasicRapporConfig& config, ClientSe
       random_(new crypto::Random()),
       client_secret_(std::move(client_secret)) {}
 
-util::Status BasicRapporEncoder::Encode(const ValuePart& value,
-                                        BasicRapporObservation* observation_out) {
+Status BasicRapporEncoder::Encode(const ValuePart& value, BasicRapporObservation* observation_out) {
   TRACE_DURATION("cobalt_core", "BasicRapporEncoder::Encode");
   std::string data;
-  util::Status status = InitializeObservationData(&data);
+  Status status = InitializeObservationData(&data);
   if (!status.ok()) {
     return status;
   }
@@ -92,7 +91,7 @@ util::Status BasicRapporEncoder::Encode(const ValuePart& value,
     err << "BasicRapporEncoder::Encode(): The given value was not one of "
         << "the categories: " << DebugString(value);
     LOG(ERROR) << err.str();
-    return util::Status(util::StatusCode::INVALID_ARGUMENT, err.str());
+    return Status(StatusCode::INVALID_ARGUMENT, err.str());
   }
   // Indexed from the right, i.e. the least-significant bit.
   uint32_t byte_index = bit_index / kBitsPerByte;
@@ -110,10 +109,10 @@ util::Status BasicRapporEncoder::Encode(const ValuePart& value,
   }
 
   observation_out->set_data(data);
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status BasicRapporEncoder::EncodeNullObservation(BasicRapporObservation* observation_out) {
+Status BasicRapporEncoder::EncodeNullObservation(BasicRapporObservation* observation_out) {
   std::string data;
   auto status = InitializeObservationData(&data);
   if (!status.ok()) {
@@ -125,25 +124,25 @@ util::Status BasicRapporEncoder::EncodeNullObservation(BasicRapporObservation* o
     return status;
   }
   observation_out->set_data(data);
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 // Initialize |data| to a string of all zero bytes.
 // (The C++ Protocol Buffer API uses string to represent an array of bytes.)
-util::Status BasicRapporEncoder::InitializeObservationData(std::string* data) {
+Status BasicRapporEncoder::InitializeObservationData(std::string* data) {
   if (!config_->valid()) {
-    return util::Status(util::StatusCode::OUT_OF_RANGE, "Invalid configuration");
+    return Status(StatusCode::OUT_OF_RANGE, "Invalid configuration");
   }
   if (!client_secret_.valid()) {
     std::stringstream err;
     err << "client_secret is not valid";
     LOG(ERROR) << err.str();
-    return util::Status(util::StatusCode::OUT_OF_RANGE, err.str());
+    return Status(StatusCode::OUT_OF_RANGE, err.str());
   }
   uint32_t num_bits = config_->num_bits();
   uint32_t num_bytes = (num_bits + kBitsPerByte - 1) / kBitsPerByte;
   *data = std::string(num_bytes, static_cast<char>(0));
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt::rappor

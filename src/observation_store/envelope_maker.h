@@ -42,12 +42,12 @@ class EnvelopeMaker : public ObservationStore::EnvelopeHolder {
   // passed the |message| into StoreObservation. This allows the user to
   // check if a call will succeed before moving the unique_ptr into
   // StoreObservation.
-  util::Status CanAddObservation(const StoredObservation& observation) const;
+  Status CanAddObservation(const StoredObservation& observation) const;
 
   // StoreObservation adds a message and its associated metadata to the
   // store. This should return the same value as CanAddObservation.
-  util::Status StoreObservation(std::unique_ptr<StoredObservation> observation,
-                                std::unique_ptr<ObservationMetadata> metadata);
+  Status StoreObservation(std::unique_ptr<StoredObservation> observation,
+                          std::unique_ptr<ObservationMetadata> metadata);
 
   const Envelope& GetEnvelope(util::EncryptedMessageMaker* encrypter) override;
 

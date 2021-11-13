@@ -6,29 +6,29 @@
 
 namespace cobalt::logger {
 
-Status StatusFromUtilStatus(const util::Status &s) {
+Status StatusFromUtilStatus(const ::cobalt::Status &s) {
   switch (s.error_code()) {
-    case util::StatusCode::OK:
+    case StatusCode::OK:
       return kOK;
-    case util::StatusCode::INVALID_ARGUMENT:
+    case StatusCode::INVALID_ARGUMENT:
       return kInvalidArguments;
-    case util::StatusCode::RESOURCE_EXHAUSTED:
+    case StatusCode::RESOURCE_EXHAUSTED:
       return kFull;
-    case util::StatusCode::OUT_OF_RANGE:
-    case util::StatusCode::FAILED_PRECONDITION:
+    case StatusCode::OUT_OF_RANGE:
+    case StatusCode::FAILED_PRECONDITION:
       return kInvalidConfig;
-    case util::StatusCode::CANCELLED:
-    case util::StatusCode::UNKNOWN:
-    case util::StatusCode::DEADLINE_EXCEEDED:
-    case util::StatusCode::NOT_FOUND:
-    case util::StatusCode::ALREADY_EXISTS:
-    case util::StatusCode::PERMISSION_DENIED:
-    case util::StatusCode::ABORTED:
-    case util::StatusCode::UNIMPLEMENTED:
-    case util::StatusCode::INTERNAL:
-    case util::StatusCode::UNAVAILABLE:
-    case util::StatusCode::DATA_LOSS:
-    case util::StatusCode::UNAUTHENTICATED:
+    case StatusCode::CANCELLED:
+    case StatusCode::UNKNOWN:
+    case StatusCode::DEADLINE_EXCEEDED:
+    case StatusCode::NOT_FOUND:
+    case StatusCode::ALREADY_EXISTS:
+    case StatusCode::PERMISSION_DENIED:
+    case StatusCode::ABORTED:
+    case StatusCode::UNIMPLEMENTED:
+    case StatusCode::INTERNAL:
+    case StatusCode::UNAVAILABLE:
+    case StatusCode::DATA_LOSS:
+    case StatusCode::UNAUTHENTICATED:
     default:
       return kOther;
   }

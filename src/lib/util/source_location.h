@@ -11,7 +11,7 @@
 namespace cobalt::util {
 
 // SourceLocation is used to track where the method is called to support logging status from
-// StatusBuilder
+// util::StatusBuilder
 class SourceLocation {
   // Used to ban passing in explicit arguments to SourceLocation::current()
   struct PrivateTag {

@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
-namespace cobalt::util {
+namespace cobalt {
 
 const Status Status::OK = Status();
 
@@ -22,4 +22,4 @@ const Status Status::OK = Status();
 
 std::ostream &operator<<(std::ostream &os, const Status &status) { return os << status.ToString(); }
 
-}  // namespace cobalt::util
+}  // namespace cobalt

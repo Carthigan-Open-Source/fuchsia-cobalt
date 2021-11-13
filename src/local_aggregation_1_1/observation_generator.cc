@@ -78,14 +78,14 @@ void ObservationGenerator::Run(util::SystemClockInterface* clock) {
     locked->wakeup_notifier.wait_until(locked, next_generate_obs_,
                                        [&locked]() { return locked->shut_down; });
 
-    const util::Status status = GenerateObservations(clock->now(), steady_clock_->now());
+    const Status status = GenerateObservations(clock->now(), steady_clock_->now());
     if (!status.ok()) {
       LOG(ERROR) << "Error occurred while generating observations: " << status.error_message();
     }
   }
 }
 
-util::Status ObservationGenerator::GenerateObservations(
+Status ObservationGenerator::GenerateObservations(
     std::chrono::system_clock::time_point system_time,
     std::chrono::steady_clock::time_point steady_time) {
   VLOG(5) << "ObservationGenerator::GenerateObservations";
@@ -98,11 +98,10 @@ util::Status ObservationGenerator::GenerateObservations(
     return GenerateObservationsOnce(utc, local);
   }
 
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
-                                                            util::TimeInfo local) {
+Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local) {
   VLOG(5) << "ObservationGenerator::GenerateObservationsOnce utc:" << utc << " local:" << local;
   for (auto& [customer_id, project_id] : global_project_context_factory_->ListProjects()) {
     std::unique_ptr<logger::ProjectContext> project =
@@ -129,7 +128,7 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
             ReportAggregate* report_aggregate =
                 &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
 
-            util::Status status = GenerateObservationsForReportAggregate(
+            Status status = GenerateObservationsForReportAggregate(
                 report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report);
             if (!status.ok()) {
               return status;
@@ -145,10 +144,10 @@ util::Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc,
   metadata_builder_->CleanupBefore(kOneDay * kBackfillManagerDays + kOneDay * WindowSize_MAX +
                                    kOneDay);
 
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
-util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
+Status ObservationGenerator::GenerateObservationsForReportAggregate(
     ReportAggregate* report_aggregate, AggregationProcedure* procedure,
     util::TimeInfo end_time_info, const MetricDefinition* metric,
     const logger::MetricRef& metric_ref, const ReportDefinition& report,
@@ -180,7 +179,7 @@ util::Status ObservationGenerator::GenerateObservationsForReportAggregate(
     procedure->SetLastTimeInfo(report_aggregate, time_info);
   }
 
-  return util::Status::OkStatus();
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt::local_aggregation

@@ -18,9 +18,9 @@
 
 namespace cobalt::lib::clearcut {
 
+using cobalt::StatusCode;
 using cobalt::util::FakeSleeper;
 using cobalt::util::IncrementingSteadyClock;
-using cobalt::util::StatusCode;
 using std::chrono::steady_clock;
 
 namespace {

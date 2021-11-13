@@ -41,9 +41,8 @@ class ObservationStoreWriterInterface {
   //
   // The first two are convenience methods that wrap around the third.
 
-  util::Status StoreObservation(std::unique_ptr<EncryptedMessage> observation,
-                                std::unique_ptr<ObservationMetadata> metadata,
-                                bool is_contribution) {
+  Status StoreObservation(std::unique_ptr<EncryptedMessage> observation,
+                          std::unique_ptr<ObservationMetadata> metadata, bool is_contribution) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_encrypted(observation.release());
     if (is_contribution) {
@@ -53,9 +52,8 @@ class ObservationStoreWriterInterface {
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
-  util::Status StoreObservation(std::unique_ptr<Observation> observation,
-                                std::unique_ptr<ObservationMetadata> metadata,
-                                bool is_contribution) {
+  Status StoreObservation(std::unique_ptr<Observation> observation,
+                          std::unique_ptr<ObservationMetadata> metadata, bool is_contribution) {
     auto obs = std::make_unique<StoredObservation>();
     obs->set_allocated_unencrypted(observation.release());
     if (is_contribution) {
@@ -65,8 +63,8 @@ class ObservationStoreWriterInterface {
     return StoreObservation(std::move(obs), std::move(metadata));
   }
 
-  virtual util::Status StoreObservation(std::unique_ptr<StoredObservation> observation,
-                                        std::unique_ptr<ObservationMetadata> metadata) = 0;
+  virtual Status StoreObservation(std::unique_ptr<StoredObservation> observation,
+                                  std::unique_ptr<ObservationMetadata> metadata) = 0;
 
  private:
   mutable crypto::Random random_;
@@ -152,8 +150,8 @@ class ObservationStore : public ObservationStoreWriterInterface {
   //
   // N.B. If the store has been disabled (IsDisabled() returns true) this method will always return
   // kOk, even though the observation has not been stored.
-  util::Status StoreObservation(std::unique_ptr<StoredObservation> observation,
-                                std::unique_ptr<ObservationMetadata> metadata) override = 0;
+  Status StoreObservation(std::unique_ptr<StoredObservation> observation,
+                          std::unique_ptr<ObservationMetadata> metadata) override = 0;
 
   // Returns the next EnvelopeHolder from the list of EnvelopeHolders in the
   // store. If there are no more EnvelopeHolders available, this will return

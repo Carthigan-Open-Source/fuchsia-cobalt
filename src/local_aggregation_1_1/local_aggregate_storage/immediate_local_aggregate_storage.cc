@@ -140,27 +140,25 @@ ImmediateLocalAggregateStorage::GetMetricAggregate(const uint32_t customer_id,
       return MetricAggregateRef(customer_id, project_id, metric_id, &aggregates_[tuple], this,
                                 mutex_);
     }
-    return util::Status(
-        util::StatusCode::NOT_FOUND,
-        absl::StrCat("Metric id `", metric_id, "` not found in registry for project (", customer_id,
-                     ", ", project_id, ")"));
+    return Status(StatusCode::NOT_FOUND,
+                  absl::StrCat("Metric id `", metric_id, "` not found in registry for project (",
+                               customer_id, ", ", project_id, ")"));
   }
 
-  return util::Status(
-      util::StatusCode::NOT_FOUND,
-      absl::StrCat("Project (", customer_id, ", ", project_id, ") not found in registry"));
+  return Status(StatusCode::NOT_FOUND, absl::StrCat("Project (", customer_id, ", ", project_id,
+                                                    ") not found in registry"));
 }
 
-util::Status ImmediateLocalAggregateStorage::SaveMetricAggregate(const uint32_t customer_id,
-                                                                 const uint32_t project_id,
-                                                                 const uint32_t metric_id) {
+Status ImmediateLocalAggregateStorage::SaveMetricAggregate(const uint32_t customer_id,
+                                                           const uint32_t project_id,
+                                                           const uint32_t metric_id) {
   auto aggregate = aggregates_.find(std::make_tuple(customer_id, project_id, metric_id));
   if (aggregate != aggregates_.end()) {
     return proto_store_.Write(
         absl::StrCat(base_directory_, "/", customer_id, "/", project_id, "/", metric_id),
         aggregate->second);
   }
-  return util::Status(util::StatusCode::NOT_FOUND, "No matching metric aggregate found");
+  return Status(StatusCode::NOT_FOUND, "No matching metric aggregate found");
 }
 
 }  // namespace cobalt::local_aggregation

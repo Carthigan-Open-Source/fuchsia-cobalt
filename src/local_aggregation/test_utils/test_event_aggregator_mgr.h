@@ -19,14 +19,14 @@ class TestEventAggregatorManager : public EventAggregatorManager {
 
   // Triggers an out of schedule run of GenerateObservations(). This does not change the schedule
   // of future runs.
-  util::Status GenerateObservations(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
+  Status GenerateObservations(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
     return EventAggregatorManager::aggregate_store_->GenerateObservations(day_index_utc,
                                                                           day_index_local);
   }
 
   // Triggers an out of schedule run of GarbageCollect(). This does not change the schedule of
   // future runs.
-  util::Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
+  Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
     return EventAggregatorManager::aggregate_store_->GarbageCollect(day_index_utc, day_index_local);
   }
 

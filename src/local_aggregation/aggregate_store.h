@@ -76,9 +76,8 @@ class AggregateStore {
   // same customer, project, metric, and report ID already exists in the LocalAggregateStore. If
   // not, creates and inserts a new key and value. Returns kInvalidArguments if
   // creation of the key or value fails, and kOK otherwise.
-  util::Status MaybeInsertReportConfig(const logger::ProjectContext& project_context,
-                                       const MetricDefinition& metric,
-                                       const ReportDefinition& report);
+  Status MaybeInsertReportConfig(const logger::ProjectContext& project_context,
+                                 const MetricDefinition& metric, const ReportDefinition& report);
 
   // Updates the LocalAggregateStore to mark the device as active on the |day_index| day for an
   // event with the given |customer_id|, |project_id|, |metric_id|, |report_id| and |event_code|.
@@ -87,8 +86,8 @@ class AggregateStore {
   //
   // N.B. If the AggregateStore has been disabled (is_disabled_ == true), this method will do
   // nothing, and will always return kOK.
-  util::Status SetActive(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                         uint32_t report_id, uint64_t event_code, uint32_t day_index);
+  Status SetActive(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
+                   uint32_t report_id, uint64_t event_code, uint32_t day_index);
 
   // Updates the LocalAggregateStore by adding |value| to the current daily aggregate in the bucket
   // indexed by |customer_id|, |project_id|, |metric_id|, |report_id|, |component|, |event_code| and
@@ -97,16 +96,16 @@ class AggregateStore {
   //
   // N.B. If the AggregateStore has been disabled (is_disabled_ == true), this method will do
   // nothing, and will always return kOK.
-  util::Status UpdateNumericAggregate(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                                      uint32_t report_id, const std::string& component,
-                                      uint64_t event_code, uint32_t day_index, int64_t value);
+  Status UpdateNumericAggregate(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
+                                uint32_t report_id, const std::string& component,
+                                uint64_t event_code, uint32_t day_index, int64_t value);
 
   // Writes a snapshot of the LocalAggregateStore to
   // |local_aggregate_proto_store_|.
-  util::Status BackUpLocalAggregateStore();
+  Status BackUpLocalAggregateStore();
 
   // Writes a snapshot of |obs_history_|to |obs_history_proto_store_|.
-  util::Status BackUpObservationHistory();
+  Status BackUpObservationHistory();
 
   // Removes from the LocalAggregateStore all daily aggregates that are too
   // old to contribute to their parent report's largest rolling window on the
@@ -121,7 +120,7 @@ class AggregateStore {
   // |day_index_local|) argument with which GarbageCollect() has been called,
   // then the LocalAggregateStore contains the data needed to generate
   // Observations for that report for day index (day_index + k) for any k >= 0.
-  util::Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u);
+  Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u);
 
   // Generates one or more Observations for all of the registered locally
   // aggregated reports known to this AggregateStore, for rolling windows
@@ -150,8 +149,7 @@ class AggregateStore {
   //
   // Observations are not generated for aggregation windows larger than
   // |kMaxAllowedAggregationDays|. Hourly windows are not yet supported.
-  util::Status GenerateObservations(uint32_t final_day_index_utc,
-                                    uint32_t final_day_index_local = 0u);
+  Status GenerateObservations(uint32_t final_day_index_utc, uint32_t final_day_index_local = 0u);
 
   // Returns the most recent day index for which an Observation was generated
   // for a given UNIQUE_N_DAY_ACTIVES report, event code, and day-based aggregation window,
@@ -244,8 +242,8 @@ class AggregateStore {
   // kInvalidArguments. If a non-OK status is returned, the caller should discard the contents of
   // |store| and replace it with an empty store at the current version. The MakeNew*Store() methods
   // may be used to create the new store.
-  static util::Status MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store);
-  static util::Status MaybeUpgradeObservationHistoryStore(AggregatedObservationHistoryStore* store);
+  static Status MaybeUpgradeLocalAggregateStore(LocalAggregateStore* store);
+  static Status MaybeUpgradeObservationHistoryStore(AggregatedObservationHistoryStore* store);
 
   // For a fixed report of type UNIQUE_N_DAY_ACTIVES, generates an Observation
   // for each event code of the parent metric, for each day-based aggregation window of the
@@ -256,19 +254,18 @@ class AggregateStore {
   //
   // Observations are not generated for aggregation windows larger than
   // |kMaxAllowedAggregationDays|. Hourly windows are not yet supported.
-  util::Status GenerateUniqueActivesObservations(logger::MetricRef metric_ref,
-                                                 const std::string& report_key,
-                                                 const ReportAggregates& report_aggregates,
-                                                 uint32_t num_event_codes,
-                                                 uint32_t final_day_index);
+  Status GenerateUniqueActivesObservations(logger::MetricRef metric_ref,
+                                           const std::string& report_key,
+                                           const ReportAggregates& report_aggregates,
+                                           uint32_t num_event_codes, uint32_t final_day_index);
 
   // Helper method called by GenerateUniqueActivesObservations() to generate
   // and write a single Observation.
-  util::Status GenerateSingleUniqueActivesObservation(logger::MetricRef metric_ref,
-                                                      const ReportDefinition* report,
-                                                      uint32_t obs_day_index, uint32_t event_code,
-                                                      const OnDeviceAggregationWindow& window,
-                                                      bool was_active) const;
+  Status GenerateSingleUniqueActivesObservation(logger::MetricRef metric_ref,
+                                                const ReportDefinition* report,
+                                                uint32_t obs_day_index, uint32_t event_code,
+                                                const OnDeviceAggregationWindow& window,
+                                                bool was_active) const;
 
   // For a fixed report of type PER_DEVICE_NUMERIC_STATS or PER_DEVICE_HISTOGRAM, generates a
   // PerDeviceNumericObservation and PerDeviceHistogramObservation respectively for each
@@ -287,32 +284,32 @@ class AggregateStore {
   //
   // Observations are not generated for aggregation windows larger than
   // |kMaxAllowedAggregationWindowSize|.
-  util::Status GenerateObsFromNumericAggregates(logger::MetricRef metric_ref,
-                                                const std::string& report_key,
-                                                const ReportAggregates& report_aggregates,
-                                                uint32_t final_day_index);
+  Status GenerateObsFromNumericAggregates(logger::MetricRef metric_ref,
+                                          const std::string& report_key,
+                                          const ReportAggregates& report_aggregates,
+                                          uint32_t final_day_index);
 
   // Helper method called by GenerateObsFromNumericAggregates() to generate and write a single
   // Observation with value |value|. The method will produce a PerDeviceNumericObservation or
   // PerDeviceHistogramObservation  depending on whether the report type is
   // PER_DEVICE_NUMERIC_STATS or PER_DEVICE_HISTOGRAM respectively.
-  util::Status GenerateSinglePerDeviceNumericObservation(
+  Status GenerateSinglePerDeviceNumericObservation(
       logger::MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
       const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
       int64_t value) const;
 
   // Helper method called by GenerateObsFromNumericAggregates() to generate and write a single
   // Observation with value |value|.
-  util::Status GenerateSinglePerDeviceHistogramObservation(
+  Status GenerateSinglePerDeviceHistogramObservation(
       logger::MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
       const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
       int64_t value) const;
 
   // Helper method called by GenerateObsFromNumericAggregates() to generate and write a single
   // ReportParticipationObservation.
-  util::Status GenerateSingleReportParticipationObservation(logger::MetricRef metric_ref,
-                                                            const ReportDefinition* report,
-                                                            uint32_t obs_day_index) const;
+  Status GenerateSingleReportParticipationObservation(logger::MetricRef metric_ref,
+                                                      const ReportDefinition* report,
+                                                      uint32_t obs_day_index) const;
 
   LocalAggregateStore CopyLocalAggregateStore() {
     auto local_aggregate_store = protected_aggregate_store_.lock()->local_aggregate_store;

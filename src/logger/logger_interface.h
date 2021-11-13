@@ -14,6 +14,7 @@
 #include "src/logger/status.h"
 #include "src/logger/types.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::logger {
 

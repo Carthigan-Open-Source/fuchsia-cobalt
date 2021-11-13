@@ -7,11 +7,11 @@
 
 #include <utility>
 
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::lib::statusor::internal_statusor {
 
-using cobalt::util::Status;
+using cobalt::Status;
 
 class Helper {
  public:

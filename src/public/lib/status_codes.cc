@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/lib/util/status_codes.h"
+#include "src/public/lib/status_codes.h"
 
-namespace cobalt::util {
+namespace cobalt {
 
 std::string StatusCodeToString(StatusCode code) {
   switch (code) {
@@ -107,4 +107,4 @@ std::optional<StatusCode> ErrnoToStatusCode(int error_number) {
   }
 }
 
-}  // namespace cobalt::util
+}  // namespace cobalt

@@ -2,16 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef COBALT_SRC_LIB_UTIL_STATUS_H_
-#define COBALT_SRC_LIB_UTIL_STATUS_H_
+#ifndef COBALT_SRC_PUBLIC_LIB_STATUS_H_
+#define COBALT_SRC_PUBLIC_LIB_STATUS_H_
 
 #include <ostream>
 #include <sstream>
 #include <string>
 
-#include "src/lib/util/status_codes.h"
+#include "src/public/lib/status_codes.h"
 
-namespace cobalt::util {
+namespace cobalt {
 
 class Status {
  public:
@@ -53,6 +53,14 @@ class Status {
 // Implementation of the steam operator for printing StatusCodes.
 std::ostream &operator<<(std::ostream &os, const Status &status);
 
-}  // namespace cobalt::util
+namespace util {
 
-#endif  // COBALT_SRC_LIB_UTIL_STATUS_H_
+// Re-export Status as util::Status.
+// TODO(fxbug.dev/82358): Clean up once fuchsia instances are fixed.
+using Status = ::cobalt::Status;
+using StatusCode = ::cobalt::StatusCode;
+
+}  // namespace util
+}  // namespace cobalt
+
+#endif  // COBALT_SRC_PUBLIC_LIB_STATUS_H_

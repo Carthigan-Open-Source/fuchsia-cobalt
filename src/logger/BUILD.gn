@@ -23,7 +23,7 @@ source_set("status") {
     "status.cc",
     "status.h",
   ]
-  deps = [ "$cobalt_root/src/lib/util:status" ]
+  deps = [ "$cobalt_root/src/public/lib:status" ]
   public_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
@@ -108,6 +108,7 @@ source_set("encoder") {
     "$cobalt_root/src/algorithms/rappor:rappor_config_helper",
     "$cobalt_root/src/lib/client/cpp:buckets_config",
     "$cobalt_root/src/pb:metadata_builder",
+    "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "$cobalt_root/src/registry:packed_event_codes",
     "$cobalt_root/src/system_data:client_secret",
@@ -148,6 +149,7 @@ source_set("logger_interface") {
     ":internal_metrics_config_cc",
     ":status",
     "$cobalt_root/src/pb",
+    "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "$cobalt_root/src/registry:packed_event_codes",
   ]
@@ -186,7 +188,10 @@ source_set("event_loggers") {
 
   public_configs = [ "$cobalt_root:cobalt_config" ]
 
-  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
+  deps = [
+    "$cobalt_root/src/lib/util:status_builder",
+    "$cobalt_root/src/public/lib:status",
+  ]
 
   public_deps = [
     ":encoder",
@@ -279,9 +284,9 @@ source_set("fake_logger") {
     ":project_context_factory",
     "$cobalt_root/src/lib/util:consistent_proto_store",
     "$cobalt_root/src/lib/util:posix_file_system",
-    "$cobalt_root/src/lib/util:status",
     "$cobalt_root/src/local_aggregation:cobalt_local_aggregation_proto",
     "$cobalt_root/src/logger:logger_interface",
+    "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:project_configs",
     "//third_party/googletest:gtest",
   ]
@@ -308,6 +313,7 @@ source_set("logger_test_utils") {
     "$cobalt_root/src/local_aggregation:cobalt_local_aggregation_proto",
     "$cobalt_root/src/observation_store",
     "$cobalt_root/src/observation_store:observation_store_update_recipient",
+    "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:project_configs",
     "$cobalt_root/src/system_data:client_secret",
     "//third_party/googletest:gtest",

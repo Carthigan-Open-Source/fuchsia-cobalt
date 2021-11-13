@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-#include "src/lib/util/status.h"
 #include "src/logger/logger_interface.h"
+#include "src/public/lib/status.h"
 #include "src/registry/project_configs.h"
 
 namespace cobalt::logger::testing {

@@ -51,7 +51,7 @@ source_set("rappor_encoder") {
     ":rappor_config_validator",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
-    "$cobalt_root/src/lib/util:status",
+    "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/system_data:client_secret",
   ]
   public_deps = [

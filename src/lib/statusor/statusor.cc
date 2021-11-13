@@ -5,15 +5,15 @@
 #include "src/lib/statusor/statusor.h"
 
 #include "glog/logging.h"
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::lib::statusor::internal_statusor {
 
 void Helper::HandleInvalidStatusCtorArg(Status* status) {
   const char* kMessage = "An OK status is not a valid constructor argument to StatusOr<T>";
   LOG(ERROR) << kMessage;
-  // Fall back to cobalt::util::StatusCode::INTERNAL.
-  *status = cobalt::util::Status(cobalt::util::StatusCode::INTERNAL, kMessage);
+  // Fall back to cobalt::StatusCode::INTERNAL.
+  *status = cobalt::Status(cobalt::StatusCode::INTERNAL, kMessage);
 }
 
 void Helper::Crash(const Status& status) {

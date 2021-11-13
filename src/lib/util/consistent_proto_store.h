@@ -11,7 +11,7 @@
 #include <google/protobuf/message_lite.h>
 
 #include "src/lib/util/file_system.h"
-#include "src/lib/util/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::util {
 

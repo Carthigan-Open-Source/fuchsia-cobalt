@@ -131,7 +131,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   size_t num_send_attempts() const;
   size_t num_failed_attempts() const;
   size_t num_delayed_sends() const;
-  cobalt::util::Status last_send_status() const;
+  cobalt::Status last_send_status() const;
 
   // Disable allows enabling/disabling the ShippingManager. When the ShippingManager is disabled,
   // all calls to SendAllEnvelopes will return immediately without uploading any data.
@@ -246,7 +246,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     size_t num_send_attempts = 0;
     size_t num_failed_attempts = 0;
     size_t num_delayed_sends = 0;
-    cobalt::util::Status last_send_status;
+    cobalt::Status last_send_status;
 
     bool is_disabled = false;
     observation_store::ObservationStore* observation_store;
@@ -314,7 +314,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
       std::unique_ptr<observation_store::ObservationStore::EnvelopeHolder> envelope_to_send)
       override;
 
-  util::Status SendEnvelopeToClearcutDestination(const Envelope& envelope, size_t envelope_size);
+  Status SendEnvelopeToClearcutDestination(const Envelope& envelope, size_t envelope_size);
 
   [[nodiscard]] std::string name() const override { return "ClearcutV1ShippingManager"; }
 

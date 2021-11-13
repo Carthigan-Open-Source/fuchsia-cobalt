@@ -25,11 +25,12 @@ source_set("clearcut") {
     "$cobalt_root/src/lib/statusor:statusor",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:sleeper",
-    "$cobalt_root/src/lib/util:status",
     "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/public/lib:http_client",
     "//third_party/abseil-cpp",
   ]
+
+  deps = [ "$cobalt_root/src/public/lib:status" ]
 }
 
 source_set("uploader_test") {
@@ -72,6 +73,7 @@ source_set("curl_handle") {
   deps = [
     "$cobalt_root/src/lib/statusor:statusor",
     "$cobalt_root/src/public/lib:http_client",
+    "$cobalt_root/src/public/lib:status",
     "//third_party/curl:libcurl",
   ]
 
