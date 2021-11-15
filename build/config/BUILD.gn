@@ -22,6 +22,10 @@ config("warn_implicit_fallthrough") {
   cflags = [ "-Wimplicit-fallthrough" ]
 }
 
+config("Wno-extra-semi") {
+  cflags = [ "-Wno-extra-semi" ]
+}
+
 config("symbol_visibility_hidden") {
   # Disable libc++ visibility annotations to make sure that the compiler option
   # has effect on symbols defined in libc++ headers. Note that we don't want to
@@ -118,6 +122,7 @@ config("default_warnings") {
     "-Wwrite-strings",
     "-Wno-sign-conversion",
     "-Wno-unused-parameter",
+    "-Wextra-semi",
   ]
 }
 
