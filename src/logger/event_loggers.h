@@ -270,7 +270,7 @@ class OccurrenceEventLogger : public EventLogger {
 
  private:
   ::cobalt::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type INTEGER.
@@ -281,7 +281,7 @@ class IntegerEventLogger : public EventLogger {
 
  private:
   ::cobalt::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type INTEGER_HISTOGRAM.
@@ -292,7 +292,7 @@ class IntegerHistogramEventLogger : public EventLogger {
 
  private:
   ::cobalt::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type STRING.
@@ -303,7 +303,7 @@ class StringEventLogger : public EventLogger {
 
  private:
   ::cobalt::Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; };
+  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type CUSTOM.
