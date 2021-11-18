@@ -229,7 +229,7 @@ void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy 
   }
 }
 
-logger::Status CobaltService::GenerateAggregatedObservations() {
+Status CobaltService::GenerateAggregatedObservations2() {
   std::chrono::system_clock::time_point now = system_clock_->now();
   util::TimeInfo utc = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::UTC);
   util::TimeInfo local = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::LOCAL);
@@ -237,24 +237,24 @@ logger::Status CobaltService::GenerateAggregatedObservations() {
   ::cobalt::Status status =
       event_aggregator_manager_.GenerateObservationsNoWorker(utc.day_index, local.day_index);
   if (!status.ok()) {
-    return logger::StatusFromUtilStatus(status);
+    return status;
   }
 
-  ::cobalt::Status ustatus = local_aggregation_.GenerateAggregatedObservations(utc, local);
-  if (!ustatus.ok()) {
+  status = local_aggregation_.GenerateAggregatedObservations(utc, local);
+  if (!status.ok()) {
     LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: "
-               << ustatus.error_message();
-    return logger::kOther;
+               << status.error_message();
+    return status;
   }
 
-  return logger::kOK;
+  return Status::OkStatus();
 }
 
-logger::Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_utc) {
+Status CobaltService::GenerateAggregatedObservations2(uint32_t final_day_index_utc) {
   ::cobalt::Status status =
       event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);
   if (!status.ok()) {
-    return logger::StatusFromUtilStatus(status);
+    return status;
   }
 
   util::TimeInfo time_info;
@@ -262,16 +262,14 @@ logger::Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_
   // For hourly aggregations, use the latest hour in the requested day to generate aggregations for.
   // This will cover all the hours of the day index's day due to backfill.
   time_info.hour_id = util::DayIndexToHourId(final_day_index_utc + 1) - 1;
-  ::cobalt::Status ustatus =
-      local_aggregation_.GenerateAggregatedObservations(time_info, time_info);
+  status = local_aggregation_.GenerateAggregatedObservations(time_info, time_info);
 
-  if (!ustatus.ok()) {
-    LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: "
-               << ustatus.error_message();
-    return logger::kOther;
+  if (!status.ok()) {
+    LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: " << status;
+    return status;
   }
 
-  return logger::kOK;
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt

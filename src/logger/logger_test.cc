@@ -908,7 +908,8 @@ TEST_F(LoggerTest, AlreadyDeletedError) {
   undated_event_manager_.reset();
   // Error is returned because the clock should become accurate if the UndatedEventManager is
   // deleted.
-  ASSERT_EQ(kOther, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::FAILED_PRECONDITION,
+            logger_->LogEvent2(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that no immediate Observations were generated, and no events are cached.
   CHECK_EQ(0, observation_store_->num_observations_added());
 }

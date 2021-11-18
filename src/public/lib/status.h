@@ -53,14 +53,6 @@ class Status {
 // Implementation of the steam operator for printing StatusCodes.
 std::ostream &operator<<(std::ostream &os, const Status &status);
 
-namespace util {
-
-// Re-export Status as util::Status.
-// TODO(fxbug.dev/82358): Clean up once fuchsia instances are fixed.
-using Status = ::cobalt::Status;
-using StatusCode = ::cobalt::StatusCode;
-
-}  // namespace util
 }  // namespace cobalt
 
 #endif  // COBALT_SRC_PUBLIC_LIB_STATUS_H_

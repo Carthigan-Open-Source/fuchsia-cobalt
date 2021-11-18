@@ -119,62 +119,42 @@ class Logger : public LoggerInterface {
 
   ~Logger() override = default;
 
-  Status LogEvent(uint32_t metric_id, uint32_t event_code) override;
+  ::cobalt::Status LogEvent2(uint32_t metric_id, uint32_t event_code) override;
 
-  // In order to import the LogEventCount method that doesn't take a vector of
-  // event_codes, we need to manually import it, since c++ won't do it
-  // automatically.
-  using LoggerInterface::LogEventCount;
-  Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                       const std::string& component, int64_t period_duration_micros,
-                       uint32_t count) override;
+  ::cobalt::Status LogEventCount2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                  const std::string& component, int64_t period_duration_micros,
+                                  uint32_t count) override;
 
-  // In order to import the LogElapsedTime method that doesn't take a vector of
-  // event_codes, we need to manually import it, since c++ won't do it
-  // automatically.
-  using LoggerInterface::LogElapsedTime;
-  Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                        const std::string& component, int64_t elapsed_micros) override;
+  ::cobalt::Status LogElapsedTime2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                   const std::string& component, int64_t elapsed_micros) override;
 
-  // In order to import the LogFrameRate method that doesn't take a vector of
-  // event_codes, we need to manually import it, since c++ won't do it
-  // automatically.
-  using LoggerInterface::LogFrameRate;
-  Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                      const std::string& component, float fps) override;
+  ::cobalt::Status LogFrameRate2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                 const std::string& component, float fps) override;
 
-  // In order to import the LogMemoryUsage method that doesn't take a vector of
-  // event_codes, we need to manually import it, since c++ won't do it
-  // automatically.
-  using LoggerInterface::LogMemoryUsage;
-  Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                        const std::string& component, int64_t bytes) override;
+  ::cobalt::Status LogMemoryUsage2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                   const std::string& component, int64_t bytes) override;
 
-  // In order to import the LogIntHistogram method that doesn't take a vector of
-  // event_codes, we need to manually import it, since c++ won't do it
-  // automatically.
-  using LoggerInterface::LogIntHistogram;
-  Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                         const std::string& component, HistogramPtr histogram) override;
+  ::cobalt::Status LogIntHistogram2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                    const std::string& component, HistogramPtr histogram) override;
 
   // Cobalt 1.1 Methods
 
-  Status LogOccurrence(uint32_t metric_id, uint64_t count,
-                       const std::vector<uint32_t>& event_codes) override;
+  ::cobalt::Status LogOccurrence2(uint32_t metric_id, uint64_t count,
+                                  const std::vector<uint32_t>& event_codes) override;
 
-  Status LogInteger(uint32_t metric_id, int64_t value,
-                    const std::vector<uint32_t>& event_codes) override;
+  ::cobalt::Status LogInteger2(uint32_t metric_id, int64_t value,
+                               const std::vector<uint32_t>& event_codes) override;
 
-  Status LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
-                             const std::vector<uint32_t>& event_codes) override;
+  ::cobalt::Status LogIntegerHistogram2(uint32_t metric_id, HistogramPtr histogram,
+                                        const std::vector<uint32_t>& event_codes) override;
 
-  Status LogString(uint32_t metric_id, const std::string& string_value,
-                   const std::vector<uint32_t>& event_codes) override;
+  ::cobalt::Status LogString2(uint32_t metric_id, const std::string& string_value,
+                              const std::vector<uint32_t>& event_codes) override;
 
-  Status LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) override;
+  ::cobalt::Status LogCustomEvent2(uint32_t metric_id, EventValuesPtr event_values) override;
 
-  Status LogSerializedCustomEvent(uint32_t metric_id,
-                                  std::unique_ptr<std::string> serialized_proto) override;
+  ::cobalt::Status LogSerializedCustomEvent2(
+      uint32_t metric_id, std::unique_ptr<std::string> serialized_proto) override;
 
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made) and
   // (cobalt_internal::metrics::per_project_logger_calls_made) are logged for
@@ -195,8 +175,8 @@ class Logger : public LoggerInterface {
   friend class cobalt::internal::RealLoggerFactory;
 
   // Constructs an appropriate event logger and sends it an |event_record| to log.
-  Status Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
-             std::unique_ptr<EventRecord> event_record);
+  ::cobalt::Status Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
+                       std::unique_ptr<EventRecord> event_record);
 
   // ProjectContext is shared as it is used in all created EventRecords, which can outlive the
   // Logger class.
