@@ -16,6 +16,7 @@
 #include "src/observation_store/memory_observation_store.h"
 #include "src/observation_store/observation_store.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/system_data/configuration_data.h"
 #include "src/uploader/shipping_manager.h"
 
@@ -154,7 +155,8 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(uint32_t customer_id, u
                                                          bool include_internal_logger) {
   CHECK(global_project_context_factory_)
       << "No global_registry provided. NewLogger with customer/project id is not supported";
-  return NewLogger(global_project_context_factory_->NewProjectContext(customer_id, project_id),
+  return NewLogger(global_project_context_factory_->NewProjectContext(
+                       lib::CustomerIdentifier(customer_id).ForProject(project_id)),
                    include_internal_logger);
 }
 

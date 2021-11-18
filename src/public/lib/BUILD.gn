@@ -21,3 +21,12 @@ static_library("status") {
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
 }
+
+source_set("registry_identifiers") {
+  sources = [
+    "registry_identifiers.cc",
+    "registry_identifiers.h",
+  ]
+  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}

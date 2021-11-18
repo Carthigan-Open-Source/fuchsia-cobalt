@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "src/logger/test_registries/project_context_test_registry.cb.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/project_configs.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
@@ -81,11 +82,14 @@ class ProjectContextTest : public ::testing::Test {
   std::shared_ptr<ProjectConfigs> project_configs_;
 };
 
+const lib::ProjectIdentifier kProjectA1Identifier =
+    lib::CustomerIdentifier(kCustomerAId).ForProject(kProjectA1Id);
+
 // Test ProjectContext starting with constructing one that owns its
 // ProjectConfig.
 TEST_F(ProjectContextTest, ConstructWithOwnedProjectConfig) {
-  auto project_config = std::make_unique<ProjectConfig>(
-      *project_configs_->GetProjectConfig(kCustomerAId, kProjectA1Id));
+  auto project_config =
+      std::make_unique<ProjectConfig>(*project_configs_->GetProjectConfig(kProjectA1Identifier));
   auto project_context =
       std::make_unique<ProjectContext>(kCustomerAId, kCustomerA, std::move(project_config));
   CheckProjectContextA1(*project_context);
@@ -95,7 +99,7 @@ TEST_F(ProjectContextTest, ConstructWithOwnedProjectConfig) {
 // ProjectConfig.
 TEST_F(ProjectContextTest, ConstructWithUnownedProjectConfig) {
   auto project_context = std::make_unique<ProjectContext>(
-      kCustomerAId, kCustomerA, project_configs_->GetProjectConfig(kCustomerAId, kProjectA1Id));
+      kCustomerAId, kCustomerA, project_configs_->GetProjectConfig(kProjectA1Identifier));
   CheckProjectContextA1(*project_context);
 }
 

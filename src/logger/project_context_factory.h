@@ -9,6 +9,7 @@
 #include <string>
 
 #include "src/logger/project_context.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/project.pb.h"
 #include "src/registry/project_configs.h"
@@ -79,12 +80,12 @@ class ProjectContextFactory {
   // Important: The returned ProjectContext contains a pointer into this
   // factory's CobaltRegistry. This ProjectContextFactory must remain alive as
   // long as the returned ProjectContext is being used.
-  [[nodiscard]] std::unique_ptr<ProjectContext> NewProjectContext(uint32_t customer_id,
-                                                                  uint32_t project_id) const;
+  [[nodiscard]] std::unique_ptr<ProjectContext> NewProjectContext(
+      const lib::ProjectIdentifier& project) const;
 
   // ListProjects returns a list of tuples of the form (customer_id, project_id) for all of the
   // projects in the registry.
-  [[nodiscard]] std::vector<std::tuple<uint32_t, uint32_t>> ListProjects() const;
+  [[nodiscard]] std::vector<lib::ProjectIdentifier> ListProjects() const;
 
   // If is_single_project() is true, then this returns a
   // ProjectContext for the unique Cobalt 1.0 project contained in the factory's

@@ -13,6 +13,7 @@
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
 #include "src/logger/project_context_factory.h"
+#include "src/public/lib/registry_identifiers.h"
 
 namespace cobalt::local_aggregation::testing {
 
@@ -24,14 +25,15 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
   }
 
   std::unique_ptr<logger::ProjectContext> GetProjectContext() {
-    return global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId);
+    return global_project_context_factory_->NewProjectContext(
+        lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId));
   }
 
   MetricDefinition GetMetricDef(uint32_t metric_id) {
     current_metric_id_ = metric_id;
 
-    auto project_context =
-        global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId);
+    auto project_context = global_project_context_factory_->NewProjectContext(
+        lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId));
     return *project_context->GetMetric(metric_id);
   }
 
@@ -57,7 +59,8 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   std::unique_ptr<logger::EventRecord> MakeEventRecord(util::TimeInfo time_info) {
     auto record = logger::EventRecord::MakeEventRecord(
-                      global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId),
+                      global_project_context_factory_->NewProjectContext(
+                          lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId)),
                       current_metric_id_)
                       .ValueOrDie();
 

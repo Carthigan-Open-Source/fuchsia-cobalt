@@ -76,6 +76,7 @@ source_set("project_context_factory") {
   ]
 
   deps = [
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/registry:cobalt_registry_proto",
 
     # This is for base64 decoding.
@@ -420,6 +421,7 @@ source_set("project_context_test") {
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/googletest:gtest",
   ]
+  deps = [ "$cobalt_root/src/public/lib:registry_identifiers" ]
 }
 
 source_set("project_context_factory_test") {
@@ -427,6 +429,7 @@ source_set("project_context_factory_test") {
   sources = [ "project_context_factory_test.cc" ]
   public_deps = [
     ":project_context_factory",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "test_registries/project_context_factory_test_registry:a",
     "test_registries/project_context_factory_test_registry:b",
     "test_registries/project_context_factory_test_registry:c",

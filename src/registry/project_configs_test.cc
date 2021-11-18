@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "src/logging.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::config {
@@ -136,9 +137,11 @@ class ProjectConfigsTest : public ::testing::Test {
     for (uint32_t customer_id = 1; customer_id <= kNumCustomers; customer_id++) {
       std::string expected_customer_name = CustomerNameForId(customer_id);
       size_t expected_num_projects = NumProjectsForCustomer(customer_id);
+      lib::CustomerIdentifier customer_identifier(customer_id);
 
       // Check getting the customer by ID.
-      bool success = CheckCustomer(customer_id, project_configs.GetCustomerConfig(customer_id));
+      bool success =
+          CheckCustomer(customer_id, project_configs.GetCustomerConfig(customer_identifier));
       EXPECT_TRUE(success);
       if (!success) {
         return false;
@@ -148,16 +151,16 @@ class ProjectConfigsTest : public ::testing::Test {
         std::string project_name = ProjectNameForId(project_id);
 
         // Check getting the project by ID.
-        success =
-            CheckProject(project_id, project_configs.GetProjectConfig(customer_id, project_id));
+        success = CheckProject(project_id, project_configs.GetProjectConfig(
+                                               customer_identifier.ForProject(project_id)));
         EXPECT_TRUE(success);
         if (!success) {
           return false;
         }
 
         // Check using an invalid project_id.
-        const ProjectConfig* project =
-            project_configs.GetProjectConfig(customer_id, expected_num_projects + project_id);
+        const ProjectConfig* project = project_configs.GetProjectConfig(
+            customer_identifier.ForProject(expected_num_projects + project_id));
         EXPECT_EQ(nullptr, project);
         if (project != nullptr) {
           return false;
@@ -173,16 +176,16 @@ TEST_F(ProjectConfigsTest, GetCustomerConfigById) {
   ProjectConfigs project_configs(NewTestRegistry());
   const CustomerConfig* customer;
 
-  customer = project_configs.GetCustomerConfig(1);
+  customer = project_configs.GetCustomerConfig(lib::CustomerIdentifier(1));
   EXPECT_NE(customer, nullptr);
   EXPECT_EQ(customer->customer_id(), 1u);
 
-  customer = project_configs.GetCustomerConfig(2);
+  customer = project_configs.GetCustomerConfig(lib::CustomerIdentifier(2));
   EXPECT_NE(customer, nullptr);
   EXPECT_EQ(customer->customer_id(), 2u);
 
   // Customer does not exist.
-  customer = project_configs.GetCustomerConfig(kNonExistent);
+  customer = project_configs.GetCustomerConfig(lib::CustomerIdentifier(kNonExistent));
   EXPECT_EQ(customer, nullptr);
 }
 
@@ -191,20 +194,20 @@ TEST_F(ProjectConfigsTest, GetProjectConfigById) {
   ProjectConfigs project_configs(NewTestRegistry());
   const ProjectConfig* project;
 
-  project = project_configs.GetProjectConfig(1, 1);
+  project = project_configs.GetProjectConfig(lib::CustomerIdentifier(1).ForProject(1));
   EXPECT_NE(project, nullptr);
   EXPECT_EQ(project->project_id(), 1u);
 
-  project = project_configs.GetProjectConfig(1, 2);
+  project = project_configs.GetProjectConfig(lib::CustomerIdentifier(1).ForProject(2));
   EXPECT_NE(project, nullptr);
   EXPECT_EQ(project->project_id(), 2u);
 
   // Customer does not exist.
-  project = project_configs.GetProjectConfig(kNonExistent, 2);
+  project = project_configs.GetProjectConfig(lib::CustomerIdentifier(kNonExistent).ForProject(2));
   EXPECT_EQ(project, nullptr);
 
   // Customer exists, project does not exist.
-  project = project_configs.GetProjectConfig(1, kNonExistent);
+  project = project_configs.GetProjectConfig(lib::CustomerIdentifier(1).ForProject(kNonExistent));
   EXPECT_EQ(project, nullptr);
 }
 
@@ -318,13 +321,13 @@ TEST_F(ProjectConfigsTest, IsSingleProject) {
   EXPECT_EQ(1u, project_configs->single_project_id());
   EXPECT_EQ("Project-Name1", project_configs->single_project_name());
   // Test TakeSingleProjectConfg() in the case that there is a single project.
-  EXPECT_NE(project_configs->GetProjectConfig(1, 1), nullptr);
+  EXPECT_NE(project_configs->GetProjectConfig(lib::CustomerIdentifier(1).ForProject(1)), nullptr);
   auto project_config = project_configs->TakeSingleProjectConfig();
   EXPECT_TRUE(project_config != nullptr);
   EXPECT_EQ("Project-Name1", project_config->project_name());
   EXPECT_FALSE(project_configs->is_single_project());
   EXPECT_TRUE(project_configs->is_empty());
-  EXPECT_EQ(project_configs->GetProjectConfig(1, 1), nullptr);
+  EXPECT_EQ(project_configs->GetProjectConfig(lib::CustomerIdentifier(1).ForProject(1)), nullptr);
 
   // A ProjectConfigs constructed from a CobaltRegistry with 1 customer with 2
   // projects is not empty and is not a single project.

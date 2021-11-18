@@ -21,6 +21,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/project.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -76,7 +77,8 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
   }
 
   std::shared_ptr<const logger::ProjectContext> GetProjectContext() {
-    return global_project_context_factory_->NewProjectContext(kCustomerId, kProjectId);
+    return global_project_context_factory_->NewProjectContext(
+        lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId));
   }
 
   system_data::FakeSystemData system_data_;

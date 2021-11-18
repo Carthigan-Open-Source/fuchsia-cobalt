@@ -5,6 +5,7 @@
 #include "src/registry/project_configs.h"
 
 #include "src/logging.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::config {
@@ -50,10 +51,13 @@ ProjectConfigs::ProjectConfigs(std::unique_ptr<CobaltRegistry> cobalt_registry)
     }
   }
   for (const auto& customer : cobalt_registry_->customers()) {
-    customers_by_id_[customer.customer_id()] = &customer;
+    lib::CustomerIdentifier customer_identifier(customer.customer_id());
+    customers_by_id_[customer_identifier] = &customer;
     customers_by_name_[customer.customer_name()] = &customer;
     for (const auto& project : customer.projects()) {
-      projects_by_id_[std::make_tuple(customer.customer_id(), project.project_id())] = &project;
+      lib::ProjectIdentifier project_identifier =
+          customer_identifier.ForProject(project.project_id());
+      projects_by_id_[project_identifier] = &project;
       projects_by_name_[std::make_tuple(customer.customer_name(), project.project_name())] =
           &project;
       for (const auto& metric : project.metrics()) {
@@ -86,17 +90,17 @@ std::unique_ptr<ProjectConfig> ProjectConfigs::TakeSingleProjectConfig() {
   return project_config;
 }
 
-const CustomerConfig* ProjectConfigs::GetCustomerConfig(uint32_t customer_id) const {
-  auto iter = customers_by_id_.find(customer_id);
+const CustomerConfig* ProjectConfigs::GetCustomerConfig(
+    const lib::CustomerIdentifier& customer) const {
+  auto iter = customers_by_id_.find(customer);
   if (iter == customers_by_id_.end()) {
     return nullptr;
   }
   return iter->second;
 }
 
-const ProjectConfig* ProjectConfigs::GetProjectConfig(uint32_t customer_id,
-                                                      uint32_t project_id) const {
-  auto iter = projects_by_id_.find(std::make_tuple(customer_id, project_id));
+const ProjectConfig* ProjectConfigs::GetProjectConfig(const lib::ProjectIdentifier& project) const {
+  auto iter = projects_by_id_.find(project);
   if (iter == projects_by_id_.end()) {
     return nullptr;
   }
@@ -123,8 +127,8 @@ const ReportDefinition* ProjectConfigs::GetReportDefinition(uint32_t customer_id
   return iter->second;
 }
 
-std::vector<std::tuple<uint32_t, uint32_t>> ProjectConfigs::ListProjects() {
-  std::vector<std::tuple<uint32_t, uint32_t>> out;
+std::vector<lib::ProjectIdentifier> ProjectConfigs::ListProjects() {
+  std::vector<lib::ProjectIdentifier> out;
   out.reserve(projects_by_id_.size());
 
   for (auto& project : projects_by_id_) {

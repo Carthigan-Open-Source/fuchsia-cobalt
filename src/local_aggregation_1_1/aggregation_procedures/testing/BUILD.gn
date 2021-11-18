@@ -14,6 +14,7 @@ source_set("test_aggregation_procedure") {
     "$cobalt_root/src/local_aggregation_1_1/testing:test_registry",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/system_data",
     "$cobalt_root/src/system_data:client_secret",
     "//third_party/googletest:gtest",

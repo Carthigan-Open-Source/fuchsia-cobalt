@@ -15,6 +15,7 @@
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 
 namespace cobalt::local_aggregation {
@@ -74,7 +75,8 @@ void DelayedLocalAggregateStorage::DeleteOutdatedMetrics() {
   for (auto [customer_id, customer] : aggregates_.by_customer_id()) {
     for (auto [project_id, project] : customer.by_project_id()) {
       std::unique_ptr<logger::ProjectContext> ctx =
-          global_project_context_factory_->NewProjectContext(customer_id, project_id);
+          global_project_context_factory_->NewProjectContext(
+              lib::CustomerIdentifier(customer_id).ForProject(project_id));
       if (!ctx) {
         LOG(WARNING) << "Found customer/project that is not present in the registry: ("
                      << customer_id << ", " << project_id << "): Deleting it.";
@@ -215,8 +217,8 @@ DelayedLocalAggregateStorage::GetMetricAggregate(uint32_t customer_id, uint32_t 
                               this, std::move(data_lock));
   }
 
-  std::unique_ptr<logger::ProjectContext> ctx =
-      global_project_context_factory_->NewProjectContext(customer_id, project_id);
+  std::unique_ptr<logger::ProjectContext> ctx = global_project_context_factory_->NewProjectContext(
+      lib::CustomerIdentifier(customer_id).ForProject(project_id));
   if (ctx) {
     CustomerAggregates &customer = (*aggregates_.mutable_by_customer_id())[customer_id];
     ProjectAggregates &project = (*customer.mutable_by_project_id())[project_id];

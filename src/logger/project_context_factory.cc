@@ -46,19 +46,19 @@ ProjectContextFactory::ProjectContextFactory(std::unique_ptr<CobaltRegistry> cob
 }
 
 std::unique_ptr<ProjectContext> ProjectContextFactory::NewProjectContext(
-    uint32_t customer_id, uint32_t project_id) const {
+    const lib::ProjectIdentifier& project) const {
   if (project_configs_ == nullptr) {
     return nullptr;
   }
-  const auto* customer_config = project_configs_->GetCustomerConfig(customer_id);
+  const auto* customer_config = project_configs_->GetCustomerConfig(project.customer());
   if (!customer_config) {
     return nullptr;
   }
-  const auto* project_config = project_configs_->GetProjectConfig(customer_id, project_id);
+  const auto* project_config = project_configs_->GetProjectConfig(project);
   if (!project_config) {
     return nullptr;
   }
-  return std::make_unique<ProjectContext>(customer_id, customer_config->customer_name(),
+  return std::make_unique<ProjectContext>(project.customer_id(), customer_config->customer_name(),
                                           project_config);
 }
 
@@ -73,7 +73,7 @@ std::unique_ptr<ProjectContext> ProjectContextFactory::TakeSingleProjectContext(
   return project_context;
 }
 
-std::vector<std::tuple<uint32_t, uint32_t>> ProjectContextFactory::ListProjects() const {
+std::vector<lib::ProjectIdentifier> ProjectContextFactory::ListProjects() const {
   return project_configs_->ListProjects();
 }
 

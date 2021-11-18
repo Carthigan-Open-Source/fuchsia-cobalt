@@ -21,6 +21,7 @@ source_set("local_aggregate_storage") {
     "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]

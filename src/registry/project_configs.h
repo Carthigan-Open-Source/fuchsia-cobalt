@@ -11,6 +11,7 @@
 #include <tuple>
 #include <utility>
 
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
@@ -59,12 +60,12 @@ class ProjectConfigs {
 
   // Returns the CustomerConfig for the customer with the given ID, or
   // nullptr if there is no such customer.
-  [[nodiscard]] const CustomerConfig* GetCustomerConfig(uint32_t customer_id) const;
+  [[nodiscard]] const CustomerConfig* GetCustomerConfig(
+      const lib::CustomerIdentifier& customer) const;
 
   // Returns the ProjectConfig for the project with the given
   // (customer_id, project_id), or nullptr if there is no such project.
-  [[nodiscard]] const ProjectConfig* GetProjectConfig(uint32_t customer_id,
-                                                      uint32_t project_id) const;
+  [[nodiscard]] const ProjectConfig* GetProjectConfig(const lib::ProjectIdentifier& project) const;
 
   // Returns the MetricDefinition for the metric with the given
   // (customer_id, project_id, metric_id), or nullptr if no such metric exists.
@@ -110,18 +111,18 @@ class ProjectConfigs {
 
   // ListProjects returns a list of tuples of the form (customer_id, project_id) for all of the
   // projects in the registry.
-  std::vector<std::tuple<uint32_t, uint32_t>> ListProjects();
+  std::vector<lib::ProjectIdentifier> ListProjects();
 
  private:
   std::unique_ptr<CobaltRegistry> cobalt_registry_;
 
   std::map<std::string, const CustomerConfig*> customers_by_name_;
 
-  std::map<uint32_t, const CustomerConfig*> customers_by_id_;
+  std::map<lib::CustomerIdentifier, const CustomerConfig*> customers_by_id_;
 
   std::map<std::tuple<std::string, std::string>, const ProjectConfig*> projects_by_name_;
 
-  std::map<std::tuple<uint32_t, uint32_t>, const ProjectConfig*> projects_by_id_;
+  std::map<lib::ProjectIdentifier, const ProjectConfig*> projects_by_id_;
 
   std::map<std::tuple<uint32_t, uint32_t, uint32_t>, const MetricDefinition*> metrics_by_id_;
 
