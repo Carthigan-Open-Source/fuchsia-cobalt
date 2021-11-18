@@ -21,6 +21,8 @@ namespace cobalt::util {
 // can't be used as an argument to WithContexts.
 template <typename T>
 class ContextFormatter {
+  virtual ~ContextFormatter() = default;
+
   // Return the default key to use if passed to WithContexts (should be inline and static if
   // possible)
   virtual std::string default_key() = 0;

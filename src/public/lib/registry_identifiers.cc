@@ -11,7 +11,7 @@ ProjectIdentifier CustomerIdentifier::ForProject(uint32_t project_id) const& {
 }
 
 ProjectIdentifier CustomerIdentifier::ForProject(uint32_t project_id) && {
-  return ProjectIdentifier(std::move(*this), project_id);
+  return ProjectIdentifier(*this, project_id);
 }
 
 }  // namespace cobalt::lib

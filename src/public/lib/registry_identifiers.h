@@ -24,7 +24,7 @@ class CustomerIdentifier {
 
   // Utility methods
   bool operator<(const CustomerIdentifier& o) const { return customer_id_ < o.customer_id_; }
-  [[nodiscard]] virtual std::string ToString() const { return std::to_string(customer_id_); }
+  [[nodiscard]] std::string ToString() const { return std::to_string(customer_id_); }
 
  private:
   uint32_t customer_id_;
@@ -33,7 +33,7 @@ class CustomerIdentifier {
 class ProjectIdentifier {
  public:
   ProjectIdentifier(CustomerIdentifier customer, uint32_t project_id)
-      : customer_(std::move(customer)), project_id_(project_id) {}
+      : customer_(customer), project_id_(project_id) {}
 
   [[nodiscard]] uint32_t customer_id() const { return customer_.customer_id(); }
   [[nodiscard]] const CustomerIdentifier& customer() const { return customer_; }

@@ -123,6 +123,7 @@ config("default_warnings") {
     "-Wno-sign-conversion",
     "-Wno-unused-parameter",
     "-Wextra-semi",
+    "-Wnon-virtual-dtor",
   ]
 }
 
