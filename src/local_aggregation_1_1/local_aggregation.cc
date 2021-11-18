@@ -49,7 +49,8 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
     // need this cleanup
     aggregate.aggregate()->clear_deprecated_by_system_profile();
 
-    auto procedure = AggregationProcedure::Get(*event_record.metric(), report);
+    CB_ASSIGN_OR_RETURN(std::unique_ptr<AggregationProcedure> procedure,
+                        AggregationProcedure::Get(*event_record.metric(), report));
     if (procedure) {
       google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
           aggregate.aggregate()->mutable_by_report_id();

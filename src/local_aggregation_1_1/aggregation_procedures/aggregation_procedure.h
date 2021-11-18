@@ -50,11 +50,8 @@ class AggregationProcedure {
 
   // AggregationProcedure::Get returns the appropriate AggregationProcedure for the given
   // metric/report.
-  //
-  // A return value of nullptr should be interpreted as a report that is not supported by cobalt 1.1
-  // (perhaps a cobalt 1.0 metric/report)
-  static std::unique_ptr<AggregationProcedure> Get(const MetricDefinition &metric,
-                                                   const ReportDefinition &report);
+  static lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> Get(
+      const MetricDefinition &metric, const ReportDefinition &report);
 
   // UpdateAggregate takes an |event_record| and adds it to the given |aggregate| object according
   // to the aggregation procedure implemented by this instance of AggregationProcedure.

@@ -164,7 +164,12 @@ class [[nodiscard]] StatusBuilder {
   // AppendMsg appends the value to the error_message;
   template <typename V>
   inline StatusBuilder& AppendMsg(const V& value) & {
-    error_message_ << value;
+    if constexpr (std::is_constructible<ContextFormatter<V>, V>::value) {
+      // Use the custom ContextFormatter for the value.
+      ContextFormatter<V>(value).write_value(error_message_);
+    } else {
+      error_message_ << value;
+    }
     return *this;
   }
 

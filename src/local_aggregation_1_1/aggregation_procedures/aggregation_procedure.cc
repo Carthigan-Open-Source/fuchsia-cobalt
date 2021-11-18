@@ -24,25 +24,31 @@
 
 namespace cobalt::local_aggregation {
 
-std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefinition &metric,
-                                                                const ReportDefinition &report) {
+lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProcedure::Get(
+    const MetricDefinition &metric, const ReportDefinition &report) {
   VLOG(5) << "Getting aggregation procedure for report type " << report.report_type();
   switch (report.report_type()) {
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
-      return std::make_unique<CountAggregationProcedure>(metric, report);
+      return {std::make_unique<CountAggregationProcedure>(metric, report)};
     case ReportDefinition::UNIQUE_DEVICE_COUNTS:
       switch (report.local_aggregation_procedure()) {
         case ReportDefinition::AT_LEAST_ONCE:
-          return std::make_unique<AtLeastOnceAggregationProcedure>(metric, report);
+          return {std::make_unique<AtLeastOnceAggregationProcedure>(metric, report)};
         case ReportDefinition::SELECT_FIRST:
-          return std::make_unique<SelectFirstAggregationProcedure>(metric, report);
+          return {std::make_unique<SelectFirstAggregationProcedure>(metric, report)};
         case ReportDefinition::SELECT_MOST_COMMON:
-          return std::make_unique<SelectMostCommonAggregationProcedure>(metric, report);
+          return {std::make_unique<SelectMostCommonAggregationProcedure>(metric, report)};
         default:
-          LOG(ERROR) << "Report of type UNIQUE_DEVICE_COUNTS does not support selected aggregation "
-                        "procedure: "
-                     << report.local_aggregation_procedure();
-          return nullptr;
+          return util::StatusBuilder(
+                     StatusCode::FAILED_PRECONDITION,
+                     "Report of type UNIQUE_DEVICE_COUNTS does not support selected aggregation "
+                     "procedure: ")
+              .AppendMsg(report.local_aggregation_procedure())
+              .WithContext("Customer", metric.customer_name())
+              .WithContext("Project", metric.project_name())
+              .WithContexts(metric, report)
+              .LogError()
+              .Build();
       }
       break;
     case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS:
@@ -51,23 +57,30 @@ std::unique_ptr<AggregationProcedure> AggregationProcedure::Get(const MetricDefi
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
       switch (metric.metric_type()) {
         case MetricDefinition::OCCURRENCE:
-          return std::make_unique<CountAggregationProcedure>(metric, report);
+          return {std::make_unique<CountAggregationProcedure>(metric, report)};
         case MetricDefinition::INTEGER:
-          return NumericStatAggregationProcedure::New(metric, report);
+          return {NumericStatAggregationProcedure::New(metric, report)};
         default:
-          LOG(ERROR) << "Report of type UNIQUE_DEVICE_HISTOGRAMS is not valid for metric of type: "
-                     << metric.metric_type();
-          return nullptr;
+          return util::StatusBuilder(
+                     StatusCode::FAILED_PRECONDITION,
+                     "Report of type UNIQUE_DEVICE_HISTOGRAMS is not valid for metric of type: ")
+              .AppendMsg(metric.metric_type())
+              .WithContext("Customer", metric.customer_name())
+              .WithContext("Project", metric.project_name())
+              .WithContexts(metric, report)
+              .LogError()
+              .Build();
       }
       break;
     case ReportDefinition::FLEETWIDE_HISTOGRAMS:
-      return std::make_unique<IntegerHistogramAggregationProcedure>(metric, report);
+      return {std::make_unique<IntegerHistogramAggregationProcedure>(metric, report)};
     case ReportDefinition::FLEETWIDE_MEANS:
-      return std::make_unique<SumAndCountAggregationProcedure>(metric, report);
+      return {std::make_unique<SumAndCountAggregationProcedure>(metric, report)};
     case ReportDefinition::STRING_COUNTS:
-      return std::make_unique<StringHistogramAggregationProcedure>(metric, report);
+      return {std::make_unique<StringHistogramAggregationProcedure>(metric, report)};
     default:
-      return nullptr;
+      // This is a non cobalt 1.1 report type, should be silently ignored.
+      return {nullptr};
   }
 }
 

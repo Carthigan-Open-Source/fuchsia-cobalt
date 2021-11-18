@@ -50,7 +50,9 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     const auto& report = metric.reports(current_report_index_);
     current_event_vector_buffer_max_ = report.event_vector_buffer_max();
 
-    return AggregationProcedure::Get(metric, report);
+    auto agg_or = AggregationProcedure::Get(metric, report);
+    EXPECT_TRUE(agg_or.ok());
+    return std::move(agg_or.ValueOrDie());
   }
 
   std::unique_ptr<logger::EventRecord> MakeEventRecord(util::TimeInfo time_info) {
