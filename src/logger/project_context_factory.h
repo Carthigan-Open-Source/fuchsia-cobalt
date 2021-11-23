@@ -81,7 +81,7 @@ class ProjectContextFactory {
   // factory's CobaltRegistry. This ProjectContextFactory must remain alive as
   // long as the returned ProjectContext is being used.
   [[nodiscard]] std::unique_ptr<ProjectContext> NewProjectContext(
-      const lib::ProjectIdentifier& project) const;
+      lib::ProjectIdentifier project) const;
 
   // ListProjects returns a list of tuples of the form (customer_id, project_id) for all of the
   // projects in the registry.

@@ -46,7 +46,7 @@ ProjectContextFactory::ProjectContextFactory(std::unique_ptr<CobaltRegistry> cob
 }
 
 std::unique_ptr<ProjectContext> ProjectContextFactory::NewProjectContext(
-    const lib::ProjectIdentifier& project) const {
+    lib::ProjectIdentifier project) const {
   if (project_configs_ == nullptr) {
     return nullptr;
   }

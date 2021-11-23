@@ -303,7 +303,7 @@ class RealLoggerFactory : public LoggerFactory {
 
   RealLoggerFactory(std::unique_ptr<CobaltService> cobalt_service,
                     std::unique_ptr<ProjectContextFactory> project_context_factory,
-                    const lib::ProjectIdentifier& project);
+                    lib::ProjectIdentifier project);
 
   std::unique_ptr<LoggerInterface> NewLogger(uint32_t day_index) override;
   size_t ObservationCount() override;
@@ -324,7 +324,7 @@ class RealLoggerFactory : public LoggerFactory {
 
 RealLoggerFactory::RealLoggerFactory(std::unique_ptr<CobaltService> cobalt_service,
                                      std::unique_ptr<ProjectContextFactory> project_context_factory,
-                                     const lib::ProjectIdentifier& project)
+                                     lib::ProjectIdentifier project)
     : cobalt_service_(std::move(cobalt_service)),
       project_context_factory_(std::move(project_context_factory)),
       project_(project),

@@ -60,12 +60,11 @@ class ProjectConfigs {
 
   // Returns the CustomerConfig for the customer with the given ID, or
   // nullptr if there is no such customer.
-  [[nodiscard]] const CustomerConfig* GetCustomerConfig(
-      const lib::CustomerIdentifier& customer) const;
+  [[nodiscard]] const CustomerConfig* GetCustomerConfig(lib::CustomerIdentifier customer) const;
 
   // Returns the ProjectConfig for the project with the given
   // (customer_id, project_id), or nullptr if there is no such project.
-  [[nodiscard]] const ProjectConfig* GetProjectConfig(const lib::ProjectIdentifier& project) const;
+  [[nodiscard]] const ProjectConfig* GetProjectConfig(lib::ProjectIdentifier project) const;
 
   // Returns the MetricDefinition for the metric with the given
   // (customer_id, project_id, metric_id), or nullptr if no such metric exists.

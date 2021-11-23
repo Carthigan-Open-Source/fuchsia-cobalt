@@ -90,8 +90,7 @@ std::unique_ptr<ProjectConfig> ProjectConfigs::TakeSingleProjectConfig() {
   return project_config;
 }
 
-const CustomerConfig* ProjectConfigs::GetCustomerConfig(
-    const lib::CustomerIdentifier& customer) const {
+const CustomerConfig* ProjectConfigs::GetCustomerConfig(lib::CustomerIdentifier customer) const {
   auto iter = customers_by_id_.find(customer);
   if (iter == customers_by_id_.end()) {
     return nullptr;
@@ -99,7 +98,7 @@ const CustomerConfig* ProjectConfigs::GetCustomerConfig(
   return iter->second;
 }
 
-const ProjectConfig* ProjectConfigs::GetProjectConfig(const lib::ProjectIdentifier& project) const {
+const ProjectConfig* ProjectConfigs::GetProjectConfig(lib::ProjectIdentifier project) const {
   auto iter = projects_by_id_.find(project);
   if (iter == projects_by_id_.end()) {
     return nullptr;
