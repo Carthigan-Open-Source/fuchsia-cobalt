@@ -192,9 +192,9 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::Metric
   if (profile) {
     resolved_profile = *profile.value();
   } else {
-    LOG_FIRST_N(WARNING, 5)
-        << "There is no viable snapshot stored in MetadataBuilder. This could be caused "
-           "by system_profile_cache_dir not being provided.";
+    LOG(ERROR) << "There is no viable snapshot stored in MetadataBuilder. This could be caused "
+                  "by system_profile_cache_dir not being provided. For report: "
+               << metric.FullyQualifiedName() << "." << report.report_name();
     resolved_profile = system_data_->system_profile();
   }
 
