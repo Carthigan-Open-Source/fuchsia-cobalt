@@ -14,4 +14,12 @@ ProjectIdentifier CustomerIdentifier::ForProject(uint32_t project_id) && {
   return ProjectIdentifier(*this, project_id);
 }
 
+MetricIdentifier ProjectIdentifier::ForMetric(uint32_t metric_id) const& {
+  return MetricIdentifier(*this, metric_id);
+}
+
+MetricIdentifier ProjectIdentifier::ForMetric(uint32_t metric_id) && {
+  return MetricIdentifier(*this, metric_id);
+}
+
 }  // namespace cobalt::lib

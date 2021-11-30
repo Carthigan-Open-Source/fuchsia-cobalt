@@ -37,11 +37,8 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
     return Status::OkStatus();
   }
 
-  CB_ASSIGN_OR_RETURN(
-      LocalAggregateStorage::MetricAggregateRef aggregate,
-      aggregate_storage_->GetMetricAggregate(
-          event_record.project_context()->project().customer_id(),
-          event_record.project_context()->project().project_id(), event_record.metric()->id()));
+  CB_ASSIGN_OR_RETURN(LocalAggregateStorage::MetricAggregateRef aggregate,
+                      aggregate_storage_->GetMetricAggregate(event_record.MetricIdentifier()));
 
   for (const auto &report : event_record.metric()->reports()) {
     // NOTE(fxbug.dev/87271): This is needed to clean up excess by_system_profiles in the aggregate

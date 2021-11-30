@@ -68,9 +68,7 @@ class ProjectConfigs {
 
   // Returns the MetricDefinition for the metric with the given
   // (customer_id, project_id, metric_id), or nullptr if no such metric exists.
-  [[nodiscard]] const MetricDefinition* GetMetricDefinition(uint32_t customer_id,
-                                                            uint32_t project_id,
-                                                            uint32_t metric_id) const;
+  [[nodiscard]] const MetricDefinition* GetMetricDefinition(lib::MetricIdentifier metric) const;
 
   // Returns the ReportDefinition for the metric with the given
   // (customer_id, project_id, metric_id, report_id), or nullptr if no such
@@ -123,7 +121,7 @@ class ProjectConfigs {
 
   std::map<lib::ProjectIdentifier, const ProjectConfig*> projects_by_id_;
 
-  std::map<std::tuple<uint32_t, uint32_t, uint32_t>, const MetricDefinition*> metrics_by_id_;
+  std::map<lib::MetricIdentifier, const MetricDefinition*> metrics_by_id_;
 
   std::map<std::tuple<uint32_t, uint32_t, uint32_t, uint32_t>, const ReportDefinition*>
       reports_by_id_;

@@ -14,6 +14,7 @@
 #include "src/logger/project_context.h"
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::logger {
@@ -52,6 +53,10 @@ class EventRecord {
 
   [[nodiscard]] std::string FullMetricName() const {
     return project_context_->FullMetricName(*metric_);
+  }
+
+  [[nodiscard]] lib::MetricIdentifier MetricIdentifier() const {
+    return project_context_->Identifier().ForMetric(metric_->id());
   }
 
  private:

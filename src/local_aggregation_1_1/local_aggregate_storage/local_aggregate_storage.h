@@ -13,14 +13,14 @@
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 
 namespace cobalt::local_aggregation {
-
 // LocalAggregateStorage is the generic interface for storing MetricAggregates.
 //
-// Different systems perform better with different implementations of this class, so it is up to the
-// embedder to chose which StorageStrategy is best.
+// Different systems perform better with different implementations of this class, so it is up to
+// the embedder to chose which StorageStrategy is best.
 class LocalAggregateStorage {
  public:
   enum class StorageStrategy {
@@ -33,41 +33,26 @@ class LocalAggregateStorage {
     Delayed,
   };
 
-  // MetricAggregateRef contains a pointer to the requested MetricAggregate, as well as unique_lock
-  // that holds the mutex for the LocalAggregateStorage it came from.
+  // MetricAggregateRef contains a pointer to the requested MetricAggregate, as well as
+  // unique_lock that holds the mutex for the LocalAggregateStorage it came from.
   class MetricAggregateRef {
    public:
-    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    MetricAggregateRef(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                       MetricAggregate *aggregate, LocalAggregateStorage *self, std::mutex &mutex)
-        : customer_id_(customer_id),
-          project_id_(project_id),
-          metric_id_(metric_id),
-          aggregate_(aggregate),
-          self_(self),
-          lock_(mutex) {}
+    MetricAggregateRef(lib::MetricIdentifier metric, MetricAggregate *aggregate,
+                       LocalAggregateStorage *self, std::mutex &mutex)
+        : metric_(metric), aggregate_(aggregate), self_(self), lock_(mutex) {}
 
-    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    MetricAggregateRef(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                       MetricAggregate *aggregate, LocalAggregateStorage *self,
-                       std::unique_lock<std::mutex> mutex_lock)
-        : customer_id_(customer_id),
-          project_id_(project_id),
-          metric_id_(metric_id),
-          aggregate_(aggregate),
-          self_(self),
-          lock_(std::move(mutex_lock)) {}
+    MetricAggregateRef(lib::MetricIdentifier metric, MetricAggregate *aggregate,
+                       LocalAggregateStorage *self, std::unique_lock<std::mutex> mutex_lock)
+        : metric_(metric), aggregate_(aggregate), self_(self), lock_(std::move(mutex_lock)) {}
 
     // Returns the pointer to the contained MetricAggregate
     MetricAggregate *aggregate() { return aggregate_; }
 
     // Triggers the source LocalAggregateStorage to save the given MetricAggregate.
-    Status Save() { return self_->SaveMetricAggregate(customer_id_, project_id_, metric_id_); }
+    Status Save() { return self_->SaveMetricAggregate(metric_); }
 
    private:
-    uint32_t customer_id_;
-    uint32_t project_id_;
-    uint32_t metric_id_;
+    lib::MetricIdentifier metric_;
 
     MetricAggregate *aggregate_;
     LocalAggregateStorage *self_;
@@ -75,7 +60,8 @@ class LocalAggregateStorage {
   };
 
   // New is the expected way to construct LocalAggregateStorage objects. Depending on which
-  // StorageStrategy is supplied, a different implementation of LocalAggregateStorage will be used.
+  // StorageStrategy is supplied, a different implementation of LocalAggregateStorage will be
+  // used.
   static std::unique_ptr<LocalAggregateStorage> New(
       StorageStrategy strategy, std::string base_directory, util::FileSystem *fs,
       const logger::ProjectContextFactory *global_project_context_factory);
@@ -85,9 +71,8 @@ class LocalAggregateStorage {
   //
   // Note: After modifying the MetricAggregate returned by this function, the user is expected to
   // call 'SaveMetricAggregate' so that the modified values can be persisted to disk.
-  virtual lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(uint32_t customer_id,
-                                                                         uint32_t project_id,
-                                                                         uint32_t metric_id) = 0;
+  virtual lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
+      lib::MetricIdentifier metric) = 0;
 
   // When DeleteData is called, all aggregated data should be deleted and written to disk
   // immediately.
@@ -104,9 +89,9 @@ class LocalAggregateStorage {
   // SaveMetricAggregate writes the current state of the MetricAggregate for the given
   // (customer, project, metric) tuple to disk.
   //
-  // Note: This should be called after modifying the MetricAggregate returned by GetMetricAggregate.
-  virtual Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
-                                     uint32_t metric_id) = 0;
+  // Note: This should be called after modifying the MetricAggregate returned by
+  // GetMetricAggregate.
+  virtual Status SaveMetricAggregate(lib::MetricIdentifier metric) = 0;
 };
 
 }  // namespace cobalt::local_aggregation

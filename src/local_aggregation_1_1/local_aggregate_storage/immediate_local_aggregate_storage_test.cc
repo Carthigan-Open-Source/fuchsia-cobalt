@@ -77,7 +77,8 @@ TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
@@ -88,7 +89,8 @@ TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
 
 TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
 
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
@@ -98,13 +100,15 @@ TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
 
   ReplaceRegistry();
 
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
   ASSERT_TRUE(agg_or.ConsumeValueOrDie().Save().ok());
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
@@ -122,7 +126,8 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
@@ -140,7 +145,8 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
@@ -189,7 +195,8 @@ TEST_F(ImmediateLocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryEx
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
-  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 

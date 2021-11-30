@@ -111,11 +111,10 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
     std::unique_ptr<logger::ProjectContext> project =
         global_project_context_factory_->NewProjectContext(project_identifier);
 
-    for (uint32_t metric_id : project->ListMetrics()) {
-      const MetricDefinition* metric = project->GetMetric(metric_id);
+    for (lib::MetricIdentifier metric_identifier : project->ListMetrics()) {
+      const MetricDefinition* metric = project->GetMetric(metric_identifier);
       lib::statusor::StatusOr<LocalAggregateStorage::MetricAggregateRef> aggregate_or =
-          aggregate_storage_->GetMetricAggregate(project_identifier.customer_id(),
-                                                 project_identifier.project_id(), metric_id);
+          aggregate_storage_->GetMetricAggregate(metric_identifier);
       if (!aggregate_or.ok()) {
         generation_errors.push_back(aggregate_or.status());
         continue;

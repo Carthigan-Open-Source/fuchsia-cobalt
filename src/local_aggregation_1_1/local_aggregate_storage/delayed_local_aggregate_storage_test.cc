@@ -71,7 +71,8 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
 
 TEST_F(DelayedLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
 
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
@@ -82,7 +83,8 @@ TEST_F(DelayedLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
 
   InitStorage();
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
 
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
@@ -94,7 +96,8 @@ TEST_F(DelayedLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
 
 TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldMetrics) {
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
 
@@ -109,12 +112,14 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldMetrics) {
   metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
   InitStorage(std::move(registry));
 
-  ASSERT_FALSE(storage_->GetMetricAggregate(123, 100, 1).ok());
+  ASSERT_FALSE(
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1)).ok());
 }
 
 TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldProjects) {
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
 
@@ -127,12 +132,14 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldProjects) {
   registry->mutable_customers(0)->mutable_projects()->RemoveLast();
   InitStorage(std::move(registry));
 
-  ASSERT_FALSE(storage_->GetMetricAggregate(123, 100, 1).ok());
+  ASSERT_FALSE(
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1)).ok());
 }
 
 TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
 
@@ -143,14 +150,16 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
 
   storage_->DeleteData();
 
-  ASSERT_FALSE(storage_->HasMetricAggregate(123, 100, 1));
+  ASSERT_FALSE(
+      storage_->HasMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1)));
 }
 
 TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
   // Construct a storage with an extremely long writeback frequency.
   InitStorage(GetRegistry(), std::chrono::hours(99999));
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
 
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
@@ -162,7 +171,8 @@ TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
 
   InitStorage(GetRegistry(), std::chrono::hours(99999));
   {
-    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
 
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
@@ -179,7 +189,8 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
     DelayedLocalAggregateStorage storage(test_folder(), fs(), &global_project_context_factory,
                                          std::chrono::milliseconds(100));
 
-    StatusOr<MetricAggregateRef> agg_or = storage.GetMetricAggregate(123, 100, 1);
+    StatusOr<MetricAggregateRef> agg_or =
+        storage.GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
 

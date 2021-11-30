@@ -20,6 +20,7 @@
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -51,10 +52,9 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
   ~DelayedLocalAggregateStorage() override;
-  bool HasMetricAggregate(uint32_t customer_id, uint32_t project_id, uint32_t metric_id);
-  lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(uint32_t customer_id,
-                                                                 uint32_t project_id,
-                                                                 uint32_t metric_id) override;
+  bool HasMetricAggregate(lib::MetricIdentifier metric);
+  lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
+      lib::MetricIdentifier metric) override;
 
   void DeleteData() override;
 
@@ -74,8 +74,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   void ShutDown() override;
 
  protected:
-  Status SaveMetricAggregate(uint32_t customer_id, uint32_t project_id,
-                             uint32_t metric_id) override;
+  Status SaveMetricAggregate(lib::MetricIdentifier metric) override;
 
  private:
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes
