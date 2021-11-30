@@ -155,7 +155,9 @@ go_test("registry_util_test") {
 }
 
 go_library("source_generator") {
-  name = target_name
+  # Note the `/...` is necessary for test files from subdirectories to be
+  # explicitly added as sources.
+  name = "${target_name}/..."
   source_dir = target_name
   sources = [
     "cpp.go",
@@ -178,9 +180,31 @@ go_library("source_generator") {
     "ident_test.go",
     "json_test.go",
     "source_generator_test.go",
-    "source_generator_test_files",
     "source_outputter_test.go",
     "utils_test.go",
+  ]
+
+  # Add test files
+  sources += [
+    "source_generator_test_files/Golden.java",
+    "source_generator_test_files/GoldenFiltered.java",
+    "source_generator_test_files/GoldenForTesting.java",
+    "source_generator_test_files/GoldenWithNs.java",
+    "source_generator_test_files/golden.cb.dart",
+    "source_generator_test_files/golden.cb.go",
+    "source_generator_test_files/golden.cb.h",
+    "source_generator_test_files/golden.cb.json",
+    "source_generator_test_files/golden.cb.rs",
+    "source_generator_test_files/golden_filtered.cb.dart",
+    "source_generator_test_files/golden_filtered.cb.go",
+    "source_generator_test_files/golden_filtered.cb.h",
+    "source_generator_test_files/golden_filtered.cb.rs",
+    "source_generator_test_files/golden_for_testing.cb.dart",
+    "source_generator_test_files/golden_for_testing.cb.go",
+    "source_generator_test_files/golden_for_testing.cb.h",
+    "source_generator_test_files/golden_for_testing.cb.rs",
+    "source_generator_test_files/golden_with_ns.cb.h",
+    "source_generator_test_files/golden_with_ns.cb.rs",
   ]
 
   deps = [ "$cobalt_root/src/registry:cobalt_registry_proto_go" ]

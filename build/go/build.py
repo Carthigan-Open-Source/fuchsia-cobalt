@@ -97,6 +97,9 @@ def main():
     if args.go_dep_files:
       # Create a gopath for the packages dependency tree
       for dst, src in get_sources(args.go_dep_files).items():
+        # Paths with /.../ in the middle designate go packages that include
+        # subdirectories, but also explicitly list all their source files.
+        dst = dst.replace('/.../', '/')
         dstdir = os.path.join(project_path, 'src', os.path.dirname(dst))
         try:
           os.makedirs(dstdir)
