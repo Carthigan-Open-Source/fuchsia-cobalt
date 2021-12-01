@@ -66,6 +66,7 @@ source_set("encrypted_message_util") {
     "//third_party/tink/cc:hybrid_encrypt",
     "//third_party/tink/cc:keyset_handle",
     "//third_party/tink/cc/hybrid:hybrid_config",
+    "//third_party/tink/cc/util:status",
   ]
 }
 

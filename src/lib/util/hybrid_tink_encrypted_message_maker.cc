@@ -6,11 +6,16 @@
 #include "third_party/tink/cc/hybrid/hybrid_config.h"
 #include "third_party/tink/cc/hybrid_encrypt.h"
 #include "third_party/tink/cc/keyset_handle.h"
+#include "third_party/tink/cc/util/status.h"
 
 namespace cobalt::util {
 
 Status StatusFromTinkStatus(const ::crypto::tink::util::Status& tink_status) {
+  #ifndef TINK_USE_ABSL_STATUS
   return Status(StatusCode(tink_status.error_code()), tink_status.error_message());
+  #else
+  return Status(static_cast<StatusCode>(tink_status.code()), std::string(tink_status.message()));
+  #endif
 }
 
 // Make a HybridTinkEncryptedMessageMaker from a serialized encoded keyset.
