@@ -62,7 +62,7 @@ TEST(UploadScheduler, JitterBounds) {
   auto upper_bound = {660, 1320, 2640, 3960, 3960, 3960, 3960};
   auto lower_bound = {540, 1080, 2160, 3240, 3240, 3240, 3240};
   for (unsigned int i = 0; i < upper_bound.size(); i++) {
-    std::chrono::duration test_interval = scheduler.Interval();
+    std::chrono::seconds test_interval = scheduler.Interval();
     EXPECT_GE(test_interval, std::chrono::seconds(lower_bound.begin()[i]));
     EXPECT_LT(test_interval, std::chrono::seconds(upper_bound.begin()[i]));
   }
