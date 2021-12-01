@@ -22,7 +22,6 @@
 #include "src/observation_store/observation_store.h"
 #include "src/pb/clearcut_extensions.pb.h"
 #include "src/system_data/fake_system_data.h"
-#include "third_party/gflags/include/gflags/gflags.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {
