@@ -71,7 +71,7 @@ TEST(SystemDataTest, BasicTest) {
       LOG(WARNING) << "***** found new signature: " << signature;
     }
     EXPECT_GE(signature, 0x030000);
-    EXPECT_LE(signature, 0x090000);
+    EXPECT_LE(signature, 0x900000);
   } else {
     EXPECT_NE(0ul, expected_board_names.count(name));
   }
