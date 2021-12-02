@@ -6,7 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include "gflags/gflags.h"
 #include "src/logging.h"
 
 namespace cobalt::config {

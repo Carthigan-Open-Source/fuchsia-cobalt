@@ -9,8 +9,8 @@
 
 #include <google/protobuf/text_format.h>
 #include <google/protobuf/util/message_differencer.h>
+#include <gtest/gtest.h>
 
-#include "gtest/gtest.h"
 #include "src/algorithms/rappor/rappor_encoder.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"

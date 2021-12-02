@@ -11,12 +11,12 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include "google/protobuf/util/delimited_message_util.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/system_data/client_secret.h"
+#include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::observation_store {
 

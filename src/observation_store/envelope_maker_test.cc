@@ -11,7 +11,6 @@
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/public/lib/status_codes.h"
-#include "third_party/gflags/include/gflags/gflags.h"
 
 namespace cobalt::observation_store {
 

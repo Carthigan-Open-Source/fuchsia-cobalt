@@ -14,7 +14,6 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/sleeper.h"
 #include "src/logging.h"
-#include "third_party/gflags/include/gflags/gflags.h"
 
 namespace cobalt::lib::clearcut {
 
