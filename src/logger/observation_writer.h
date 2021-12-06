@@ -9,7 +9,6 @@
 
 #include "src/lib/crypto_util/random.h"
 #include "src/lib/util/encrypted_message_util.h"
-#include "src/logger/status.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/pb/observation.pb.h"
@@ -48,9 +47,9 @@ class ObservationWriter {
   // with the unencrypted metadata to the Observation Store, and notifies the UpdateRecipient that
   // an Observation has been added to the store. If |is_contribution| is true, a random contribution
   // ID is added to the encrypted observation.
-  [[nodiscard]] ::cobalt::Status WriteObservation(const std::unique_ptr<Observation>& observation,
-                                                  std::unique_ptr<ObservationMetadata> metadata,
-                                                  bool is_contribution) const;
+  [[nodiscard]] Status WriteObservation(const std::unique_ptr<Observation>& observation,
+                                        std::unique_ptr<ObservationMetadata> metadata,
+                                        bool is_contribution) const;
 
  private:
   // Generates a random ID and populates the |random_id| field of |observation|. Currently we use an

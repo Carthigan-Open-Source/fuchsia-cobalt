@@ -16,7 +16,7 @@
 #include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
 #include "src/logger/observation_writer.h"
-#include "src/logger/status.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::local_aggregation {
 

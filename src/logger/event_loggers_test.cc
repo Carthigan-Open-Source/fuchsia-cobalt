@@ -28,11 +28,11 @@
 #include "src/logger/encoder.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/logger/status.h"
 #include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
 #include "src/logger/testing_constants.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/status.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -149,10 +149,10 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     update_recipient_->invocation_count = 0;
   }
 
-  ::cobalt::Status LogEvent(uint32_t metric_id, uint32_t event_code) {
+  Status LogEvent(uint32_t metric_id, uint32_t event_code) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::EVENT_OCCURRED,
                                                    event_record.get()))
              .ok()) {
@@ -161,9 +161,9 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                 const std::string& component, int64_t period_duration_micros,
-                                 uint32_t count) {
+  Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                       const std::string& component, int64_t period_duration_micros,
+                       uint32_t count) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
@@ -171,7 +171,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     event_count_event->set_count(count);
     event_count_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::EVENT_COUNT,
                                                    event_record.get()))
              .ok()) {
@@ -180,15 +180,15 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                  const std::string& component, int64_t elapsed_micros) {
+  Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                        const std::string& component, int64_t elapsed_micros) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
     elapsed_time_event->set_elapsed_micros(elapsed_micros);
     elapsed_time_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::ELAPSED_TIME,
                                                    event_record.get()))
              .ok()) {
@@ -197,15 +197,15 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                const std::string& component, int64_t frames_per_1000_seconds) {
+  Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                      const std::string& component, int64_t frames_per_1000_seconds) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
     frame_rate_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::FRAME_RATE,
                                                    event_record.get()))
              .ok()) {
@@ -214,15 +214,15 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                  const std::string& component, int64_t bytes) {
+  Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                        const std::string& component, int64_t bytes) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
     memory_usage_event->set_bytes(bytes);
     memory_usage_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::MEMORY_USAGE,
                                                    event_record.get()))
              .ok()) {
@@ -231,17 +231,16 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                   const std::string& component,
-                                   const std::vector<uint32_t>& indices,
-                                   const std::vector<uint32_t>& counts) {
+  Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                         const std::string& component, const std::vector<uint32_t>& indices,
+                         const std::vector<uint32_t>& counts) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* int_histogram_event = event_record->event()->mutable_int_histogram_event();
     int_histogram_event->set_component(component);
     int_histogram_event->mutable_buckets()->Swap(testing::NewHistogram(indices, counts).get());
     int_histogram_event->mutable_event_code()->CopyFrom(
         RepeatedField<uint32_t>(event_codes.begin(), event_codes.end()));
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::INT_HISTOGRAM,
                                                    event_record.get()))
              .ok()) {
@@ -250,13 +249,12 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogCustomEvent(uint32_t metric_id,
-                                  const std::vector<std::string>& dimension_names,
-                                  const std::vector<CustomDimensionValue>& values) {
+  Status LogCustomEvent(uint32_t metric_id, const std::vector<std::string>& dimension_names,
+                        const std::vector<CustomDimensionValue>& values) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* custom_event = event_record->event()->mutable_custom_event();
     custom_event->mutable_values()->swap(*testing::NewCustomEvent(dimension_names, values));
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
                                                    event_record.get()))
              .ok()) {
@@ -265,12 +263,11 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  ::cobalt::Status LogSerializedCustomEvent(uint32_t metric_id,
-                                            const std::string& serialized_proto) {
+  Status LogSerializedCustomEvent(uint32_t metric_id, const std::string& serialized_proto) {
     auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).ValueOrDie();
     auto* custom_event = event_record->event()->mutable_custom_event();
     custom_event->set_serialized_proto(serialized_proto);
-    ::cobalt::Status valid;
+    Status valid;
     if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
                                                    event_record.get()))
              .ok()) {
@@ -1569,9 +1566,9 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
                                                          event_record);
   }
 
-  static ::cobalt::Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
-                                                      const ReportDefinition& report,
-                                                      const EventRecord& event_record) {
+  static Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
+                                            const ReportDefinition& report,
+                                            const EventRecord& event_record) {
     return event_logger->MaybeUpdateLocalAggregation(report, event_record);
   }
 
@@ -1810,9 +1807,9 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     return report_definition;
   }
 
-  static ::cobalt::Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
-                                                      const ReportDefinition& report,
-                                                      const EventRecord& event_record) {
+  static Status MaybeUpdateLocalAggregation(EventLogger* event_logger,
+                                            const ReportDefinition& report,
+                                            const EventRecord& event_record) {
     return event_logger->MaybeUpdateLocalAggregation(report, event_record);
   }
 

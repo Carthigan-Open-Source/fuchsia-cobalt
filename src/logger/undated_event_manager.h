@@ -16,7 +16,6 @@
 #include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context.h"
-#include "src/logger/status.h"
 
 namespace cobalt::logger {
 
@@ -64,14 +63,13 @@ class UndatedEventManager {
   // Saves the fact that an event has occurred.
   //
   // |event_record| The event that occurred.
-  ::cobalt::Status Save(std::unique_ptr<EventRecord> event_record);
+  Status Save(std::unique_ptr<EventRecord> event_record);
 
   // Flush all the saved events now that the system clock is accurate.
   //
   // |system_clock| The system clock that can now be used to log events.
   // |internal_metrics| A (possible nullptr) instance of InternalMetrics.
-  ::cobalt::Status Flush(util::SystemClockInterface* system_clock,
-                         InternalMetrics* internal_metrics);
+  Status Flush(util::SystemClockInterface* system_clock, InternalMetrics* internal_metrics);
 
   // Get the current number of events that are being saved.
   int NumSavedEvents() const;
@@ -83,10 +81,9 @@ class UndatedEventManager {
     steady_clock_.reset(steady_clock);
   }
 
-  ::cobalt::Status FlushSavedRecord(
-      std::unique_ptr<SavedEventRecord> saved_record,
-      const std::chrono::system_clock::time_point& reference_system_time,
-      const std::chrono::steady_clock::time_point& reference_monotonic_time);
+  Status FlushSavedRecord(std::unique_ptr<SavedEventRecord> saved_record,
+                          const std::chrono::system_clock::time_point& reference_system_time,
+                          const std::chrono::steady_clock::time_point& reference_monotonic_time);
 
   // Used only to construct EventLogger instances.
   const Encoder* encoder_;

@@ -6,7 +6,7 @@
 
 #include <optional>
 
-#include "src/logger/status.h"
+#include "src/public/lib/status.h"
 #include "src/registry/aggregation_window.pb.h"
 #include "src/registry/report_definition.pb.h"
 

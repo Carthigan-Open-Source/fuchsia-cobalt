@@ -39,7 +39,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 }  // namespace
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-::cobalt::Status FakeLogger::LogEvent2(uint32_t metric_id, uint32_t event_code) {
+Status FakeLogger::LogEvent2(uint32_t metric_id, uint32_t event_code) {
   call_count_ += 1;
 
   Event event;
@@ -47,10 +47,10 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   event.mutable_event_occurred_event()->set_event_code(event_code);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogEventCount2(
+Status FakeLogger::LogEventCount2(
     uint32_t metric_id, const std::vector<uint32_t>& event_codes, const std::string& component,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t period_duration_micros, uint32_t count) {
@@ -64,12 +64,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   event_count_event->set_count(count);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogElapsedTime2(uint32_t metric_id,
-                                             const std::vector<uint32_t>& event_codes,
-                                             const std::string& component, int64_t elapsed_micros) {
+Status FakeLogger::LogElapsedTime2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                   const std::string& component, int64_t elapsed_micros) {
   call_count_ += 1;
 
   Event event;
@@ -79,12 +78,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   elapsed_time_event->set_elapsed_micros(elapsed_micros);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogFrameRate2(uint32_t metric_id,
-                                           const std::vector<uint32_t>& event_codes,
-                                           const std::string& component, float fps) {
+Status FakeLogger::LogFrameRate2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                 const std::string& component, float fps) {
   call_count_ += 1;
 
   Event event;
@@ -95,12 +93,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   frame_rate_event->set_frames_per_1000_seconds(std::round(fps * 1000.0));
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogMemoryUsage2(uint32_t metric_id,
-                                             const std::vector<uint32_t>& event_codes,
-                                             const std::string& component, int64_t bytes) {
+Status FakeLogger::LogMemoryUsage2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                   const std::string& component, int64_t bytes) {
   call_count_ += 1;
 
   Event event;
@@ -110,13 +107,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   memory_usage_event->set_bytes(bytes);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogIntHistogram2(uint32_t metric_id,
-                                              const std::vector<uint32_t>& event_codes,
-                                              const std::string& component,
-                                              HistogramPtr histogram) {
+Status FakeLogger::LogIntHistogram2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                    const std::string& component, HistogramPtr histogram) {
   call_count_ += 1;
 
   Event event;
@@ -126,12 +121,12 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   int_histogram_event->mutable_buckets()->Swap(histogram.get());
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-::cobalt::Status FakeLogger::LogOccurrence2(uint32_t metric_id, uint64_t count,
-                                            const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogOccurrence2(uint32_t metric_id, uint64_t count,
+                                  const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -141,12 +136,12 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   occurrence_event->set_count(count);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-::cobalt::Status FakeLogger::LogInteger2(uint32_t metric_id, int64_t value,
-                                         const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogInteger2(uint32_t metric_id, int64_t value,
+                               const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -156,11 +151,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   integer_event->set_value(value);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogIntegerHistogram2(uint32_t metric_id, HistogramPtr histogram,
-                                                  const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogIntegerHistogram2(uint32_t metric_id, HistogramPtr histogram,
+                                        const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -170,11 +165,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   integer_histogram_event->mutable_buckets()->Swap(histogram.get());
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogString2(uint32_t metric_id, const std::string& string_value,
-                                        const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogString2(uint32_t metric_id, const std::string& string_value,
+                              const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -184,10 +179,10 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   string_event->set_string_value(string_value);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogCustomEvent2(uint32_t metric_id, EventValuesPtr event_values) {
+Status FakeLogger::LogCustomEvent2(uint32_t metric_id, EventValuesPtr event_values) {
   call_count_ += 1;
 
   Event event;
@@ -195,11 +190,11 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   event.mutable_custom_event()->mutable_values()->swap(*event_values);
   TrackEvent(event);
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status FakeLogger::LogSerializedCustomEvent2(
-    uint32_t metric_id, std::unique_ptr<std::string> serialized_proto) {
+Status FakeLogger::LogSerializedCustomEvent2(uint32_t metric_id,
+                                             std::unique_ptr<std::string> serialized_proto) {
   call_count_ += 1;
 
   Event event;
@@ -207,7 +202,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
   event.mutable_custom_event()->mutable_serialized_proto()->swap(*serialized_proto);
   last_event_logged_ = event;
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
 }  // namespace cobalt::logger::testing

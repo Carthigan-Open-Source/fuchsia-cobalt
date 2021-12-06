@@ -16,7 +16,6 @@
 #include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logger/status.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 #include "src/registry/aggregation_window.pb.h"

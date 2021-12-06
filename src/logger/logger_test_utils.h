@@ -93,13 +93,12 @@ class FakeObservationStore : public ::cobalt::observation_store::ObservationStor
  public:
   using ::cobalt::observation_store::ObservationStoreWriterInterface::StoreObservation;
 
-  ::cobalt::Status StoreObservation(
-      std::unique_ptr<::cobalt::observation_store::StoredObservation> message,
-      std::unique_ptr<ObservationMetadata> metadata) override {
+  Status StoreObservation(std::unique_ptr<::cobalt::observation_store::StoredObservation> message,
+                          std::unique_ptr<ObservationMetadata> metadata) override {
     messages_received.emplace_back(std::move(message));
     metadata_received.emplace_back(std::move(metadata));
     num_observations_added_++;
-    return ::cobalt::Status::OK;
+    return Status::OkStatus();
   }
 
   std::vector<std::unique_ptr<::cobalt::observation_store::StoredObservation>>
@@ -135,18 +134,18 @@ class MockConsistentProtoStore : public ::cobalt::util::ConsistentProtoStore {
   ~MockConsistentProtoStore() override = default;
 
   // To set the stored proto in a test, use |set_stored_proto| instead of Write.
-  ::cobalt::Status Write(const google::protobuf::MessageLite& /*proto*/) override {
+  Status Write(const google::protobuf::MessageLite& /*proto*/) override {
     write_count_++;
-    return ::cobalt::Status::OK;
+    return Status::OkStatus();
   }
 
-  ::cobalt::Status Read(google::protobuf::MessageLite* proto) override {
+  Status Read(google::protobuf::MessageLite* proto) override {
     if (stored_proto_) {
       proto->Clear();
       proto->CheckTypeAndMergeFrom(*stored_proto_);
     }
     read_count_++;
-    return ::cobalt::Status::OK;
+    return Status::OkStatus();
   }
 
   void ResetCounts() {

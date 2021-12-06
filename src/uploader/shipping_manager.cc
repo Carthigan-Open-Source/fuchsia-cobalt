@@ -497,7 +497,7 @@ std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
   VLOG(5) << name() << " worker: Saving Envelope of size " << envelope_to_send->Size()
           << " bytes to local file.";
 
-  Status status = Status::OK;
+  Status status = Status::OkStatus();
 
   auto ofs = fs_->NewProtoOutputStream(output_file_path_, /*append=*/true);
   if (ofs.ok()) {

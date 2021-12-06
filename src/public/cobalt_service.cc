@@ -234,7 +234,7 @@ Status CobaltService::GenerateAggregatedObservations2() {
   util::TimeInfo utc = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::UTC);
   util::TimeInfo local = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::LOCAL);
 
-  ::cobalt::Status status =
+  Status status =
       event_aggregator_manager_.GenerateObservationsNoWorker(utc.day_index, local.day_index);
   if (!status.ok()) {
     return status;
@@ -251,8 +251,7 @@ Status CobaltService::GenerateAggregatedObservations2() {
 }
 
 Status CobaltService::GenerateAggregatedObservations2(uint32_t final_day_index_utc) {
-  ::cobalt::Status status =
-      event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);
+  Status status = event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);
   if (!status.ok()) {
     return status;
   }

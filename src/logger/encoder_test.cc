@@ -16,7 +16,6 @@
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
-#include "src/logger/status.h"
 #include "src/logger/test_registries/encoder_test_registry.cb.h"
 #include "src/logging.h"
 #include "src/pb/common.pb.h"

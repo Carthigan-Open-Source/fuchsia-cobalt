@@ -44,8 +44,7 @@ bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash
   return cobalt::crypto::hash::Hash(component, hash_out);
 }
 
-::cobalt::Status EncoderError(util::StatusBuilder builder, MetricRef metric,
-                              const ReportDefinition* report) {
+Status EncoderError(util::StatusBuilder builder, MetricRef metric, const ReportDefinition* report) {
   return std::move(builder).WithContexts(*report, metric).LogError().Build();
 }
 
@@ -330,7 +329,7 @@ Encoder::Result Encoder::NewObservationWithMetadata(MetricRef metric,
                                                     const ReportDefinition* report,
                                                     uint32_t day_index) const {
   Result result;
-  result.status = ::cobalt::Status::OK;
+  result.status = Status::OK;
   result.observation = std::make_unique<Observation>();
   result.metadata =
       metadata_builder_->Build(metric, *report, util::TimeInfo::FromDayIndex(day_index));

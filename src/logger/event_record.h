@@ -31,9 +31,8 @@ class EventRecord {
       return record;
     }
 
-    return ::cobalt::Status(
-        StatusCode::INVALID_ARGUMENT,
-        "Provided metric_id (" + std::to_string(metric_id) + ") does not match a known metric");
+    return Status(StatusCode::INVALID_ARGUMENT, "Provided metric_id (" + std::to_string(metric_id) +
+                                                    ") does not match a known metric");
   }
   ~EventRecord() = default;
   EventRecord(EventRecord&& rhs) = default;

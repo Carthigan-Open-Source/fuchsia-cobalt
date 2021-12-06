@@ -18,15 +18,6 @@ metrics_registry("internal_metrics_config") {
   generate_cc = true
 }
 
-source_set("status") {
-  sources = [
-    "status.cc",
-    "status.h",
-  ]
-  deps = [ "$cobalt_root/src/public/lib:status" ]
-  public_configs = [ "$cobalt_root:cobalt_config" ]
-}
-
 source_set("event_record") {
   sources = [ "event_record.h" ]
 
@@ -62,7 +53,6 @@ source_set("project_context") {
     "$cobalt_root/src/public/lib:registry_identifiers",
   ]
   public_deps = [
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
@@ -110,7 +100,6 @@ source_set("encoder") {
   public_deps = [
     ":logger_interface",
     ":project_context",
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/algorithms/rappor:rappor_config_helper",
     "$cobalt_root/src/lib/client/cpp:buckets_config",
@@ -133,7 +122,6 @@ source_set("observation_writer") {
   public_configs = [ "$cobalt_root:cobalt_config" ]
 
   public_deps = [
-    ":status",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/lib/crypto_util",
@@ -154,7 +142,6 @@ source_set("logger_interface") {
 
   public_deps = [
     ":internal_metrics_config_cc",
-    ":status",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
@@ -204,7 +191,6 @@ source_set("event_loggers") {
     ":encoder",
     ":event_record",
     ":observation_writer",
-    ":status",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/local_aggregation:event_aggregator",
     "$cobalt_root/src/local_aggregation_1_1:local_aggregation",
@@ -228,7 +214,6 @@ source_set("logger") {
     ":internal_metrics",
     ":logger_interface",
     ":observation_writer",
-    ":status",
     ":undated_event_manager",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/local_aggregation:event_aggregator",
@@ -253,7 +238,6 @@ source_set("undated_event_manager") {
     ":internal_metrics",
     ":logger_interface",
     ":observation_writer",
-    ":status",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/local_aggregation:event_aggregator_mgr",
     "//third_party/protobuf:protobuf_lite",

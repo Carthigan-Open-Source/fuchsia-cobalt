@@ -18,8 +18,8 @@
 #include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context.h"
-#include "src/logger/status.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/status.h"
 
 namespace cobalt::local_aggregation {
 

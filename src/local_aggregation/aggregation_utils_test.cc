@@ -7,6 +7,8 @@
 
 #include <gtest/gtest.h>
 
+#include "src/public/lib/status.h"
+
 namespace cobalt::local_aggregation {
 
 TEST(AggregationUtilsTest, MakeDayWindow) {

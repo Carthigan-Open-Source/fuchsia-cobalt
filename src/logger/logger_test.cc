@@ -24,7 +24,6 @@
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/logger/status.h"
 #include "src/logger/test_registries/cobalt1.1_migration_registry.cb.h"
 #include "src/logger/testing_constants.h"
 #include "src/pb/metadata_builder.h"
@@ -183,7 +182,8 @@ class PerDeviceNumericLoggerTest : public LoggerTest {
 
 // Tests the method LogEvent().
 TEST_F(LoggerTest, LogEvent) {
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   Observation observation;
   uint32_t expected_report_id = testing::all_report_types::kErrorOccurredErrorCountsByCodeReportId;
   ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
@@ -199,8 +199,10 @@ TEST_F(LoggerTest, LogEventCount) {
       testing::all_report_types::kReadCacheHitsReadCacheHitHistogramsReportId,
       testing::all_report_types::kReadCacheHitsReadCacheHitStatsReportId};
 
-  ASSERT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, 43,
-                                        "component2", 1, 303));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
+                                                {43}, "component2", 1, 303)
+                                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "component2", 303,
                                             observation_store_.get(), update_recipient_.get()));
 }
@@ -213,8 +215,10 @@ TEST_F(LoggerTest, LogEventCountWithLargeCounts) {
       testing::all_report_types::kReadCacheHitsReadCacheHitStatsReportId};
 
   int64_t large_value = 3'147'483'647;
-  ASSERT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, 43,
-                                        "component2", 1, large_value));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
+                                                {43}, "component2", 1, large_value)
+                                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "component2", large_value,
                                             observation_store_.get(), update_recipient_.get()));
 }
@@ -223,8 +227,10 @@ TEST_F(LoggerTest, LogEventCountWithLargeCounts) {
 // event codes.
 TEST_F(LoggerTest, LogEventCountMultiDimension) {
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
-                                        std::vector<uint32_t>({}), "", 0, 303));
+  EXPECT_EQ(StatusCode::OK, logger_
+                                ->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
+                                                std::vector<uint32_t>({}), "", 0, 303)
+                                .error_code());
 
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kReadCacheHitsReadCacheHitCountsReportId,
@@ -235,14 +241,18 @@ TEST_F(LoggerTest, LogEventCountMultiDimension) {
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
-  // kInvalidArguments.
-  EXPECT_EQ(kInvalidArguments,
-            logger_->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
-                                   std::vector<uint32_t>({43, 44}), "", 0, 303));
+  // StatusCode::INVALID_ARGUMENT.
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
+                                std::vector<uint32_t>({43, 44}), "", 0, 303)
+                .error_code());
 
   // All good, expect OK.
-  EXPECT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
-                                        std::vector<uint32_t>({43}), "", 0, 303));
+  EXPECT_EQ(StatusCode::OK, logger_
+                                ->LogEventCount(testing::all_report_types::kReadCacheHitsMetricId,
+                                                std::vector<uint32_t>({43}), "", 0, 303)
+                                .error_code());
 
   expected_report_ids = {testing::all_report_types::kReadCacheHitsReadCacheHitCountsReportId,
                          testing::all_report_types::kReadCacheHitsReadCacheHitHistogramsReportId,
@@ -259,8 +269,10 @@ TEST_F(LoggerTest, LogElapsedTime) {
 
   // Use a zero event code when the metric does not have any metric dimensions
   // set. This is OK by convention. The zero will be ignored.
-  ASSERT_EQ(kOK, logger_->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId, 0,
-                                         "component4", 4004));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
+                                                 {0}, "component4", 4004)
+                                .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
                                             observation_store_.get(), update_recipient_.get()));
@@ -275,20 +287,26 @@ TEST_F(LoggerTest, LogElapsedTimeMultiDimension) {
 
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
-  ASSERT_EQ(kInvalidArguments,
-            logger_->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
-                                    std::vector<uint32_t>({44}), "component4", 4004));
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
+                                 std::vector<uint32_t>({44}), "component4", 4004)
+                .error_code());
 
   // Use a vector of length two even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
-  ASSERT_EQ(kInvalidArguments,
-            logger_->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
-                                    std::vector<uint32_t>({0, 0}), "component4", 4004));
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
+                                 std::vector<uint32_t>({0, 0}), "component4", 4004)
+                .error_code());
 
   // Use an empty vector of event codes when the metric does not have any metric
   // dimensions set. This is good.
-  ASSERT_EQ(kOK, logger_->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
-                                         std::vector<uint32_t>({}), "component4", 4004));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogElapsedTime(testing::all_report_types::kModuleLoadTimeMetricId,
+                                                 std::vector<uint32_t>({}), "component4", 4004)
+                                .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
                                             observation_store_.get(), update_recipient_.get()));
@@ -299,8 +317,11 @@ TEST_F(LoggerTest, LogFrameRate) {
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
-  ASSERT_EQ(kOK, logger_->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, 45,
-                                       "component5", 5.123));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {45},
+                               "component5", 5.123)
+                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component5", 5123,
                                             observation_store_.get(), update_recipient_.get()));
 }
@@ -312,22 +333,30 @@ TEST_F(LoggerTest, LogFrameRateMultiDimension) {
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId,
       testing::all_report_types::kLoginModuleFrameRateLoginModuleFrameRateHistogramReportId};
 
-  // Use no event codes when the metric has one dimension. Expect kOK.
-  ASSERT_EQ(kOK, logger_->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
-                                       std::vector<uint32_t>({}), "", 5.123));
+  // Use no event codes when the metric has one dimension. Expect StatusCode::OK.
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
+                               std::vector<uint32_t>({}), "", 5.123)
+                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
                                             observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
-  // kInvalidArguments.
-  ASSERT_EQ(kInvalidArguments,
-            logger_->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
-                                  std::vector<uint32_t>({45, 46}), "", 5.123));
+  // StatusCode::INVALID_ARGUMENT.
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
+                               std::vector<uint32_t>({45, 46}), "", 5.123)
+                .error_code());
 
   // All good
-  ASSERT_EQ(kOK, logger_->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
-                                       std::vector<uint32_t>({45}), "", 5.123));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
+                               std::vector<uint32_t>({45}), "", 5.123)
+                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
                                             observation_store_.get(), update_recipient_.get()));
 }
@@ -339,8 +368,11 @@ TEST_F(LoggerTest, LogMemoryUsage) {
       testing::all_report_types::kLedgerMemoryUsageLedgerMemoryUsageHistogramReportId};
 
   // The simple version of LogMemoryUsage() works, even though the metric has 2 dimensions.
-  ASSERT_EQ(kOK, logger_->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, 46,
-                                         "component6", 606));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId, {46},
+                                 "component6", 606)
+                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 46, "component6", 606,
                                             observation_store_.get(), update_recipient_.get()));
 }
@@ -352,30 +384,41 @@ TEST_F(LoggerTest, LogMemoryUsageMultiDimension) {
       testing::all_report_types::kLedgerMemoryUsageLedgerMemoryUsageAggregatedReportId,
       testing::all_report_types::kLedgerMemoryUsageLedgerMemoryUsageHistogramReportId};
 
-  // Use no event codes when the metric has two dimension. Expect kOK.
-  ASSERT_EQ(kOK, logger_->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
-                                         std::vector<uint32_t>({}), "component6", 606));
+  // Use no event codes when the metric has two dimension. Expect StatusCode::OK.
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                 std::vector<uint32_t>({}), "component6", 606)
+                .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "component6", 606,
                                             observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
 
-  // Use one event code when the metric has two dimension. Expect kOK.
-  ASSERT_EQ(kOK, logger_->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
-                                         std::vector<uint32_t>({45}), "component6", 606));
+  // Use one event code when the metric has two dimension. Expect StatusCode::OK.
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                 std::vector<uint32_t>({45}), "component6", 606)
+                .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45, "component6", 606,
                                             observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
 
   // Use three event codes when the metric has two dimension. Expect
-  // kInvalidArguments.
-  ASSERT_EQ(kInvalidArguments,
-            logger_->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
-                                    std::vector<uint32_t>({45, 46, 47}), "component6", 606));
+  // StatusCode::INVALID_ARGUMENT.
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                 std::vector<uint32_t>({45, 46, 47}), "component6", 606)
+                .error_code());
 
   // All good
-  ASSERT_EQ(kOK, logger_->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
-                                         std::vector<uint32_t>({1, 46}), "component6", 606));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogMemoryUsage(testing::all_report_types::kLedgerMemoryUsageMetricId,
+                                 std::vector<uint32_t>({1, 46}), "component6", 606)
+                .error_code());
   uint64_t expected_packed_event_code = (1) | (46 << 10);
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, expected_packed_event_code,
@@ -388,8 +431,11 @@ TEST_F(LoggerTest, LogIntHistogram) {
   std::vector<uint32_t> indices = {0, 1, 2, 3};
   std::vector<uint32_t> counts = {100, 101, 102, 103};
   auto histogram = testing::NewHistogram(indices, counts);
-  ASSERT_EQ(kOK, logger_->LogIntHistogram(testing::all_report_types::kFileSystemWriteTimesMetricId,
-                                          47, "component7", std::move(histogram)));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogIntHistogram(testing::all_report_types::kFileSystemWriteTimesMetricId, {47},
+                                  "component7", std::move(histogram))
+                .error_code());
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId;
@@ -409,8 +455,11 @@ TEST_F(LoggerTest, LogIntHistogram) {
 
 TEST_F(LoggerTest, LogOccurrence) {
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(kOK, logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
-                                        std::vector<uint32_t>({})));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                                std::vector<uint32_t>({}))
+                .error_code());
 
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
@@ -421,14 +470,19 @@ TEST_F(LoggerTest, LogOccurrence) {
   //                                           observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
 
-  // Use two event codes when the metric has one dimension. Expect kInvalidArguments.
-  EXPECT_EQ(kInvalidArguments,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
-                                   std::vector<uint32_t>({43, 44})));
+  // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                                std::vector<uint32_t>({43, 44}))
+                .error_code());
 
   // All good, expect OK.
-  EXPECT_EQ(kOK, logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
-                                        std::vector<uint32_t>({43})));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                                std::vector<uint32_t>({43}))
+                .error_code());
 
   expected_report_ids = {
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
@@ -441,8 +495,10 @@ TEST_F(LoggerTest, LogOccurrence) {
 
 TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_NE(kOK, logger_->LogOccurrence(100000 /* A metric id that doesn't exist */, 303,
-                                        std::vector<uint32_t>({})));
+  EXPECT_NE(StatusCode::OK, logger_
+                                ->LogOccurrence(100000 /* A metric id that doesn't exist */, 303,
+                                                std::vector<uint32_t>({}))
+                                .error_code());
 }
 
 TEST_F(LoggerTest, LogInteger) {
@@ -451,22 +507,30 @@ TEST_F(LoggerTest, LogInteger) {
       testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateHistogramReportId,
       testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRatePerDeviceReportId};
 
-  // Use no event codes when the metric has one dimension. Expect kOK.
-  ASSERT_EQ(kOK, logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId,
-                                     5123, std::vector<uint32_t>({})));
+  // Use no event codes when the metric has one dimension. Expect StatusCode::OK.
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
+                             std::vector<uint32_t>({}))
+                .error_code());
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
   //                                           observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
 
-  // Use two event codes when the metric has one dimension. Expect kInvalidArguments.
-  ASSERT_EQ(kInvalidArguments,
-            logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
-                                std::vector<uint32_t>({45, 46})));
+  // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
+                             std::vector<uint32_t>({45, 46}))
+                .error_code());
 
   // All good
-  ASSERT_EQ(kOK, logger_->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId,
-                                     5123, std::vector<uint32_t>({45})));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
+                             std::vector<uint32_t>({45}))
+                .error_code());
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
   //                                          observation_store_.get(), update_recipient_.get()));
@@ -476,9 +540,11 @@ TEST_F(LoggerTest, LogIntegerHistogram) {
   std::vector<uint32_t> indices = {0, 1, 2, 3};
   std::vector<uint32_t> counts = {100, 101, 102, 103};
   auto histogram = testing::NewHistogram(indices, counts);
-  ASSERT_EQ(
-      kOK, logger_->LogIntegerHistogram(testing::all_report_types::kNewFileSystemWriteTimesMetricId,
-                                        std::move(histogram), std::vector<uint32_t>({47})));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogIntegerHistogram(testing::all_report_types::kNewFileSystemWriteTimesMetricId,
+                                      std::move(histogram), std::vector<uint32_t>({47}))
+                .error_code());
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // Observation observation;
   // uint32_t expected_report_id =
@@ -503,18 +569,26 @@ TEST_F(LoggerTest, LogString) {
 
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
-  ASSERT_EQ(kInvalidArguments, logger_->LogString(testing::all_report_types::kNewComponentMetricId,
-                                                  "component4", std::vector<uint32_t>({44})));
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
+                            std::vector<uint32_t>({44}))
+                .error_code());
 
   // Use a vector of length two even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
-  ASSERT_EQ(kInvalidArguments, logger_->LogString(testing::all_report_types::kNewComponentMetricId,
-                                                  "component4", std::vector<uint32_t>({0, 0})));
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_
+                ->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
+                            std::vector<uint32_t>({0, 0}))
+                .error_code());
 
   // Use an empty vector of event codes when the metric does not have any metric
   // dimensions set. This is good.
-  ASSERT_EQ(kOK, logger_->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
-                                    std::vector<uint32_t>({})));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogString(testing::all_report_types::kNewComponentMetricId,
+                                            "component4", std::vector<uint32_t>({}))
+                                .error_code());
 
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
@@ -529,8 +603,10 @@ TEST_F(LoggerTest, LogCustomEvent) {
   std::vector<std::string> dimension_names = {"module", "number"};
   std::vector<CustomDimensionValue> values = {module_value, number_value};
   auto custom_event = testing::NewCustomEvent(dimension_names, values);
-  ASSERT_EQ(kOK, logger_->LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
-                                         std::move(custom_event)));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
+                                                 std::move(custom_event))
+                                .error_code());
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
@@ -551,9 +627,11 @@ TEST_F(LoggerTest, LogCustomEvent) {
 TEST_F(LoggerTest, LogSerializedCustomEvent) {
   std::string serialized_proto = "serialized proto";
   auto serialized_proto_ptr = std::make_unique<std::string>(serialized_proto);
-  ASSERT_EQ(kOK,
-            logger_->LogSerializedCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
-                                              std::move(serialized_proto_ptr)));
+  ASSERT_EQ(StatusCode::OK,
+            logger_
+                ->LogSerializedCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
+                                           std::move(serialized_proto_ptr))
+                .error_code());
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
@@ -568,9 +646,12 @@ TEST_F(LoggerTest, ReplaceEventOccurredWithOccurrence) {
                    testing::all_report_types::kExpectedAggregationParams);
 
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(kOK, logger_->LogEvent(
-                     testing::cobalt_1_1_migration::kEventOccurredOldMetricId,
-                     testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green));
+  EXPECT_EQ(
+      StatusCode::OK,
+      logger_
+          ->LogEvent(testing::cobalt_1_1_migration::kEventOccurredOldMetricId,
+                     testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green)
+          .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -594,12 +675,14 @@ TEST_F(LoggerTest, ReplaceEventCountWithOccurrence) {
                    testing::all_report_types::kExpectedAggregationParams);
 
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(kOK,
-            logger_->LogEventCount(
-                testing::cobalt_1_1_migration::kEventCountMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "", 0, 303));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogEventCount(
+                    testing::cobalt_1_1_migration::kEventCountMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "", 0, 303)
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -622,12 +705,14 @@ TEST_F(LoggerTest, ReplaceEventCountWithInteger) {
                    testing::all_report_types::kExpectedAggregationParams);
 
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(kOK,
-            logger_->LogEventCount(
-                testing::cobalt_1_1_migration::kBytesUploadedMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "", 0, 303));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogEventCount(
+                    testing::cobalt_1_1_migration::kBytesUploadedMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "", 0, 303)
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -650,12 +735,14 @@ TEST_F(LoggerTest, ReplaceEventCountWithString) {
                    testing::all_report_types::kExpectedAggregationParams);
 
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(kOK,
-            logger_->LogEventCount(
-                testing::cobalt_1_1_migration::kEventComponentCountMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "string_component", 0, 303));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogEventCount(
+                    testing::cobalt_1_1_migration::kEventComponentCountMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "string_component", 0, 303)
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -691,12 +778,14 @@ TEST_F(LoggerTest, ReplaceElapsedTimeWithInteger) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
-  EXPECT_EQ(kOK,
-            logger_->LogElapsedTime(
-                testing::cobalt_1_1_migration::kElapsedTimeMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "", 1023));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogElapsedTime(
+                    testing::cobalt_1_1_migration::kElapsedTimeMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "", 1023)
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -718,12 +807,14 @@ TEST_F(LoggerTest, ReplaceFrameRateWithInteger) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
-  EXPECT_EQ(kOK,
-            logger_->LogFrameRate(
-                testing::cobalt_1_1_migration::kFrameRateMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "", 59));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogFrameRate(
+                    testing::cobalt_1_1_migration::kFrameRateMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "", 59)
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -745,12 +836,14 @@ TEST_F(LoggerTest, ReplaceMemoryUsageWithInteger) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);
 
-  EXPECT_EQ(kOK,
-            logger_->LogMemoryUsage(
-                testing::cobalt_1_1_migration::kMemoryUsageMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "", 59));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogMemoryUsage(
+                    testing::cobalt_1_1_migration::kMemoryUsageMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "", 59)
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -775,12 +868,14 @@ TEST_F(LoggerTest, ReplaceIntHistogramWithIntegerHistogram) {
   std::vector<uint32_t> indices = {0, 1, 2, 3};
   std::vector<uint32_t> counts = {100, 101, 102, 103};
   auto histogram = testing::NewHistogram(indices, counts);
-  EXPECT_EQ(kOK,
-            logger_->LogIntHistogram(
-                testing::cobalt_1_1_migration::kIntHistogramMetricId,
-                std::vector<uint32_t>{
-                    testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
-                "", std::move(histogram)));
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogIntHistogram(
+                    testing::cobalt_1_1_migration::kIntHistogramMetricId,
+                    std::vector<uint32_t>{
+                        testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green},
+                    "", std::move(histogram))
+                .error_code());
 
   // Generate up until today
   GenerateAggregatedObservations(0);
@@ -819,19 +914,27 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
   auto expected_params = expected_aggregation_params_;
   // Log 2 occurrences of event code 0 for the DeviceBoots metric, which has 1
   // locally aggregated report and no immediate reports.
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kDeviceBootsMetricId, 0));
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kDeviceBootsMetricId, 0));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kDeviceBootsMetricId, 0).error_code());
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kDeviceBootsMetricId, 0).error_code());
   // Log 2 occurrences of distinct event codes for the FeaturesActive metric,
   // which has 1 locally aggregated report and no immediate reports.
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kFeaturesActiveMetricId, 0));
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kFeaturesActiveMetricId, 1));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kFeaturesActiveMetricId, 0).error_code());
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kFeaturesActiveMetricId, 1).error_code());
   // Log 2 event counts for event code 0, for distinct components, for the
   // SettingsChanged metric. This metric has 1 locally aggregated report and no
   // immediate reports.
-  ASSERT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kSettingsChangedMetricId, 0,
-                                        "component_A", 0, 10));
-  ASSERT_EQ(kOK, logger_->LogEventCount(testing::all_report_types::kSettingsChangedMetricId, 0,
-                                        "component_B", 0, 15));
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogEventCount(testing::all_report_types::kSettingsChangedMetricId,
+                                                {0}, "component_A", 0, 10)
+                                .error_code());
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogEventCount(testing::all_report_types::kSettingsChangedMetricId,
+                                                {0}, "component_B", 0, 15)
+                                .error_code());
   // Check that no immediate Observations were generated.
   std::vector<Observation> immediate_observations(0);
   std::vector<uint32_t> expected_immediate_report_ids = {};
@@ -857,20 +960,24 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
 
 TEST_F(LoggerTest, TestPausingLogging) {
   ASSERT_EQ(internal_logger_->call_count(), 0);
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   ASSERT_EQ(internal_logger_->call_count(), 2);
   logger_->PauseInternalLogging();
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   ASSERT_EQ(internal_logger_->call_count(), 2);
   logger_->ResumeInternalLogging();
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   ASSERT_EQ(internal_logger_->call_count(), 4);
 }
 
 // Tests the events are not sent to the UndatedEventManager.
 TEST_F(LoggerTest, AccurateClockEventsLogged) {
   validated_clock_->SetAccurate(true);
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that only an Observation is generated, no events are cached.
   CHECK_EQ(1, observation_store_->num_observations_added());
   CHECK_EQ(0, undated_event_manager_->NumSavedEvents());
@@ -879,7 +986,8 @@ TEST_F(LoggerTest, AccurateClockEventsLogged) {
 // Tests the diversion of events to the UndatedEventManager.
 TEST_F(LoggerTest, InaccurateClockEventsSaved) {
   validated_clock_->SetAccurate(false);
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that no immediate Observations were generated, and an event is cached.
   CHECK_EQ(0, observation_store_->num_observations_added());
   CHECK_EQ(1, undated_event_manager_->NumSavedEvents());
@@ -888,14 +996,16 @@ TEST_F(LoggerTest, InaccurateClockEventsSaved) {
 // Tests the diversion of events to the UndatedEventManager stops once the clock becomes accurate.
 TEST_F(LoggerTest, InaccurateClockEventsSavedOnlyWhileClockIsInaccurate) {
   validated_clock_->SetAccurate(false);
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that no immediate Observations were generated, and an event is cached.
   CHECK_EQ(0, observation_store_->num_observations_added());
   CHECK_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // Clock becomes accurate.
   validated_clock_->SetAccurate(true);
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that now Observations are generated, the one event is still cached.
   CHECK_EQ(1, observation_store_->num_observations_added());
   CHECK_EQ(1, undated_event_manager_->NumSavedEvents());
@@ -920,7 +1030,8 @@ TEST_F(LoggerTest, AlreadyDeletedRaceCondition) {
   validated_clock_->SetAccurate({false, true});
   // Delete the UndatedEventManager.
   undated_event_manager_.reset();
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that the immediate Observation was generated.
   CHECK_EQ(1, observation_store_->num_observations_added());
 }
@@ -931,7 +1042,8 @@ TEST_F(LoggerTest, AlreadyFlushedError) {
   validated_clock_->SetAccurate(false);
   IncrementingSystemClock system_clock;
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that one immediate Observation was generated, and no events are cached.
   CHECK_EQ(1, observation_store_->num_observations_added());
   CHECK_EQ(0, undated_event_manager_->NumSavedEvents());
@@ -944,7 +1056,8 @@ TEST_F(LoggerTest, ClockBecomesAccurateRaceCondition) {
   validated_clock_->SetAccurate({false, true});
   IncrementingSystemClock system_clock;
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that an immediate Observation is generated, and no events are cached after Flush.
   CHECK_EQ(1, observation_store_->num_observations_added());
   CHECK_EQ(0, undated_event_manager_->NumSavedEvents());
@@ -1009,7 +1122,8 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 
 // Tests the events are logged to the event loggers.
 TEST_F(NoValidatedClockLoggerTest, AccurateClockEventsLogged) {
-  ASSERT_EQ(kOK, logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42));
+  ASSERT_EQ(StatusCode::OK,
+            logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   // Check that an Observation is generated.
   CHECK_EQ(1, observation_store_->num_observations_added());
   // Verify a reasonable day index is generated by the logger's system clock.

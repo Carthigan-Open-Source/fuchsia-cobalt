@@ -37,7 +37,7 @@ UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator
   steady_clock_ = std::make_unique<util::SteadyClock>();
 }
 
-::cobalt::Status UndatedEventManager::Save(std::unique_ptr<EventRecord> event_record) {
+Status UndatedEventManager::Save(std::unique_ptr<EventRecord> event_record) {
   auto id =
       std::make_pair(event_record->metric()->customer_id(), event_record->metric()->project_id());
   std::unique_ptr<SavedEventRecord> saved_record = std::make_unique<SavedEventRecord>(
@@ -63,11 +63,11 @@ UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator
   lock->saved_records_.emplace_back(std::move(saved_record));
   lock->num_events_cached_[id] += 1;
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status UndatedEventManager::Flush(util::SystemClockInterface* system_clock,
-                                            InternalMetrics* internal_metrics) {
+Status UndatedEventManager::Flush(util::SystemClockInterface* system_clock,
+                                  InternalMetrics* internal_metrics) {
   // should no longer be incoming records to save as the clock is now accurate.
   auto lock = protected_saved_records_fields_.lock();
 
@@ -80,8 +80,8 @@ UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator
   while (!lock->saved_records_.empty()) {
     saved_record = std::move(lock->saved_records_.front());
     auto log_details = saved_record->event_record->GetLogDetails();
-    ::cobalt::Status result = FlushSavedRecord(
-        std::move(saved_record), lock->reference_system_time_, lock->reference_monotonic_time_);
+    Status result = FlushSavedRecord(std::move(saved_record), lock->reference_system_time_,
+                                     lock->reference_monotonic_time_);
     lock->saved_records_.pop_front();
     if (!result.ok()) {
       LOG_FIRST_N(ERROR, 10) << "Error " << result.error_message()
@@ -110,10 +110,10 @@ UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator
 
   lock->flushed = true;
 
-  return ::cobalt::Status::OK;
+  return Status::OkStatus();
 }
 
-::cobalt::Status UndatedEventManager::FlushSavedRecord(
+Status UndatedEventManager::FlushSavedRecord(
     std::unique_ptr<SavedEventRecord> saved_record,
     const std::chrono::system_clock::time_point& reference_system_time,
     const std::chrono::steady_clock::time_point& reference_monotonic_time) {
@@ -127,7 +127,7 @@ UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator
       local_aggregation_, observation_writer_, system_data_);
 
   if (event_logger == nullptr) {
-    return ::cobalt::Status(StatusCode::INVALID_ARGUMENT, "No event_logger found");
+    return Status(StatusCode::INVALID_ARGUMENT, "No event_logger found");
   }
   return event_logger->Log(std::move(saved_record->event_record), event_timestamp);
 }
