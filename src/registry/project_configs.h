@@ -73,9 +73,7 @@ class ProjectConfigs {
   // Returns the ReportDefinition for the metric with the given
   // (customer_id, project_id, metric_id, report_id), or nullptr if no such
   // report exists.
-  [[nodiscard]] const ReportDefinition* GetReportDefinition(uint32_t customer_id,
-                                                            uint32_t project_id, uint32_t metric_id,
-                                                            uint32_t report_id) const;
+  [[nodiscard]] const ReportDefinition* GetReportDefinition(lib::ReportIdentifier report) const;
 
   // Returns whether or not this instance of ProjectConfigs contains data for
   // exactly one project.
@@ -123,8 +121,7 @@ class ProjectConfigs {
 
   std::map<lib::MetricIdentifier, const MetricDefinition*> metrics_by_id_;
 
-  std::map<std::tuple<uint32_t, uint32_t, uint32_t, uint32_t>, const ReportDefinition*>
-      reports_by_id_;
+  std::map<lib::ReportIdentifier, const ReportDefinition*> reports_by_id_;
 
   bool is_single_project_;
   bool is_empty_;

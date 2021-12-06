@@ -87,7 +87,7 @@ class FakeCobaltService : public CobaltServiceInterface {
   [[nodiscard]] uint64_t num_observations_added() const override { return 0; }
 
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<lib::ReportSpec>& report_specs) const override {
+      const std::vector<lib::ReportIdentifier>& report_specs) const override {
     return {};
   }
 

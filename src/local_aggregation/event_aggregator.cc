@@ -13,6 +13,7 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/proto_util.h"
 #include "src/lib/util/status_builder.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/packed_event_codes.h"
 
 namespace cobalt::local_aggregation {
@@ -90,9 +91,8 @@ Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id, const EventRec
         .WithContexts(event_record)
         .Build();
   }
-  const MetricDefinition* metric = event_record.metric();
-  return aggregate_store_->SetActive(metric->customer_id(), metric->project_id(), metric->id(),
-                                     report_id, event->event_occurred_event().event_code(),
+  return aggregate_store_->SetActive(event_record.MetricIdentifier().ForReport(report_id),
+                                     event->event_occurred_event().event_code(),
                                      event->day_index());
 }
 
@@ -105,13 +105,12 @@ Status EventAggregator::AddEventCountEvent(uint32_t report_id, const EventRecord
         .Build();
   }
 
-  const MetricDefinition* metric = event_record.metric();
   const EventCountEvent& event_count_event = event->event_count_event();
 
   return aggregate_store_->UpdateNumericAggregate(
-      metric->customer_id(), metric->project_id(), metric->id(), report_id,
-      event_count_event.component(), config::PackEventCodes(event_count_event.event_code()),
-      event->day_index(), event_count_event.count());
+      event_record.MetricIdentifier().ForReport(report_id), event_count_event.component(),
+      config::PackEventCodes(event_count_event.event_code()), event->day_index(),
+      event_count_event.count());
 }
 
 Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id, const EventRecord& event_record) {
@@ -123,13 +122,12 @@ Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id, const EventRecor
         .Build();
   }
 
-  const MetricDefinition* metric = event_record.metric();
   const ElapsedTimeEvent& elapsed_time_event = event->elapsed_time_event();
 
   return aggregate_store_->UpdateNumericAggregate(
-      metric->customer_id(), metric->project_id(), metric->id(), report_id,
-      elapsed_time_event.component(), config::PackEventCodes(elapsed_time_event.event_code()),
-      event->day_index(), elapsed_time_event.elapsed_micros());
+      event_record.MetricIdentifier().ForReport(report_id), elapsed_time_event.component(),
+      config::PackEventCodes(elapsed_time_event.event_code()), event->day_index(),
+      elapsed_time_event.elapsed_micros());
 }
 
 Status EventAggregator::AddFrameRateEvent(uint32_t report_id, const EventRecord& event_record) {
@@ -140,13 +138,12 @@ Status EventAggregator::AddFrameRateEvent(uint32_t report_id, const EventRecord&
         .WithContexts(event_record)
         .Build();
   }
-  const MetricDefinition* metric = event_record.metric();
   const FrameRateEvent& frame_rate_event = event->frame_rate_event();
 
   return aggregate_store_->UpdateNumericAggregate(
-      metric->customer_id(), metric->project_id(), metric->id(), report_id,
-      frame_rate_event.component(), config::PackEventCodes(frame_rate_event.event_code()),
-      event->day_index(), frame_rate_event.frames_per_1000_seconds());
+      event_record.MetricIdentifier().ForReport(report_id), frame_rate_event.component(),
+      config::PackEventCodes(frame_rate_event.event_code()), event->day_index(),
+      frame_rate_event.frames_per_1000_seconds());
 }
 
 Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id, const EventRecord& event_record) {
@@ -158,12 +155,11 @@ Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id, const EventRecor
         .Build();
   }
 
-  const MetricDefinition* metric = event_record.metric();
   const MemoryUsageEvent& memory_usage_event = event->memory_usage_event();
 
   return aggregate_store_->UpdateNumericAggregate(
-      metric->customer_id(), metric->project_id(), metric->id(), report_id,
-      memory_usage_event.component(), config::PackEventCodes(memory_usage_event.event_code()),
-      event->day_index(), memory_usage_event.bytes());
+      event_record.MetricIdentifier().ForReport(report_id), memory_usage_event.component(),
+      config::PackEventCodes(memory_usage_event.event_code()), event->day_index(),
+      memory_usage_event.bytes());
 }
 }  // namespace cobalt::local_aggregation

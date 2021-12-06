@@ -17,6 +17,7 @@
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/status.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 #include "src/registry/aggregation_window.pb.h"
 #include "src/registry/packed_event_codes.h"
@@ -38,14 +39,12 @@ namespace {
 
 // Populates a ReportAggregationKey proto message and then populates a string
 // with the base64 encoding of the serialized proto.
-// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-bool PopulateReportKey(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                       uint32_t report_id, std::string* key) {
+bool PopulateReportKey(lib::ReportIdentifier report, std::string* key) {
   ReportAggregationKey key_data;
-  key_data.set_customer_id(customer_id);
-  key_data.set_project_id(project_id);
-  key_data.set_metric_id(metric_id);
-  key_data.set_report_id(report_id);
+  key_data.set_customer_id(report.customer_id());
+  key_data.set_project_id(report.project_id());
+  key_data.set_metric_id(report.metric_id());
+  key_data.set_report_id(report.report_id());
   return SerializeToBase64(key_data, key);
 }
 
@@ -253,8 +252,8 @@ Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_con
     return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location)
         .WithContexts(report, metric, project_context);
   };
-  if (!PopulateReportKey(project_context.project().customer_id(),
-                         project_context.project().project_id(), metric.id(), report.id(), &key)) {
+  if (!PopulateReportKey(project_context.Identifier().ForMetric(metric.id()).ForReport(report.id()),
+                         &key)) {
     return err("Could not populate report key").Build();
   }
   ReportAggregates report_aggregates;
@@ -277,25 +276,21 @@ Status AggregateStore::MaybeInsertReportConfig(const ProjectContext& project_con
 }
 
 Status AggregateStore::SetActive(
-    uint32_t customer_id, uint32_t project_id,
+    lib::ReportIdentifier report,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    uint32_t metric_id, uint32_t report_id, uint64_t event_code, uint32_t day_index) {
+    uint64_t event_code, uint32_t day_index) {
   if (is_disabled_) {
     return Status::OkStatus();
   }
   std::string key;
-  if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &key)) {
+  if (!PopulateReportKey(report, &key)) {
     return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, "Could not populate report key")
         .Build();
   }
 
   auto err = [&](const std::string& msg,
                  util::SourceLocation location = util::SourceLocation::current()) {
-    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location)
-        .WithContext("ReportId", report_id)
-        .WithContext("MetricId", metric_id)
-        .WithContext("ProjectId", project_id)
-        .WithContext("CustomerId", customer_id);
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location).WithContexts(report);
   };
 
   auto locked = protected_aggregate_store_.lock();
@@ -317,8 +312,7 @@ Status AggregateStore::SetActive(
 }
 
 Status AggregateStore::UpdateNumericAggregate(
-    uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
-    const std::string& component,
+    lib::ReportIdentifier report, const std::string& component,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint64_t event_code, uint32_t day_index, int64_t value) {
   if (is_disabled_) {
@@ -326,14 +320,10 @@ Status AggregateStore::UpdateNumericAggregate(
   }
   auto err = [&](const std::string& msg,
                  util::SourceLocation location = util::SourceLocation::current()) {
-    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location)
-        .WithContext("ReportId", report_id)
-        .WithContext("MetricId", metric_id)
-        .WithContext("ProjectId", project_id)
-        .WithContext("CustomerId", customer_id);
+    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT, msg, location).WithContexts(report);
   };
   std::string report_key;
-  if (!PopulateReportKey(customer_id, project_id, metric_id, report_id, &report_key)) {
+  if (!PopulateReportKey(report, &report_key)) {
     return err("Could not populate report key").LogError().Build();
   }
 

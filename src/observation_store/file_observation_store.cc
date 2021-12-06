@@ -14,6 +14,7 @@
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
 #include "src/observation_store/observation_store_internal.pb.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/tracing.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
@@ -97,7 +98,6 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
   }
 
   auto metadata_str = metadata->SerializeAsString();
-  auto report_id = metadata->report_id();
 
   if (obs_size > max_bytes_per_observation_) {
     std::stringstream err;
@@ -174,10 +174,7 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
                                           static_cast<int64_t>(estimated_new_byte_count),
                                           static_cast<int64_t>(max_bytes_total_));
   }
-  num_obs_per_report_[{.customer_id = metadata->customer_id(),
-                       .project_id = metadata->project_id(),
-                       .metric_id = metadata->metric_id(),
-                       .report_id = report_id}]++;
+  num_obs_per_report_[lib::ReportIdentifier(*metadata)]++;
   internal_metrics_->BytesStored(logger::PerProjectBytesStoredMetricDimensionStatus::Succeeded,
                                  obs_size, metadata->customer_id(), metadata->project_id());
   // Cannot cause a loop, since TrackDiskUsage is handled asynchronously.

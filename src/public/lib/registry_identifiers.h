@@ -7,19 +7,30 @@
 
 #include <stdint.h>
 
+#include <string>
+#include <tuple>
+
 #include "src/lib/util/status_builder.h"
+#include "src/pb/observation_batch.pb.h"
+#include "src/registry/metric_definition.pb.h"
 #include "src/registry/project.pb.h"
 
 namespace cobalt::lib {
 
 class ProjectIdentifier;
 class MetricIdentifier;
+class ReportIdentifier;
+
 class CustomerIdentifier {
  public:
   explicit CustomerIdentifier(uint32_t customer_id) : customer_id_(customer_id) {}
 
   // Conversion constructors
   explicit CustomerIdentifier(const Project& project) : customer_id_(project.customer_id()) {}
+  explicit CustomerIdentifier(const ObservationMetadata& metadata)
+      : customer_id_(metadata.customer_id()) {}
+  explicit CustomerIdentifier(const MetricDefinition& metric)
+      : customer_id_(metric.customer_id()) {}
 
   // Builder-style ProjectIdentifier constructor.
   [[nodiscard]] ProjectIdentifier ForProject(uint32_t project_id) const&;
@@ -47,6 +58,10 @@ class ProjectIdentifier {
   // Conversion contstructors
   explicit ProjectIdentifier(const Project& project)
       : customer_(project), project_id_(project.project_id()) {}
+  explicit ProjectIdentifier(const ObservationMetadata& metadata)
+      : customer_(metadata), project_id_(metadata.project_id()) {}
+  explicit ProjectIdentifier(const MetricDefinition& metric)
+      : customer_(metric), project_id_(metric.project_id()) {}
 
   // Builder-style MetricIdentifier constructor.
   [[nodiscard]] MetricIdentifier ForMetric(uint32_t metric_id) const&;
@@ -78,6 +93,16 @@ class MetricIdentifier {
   MetricIdentifier(ProjectIdentifier project, uint32_t metric_id)
       : project_(project), metric_id_(metric_id) {}
 
+  // Conversion constructors
+  explicit MetricIdentifier(const ObservationMetadata& metadata)
+      : project_(metadata), metric_id_(metadata.metric_id()) {}
+  explicit MetricIdentifier(const MetricDefinition& metric)
+      : project_(metric), metric_id_(metric.id()) {}
+
+  // Builder-style ReportIdentifier constructor.
+  [[nodiscard]] ReportIdentifier ForReport(uint32_t report_id) const&;
+  [[nodiscard]] ReportIdentifier ForReport(uint32_t report_id) &&;
+
   [[nodiscard]] uint32_t customer_id() const { return project_.customer_id(); }
   [[nodiscard]] uint32_t project_id() const { return project_.project_id(); }
   [[nodiscard]] const ProjectIdentifier& project() const { return project_; }
@@ -101,6 +126,39 @@ class MetricIdentifier {
   uint32_t metric_id_;
 };
 
+class ReportIdentifier {
+ public:
+  ReportIdentifier(MetricIdentifier metric, uint32_t report_id)
+      : metric_(metric), report_id_(report_id) {}
+
+  // Conversion constructors.
+  explicit ReportIdentifier(const ObservationMetadata& metadata)
+      : metric_(metadata), report_id_(metadata.report_id()) {}
+
+  [[nodiscard]] uint32_t customer_id() const { return metric_.customer_id(); }
+  [[nodiscard]] uint32_t project_id() const { return metric_.project_id(); }
+  [[nodiscard]] uint32_t metric_id() const { return metric_.metric_id(); }
+  [[nodiscard]] const MetricIdentifier& metric() const { return metric_; }
+  [[nodiscard]] uint32_t report_id() const { return report_id_; }
+
+  // Utility methods.
+  bool operator<(const ReportIdentifier& o) const {
+    return std::tuple(customer_id(), project_id(), metric_id(), report_id_) <
+           std::tuple(o.customer_id(), o.project_id(), o.metric_id(), o.report_id_);
+  }
+  [[nodiscard]] std::string ToString() const {
+    return metric_.ToString() + "-" + std::to_string(report_id_);
+  }
+  friend std::ostream& operator<<(std::ostream& os, const ReportIdentifier& report) {
+    os << report.ToString();
+    return os;
+  }
+
+ private:
+  MetricIdentifier metric_;
+  uint32_t report_id_;
+};
+
 }  // namespace cobalt::lib
 
 namespace cobalt::util {
@@ -120,6 +178,7 @@ namespace cobalt::util {
 ID_FORMATTER(lib::CustomerIdentifier, "Customer");
 ID_FORMATTER(lib::ProjectIdentifier, "Project");
 ID_FORMATTER(lib::MetricIdentifier, "Metric");
+ID_FORMATTER(lib::ReportIdentifier, "Report");
 
 }  // namespace cobalt::util
 

@@ -75,7 +75,10 @@ source_set("event_aggregator") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
-  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
+  deps = [
+    "$cobalt_root/src/lib/util:status_builder",
+    "$cobalt_root/src/public/lib:registry_identifiers",
+  ]
   public_deps = [
     ":aggregate_store",
     "$cobalt_root/src:logging",
@@ -102,7 +105,10 @@ source_set("aggregate_store") {
     "$cobalt_root/src/registry:proto_config",
   ]
 
-  deps = [ "$cobalt_root/src/lib/util:status_builder" ]
+  deps = [
+    "$cobalt_root/src/lib/util:status_builder",
+    "$cobalt_root/src/public/lib:registry_identifiers",
+  ]
   public_deps = [
     ":aggregation_utils",
     ":cobalt_local_aggregation_proto",
@@ -164,6 +170,7 @@ source_set("aggregate_store_test") {
     "$cobalt_root/src/logger:logger_test_utils",
     "$cobalt_root/src/logger:testing_constants",
     "$cobalt_root/src/pb:metadata_builder",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/system_data:fake_system_data",
     "test_utils:test_event_aggregator_mgr",
     "//third_party/googletest:gtest",

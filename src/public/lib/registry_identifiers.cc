@@ -22,4 +22,12 @@ MetricIdentifier ProjectIdentifier::ForMetric(uint32_t metric_id) && {
   return MetricIdentifier(*this, metric_id);
 }
 
+ReportIdentifier MetricIdentifier::ForReport(uint32_t report_id) const& {
+  return ReportIdentifier(*this, report_id);
+}
+
+ReportIdentifier MetricIdentifier::ForReport(uint32_t report_id) && {
+  return ReportIdentifier(*this, report_id);
+}
+
 }  // namespace cobalt::lib

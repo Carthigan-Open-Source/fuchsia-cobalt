@@ -7,6 +7,7 @@
 
 #include <map>
 
+#include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/report_spec.h"
 #include "src/public/lib/status.h"
 
@@ -21,7 +22,7 @@ class DiagnosticsInterface {
   // Called when Cobalt finishes an attempt to send observations to the server.
   //
   // |status| is the result of the attempt.
-  virtual void SentObservationResult(const cobalt::Status& status) = 0;
+  virtual void SentObservationResult(const Status& status) = 0;
 
   // Called when the Cobalt local Observation Store is updated.
   //
@@ -29,6 +30,20 @@ class DiagnosticsInterface {
   virtual void ObservationStoreUpdated(
       const std::map<lib::ReportSpec, uint64_t>& num_obs_per_report, int64_t store_byte_count,
       int64_t max_store_bytes) = 0;
+
+  void ObservationStoreUpdated(const std::map<lib::ReportIdentifier, uint64_t>& num_obs_per_report,
+                               int64_t store_byte_count, int64_t max_store_bytes) {
+    std::map<lib::ReportSpec, uint64_t> map;
+    for (const auto& [key, value] : num_obs_per_report) {
+      map[{
+          .customer_id = key.customer_id(),
+          .project_id = key.project_id(),
+          .metric_id = key.metric_id(),
+          .report_id = key.report_id(),
+      }] = value;
+    }
+    ObservationStoreUpdated(map, store_byte_count, max_store_bytes);
+  }
 
   // Logged for every call to Logger along with which method was called and the project
   // that called it.

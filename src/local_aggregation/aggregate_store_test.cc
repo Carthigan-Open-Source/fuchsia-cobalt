@@ -26,6 +26,7 @@
 #include "src/logger/testing_constants.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/packed_event_codes.h"
 #include "src/registry/project_configs.h"
 #include "src/system_data/fake_system_data.h"
@@ -82,6 +83,10 @@ constexpr uint32_t kTestCustomerId = 34;
 constexpr uint32_t kTestProjectId = 123;
 constexpr uint32_t kTestMetricId = 1;
 constexpr uint32_t kTestReportId = 3;
+const lib::ReportIdentifier kTestReportIdentifier = lib::CustomerIdentifier(kTestCustomerId)
+                                                        .ForProject(kTestProjectId)
+                                                        .ForMetric(kTestMetricId)
+                                                        .ForReport(kTestReportId);
 constexpr uint64_t kTestEventCode = 1;
 constexpr uint32_t kTestDayIndex = 56;
 
@@ -109,70 +114,65 @@ std::unique_ptr<ProjectContext> GetProjectContextFor(const MetricDefinition& met
                                           std::move(project_config));
 }
 
-MetricDefinition GetMetricWithId(uint32_t customer_id, uint32_t project_id, uint32_t metric_id) {
+MetricDefinition GetMetricWithId(lib::MetricIdentifier metric) {
   MetricDefinition metric_definition;
   metric_definition.set_metric_name("test_metric");
-  metric_definition.set_id(metric_id);
-  metric_definition.set_customer_id(customer_id);
-  metric_definition.set_project_id(project_id);
+  metric_definition.set_id(metric.metric_id());
+  metric_definition.set_customer_id(metric.customer_id());
+  metric_definition.set_project_id(metric.project_id());
   return metric_definition;
 }
 
-MetricDefinition GetEventOccurredMetric(uint32_t customer_id, uint32_t project_id,
-                                        uint32_t metric_id) {
-  MetricDefinition metric_definition = GetMetricWithId(customer_id, project_id, metric_id);
+MetricDefinition GetEventOccurredMetric(lib::MetricIdentifier metric_id) {
+  MetricDefinition metric_definition = GetMetricWithId(metric_id);
   metric_definition.set_metric_type(MetricDefinition::EVENT_OCCURRED);
   return metric_definition;
 }
 
-MetricDefinition GetEventCountMetric(uint32_t customer_id, uint32_t project_id,
-                                     uint32_t metric_id) {
-  MetricDefinition metric_definition = GetMetricWithId(customer_id, project_id, metric_id);
+MetricDefinition GetEventCountMetric(lib::MetricIdentifier metric_id) {
+  MetricDefinition metric_definition = GetMetricWithId(metric_id);
   metric_definition.set_metric_type(MetricDefinition::EVENT_COUNT);
   return metric_definition;
 }
 
-std::tuple<MetricDefinition, ReportDefinition> GetUniqueActivesMetricAndReport(uint32_t customer_id,
-                                                                               uint32_t project_id,
-                                                                               uint32_t metric_id,
-                                                                               uint32_t report_id) {
+std::tuple<MetricDefinition, ReportDefinition> GetUniqueActivesMetricAndReport(
+    lib::ReportIdentifier report_id) {
   ReportDefinition report_definition;
   report_definition.set_report_name("test_unique_actives_report");
-  report_definition.set_id(report_id);
+  report_definition.set_id(report_id.report_id());
   report_definition.set_report_type(ReportDefinition::UNIQUE_N_DAY_ACTIVES);
   *report_definition.add_aggregation_window() = MakeDayWindow(1);
 
-  MetricDefinition metric_definition = GetEventOccurredMetric(customer_id, project_id, metric_id);
+  MetricDefinition metric_definition = GetEventOccurredMetric(report_id.metric());
   *metric_definition.add_reports() = report_definition;
 
   return std::make_tuple(metric_definition, report_definition);
 }
 
 std::tuple<MetricDefinition, ReportDefinition> GetPerDeviceNumericStatsMetricAndReport(
-    uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
-    ReportDefinition::OnDeviceAggregationType aggregation_type) {
+    lib::ReportIdentifier report_id, ReportDefinition::OnDeviceAggregationType aggregation_type) {
   ReportDefinition report_definition;
   report_definition.set_report_name("test_per_device_numeric_stats_report");
-  report_definition.set_id(report_id);
+  report_definition.set_id(report_id.report_id());
   report_definition.set_report_type(ReportDefinition::PER_DEVICE_NUMERIC_STATS);
   report_definition.set_aggregation_type(aggregation_type);
   *report_definition.add_aggregation_window() = MakeDayWindow(1);
 
-  MetricDefinition metric_definition = GetEventCountMetric(customer_id, project_id, metric_id);
+  MetricDefinition metric_definition = GetEventCountMetric(report_id.metric());
   *metric_definition.add_reports() = report_definition;
 
   return std::make_tuple(metric_definition, report_definition);
 }
 
 std::tuple<MetricDefinition, ReportDefinition> GetNotLocallyAggregatedMetricAndReport(
-    uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id) {
+    lib::ReportIdentifier report) {
   ReportDefinition report_definition;
   report_definition.set_report_name("test_report");
-  report_definition.set_id(report_id);
+  report_definition.set_id(report.report_id());
   report_definition.set_report_type(ReportDefinition::SIMPLE_OCCURRENCE_COUNT);
   *report_definition.add_aggregation_window() = MakeDayWindow(1);
 
-  MetricDefinition metric_definition = GetEventOccurredMetric(customer_id, project_id, metric_id);
+  MetricDefinition metric_definition = GetEventOccurredMetric(report.metric());
   *metric_definition.add_reports() = report_definition;
 
   return std::make_tuple(metric_definition, report_definition);
@@ -278,28 +278,26 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
                                                                          final_day_index_local);
   }
 
-  bool IsReportInStore(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                       uint32_t report_id) {
+  bool IsReportInStore(lib::ReportIdentifier report) {
     std::string key;
     ReportAggregationKey key_data;
-    key_data.set_customer_id(customer_id);
-    key_data.set_project_id(project_id);
-    key_data.set_metric_id(metric_id);
-    key_data.set_report_id(report_id);
+    key_data.set_customer_id(report.customer_id());
+    key_data.set_project_id(report.project_id());
+    key_data.set_metric_id(report.metric_id());
+    key_data.set_report_id(report.report_id());
     SerializeToBase64(key_data, &key);
 
     auto locked = event_aggregator_mgr_->aggregate_store_->protected_aggregate_store_.lock();
     return locked->local_aggregate_store.by_report_key().count(key) > 0;
   }
 
-  bool IsActive(uint32_t customer_id, uint32_t project_id, uint32_t metric_id, uint32_t report_id,
-                uint64_t event_code, uint32_t day_index) {
+  bool IsActive(lib::ReportIdentifier report, uint64_t event_code, uint32_t day_index) {
     std::string key;
     ReportAggregationKey key_data;
-    key_data.set_customer_id(customer_id);
-    key_data.set_project_id(project_id);
-    key_data.set_metric_id(metric_id);
-    key_data.set_report_id(report_id);
+    key_data.set_customer_id(report.customer_id());
+    key_data.set_project_id(report.project_id());
+    key_data.set_metric_id(report.metric_id());
+    key_data.set_report_id(report.report_id());
     SerializeToBase64(key_data, &key);
 
     auto locked = event_aggregator_mgr_->aggregate_store_->protected_aggregate_store_.lock();
@@ -323,15 +321,14 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     return by_day_index->second.activity_daily_aggregate().activity_indicator();
   }
 
-  std::optional<int64_t> GetValue(uint32_t customer_id, uint32_t project_id, uint32_t metric_id,
-                                  uint32_t report_id, const std::string& component,
+  std::optional<int64_t> GetValue(lib::ReportIdentifier report, const std::string& component,
                                   uint64_t event_code, uint32_t day_index) {
     std::string key;
     ReportAggregationKey key_data;
-    key_data.set_customer_id(customer_id);
-    key_data.set_project_id(project_id);
-    key_data.set_metric_id(metric_id);
-    key_data.set_report_id(report_id);
+    key_data.set_customer_id(report.customer_id());
+    key_data.set_project_id(report.project_id());
+    key_data.set_metric_id(report.metric_id());
+    key_data.set_report_id(report.report_id());
     SerializeToBase64(key_data, &key);
 
     auto locked = event_aggregator_mgr_->aggregate_store_->protected_aggregate_store_.lock();
@@ -1131,41 +1128,38 @@ TEST_F(AggregateStoreTest, MaybeUpgradeObservationHistoryStoreUnsupported) {
 
 // MaybeInsertReportConfig successfully updates the store.
 TEST_F(AggregateStoreTest, MaybeInsertReportConfig) {
-  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestCustomerId, kTestProjectId,
-                                                          kTestMetricId, kTestReportId);
+  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestReportIdentifier);
   auto project_context = GetProjectContextFor(metric);
 
-  EXPECT_FALSE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
+  EXPECT_FALSE(IsReportInStore(kTestReportIdentifier));
   ASSERT_EQ(
       StatusCode::OK,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
-  EXPECT_TRUE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
+  EXPECT_TRUE(IsReportInStore(kTestReportIdentifier));
 }
 
 // MaybeInsertReportConfig returns kOK when the same config is inserted twice.
 TEST_F(AggregateStoreTest, MaybeInsertReportConfigTwice) {
-  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestCustomerId, kTestProjectId,
-                                                          kTestMetricId, kTestReportId);
+  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestReportIdentifier);
   auto project_context = GetProjectContextFor(metric);
 
-  EXPECT_FALSE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
+  EXPECT_FALSE(IsReportInStore(kTestReportIdentifier));
   ASSERT_EQ(
       StatusCode::OK,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
   ASSERT_EQ(
       StatusCode::OK,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
-  EXPECT_TRUE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
+  EXPECT_TRUE(IsReportInStore(kTestReportIdentifier));
 }
 
 // MaybeInsertReportConfig fails due to the fact that the given report does not have an
 // aggregation window.
 TEST_F(AggregateStoreTest, MaybeInsertReportConfigFail) {
-  auto [metric, report] = GetNotLocallyAggregatedMetricAndReport(kTestCustomerId, kTestProjectId,
-                                                                 kTestMetricId, kTestReportId);
+  auto [metric, report] = GetNotLocallyAggregatedMetricAndReport(kTestReportIdentifier);
   auto project_context = GetProjectContextFor(metric);
 
-  EXPECT_FALSE(IsReportInStore(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId));
+  EXPECT_FALSE(IsReportInStore(kTestReportIdentifier));
   ASSERT_EQ(
       StatusCode::INVALID_ARGUMENT,
       GetAggregateStore()->MaybeInsertReportConfig(*project_context, metric, report).error_code());
@@ -1173,53 +1167,43 @@ TEST_F(AggregateStoreTest, MaybeInsertReportConfigFail) {
 
 // The Aggregate store sets the record for an event to active using SetActive.
 TEST_F(AggregateStoreTest, SetActive) {
-  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestCustomerId, kTestProjectId,
-                                                          kTestMetricId, kTestReportId);
+  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestReportIdentifier);
   auto project_context = GetProjectContextFor(metric);
 
   EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
                                 ->UpdateAggregationConfigs(*project_context)
                                 .error_code());
 
-  EXPECT_FALSE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                        kTestEventCode, kTestDayIndex));
+  EXPECT_FALSE(IsActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex));
   ASSERT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                            kTestReportId, kTestEventCode, kTestDayIndex)
+                                ->SetActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex)
                                 .error_code());
-  EXPECT_TRUE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                       kTestEventCode, kTestDayIndex));
+  EXPECT_TRUE(IsActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex));
 }
 
 // SetActive returns kOK when the same config is inserted twice.
 TEST_F(AggregateStoreTest, SetActiveTwice) {
-  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestCustomerId, kTestProjectId,
-                                                          kTestMetricId, kTestReportId);
+  auto [metric, report] = GetUniqueActivesMetricAndReport(kTestReportIdentifier);
   auto project_context = GetProjectContextFor(metric);
 
   EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
                                 ->UpdateAggregationConfigs(*project_context)
                                 .error_code());
-  EXPECT_FALSE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                        kTestEventCode, kTestDayIndex));
+  EXPECT_FALSE(IsActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex));
 
   ASSERT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                            kTestReportId, kTestEventCode, kTestDayIndex)
+                                ->SetActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex)
                                 .error_code());
   ASSERT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                            kTestReportId, kTestEventCode, kTestDayIndex)
+                                ->SetActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex)
                                 .error_code());
-  EXPECT_TRUE(IsActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                       kTestEventCode, kTestDayIndex));
+  EXPECT_TRUE(IsActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex));
 }
 
 // SetActive fails due to the fact that UpdateAggregationConfigs was not called for the given
 // report does not have an aggregation.
 TEST_F(AggregateStoreTest, SetActiveFail) {
-  auto [metric, report] = GetNotLocallyAggregatedMetricAndReport(kTestCustomerId, kTestProjectId,
-                                                                 kTestMetricId, kTestReportId);
+  auto [metric, report] = GetNotLocallyAggregatedMetricAndReport(kTestReportIdentifier);
   auto project_context = GetProjectContextFor(metric);
 
   EXPECT_EQ(StatusCode::OK, event_aggregator_mgr_->GetEventAggregator()
@@ -1227,16 +1211,15 @@ TEST_F(AggregateStoreTest, SetActiveFail) {
                                 .error_code());
   ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             GetAggregateStore()
-                ->SetActive(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                            kTestEventCode, kTestDayIndex)
+                ->SetActive(kTestReportIdentifier, kTestEventCode, kTestDayIndex)
                 .error_code());
 }
 
 // The Aggregate store updates the local store with the sum of two values when the aggregation is
 // of type SUM.
 TEST_F(AggregateStoreTest, UpdateAggregationSUM) {
-  auto [metric, report] = GetPerDeviceNumericStatsMetricAndReport(
-      kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, ReportDefinition::SUM);
+  auto [metric, report] =
+      GetPerDeviceNumericStatsMetricAndReport(kTestReportIdentifier, ReportDefinition::SUM);
   auto project_context = GetProjectContextFor(metric);
 
   const int64_t kFirstValue = 3;
@@ -1247,26 +1230,23 @@ TEST_F(AggregateStoreTest, UpdateAggregationSUM) {
                                 .error_code());
 
   EXPECT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId,
-                                                         kTestMetricId, kTestReportId, "",
-                                                         kTestEventCode, kTestDayIndex, kFirstValue)
+                                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode,
+                                                         kTestDayIndex, kFirstValue)
                                 .error_code());
-  EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
-                                  kTestEventCode, kTestDayIndex));
+  EXPECT_EQ(kFirstValue, GetValue(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex));
   EXPECT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->UpdateNumericAggregate(
-                                    kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                    "", kTestEventCode, kTestDayIndex, kSecondValue)
+                                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode,
+                                                         kTestDayIndex, kSecondValue)
                                 .error_code());
-  EXPECT_EQ(kSecondValue + kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId,
-                                                 kTestReportId, "", kTestEventCode, kTestDayIndex));
+  EXPECT_EQ(kSecondValue + kFirstValue,
+            GetValue(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex));
 }
 
 // The Aggregate store updates the local store with the sum of two values when the aggregation is
 // of type MAX.
 TEST_F(AggregateStoreTest, UpdateAggregationMAX) {
-  auto [metric, report] = GetPerDeviceNumericStatsMetricAndReport(
-      kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, ReportDefinition::MAX);
+  auto [metric, report] =
+      GetPerDeviceNumericStatsMetricAndReport(kTestReportIdentifier, ReportDefinition::MAX);
   auto project_context = GetProjectContextFor(metric);
 
   const int64_t kFirstValue = 3;
@@ -1277,25 +1257,21 @@ TEST_F(AggregateStoreTest, UpdateAggregationMAX) {
                                 .error_code());
 
   EXPECT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId,
-                                                         kTestMetricId, kTestReportId, "",
-                                                         kTestEventCode, kTestDayIndex, kFirstValue)
+                                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode,
+                                                         kTestDayIndex, kFirstValue)
                                 .error_code());
-  EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
-                                  kTestEventCode, kTestDayIndex));
+  EXPECT_EQ(kFirstValue, GetValue(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex));
   EXPECT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->UpdateNumericAggregate(
-                                    kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                    "", kTestEventCode, kTestDayIndex, kSecondValue)
+                                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode,
+                                                         kTestDayIndex, kSecondValue)
                                 .error_code());
-  EXPECT_EQ(kSecondValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex));
+  EXPECT_EQ(kSecondValue, GetValue(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex));
 }
 // The Aggregate store updates the local store with the sum of two values when the aggregation is
 // of type MIN.
 TEST_F(AggregateStoreTest, UpdateAggregationMIN) {
-  auto [metric, report] = GetPerDeviceNumericStatsMetricAndReport(
-      kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, ReportDefinition::MIN);
+  auto [metric, report] =
+      GetPerDeviceNumericStatsMetricAndReport(kTestReportIdentifier, ReportDefinition::MIN);
   auto project_context = GetProjectContextFor(metric);
 
   const int64_t kFirstValue = 3;
@@ -1306,34 +1282,29 @@ TEST_F(AggregateStoreTest, UpdateAggregationMIN) {
                                 .error_code());
 
   EXPECT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId,
-                                                         kTestMetricId, kTestReportId, "",
-                                                         kTestEventCode, kTestDayIndex, kFirstValue)
+                                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode,
+                                                         kTestDayIndex, kFirstValue)
                                 .error_code());
-  EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
-                                  kTestEventCode, kTestDayIndex));
+  EXPECT_EQ(kFirstValue, GetValue(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex));
   EXPECT_EQ(StatusCode::OK, GetAggregateStore()
-                                ->UpdateNumericAggregate(
-                                    kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                    "", kTestEventCode, kTestDayIndex, kSecondValue)
+                                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode,
+                                                         kTestDayIndex, kSecondValue)
                                 .error_code());
-  EXPECT_EQ(kFirstValue, GetValue(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, "",
-                                  kTestEventCode, kTestDayIndex));
+  EXPECT_EQ(kFirstValue, GetValue(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex));
 }
 
 // UpdateAggregationConfigs fails due to the fact that UpdateAggregationConfigs was not called for
 // the given report.
 TEST_F(AggregateStoreTest, UpdateAggregationFail) {
-  auto [metric, report] = GetPerDeviceNumericStatsMetricAndReport(
-      kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId, ReportDefinition::SUM);
+  auto [metric, report] =
+      GetPerDeviceNumericStatsMetricAndReport(kTestReportIdentifier, ReportDefinition::SUM);
   auto project_context = GetProjectContextFor(metric);
 
-  ASSERT_EQ(
-      StatusCode::INVALID_ARGUMENT,
-      GetAggregateStore()
-          ->UpdateNumericAggregate(kTestCustomerId, kTestProjectId, kTestMetricId, kTestReportId,
-                                   "", kTestEventCode, kTestDayIndex, /*value*/ 4)
-          .error_code());
+  ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
+            GetAggregateStore()
+                ->UpdateNumericAggregate(kTestReportIdentifier, "", kTestEventCode, kTestDayIndex,
+                                         /*value*/ 4)
+                .error_code());
 }
 
 TEST_F(AggregateStoreTest, SetUniqueActivesLastGeneratedDayIndex) {

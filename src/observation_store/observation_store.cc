@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "src/logging.h"
+#include "src/public/lib/registry_identifiers.h"
 
 namespace cobalt::observation_store {
 
@@ -40,9 +41,9 @@ uint64_t ObservationStore::num_observations_added() const {
 }
 
 std::vector<uint64_t> ObservationStore::num_observations_added_for_reports(
-    const std::vector<lib::ReportSpec> &report_specs) const {
+    const std::vector<lib::ReportIdentifier> &report_specs) const {
   std::vector<uint64_t> num_obs;
-  for (const lib::ReportSpec &report_spec : report_specs) {
+  for (lib::ReportIdentifier report_spec : report_specs) {
     const auto &count = num_obs_per_report_.find(report_spec);
     if (count != num_obs_per_report_.end()) {
       num_obs.push_back(count->second);

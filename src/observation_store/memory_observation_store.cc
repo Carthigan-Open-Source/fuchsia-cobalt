@@ -8,6 +8,7 @@
 
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
+#include "src/public/lib/registry_identifiers.h"
 
 namespace cobalt::observation_store {
 
@@ -60,15 +61,11 @@ Status MemoryObservationStore::StoreObservation(std::unique_ptr<StoredObservatio
 
   uint32_t customer_id = metadata->customer_id();
   uint32_t project_id = metadata->project_id();
-  uint32_t metric_id = metadata->metric_id();
-  uint32_t report_id = metadata->report_id();
+  lib::ReportIdentifier report_id(*metadata);
 
   Status status = current_envelope_->StoreObservation(std::move(observation), std::move(metadata));
   if (status.ok()) {
-    num_obs_per_report_[{.customer_id = customer_id,
-                         .project_id = project_id,
-                         .metric_id = metric_id,
-                         .report_id = report_id}]++;
+    num_obs_per_report_[report_id]++;
     internal_metrics_->BytesStored(logger::PerProjectBytesStoredMetricDimensionStatus::Succeeded,
                                    SizeLocked(), customer_id, project_id);
   }

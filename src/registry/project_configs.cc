@@ -64,8 +64,7 @@ ProjectConfigs::ProjectConfigs(std::unique_ptr<CobaltRegistry> cobalt_registry)
         lib::MetricIdentifier metric_identifier = project_identifier.ForMetric(metric.id());
         metrics_by_id_[metric_identifier] = &metric;
         for (const auto& report : metric.reports()) {
-          reports_by_id_[std::make_tuple(customer.customer_id(), project.project_id(), metric.id(),
-                                         report.id())] = &report;
+          reports_by_id_[metric_identifier.ForReport(report.id())] = &report;
         }
       }
     }
@@ -114,10 +113,8 @@ const MetricDefinition* ProjectConfigs::GetMetricDefinition(lib::MetricIdentifie
   return iter->second;
 }
 
-const ReportDefinition* ProjectConfigs::GetReportDefinition(uint32_t customer_id,
-                                                            uint32_t project_id, uint32_t metric_id,
-                                                            uint32_t report_id) const {
-  auto iter = reports_by_id_.find(std::make_tuple(customer_id, project_id, metric_id, report_id));
+const ReportDefinition* ProjectConfigs::GetReportDefinition(lib::ReportIdentifier report) const {
+  auto iter = reports_by_id_.find(report);
   if (iter == reports_by_id_.end()) {
     return nullptr;
   }

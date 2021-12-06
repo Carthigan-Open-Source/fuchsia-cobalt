@@ -18,6 +18,7 @@
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/envelope.pb.h"
 #include "src/pb/observation_batch.pb.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/report_spec.h"
 
 namespace cobalt::observation_store {
@@ -187,7 +188,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
   // Returns a vector containing the number of Observations that have been added
   // to the ObservationStore for each specified report.
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(
-      const std::vector<lib::ReportSpec>& report_specs) const;
+      const std::vector<lib::ReportIdentifier>& report_specs) const;
 
   // Resets the count of Observations that have been added to the
   // ObservationStore.
@@ -215,7 +216,7 @@ class ObservationStore : public ObservationStoreWriterInterface {
   // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
   const size_t almost_full_threshold_;
   // NOLINTNEXTLINE misc-non-private-member-variables-in-classes
-  std::map<lib::ReportSpec, uint64_t> num_obs_per_report_;
+  std::map<lib::ReportIdentifier, uint64_t> num_obs_per_report_;
 
  private:
   bool is_disabled_ = false;

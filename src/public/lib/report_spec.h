@@ -12,6 +12,7 @@
 namespace cobalt::lib {
 
 // A specification to identify a single Cobalt report.
+// DEPRECATED: Use ReportIdentifier.
 struct ReportSpec {
   uint32_t customer_id;
   uint32_t project_id;
