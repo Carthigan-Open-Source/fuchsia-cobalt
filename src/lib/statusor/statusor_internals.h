@@ -11,8 +11,6 @@
 
 namespace cobalt::lib::statusor::internal_statusor {
 
-using cobalt::Status;
-
 class Helper {
  public:
   // Move type-agnostic error handling to the .cc.

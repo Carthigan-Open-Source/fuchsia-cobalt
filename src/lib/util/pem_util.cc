@@ -14,7 +14,7 @@ bool PemUtil::ReadTextFile(const std::string& file_path, std::string* file_conte
     return false;
   }
 
-  auto result = ::cobalt::util::ReadNonEmptyTextFile(file_path);
+  auto result = ::cobalt::util::ReadNonEmptyTextFile(Path(file_path));
   if (!result.ok()) {
     // NOTE(rudominer) We use VLOG instead of LOG(ERROR) for any error messages
     // in Cobalt that may occur on the client side.

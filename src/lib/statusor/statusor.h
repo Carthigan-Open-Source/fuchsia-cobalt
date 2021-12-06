@@ -63,11 +63,10 @@
 #include <utility>
 
 #include "src/lib/statusor/statusor_internals.h"
+#include "src/lib/util/status_builder.h"
 #include "src/public/lib/status.h"
 
 namespace cobalt::lib::statusor {
-
-using cobalt::Status;
 
 template <typename T>
 class StatusOr : private internal_statusor::StatusOrData<T>,

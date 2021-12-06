@@ -20,7 +20,7 @@ const char* kKeysDir;
 
 // Read the key from disk.
 void ReadKey(const std::string& filename, std::string* key_bytes) {
-  std::string path = kKeysDir + filename;
+  cobalt::util::Path path(kKeysDir + filename);
   auto key_bytes_result = cobalt::util::ReadNonEmptyTextFile(path);
   ASSERT_TRUE(key_bytes_result.ok());
 

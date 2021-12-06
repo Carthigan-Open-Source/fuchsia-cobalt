@@ -42,7 +42,7 @@ template <typename T, typename Tag>
 class NamedType {
  public:
   // Explicit constructor from base type. (e.g. Height(10))
-  explicit constexpr NamedType(T const& value) : value_(value) {}
+  explicit constexpr NamedType(T value) : value_(std::move(value)) {}
 
   // Move constructor. This is only available for instances of NamedType
   // where the base type T is not a reference.

@@ -112,7 +112,9 @@ static_library("file_util") {
     "file_util.h",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
+  public_deps = [ ":status_builder" ]
   deps = [
+    ":named_type",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/statusor",
@@ -174,10 +176,12 @@ source_set("status_builder") {
     "$cobalt_root/src:logging",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/public/lib:status",
-    "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
-  public_deps = [ "//third_party/protobuf:protobuf_lite" ]
+  public_deps = [
+    "$cobalt_root/src/registry:cobalt_registry_proto",
+    "//third_party/protobuf:protobuf_lite",
+  ]
 }
 
 source_set("status_builder_test") {
