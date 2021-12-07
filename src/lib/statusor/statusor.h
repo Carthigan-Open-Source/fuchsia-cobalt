@@ -63,7 +63,6 @@
 #include <utility>
 
 #include "src/lib/statusor/statusor_internals.h"
-#include "src/lib/util/status_builder.h"
 #include "src/public/lib/status.h"
 
 namespace cobalt::lib::statusor {
