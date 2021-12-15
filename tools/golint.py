@@ -4,8 +4,9 @@
 # found in the LICENSE file.
 """Runs gofmt on all of Cobalt's go files."""
 
-import sys
 import os
+import sys
+
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -23,7 +24,7 @@ def main(only_directories=[], all_files=False):
   print('Linting %d go files' % len(files_to_lint))
   if files_to_lint:
     p = subprocess.Popen(
-        ['gofmt', '-d'] + files_to_lint, stdout=subprocess.PIPE)
+        ['gofmt', '-d'] + files_to_lint, text=True, stdout=subprocess.PIPE)
     out, err = p.communicate()
 
     if p.returncode != 0:
