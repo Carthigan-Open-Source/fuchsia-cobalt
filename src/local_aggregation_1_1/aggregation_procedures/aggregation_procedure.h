@@ -85,13 +85,10 @@ class AggregationProcedure {
     return util::TimeInfo::FromHourId(aggregate.hourly().last_hour_id());
   }
 
-  void SetLastTimeInfo(ReportAggregate *aggregate, util::TimeInfo info) const {
-    if (IsDaily()) {
-      aggregate->mutable_daily()->set_last_day_index(info.day_index);
-    } else {
-      aggregate->mutable_hourly()->set_last_hour_id(info.hour_id);
-    }
-  }
+  // Record that the observations generated from a previous call to GeneratedObservation, have been
+  // stored. This will clean up any aggregate data that is no longer needed, and update the last
+  // time info data so that future aggregation runs don't try to regenerate it.
+  void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo time_info) const;
 
  protected:
   // UpdateAggregateData takes an |event_record| and adds it to the given |aggregate_data|
@@ -157,6 +154,10 @@ class AggregationProcedure {
   // for |aggregates|. The |aggregates| should be ordered from earliest to latest.
   std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
       const std::vector<EventCodeAggregate *> &aggregates) const;
+
+  // Returns the starting TimeInfo to use aggregate data from for this report, when processing the
+  // current_time_info.
+  util::TimeInfo GetStartTimeInfo(const util::TimeInfo &current_time_info) const;
 
   OnDeviceAggregationWindow window_;
   MetricDefinition::MetricType metric_type_;

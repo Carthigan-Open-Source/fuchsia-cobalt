@@ -33,10 +33,10 @@ TEST_F(SelectFirstAggregationProcedureTest, UpdateAggregate1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex;
 
-  auto procedure = GetProcedure(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  auto record = GetEventRecord(metric_id);
+  std::unique_ptr<logger::EventRecord> record = GetEventRecord(metric_id);
   record->event()->set_day_index(kDayIndex);
 
   uint32_t kNumEventCodes = 2;
@@ -55,7 +55,7 @@ TEST_F(SelectFirstAggregationProcedureTest, UpdateAggregate1DayReport) {
 TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex;
-  auto procedure = GetProcedure(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
@@ -67,24 +67,26 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   // Add events for 2 different event vectors: {1} and {2}.
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
-  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
 
   // Check that |observation| includes the first event vector but not the second.
   ASSERT_TRUE(observation->has_integer());
-  const auto &integer_obs = observation->integer();
+  const IntegerObservation &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 1u);
   ASSERT_EQ(integer_obs.values(0).event_codes(0), 1u);
 
-  // Check that obsolete aggregates were cleaned up.
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 0u);
 }
 
 TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportIndex;
-  auto procedure = GetProcedure(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
@@ -99,17 +101,19 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
     AddOccurrenceEventsForDay(kNumEventCodes, day, procedure.get(), &report_aggregate);
   }
 
-  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
 
   // Check that |observation| includes the first event vector but not the second.
   ASSERT_TRUE(observation->has_integer());
-  const auto &integer_obs = observation->integer();
+  const IntegerObservation &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 1u);
   ASSERT_EQ(integer_obs.values(0).event_codes(0), 1u);
 
-  // Check that obsolete aggregates were cleaned up.
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
   for (uint32_t day = kDayIndex; day > kDayIndex - 6; --day) {
     EXPECT_EQ(report_aggregate.daily().by_day_index().count(day), 1u);

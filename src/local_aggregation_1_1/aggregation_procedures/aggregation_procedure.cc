@@ -188,32 +188,48 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
   }
 }
 
+util::TimeInfo AggregationProcedure::GetStartTimeInfo(
+    const util::TimeInfo &current_time_info) const {
+  if (IsDaily()) {
+    // For daily aggregates, use the current day's day index, for multi-day aggregates (e.g. 7-day)
+    // the start is the oldest day index in the aggregation window.
+    uint32_t start_day_index =
+        current_time_info.day_index - static_cast<uint32_t>(window_.days()) + 1;
+    return util::TimeInfo::FromDayIndex(start_day_index);
+  }
+  // For hourly, always use the current time info's hour_id.
+  return current_time_info;
+}
+
 lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
     const util::TimeInfo &time_info, ReportAggregate *aggregate) {
   std::vector<EventCodeAggregate *> aggregates;
 
-  uint32_t delete_before;
+  util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
-    uint32_t end_day_index = time_info.day_index;
-    uint32_t start_day_index = end_day_index - static_cast<uint32_t>(window_.days()) + 1;
-    delete_before = start_day_index;
-    for (uint32_t i = end_day_index; i >= start_day_index; i--) {
+    for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
       aggregates.push_back(GetEventCodeAggregate(i, aggregate));
     }
   } else {
-    delete_before = time_info.hour_id;
-    aggregates.push_back(GetEventCodeAggregate(time_info.hour_id, aggregate));
+    aggregates.push_back(GetEventCodeAggregate(start_time_info.hour_id, aggregate));
   }
 
   CB_ASSIGN_OR_RETURN(
       auto observation,
       GenerateSingleObservation(aggregates, SelectEventVectorsForObservation(aggregates)));
 
+  return observation;
+}
+
+void AggregationProcedure::ObservationsCommitted(ReportAggregate *aggregate,
+                                                 util::TimeInfo time_info) const {
+  util::TimeInfo delete_before = GetStartTimeInfo(time_info);
+
   // Clean up aggregates that will never be used again.
   if (IsDaily()) {
     std::vector<uint32_t> days_to_delete;
     for (const auto &day : aggregate->daily().by_day_index()) {
-      if (day.first <= delete_before) {
+      if (day.first <= delete_before.day_index) {
         days_to_delete.push_back(day.first);
       }
     }
@@ -224,7 +240,7 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::Gene
   } else {
     std::vector<uint32_t> hours_to_delete;
     for (const auto &hour : aggregate->hourly().by_hour_id()) {
-      if (hour.first <= delete_before) {
+      if (hour.first <= delete_before.hour_id) {
         hours_to_delete.push_back(hour.first);
       }
     }
@@ -234,7 +250,11 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::Gene
     }
   }
 
-  return observation;
+  if (IsDaily()) {
+    aggregate->mutable_daily()->set_last_day_index(time_info.day_index);
+  } else {
+    aggregate->mutable_hourly()->set_last_hour_id(time_info.hour_id);
+  }
 }
 
 std::set<std::vector<uint32_t>> AggregationProcedure::SelectEventVectorsForObservation(

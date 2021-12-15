@@ -32,7 +32,7 @@ SelectMostCommonAggregationProcedure::GenerateSingleObservation(
     const std::set<std::vector<uint32_t>> &event_vectors) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   if (event_vectors.empty()) {
-    return logger::Encoder::EncodeIntegerObservation(data);
+    return {nullptr};
   }
   data.reserve(1);
 

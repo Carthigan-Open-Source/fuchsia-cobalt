@@ -33,8 +33,8 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
 
-  auto report = GetReportDef(metric_id, report_index);
-  auto procedure = GetProcedure(metric_id, report_index);
+  ReportDefinition report = GetReportDef(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
   uint32_t kNumEventCodes = 100;
@@ -53,7 +53,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNoEvents) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
-  auto procedure = GetProcedure(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
@@ -61,19 +61,17 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNo
 
   ReportAggregate report_aggregate;
 
-  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
-
-  ASSERT_TRUE(observation->has_integer());
-  const auto &integer_obs = observation->integer();
-  ASSERT_EQ(integer_obs.values_size(), 0);
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+  ASSERT_EQ(observation, nullptr);
 }
 
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex;
-  auto procedure = GetProcedure(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
@@ -87,25 +85,27 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   // [1, kNumEventCodes]. The most common event code will be |kNumEventCodes|.
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
 
-  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
 
   ASSERT_TRUE(observation->has_integer());
-  const auto &integer_obs = observation->integer();
+  const IntegerObservation &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 1);
   EXPECT_EQ(integer_obs.values(0).event_codes_size(), 1);
   EXPECT_EQ(integer_obs.values(0).event_codes(0), kNumEventCodes);
   EXPECT_EQ(integer_obs.values(0).value(), 1);
 
-  // Check that obsolete aggregates were cleaned up.
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 0u);
 }
 
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportIndex;
-  auto procedure = GetProcedure(metric_id, report_index);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
@@ -126,18 +126,20 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
     AddOccurrenceEventsForDay(kMostCommonEventCode, kDayIndex, procedure.get(), &report_aggregate);
   }
 
-  auto status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
 
   ASSERT_TRUE(observation->has_integer());
-  const auto &integer_obs = observation->integer();
+  const IntegerObservation &integer_obs = observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 1);
   EXPECT_EQ(integer_obs.values(0).event_codes_size(), 1);
   EXPECT_EQ(integer_obs.values(0).event_codes(0), kMostCommonEventCode);
   EXPECT_EQ(integer_obs.values(0).value(), 1);
 
-  // Check that obsolete aggregates were cleaned up.
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
   for (uint32_t day = kDayIndex; day > kDayIndex - 6; --day) {
     EXPECT_EQ(report_aggregate.daily().by_day_index().count(day), 1u);

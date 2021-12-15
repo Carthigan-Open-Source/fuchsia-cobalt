@@ -71,6 +71,8 @@ TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
     ASSERT_EQ(sum_and_count.event_codes(0), sum_and_count.count());
     ASSERT_EQ(sum_and_count.event_codes(0) * kValue, sum_and_count.sum());
   }
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&aggregate, info);
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
 

@@ -196,7 +196,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
       is_contribution = false;
     }
 
-    procedure->SetLastTimeInfo(report_aggregate, time_info);
+    procedure->ObservationsCommitted(report_aggregate, time_info);
   }
 
   return Status::OkStatus();

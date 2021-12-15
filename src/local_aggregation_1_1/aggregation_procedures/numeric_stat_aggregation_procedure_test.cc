@@ -64,7 +64,7 @@ struct TestCase {
 ::testing::internal::ParamGenerator<NumericStatAggregationProcedureTest::ParamType> MakeSuite(
     const std::vector<TestCase> &test_cases) {
   std::vector<NumericStatAggregationProcedureTest::ParamType> cases;
-  for (const auto &test_case : test_cases) {
+  for (const TestCase &test_case : test_cases) {
     cases.emplace_back(std::make_tuple(
         test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7DaySumReportIndex,
         kIntegerMetricHourlyValueNumericStatsSumReportIndex, test_case.sequence, test_case.sum));
@@ -152,7 +152,7 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
   auto [_, daily_report_type, hourly_report_type, integer_sequence, expected_value] = GetParam();
 
   uint32_t metric_id = kIntegerMetricMetricId;
-  auto procedure = GetProcedureFor(metric_id, daily_report_type);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, daily_report_type);
 
   CheckDebugString(daily_report_type, procedure.get());
 
@@ -171,20 +171,21 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
     LogIntegerSequence(window, TimeInfo::FromDayIndex(day + 1), procedure.get(), &report_aggregate);
   }
 
-  auto status_or_observation = GenerateObservation(util::TimeInfo::FromDayIndex(kDayIndex),
-                                                   procedure.get(), &report_aggregate);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation = GenerateObservation(
+      util::TimeInfo::FromDayIndex(kDayIndex), procedure.get(), &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
 
-  auto *obs = observation.get();
+  Observation *obs = observation.get();
   ASSERT_TRUE(obs->has_integer());
-  const auto &integer_obs = obs->integer();
+  const IntegerObservation &integer_obs = obs->integer();
   ASSERT_EQ(integer_obs.values_size(), 2);
   ASSERT_EQ(integer_obs.values(0).value(), expected_value);
   ASSERT_EQ(integer_obs.values(1).event_codes(0), 1);
   ASSERT_EQ(integer_obs.values(1).value(), expected_value);
 
-  // Check that obsolete aggregates were cleaned up.
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromDayIndex(kDayIndex));
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
 }
 
@@ -192,7 +193,7 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
   auto [_, daily_report_type, hourly_report_type, integer_sequence, expected_value] = GetParam();
 
   uint32_t metric_id = kIntegerMetricMetricId;
-  auto procedure = GetProcedureFor(metric_id, hourly_report_type);
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, hourly_report_type);
 
   CheckDebugString(daily_report_type, procedure.get());
 
@@ -204,20 +205,21 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
                        &report_aggregate);
   }
 
-  auto status_or_observation =
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
       GenerateObservation(util::TimeInfo::FromHourId(kHourId), procedure.get(), &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  auto observation = std::move(status_or_observation.ValueOrDie());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
 
-  auto *obs = observation.get();
+  Observation *obs = observation.get();
   ASSERT_TRUE(obs->has_integer());
-  const auto &integer_obs = obs->integer();
+  const IntegerObservation &integer_obs = obs->integer();
   ASSERT_EQ(integer_obs.values_size(), 2);
   ASSERT_EQ(integer_obs.values(0).value(), expected_value);
   ASSERT_EQ(integer_obs.values(1).event_codes(0), 1);
   ASSERT_EQ(integer_obs.values(1).value(), expected_value);
 
-  // Check that obsolete aggregates were cleaned up.
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromHourId(kHourId));
   EXPECT_EQ(report_aggregate.hourly().by_hour_id().count(kHourId), 0u);
 }
 

@@ -95,6 +95,9 @@ class FakeObservationStore : public ::cobalt::observation_store::ObservationStor
 
   Status StoreObservation(std::unique_ptr<::cobalt::observation_store::StoredObservation> message,
                           std::unique_ptr<ObservationMetadata> metadata) override {
+    if (fail_calls_) {
+      return ::cobalt::Status(StatusCode::FAILED_PRECONDITION, "fail_calls was set");
+    }
     messages_received.emplace_back(std::move(message));
     metadata_received.emplace_back(std::move(metadata));
     num_observations_added_++;
@@ -109,8 +112,11 @@ class FakeObservationStore : public ::cobalt::observation_store::ObservationStor
 
   void ResetObservationCounter() { num_observations_added_ = 0; }
 
+  void SetFailCalls(bool fail_calls) { fail_calls_ = fail_calls; }
+
  private:
   size_t num_observations_added_ = 0;
+  bool fail_calls_ = false;
 };
 
 // A mock ObservationStoreUpdateRecipient.
