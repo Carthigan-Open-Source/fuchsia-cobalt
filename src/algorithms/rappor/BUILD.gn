@@ -95,13 +95,16 @@ test("rappor_tests") {
     "$cobalt_root/src/lib/crypto_util:random_test_utils",
     "//third_party/gflags",
     "//third_party/googletest:gtest",
-    "//third_party/googletest:gtest_main",
   ]
-  configs += [ ":rappor_gn_config" ]
-
   if (is_fuchsia_tree) {
-    deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
+    deps += [
+      "//sdk/lib/syslog/cpp:backend_legacy",
+      "//src/lib/fxl/test:gtest_main",
+    ]
+  } else {
+    deps += [ "//third_party/googletest:gtest_main" ]
   }
+  configs += [ ":rappor_gn_config" ]
 }
 
 group("tests") {
