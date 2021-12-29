@@ -104,7 +104,7 @@ Status ObservationGenerator::GenerateObservations(
 }
 
 Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local) {
-  VLOG(5) << "ObservationGenerator::GenerateObservationsOnce utc:" << utc << " local:" << local;
+  LOG(INFO) << "Generating aggregated observations for time, utc:" << utc << " local:" << local;
   std::vector<Status> generation_errors;
   for (lib::ProjectIdentifier project_identifier :
        global_project_context_factory_->ListProjects()) {

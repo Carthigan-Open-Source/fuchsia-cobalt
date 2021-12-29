@@ -310,7 +310,7 @@ void ShippingManager::SendAllEnvelopes() {
   }
   internal_metrics_->IdleObservationUpload(state);
 
-  VLOG(5) << name() << ": SendAllEnvelopes().";
+  LOG(INFO) << name() << ": Sending all pending envelopes";
   bool success = true;
   size_t failures_without_success = 0;
   // Loop through all envelopes in the ObservationStore.
