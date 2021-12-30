@@ -4,9 +4,9 @@
 
 #include "src/algorithms/privacy/hash.h"
 
-#include <vector>
+#include <farmhash.h>
 
-#include "third_party/github.com/google/farmhash/src/farmhash.h"
+#include <vector>
 
 namespace cobalt {
 

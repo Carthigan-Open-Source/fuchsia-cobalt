@@ -4,7 +4,7 @@
 
 #include "src/lib/util/hash.h"
 
-#include "third_party/github.com/google/farmhash/src/farmhash.h"
+#include <farmhash.h>
 
 namespace cobalt::util {
 
