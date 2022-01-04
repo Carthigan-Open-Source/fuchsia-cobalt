@@ -34,13 +34,6 @@ class FakeSystemData : public SystemDataInterface {
 
   const SystemProfile& system_profile() const override { return system_profile_; }
 
-  void SetExperimentState(std::vector<Experiment> experiments) override {
-    experiments_ = std::move(experiments);
-    NotifyChange();
-  }
-
-  const std::vector<Experiment>& experiments() const override { return experiments_; }
-
   void SetVersion(const std::string& version) {
     system_profile_.set_system_version(version);
     NotifyChange();
@@ -86,7 +79,6 @@ class FakeSystemData : public SystemDataInterface {
 
  private:
   SystemProfile system_profile_;
-  std::vector<Experiment> experiments_;
   ReleaseStage release_stage_ = ReleaseStage::GA;
   std::vector<std::function<void()>> change_callbacks_;
 };

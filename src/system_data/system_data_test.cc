@@ -77,23 +77,6 @@ TEST(SystemDataTest, BasicTest) {
   }
 }
 
-TEST(SystemDataTest, SetExperimentTest) {
-  const int kExperimentId = 1;
-  const int kArmId = 123;
-
-  SystemData system_data("test_product", "", ReleaseStage::DEBUG);
-
-  Experiment experiment;
-  experiment.set_experiment_id(kExperimentId);
-  experiment.set_arm_id(kArmId);
-  std::vector<Experiment> experiments = {experiment};
-
-  system_data.SetExperimentState(experiments);
-
-  EXPECT_EQ(system_data.experiments().front().experiment_id(), kExperimentId);
-  EXPECT_EQ(system_data.experiments().front().arm_id(), kArmId);
-}
-
 TEST(SystemDataTest, SetChannelTest) {
   SystemData system_data("test_product", "", ReleaseStage::DEBUG, "test_version");
   EXPECT_EQ(system_data.channel(), "<unset>");

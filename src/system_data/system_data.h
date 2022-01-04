@@ -33,12 +33,6 @@ class SystemDataInterface {
   // Returns the SystemProfile for the current system.
   [[nodiscard]] virtual const SystemProfile& system_profile() const = 0;
 
-  // Resets the experiment state to the one provided.
-  virtual void SetExperimentState(std::vector<Experiment> experiments) = 0;
-
-  // Returns a vector with all experiments the system has a notion of.
-  [[nodiscard]] virtual const std::vector<Experiment>& experiments() const = 0;
-
   // Resets the current channel value.
   virtual void SetChannel(const std::string& channel) = 0;
 
@@ -100,20 +94,8 @@ class SystemData : public SystemDataInterface {
 
   ~SystemData() override = default;
 
-  // Returns a vector with all experiments the system has a notion of.
-  const std::vector<Experiment>& experiments() const override {
-    auto unprotected_experiments = protected_experiments_.const_lock();
-    return unprotected_experiments->experiments;
-  }
-
   // Returns the SystemProfile for the current system.
   const SystemProfile& system_profile() const override { return system_profile_; }
-
-  // Resets the experiment state to the one provided.
-  void SetExperimentState(std::vector<Experiment> experiments) override {
-    auto unprotected_experiments = protected_experiments_.lock();
-    unprotected_experiments->experiments = std::move(experiments);
-  }
 
   // Resets the current channel value.
   void SetChannel(const std::string& channel) override;
@@ -142,10 +124,6 @@ class SystemData : public SystemDataInterface {
 
   SystemProfile system_profile_;
   logger::InternalMetricsPtr internal_metrics_;
-  struct UnprotectedExperiments {
-    std::vector<Experiment> experiments;
-  };
-  util::RWProtectedFields<UnprotectedExperiments> protected_experiments_;
   ReleaseStage release_stage_;
   std::vector<std::function<void()>> change_callbacks_;
 };
