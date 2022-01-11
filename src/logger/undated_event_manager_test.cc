@@ -66,13 +66,22 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
  protected:
   void SetUp() override {
     MakeTestFolder();
+
+    mock_system_clock_ =
+        std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    mock_system_clock_->set_time(kSystemTimePoint);
+    mock_steady_clock_ = new IncrementingSteadyClock();
+    validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_system_clock_.get());
+    validated_clock_->SetAccurate(true);
+
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ =
-        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+                                                          system_data_cache_path(), fs());
+    metadata_builder_->SnapshotSystemData();
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
@@ -93,11 +102,6 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
-    mock_system_clock_ =
-        std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
-    mock_system_clock_->set_time(kSystemTimePoint);
-    mock_steady_clock_ = new IncrementingSteadyClock();
-
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
         encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
         observation_writer_.get(), &system_data_, kMaxSavedEvents);
@@ -117,6 +121,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
   std::unique_ptr<IncrementingSystemClock> mock_system_clock_;
   IncrementingSteadyClock* mock_steady_clock_;
+  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
 
  private:
   std::unique_ptr<MetadataBuilder> metadata_builder_;

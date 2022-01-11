@@ -89,6 +89,7 @@ const lib::ReportIdentifier kTestReportIdentifier = lib::CustomerIdentifier(kTes
                                                         .ForReport(kTestReportId);
 constexpr uint64_t kTestEventCode = 1;
 constexpr uint32_t kTestDayIndex = 56;
+constexpr size_t kTestBackfillDays = 3;
 
 // A map keyed by base64-encoded, serialized ReportAggregationKeys. The value at
 // a key is a map of event codes to sets of day indices. Used in tests as
@@ -192,14 +193,27 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ =
-        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
-    encoder_ =
-        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
     ResetEventAggregator();
   }
 
   void ResetEventAggregator() {
+    // Pass this clock to the EventAggregator::Start method, if it is called.
+    test_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    // Some tests generate observations for CurrentDayIndex() - kTestBackfillDays.
+    test_clock_->set_time(std::chrono::system_clock::time_point(
+        std::chrono::seconds(10ul * kYear - kTestBackfillDays * kDay)));
+    // Use this to advance the clock in the tests.
+    unowned_test_clock_ = test_clock_.get();
+    validated_clock_ = std::make_unique<util::FakeValidatedClock>(test_clock_.get());
+    validated_clock_->SetAccurate(true);
+    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+                                                          system_data_cache_path(), fs());
+    metadata_builder_->SnapshotSystemData();
+    // Initialize it to 10 years after the beginning of time.
+    test_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
+    encoder_ =
+        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
+
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
@@ -208,12 +222,6 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
                                                                          observation_writer_.get());
-    // Pass this clock to the EventAggregator::Start method, if it is called.
-    test_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
-    // Initilize it to 10 years after the beginning of time.
-    test_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
-    // Use this to advance the clock in the tests.
-    unowned_test_clock_ = test_clock_.get();
     day_store_created_ = CurrentDayIndex();
     test_steady_clock_ = new IncrementingSteadyClock(std::chrono::system_clock::duration(0));
     event_aggregator_mgr_->SetSteadyClock(test_steady_clock_);
@@ -892,6 +900,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<IncrementingSystemClock> test_clock_;
   IncrementingSystemClock* unowned_test_clock_;
+  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
   IncrementingSteadyClock* test_steady_clock_;
   // The day index on which the LocalAggregateStore was last
   // garbage-collected. A value of 0 indicates that the store has never been
@@ -1604,8 +1613,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithGc) {
 // backfill), and that no Observations are generated on the remaining days.
 TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfill) {
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Adds 2 events to the local aggregations each day for 35 days. Call GenerateObservations() on
   // the first 5 day indices, and the 7th, out of every 10.
   for (int offset = 0; offset < 35; offset++) {
@@ -1637,7 +1645,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfill) {
     switch (offset % 10) {
       case 0:
         EXPECT_EQ(logger::testing::unique_actives::kExpectedAggregationParams.daily_num_obs *
-                      (backfill_days + 1),
+                      (kTestBackfillDays + 1),
                   num_new_obs);
         break;
       case 1:
@@ -1687,8 +1695,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfill) {
 TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfillAndGc) {
   int num_days = 35;
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Adds 2 events to the local aggregations each day for 35 days. Call GenerateObservations() on
   // the first 5 day indices, and the 7th, out of every 10.
   for (int offset = 0; offset < num_days; offset++) {
@@ -1724,7 +1731,7 @@ TEST_F(UniqueActivesAggregateStoreTest, GenerateObservationsWithBackfillAndGc) {
     switch (offset % 10) {
       case 0:
         EXPECT_EQ(logger::testing::unique_actives::kExpectedAggregationParams.daily_num_obs *
-                      (backfill_days + 1),
+                      (kTestBackfillDays + 1),
                   num_new_obs);
         break;
       case 1:
@@ -2115,8 +2122,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest,
 TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackfill) {
   auto start_day_index = CurrentDayIndex();
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   const auto& expected_id =
       logger::testing::unique_actives_noise_free::kEventsOccurredMetricReportId;
   const auto& expected_params =
@@ -2142,7 +2148,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackf
     ExpectedUniqueActivesObservations expected_obs;
     switch (offset) {
       case 0: {
-        for (uint32_t day_index = start_day_index - backfill_days; day_index <= start_day_index;
+        for (uint32_t day_index = start_day_index - kTestBackfillDays; day_index <= start_day_index;
              day_index++) {
           for (const auto& pair :
                MakeNullExpectedUniqueActivesObservations(expected_params, day_index)) {
@@ -2284,8 +2290,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackf
 TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackfillAndGc) {
   auto start_day_index = CurrentDayIndex();
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
 
   const auto& expected_id =
       logger::testing::unique_actives_noise_free::kEventsOccurredMetricReportId;
@@ -2318,7 +2323,7 @@ TEST_F(UniqueActivesNoiseFreeAggregateStoreTest, CheckObservationValuesWithBackf
     ExpectedUniqueActivesObservations expected_obs;
     switch (offset) {
       case 0: {
-        for (uint32_t day_index = start_day_index - backfill_days; day_index <= start_day_index;
+        for (uint32_t day_index = start_day_index - kTestBackfillDays; day_index <= start_day_index;
              day_index++) {
           for (const auto& pair :
                MakeNullExpectedUniqueActivesObservations(expected_params, day_index)) {
@@ -2665,8 +2670,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfill) {
   const auto& expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Add 2 events to the local aggregations each day for 35 days. Call GenerateObservations() on
   // the first 5 day indices, and the 7th, out of every 10.
   for (int offset = 0; offset < 35; offset++) {
@@ -2706,14 +2710,14 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfill) {
         // If this is the first day of logging, expect 3 Observations for each
         // day in the backfill period and 8 Observations for the current day.
         if (offset == 0) {
-          EXPECT_EQ(
-              (expected_params.daily_num_obs * backfill_days) + expected_params.daily_num_obs + 5,
-              num_obs_after - num_obs_before);
+          EXPECT_EQ((expected_params.daily_num_obs * kTestBackfillDays) +
+                        expected_params.daily_num_obs + 5,
+                    num_obs_after - num_obs_before);
         } else {
           // If this is another day whose offset is a multiple of 10, expect 8
           // Observations for each day in the backfill period as well as the
           // current day.
-          EXPECT_EQ((expected_params.daily_num_obs + 5) * (backfill_days + 1),
+          EXPECT_EQ((expected_params.daily_num_obs + 5) * (kTestBackfillDays + 1),
                     num_obs_after - num_obs_before);
         }
         break;
@@ -2767,8 +2771,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfillAndGc
   const auto& expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Add 2 events to the local aggregations each day for 35 days. Call GenerateObservations() on
   // the first 5 day indices, and the 7th, out of every 10.
   for (int offset = 0; offset < num_days; offset++) {
@@ -2804,14 +2807,14 @@ TEST_F(PerDeviceNumericAggregateStoreTest, GenerateObservationsWithBackfillAndGc
         // If this is the first day of logging, expect 3 Observations for each
         // day in the backfill period and 8 Observations for the current day.
         if (offset == 0) {
-          EXPECT_EQ(
-              (expected_params.daily_num_obs * backfill_days) + expected_params.daily_num_obs + 5,
-              num_obs_after - num_obs_before);
+          EXPECT_EQ((expected_params.daily_num_obs * kTestBackfillDays) +
+                        expected_params.daily_num_obs + 5,
+                    num_obs_after - num_obs_before);
         } else {
           // If this is another day whose offset is a multiple of 10, expect 8
           // Observations for each day in the backfill period as well as the
           // current day.
-          EXPECT_EQ((expected_params.daily_num_obs + 5) * (backfill_days + 1),
+          EXPECT_EQ((expected_params.daily_num_obs + 5) * (kTestBackfillDays + 1),
                     num_obs_after - num_obs_before);
         }
         break;
@@ -3166,8 +3169,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesWithBackfill) {
   const auto& expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Add events to the local aggregations for 9 days. Call GenerateObservations() on the first 6
   // day indices, and the 9th.
   uint32_t num_days = 9;
@@ -3196,7 +3198,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, CheckObservationValuesWithBackfill) {
     ExpectedReportParticipationObservations expected_report_participation_obs;
     switch (offset) {
       case 0: {
-        for (uint32_t day_index = start_day_index - backfill_days; day_index <= start_day_index;
+        for (uint32_t day_index = start_day_index - kTestBackfillDays; day_index <= start_day_index;
              day_index++) {
           for (const auto& pair :
                MakeExpectedReportParticipationObservations(expected_params, day_index)) {
@@ -3310,8 +3312,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, EventCountCheckObservationValuesWithB
   const auto& expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Add events to the local aggregations for 9 days. Call GenerateObservations() on the first 6
   // day indices, and the 9th.
   uint32_t num_days = 9;
@@ -3345,7 +3346,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, EventCountCheckObservationValuesWithB
     ExpectedReportParticipationObservations expected_report_participation_obs;
     switch (offset) {
       case 0: {
-        for (uint32_t day_index = start_day_index - backfill_days; day_index <= start_day_index;
+        for (uint32_t day_index = start_day_index - kTestBackfillDays; day_index <= start_day_index;
              day_index++) {
           for (const auto& pair :
                MakeExpectedReportParticipationObservations(expected_params, day_index)) {
@@ -3549,8 +3550,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, ElapsedTimeCheckObservationValuesWith
   const auto& expected_params =
       logger::testing::per_device_numeric_stats::kExpectedAggregationParams;
   // Set |backfill_days_| to 3.
-  size_t backfill_days = 3;
-  SetBackfillDays(backfill_days);
+  SetBackfillDays(kTestBackfillDays);
   // Add events to the local aggregations for 9 days. Call GenerateObservations() on the first 6
   // day indices, and the 9th.
   uint32_t num_days = 9;
@@ -3587,7 +3587,7 @@ TEST_F(PerDeviceNumericAggregateStoreTest, ElapsedTimeCheckObservationValuesWith
     ExpectedReportParticipationObservations expected_report_participation_obs;
     switch (offset) {
       case 0: {
-        for (uint32_t day_index = start_day_index - backfill_days; day_index <= start_day_index;
+        for (uint32_t day_index = start_day_index - kTestBackfillDays; day_index <= start_day_index;
              day_index++) {
           for (const auto& pair :
                MakeExpectedReportParticipationObservations(expected_params, day_index)) {

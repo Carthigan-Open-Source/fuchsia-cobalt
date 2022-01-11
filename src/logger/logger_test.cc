@@ -77,14 +77,24 @@ class LoggerTest : public util::testing::TestWithFiles {
   void SetUpFromMetrics(const std::string& registry_base64,
                         const ExpectedAggregationParams& expected_aggregation_params) {
     MakeTestFolder();
+
+    // Create a mock clock which does not increment by default when called.
+    // Set the time to 1 year after the start of Unix time so that the start
+    // date of any aggregation window falls after the start of time.
+    mock_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    mock_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
+    validated_clock_ = std::make_unique<FakeValidatedClock>(mock_clock_.get());
+    validated_clock_->SetAccurate(true);
+
     expected_aggregation_params_ = expected_aggregation_params;
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ =
-        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+                                                          system_data_cache_path(), fs());
+    metadata_builder_->SnapshotSystemData();
     encoder_ =
         std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
 
@@ -104,14 +114,6 @@ class LoggerTest : public util::testing::TestWithFiles {
                                                             observation_writer_.get());
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
-
-    // Create a mock clock which does not increment by default when called.
-    // Set the time to 1 year after the start of Unix time so that the start
-    // date of any aggregation window falls after the start of time.
-    mock_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
-    mock_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
-    validated_clock_ = std::make_unique<FakeValidatedClock>(mock_clock_.get());
-    validated_clock_->SetAccurate(true);
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
         encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
@@ -1040,7 +1042,8 @@ TEST_F(LoggerTest, AlreadyDeletedRaceCondition) {
 // Save().
 TEST_F(LoggerTest, AlreadyFlushedError) {
   validated_clock_->SetAccurate(false);
-  IncrementingSystemClock system_clock;
+  IncrementingSystemClock system_clock(std::chrono::system_clock::duration(0));
+  system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
   ASSERT_EQ(StatusCode::OK,
             logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
@@ -1054,7 +1057,8 @@ TEST_F(LoggerTest, AlreadyFlushedError) {
 TEST_F(LoggerTest, ClockBecomesAccurateRaceCondition) {
   // Clock is initially invalid, but becomes valid on subsequent attempts.
   validated_clock_->SetAccurate({false, true});
-  IncrementingSystemClock system_clock;
+  IncrementingSystemClock system_clock(std::chrono::system_clock::duration(0));
+  system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
   ASSERT_EQ(StatusCode::OK,
             logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
