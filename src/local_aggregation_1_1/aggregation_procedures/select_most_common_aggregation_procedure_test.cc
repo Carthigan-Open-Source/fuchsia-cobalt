@@ -140,9 +140,15 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
 
   // Check that obsolete aggregates get cleaned up.
   procedure->ObservationsCommitted(&report_aggregate, time_info);
-  EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
-  for (uint32_t day = kDayIndex; day > kDayIndex - 6; --day) {
-    EXPECT_EQ(report_aggregate.daily().by_day_index().count(day), 1u);
+  // Days in the 7-day window that had events continue to contain data.
+  ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).by_event_code_size(), 1);
+  ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex - 1));
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex - 1).by_event_code_size(),
+            kNumEventCodes);
+  // Days that had no events contain no data.
+  for (uint32_t day = kDayIndex - 6; day < kDayIndex - 1; ++day) {
+    EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(day));
   }
 }
 

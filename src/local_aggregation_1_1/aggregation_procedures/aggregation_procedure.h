@@ -141,7 +141,6 @@ class AggregationProcedure {
                                             ReportAggregate *aggregate) const;
 
   // Accumulates the aggregates that need to be checked for observation generation for time_info.
-  // Empty aggregates will be created for any that don't exist in the stored aggregates.
   std::vector<EventCodeAggregate *> GetEventCodeAggregatesToGenerate(
       const util::TimeInfo &time_info, ReportAggregate *aggregate) const;
 

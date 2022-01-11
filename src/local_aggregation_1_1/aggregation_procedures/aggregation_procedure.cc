@@ -208,10 +208,15 @@ std::vector<EventCodeAggregate *> AggregationProcedure::GetEventCodeAggregatesTo
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
     for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
-      aggregates.push_back(GetEventCodeAggregate(i, aggregate));
+      if (aggregate->daily().by_day_index().contains(i)) {
+        aggregates.push_back(&(*aggregate->mutable_daily()->mutable_by_day_index())[i]);
+      }
     }
   } else {
-    aggregates.push_back(GetEventCodeAggregate(start_time_info.hour_id, aggregate));
+    if (aggregate->hourly().by_hour_id().contains(start_time_info.hour_id)) {
+      aggregates.push_back(
+          &(*aggregate->mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id]);
+    }
   }
   return aggregates;
 }
@@ -220,6 +225,9 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::Gene
     const util::TimeInfo &time_info, ReportAggregate *aggregate) {
   std::vector<EventCodeAggregate *> aggregates =
       GetEventCodeAggregatesToGenerate(time_info, aggregate);
+  if (aggregates.empty()) {
+    return {nullptr};
+  }
 
   CB_ASSIGN_OR_RETURN(auto observation,
                       GenerateSingleObservation(

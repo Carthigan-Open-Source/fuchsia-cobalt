@@ -185,11 +185,14 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
     procedure->ObservationsCommitted(&report_aggregate, time_info);
     // No data for days beyond the 7-day window.
     EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 6));
-    // Empty entries are created by the observation generation for other days in the 7-day window.
-    for (uint32_t day = time_info.day_index; day > time_info.day_index - 6; --day) {
+    // Days in the 7-day window that had events continue to contain data.
+    for (uint32_t day = time_info.day_index - 5; day <= kDayIndex; ++day) {
       ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(day));
-      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(),
-                day <= kDayIndex ? 1 : 0);
+      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(), 1);
+    }
+    // Days that had no events contain no data.
+    for (uint32_t day = kDayIndex + 1; day <= time_info.day_index; ++day) {
+      EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(day));
     }
   }
 
@@ -237,11 +240,14 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReportExpedi
     procedure->ObservationsCommitted(&report_aggregate, time_info);
     // No data for days beyond the 7-day window.
     EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 7));
-    // Empty entries are created by the observation generation for other days in the 7-day window.
-    for (uint32_t day = time_info.day_index; day > time_info.day_index - 7; --day) {
-      EXPECT_TRUE(report_aggregate.daily().by_day_index().contains(day));
-      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(),
-                day <= kDayIndex ? 1 : 0);
+    // Days in the 7-day window that had events continue to contain data.
+    for (uint32_t day = time_info.day_index - 6; day <= kDayIndex; ++day) {
+      ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(day));
+      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(), 1);
+    }
+    // Days that had no events contain no data.
+    for (uint32_t day = kDayIndex + 1; day <= time_info.day_index; ++day) {
+      EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(day));
     }
 
     // Check that calling observation generation again for the same day generates no observation.
