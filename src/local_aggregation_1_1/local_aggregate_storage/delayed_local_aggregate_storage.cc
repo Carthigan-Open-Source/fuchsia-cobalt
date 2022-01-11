@@ -25,14 +25,15 @@ constexpr std::chrono::milliseconds DelayedLocalAggregateStorage::kDefaultWriteb
 constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
-    std::string base_directory, util::FileSystem *fs,
-    const logger::ProjectContextFactory *global_project_context_factory,
+    std::string filename, util::FileSystem* fs,
+    const logger::ProjectContextFactory* global_project_context_factory,
     std::chrono::milliseconds writeback_frequency)
-    : proto_store_(std::move(base_directory), fs),
+    : proto_store_(std::move(filename), fs),
       global_project_context_factory_(global_project_context_factory),
       writeback_frequency_(writeback_frequency) {
   ReadPersistentStore();
   DeleteOutdatedMetrics();
+  MigrateStoredData();
 
   std::thread t([this] { this->Run(); });
   writeback_thread_ = std::move(t);
@@ -111,6 +112,28 @@ void DelayedLocalAggregateStorage::DeleteOutdatedMetrics() {
   }
 }
 
+void DelayedLocalAggregateStorage::MigrateStoredData() {
+  bool changed = false;
+  for (auto& [customer_id, customer] : *aggregates_.mutable_by_customer_id()) {
+    for (auto& [project_id, project] : *customer.mutable_by_project_id()) {
+      for (auto& [metric_id, metric] : *project.mutable_by_metric_id()) {
+        if (LocalAggregateStorage::MigrateStoredData(metric)) {
+          changed = true;
+          LOG(INFO) << "Migrated some local aggregate data for metric: " << customer_id << "-"
+                    << project_id << "-" << metric_id;
+        }
+      }
+    }
+  }
+  if (changed) {
+    // No need for locking as upgrading is only done at startup.
+    Status status = proto_store_.Write(aggregates_);
+    if (!status.ok()) {
+      LOG(ERROR) << "Failed to write migrated local aggregate file to disk: " << status;
+    }
+  }
+}
+
 void DelayedLocalAggregateStorage::WaitUntilSave(std::chrono::milliseconds max_wait) {
   auto locked = state_.lock();
   if (locked->shut_down || locked->data_modified) {
@@ -142,12 +165,13 @@ void DelayedLocalAggregateStorage::Run() {
       locked_state->data_save_start_notifier.notify_all();
       // The only other use of these two mutexes are in
       // GetMetricAggregate(). In that codepath, the data_mutex_ is locked at the beginning of
-      // GetMetricAggregate, and returned inside of the MetricAggregateRef. Later, when the data has
-      // been modified, MetricAggregateRef::Save() is called, which then calls down to
+      // GetMetricAggregate, and returned inside of the MetricAggregateRef. Later, when the data
+      // has been modified, MetricAggregateRef::Save() is called, which then calls down to
       // SaveMetricAggregate(), which then locks state_ so that it can update data_modified.
       // Therefore, that codepath will always lock data_mutex_, then state_.
-      // Here, we unlock locked_state before attempting to acquire data_mutex_ so that this codepath
-      // acquires the two locks in the same order, thus avoiding any potential of deadlock.
+      // Here, we unlock locked_state before attempting to acquire data_mutex_ so that this
+      // codepath acquires the two locks in the same order, thus avoiding any potential of
+      // deadlock.
       locked_state.unlock();
 
       // While everything is unlocked, track the current storage usage.
@@ -187,9 +211,9 @@ void DelayedLocalAggregateStorage::Run() {
 
 bool DelayedLocalAggregateStorage::HasMetricAggregate(lib::MetricIdentifier metric) {
   if (aggregates_.by_customer_id().count(metric.customer_id())) {
-    CustomerAggregates &customer = aggregates_.mutable_by_customer_id()->at(metric.customer_id());
+    CustomerAggregates& customer = aggregates_.mutable_by_customer_id()->at(metric.customer_id());
     if (customer.by_project_id().count(metric.project_id())) {
-      ProjectAggregates &project = customer.mutable_by_project_id()->at(metric.project_id());
+      ProjectAggregates& project = customer.mutable_by_project_id()->at(metric.project_id());
       if (project.by_metric_id().count(metric.metric_id())) {
         return true;
       }
@@ -223,8 +247,8 @@ DelayedLocalAggregateStorage::GetMetricAggregate(lib::MetricIdentifier metric) {
         .Build();
   }
 
-  CustomerAggregates &customer = (*aggregates_.mutable_by_customer_id())[metric.customer_id()];
-  ProjectAggregates &project = (*customer.mutable_by_project_id())[metric.project_id()];
+  CustomerAggregates& customer = (*aggregates_.mutable_by_customer_id())[metric.customer_id()];
+  ProjectAggregates& project = (*customer.mutable_by_project_id())[metric.project_id()];
   if (!ctx->GetMetric(metric)) {
     return util::StatusBuilder(StatusCode::NOT_FOUND, "Metric id `")
         .AppendMsg(metric.metric_id())

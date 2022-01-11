@@ -42,7 +42,7 @@ void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &e
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 CountAggregationProcedure::GenerateSingleObservation(
     const std::vector<EventCodeAggregate *> &aggregates,
-    const std::set<std::vector<uint32_t>> &event_vectors) {
+    const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
   std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
   for (const EventCodeAggregate *aggregate : aggregates) {
     for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {

@@ -74,6 +74,10 @@ class AggregationProcedure {
   // IsDaily returns true if this particular report should be treated as daily data.
   [[nodiscard]] virtual bool IsDaily() const = 0;
 
+  // IsExpedited returns true if this particular report can generate expedited observations during
+  // the current day.
+  [[nodiscard]] virtual bool IsExpedited() const { return false; }
+
   // IsValidEventType returns true if the given event type can be handled by the
   // AggregationProcedure.
   bool IsValidEventType(Event::TypeCase type) const;
@@ -88,7 +92,13 @@ class AggregationProcedure {
   // Record that the observations generated from a previous call to GeneratedObservation, have been
   // stored. This will clean up any aggregate data that is no longer needed, and update the last
   // time info data so that future aggregation runs don't try to regenerate it.
-  void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo time_info) const;
+  //
+  // Note: This function should maintain only the minimum amount of data required to generate future
+  // observations. If the ReportAggregate contains data points that cannot be useful for any future
+  // observations, they should be deleted. If an hour_id or a day_index is passed to this function,
+  // an earlier hour_id or day_index will never be passed and the data associated with that can be
+  // deleted.
+  virtual void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo time_info) const;
 
  protected:
   // UpdateAggregateData takes an |event_record| and adds it to the given |aggregate_data|
@@ -105,31 +115,40 @@ class AggregationProcedure {
   // GenerateSingleObservation generates an observation for the given report at the given time.
   //
   // A non-ok Status means there was an error at some point while generating observations. An ok
-  // status means that the observation was generated sucessfully and should never be null.
-  //
-  // This method should generate a 'zero' observation if no data is present. The 'zero' observation
-  // should be of the same type as the non-zero observations, but usually with no fields populated.
+  // status means that the observation generation process completed successfully. The observation
+  // may be null if there was nothing to send for this aggregate in this time window.
   //
   // |aggregates|: A list of mutable references to EventCodeAggregate objects.
   // |event_vectors|: The event vectors which should be included in the observation.
+  // |time_info|: The time for which the observation is being generated.
   //
-  // Note: This function should maintain only the minimum amount of data required to generate future
-  // observations. If the ReportAggregate contains data points that cannot be useful for any future
-  // observations, they should be deleted. This method will always be called with strictly
-  // increasing time_info values. If an hour_id or a day_index is passed to this function, an
-  // earlier hour_id or day_index will never be passed and the data associated with that can be
-  // deleted.
+  // Note: This method will always be called with increasing time_info values. If the report is not
+  // expedited, the values will always be strictly increasing. For expedited reports, the last
+  // (current day's) time_info can be used to make multiple calls during the day, so the
+  // implementation must be able to determine if an observation has already been generated for the
+  // data and not regenerate it.
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<EventCodeAggregate *> &aggregates,
-      const std::set<std::vector<uint32_t>> &event_vectors) = 0;
+      const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo &time_info) = 0;
 
   ReportDefinition::ReportType report_type() const { return report_type_; }
   MetricDefinition::MetricType metric_type() const { return metric_type_; }
 
   // Returns a pointer to the EventCodeAggregate for the current time window (daily or hourly,
-  // depending on the report for which |event_record| was logged).
+  // depending on the report for which |event_record| was logged). If there was no aggregate
+  // for the time window, an empty one is created and stored by this method.
   EventCodeAggregate *GetEventCodeAggregate(const logger::EventRecord &event_record,
                                             ReportAggregate *aggregate) const;
+
+  // Accumulates the aggregates that need to be checked for observation generation for time_info.
+  // Empty aggregates will be created for any that don't exist in the stored aggregates.
+  std::vector<EventCodeAggregate *> GetEventCodeAggregatesToGenerate(
+      const util::TimeInfo &time_info, ReportAggregate *aggregate) const;
+
+  // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
+  // for |aggregates|. The |aggregates| should be ordered from earliest to latest.
+  std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
+      const std::vector<EventCodeAggregate *> &aggregates) const;
 
   void SetEventVectorBufferMax(uint64_t event_vector_buffer_max) {
     event_vector_buffer_max_ = event_vector_buffer_max;
@@ -149,11 +168,6 @@ class AggregationProcedure {
   // capacity.
   AggregateData *GetAggregateData(const logger::EventRecord &event_record,
                                   EventCodeAggregate *aggregate) const;
-
-  // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
-  // for |aggregates|. The |aggregates| should be ordered from earliest to latest.
-  std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
-      const std::vector<EventCodeAggregate *> &aggregates) const;
 
   // Returns the starting TimeInfo to use aggregate data from for this report, when processing the
   // current_time_info.
@@ -179,7 +193,8 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<EventCodeAggregate *> & /* aggregates */,
-      const std::set<std::vector<uint32_t>> & /*event_vectors*/) override {
+      const std::set<std::vector<uint32_t>> & /*event_vectors*/,
+      const util::TimeInfo & /*time_info*/) override {
     return util::StatusBuilder(StatusCode::CANCELLED,
                                "GeneratingSingleObservation is UNIMPLEMENTED for ")
         .AppendMsg(DebugString())

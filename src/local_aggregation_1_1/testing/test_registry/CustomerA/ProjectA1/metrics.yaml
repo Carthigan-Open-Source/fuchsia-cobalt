@@ -220,3 +220,50 @@ metric_definitions:
         report_type: STRING_COUNTS
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
+
+  - id: 5
+    metric_name: "expedited_occurrence_metric"
+    metric_type: OCCURRENCE
+    metric_semantics: [NETWORK_COMMUNICATION]
+    metric_dimensions:
+      - dimension: FirstDimension
+        event_codes:
+          45: Code45
+          46: Code46
+          47: Code47
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "at_least_once_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        system_profile_selection: SELECT_FIRST
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+      - id: 2
+        report_name: "at_least_once_7_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        system_profile_selection: SELECT_FIRST
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+      - id: 3
+        report_name: "select_first_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_1_DAY
+        system_profile_selection: SELECT_FIRST
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+      - id: 4
+        report_name: "select_first_7_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_7_DAYS
+        system_profile_selection: SELECT_FIRST
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100

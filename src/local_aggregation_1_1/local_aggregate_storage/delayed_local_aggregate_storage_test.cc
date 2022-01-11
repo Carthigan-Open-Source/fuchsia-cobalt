@@ -12,7 +12,6 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
-#include "absl/strings/str_cat.h"
 #include "src/lib/statusor/statusor.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
@@ -60,8 +59,9 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
     storage_ = nullptr;
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
-    storage_ = std::make_unique<DelayedLocalAggregateStorage>(
-        test_folder(), fs(), global_project_context_factory_.get(), writeback_delay);
+    storage_ = std::make_unique<DelayedLocalAggregateStorage>(local_aggregation_store_path(), fs(),
+                                                              global_project_context_factory_.get(),
+                                                              writeback_delay);
   }
 
  protected:
@@ -107,7 +107,7 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldMetrics) {
   storage_->WaitUntilSave(kMaxWait);
 
   auto registry = GetRegistry();
-  google::protobuf::RepeatedPtrField<MetricDefinition> *metrics =
+  google::protobuf::RepeatedPtrField<MetricDefinition>* metrics =
       registry->mutable_customers(0)->mutable_projects(0)->mutable_metrics();
   metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
   InitStorage(std::move(registry));
@@ -134,6 +134,60 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldProjects) {
 
   ASSERT_FALSE(
       storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1)).ok());
+}
+
+TEST_F(DelayedLocalAggregateStorageTest, MigrateStoredData) {
+  // Have the storage create an aggregate file with a single MetricAggregate in it.
+  {
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kOccurrenceMetricMetricId));
+    ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    agg.aggregate()->set_version(100);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }
+  storage_->WaitUntilSave(kMaxWait);
+
+  // Load the written global aggregate file.
+  GlobalAggregates aggregates;
+  Status status = fs()->Read(local_aggregation_store_path(), &aggregates);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+  // Update the stored local aggregate data to use the deprecated_at_least_once type.
+  uint32_t day_index = 100;
+  MetricAggregate& metric_agg = aggregates.mutable_by_customer_id()
+                                    ->at(kCustomerId)
+                                    .mutable_by_project_id()
+                                    ->at(kProjectId)
+                                    .mutable_by_metric_id()
+                                    ->at(kOccurrenceMetricMetricId);
+  ReportAggregate& report_agg =
+      (*metric_agg.mutable_by_report_id())[kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId];
+  report_agg.mutable_daily()->set_last_day_index(day_index);
+  EventCodeAggregate& event_code_agg =
+      (*report_agg.mutable_daily()->mutable_by_day_index())[day_index];
+  EventCodesAggregateData* data = event_code_agg.add_by_event_code();
+  data->mutable_data()->set_deprecated_at_least_once(true);
+
+  // Write the updated local aggregate storage file and recreate the storage so it reads the file.
+  status = fs()->Write(local_aggregation_store_path(), aggregates);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+  InitStorage();
+
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                       .ForProject(kProjectId)
+                                       .ForMetric(kOccurrenceMetricMetricId));
+  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+  report_agg = agg_or.ConsumeValueOrDie().aggregate()->by_report_id().at(
+      kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId);
+  const EventCodeAggregate& agg = report_agg.daily().by_day_index().at(day_index);
+  EXPECT_FALSE(agg.by_event_code(0).data().has_deprecated_at_least_once());
+  EXPECT_TRUE(agg.by_event_code(0).data().at_least_once().at_least_once());
+  EXPECT_EQ(agg.by_event_code(0).data().at_least_once().last_day_index(), day_index);
 }
 
 TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
@@ -186,7 +240,8 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
   // Run the test in a thread in case it hangs.
   auto thread = std::thread([this, &complete]() {
     logger::ProjectContextFactory global_project_context_factory(GetRegistry());
-    DelayedLocalAggregateStorage storage(test_folder(), fs(), &global_project_context_factory,
+    DelayedLocalAggregateStorage storage(local_aggregation_store_path(), fs(),
+                                         &global_project_context_factory,
                                          std::chrono::milliseconds(100));
 
     StatusOr<MetricAggregateRef> agg_or =

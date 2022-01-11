@@ -172,6 +172,10 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
     util::TimeInfo end_time_info, const MetricDefinition* metric,
     const logger::MetricRef& metric_ref, const ReportDefinition& report,
     std::optional<const SystemProfile*> profile) {
+  if (procedure->IsDaily() && procedure->IsExpedited()) {
+    // Also try to generate expedited observations for the current day.
+    end_time_info.day_index++;
+  }
   for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
            procedure->GetLastTimeInfo(*report_aggregate), end_time_info, metric->time_zone_policy(),
            procedure->IsDaily())) {

@@ -25,7 +25,8 @@ class SelectMostCommonAggregationProcedure : public AggregationProcedure {
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<EventCodeAggregate *> &aggregates,
-      const std::set<std::vector<uint32_t>> &event_vectors) override;
+      const std::set<std::vector<uint32_t>> &event_vectors,
+      const util::TimeInfo & /*time_info*/) override;
 };
 
 }  // namespace cobalt::local_aggregation

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/posix_file_system.h"
 
 namespace cobalt::util::testing {
@@ -18,6 +19,10 @@ namespace cobalt::util::testing {
 // written/read.
 class TestPosixFileSystem : public PosixFileSystem {
  public:
+  ///////////////////////////////////////////////////////
+  // Overridden methods from the base class.
+  ///////////////////////////////////////////////////////
+
   // We will treat a rename as a "read" from the |from| filename, and a "write" to the |to|
   // filename.
   bool Rename(const std::string &from, const std::string &to) override {
@@ -41,6 +46,10 @@ class TestPosixFileSystem : public PosixFileSystem {
     return PosixFileSystem::NewProtoOutputStream(file, append, block_size);
   }
 
+  ///////////////////////////////////////////////////////
+  // Methods to use in tests.
+  ///////////////////////////////////////////////////////
+
   // Returns the number of times a file has been written.
   //
   // |file| The absolute path of the file in question.
@@ -61,6 +70,25 @@ class TestPosixFileSystem : public PosixFileSystem {
     }
 
     return files_read_[file];
+  }
+
+  // Reads a file from the file system. Does not count as a read for TimesRead().
+  Status Read(const std::string &filename, google::protobuf::MessageLite *proto) {
+    CB_ASSIGN_OR_RETURN(auto istream, PosixFileSystem::NewProtoInputStream(filename));
+    if (!proto->ParseFromZeroCopyStream(istream.get())) {
+      return Status(StatusCode::INVALID_ARGUMENT,
+                    "Unable to parse the protobuf from the store. Data is corrupt.");
+    }
+    return Status::OkStatus();
+  }
+
+  // Writes a file to the file system. Does not count as a write for TimesWritten().
+  Status Write(const std::string &filename, const google::protobuf::MessageLite &proto) {
+    CB_ASSIGN_OR_RETURN(auto outstream, PosixFileSystem::NewProtoOutputStream(filename));
+    if (!proto.SerializeToZeroCopyStream(outstream.get())) {
+      return Status(StatusCode::DATA_LOSS, "Unable to serialize proto to the output stream.");
+    }
+    return Status::OkStatus();
   }
 
  private:

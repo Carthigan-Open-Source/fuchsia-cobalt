@@ -25,15 +25,15 @@
 
 namespace cobalt::local_aggregation {
 
-// DelayedLocalAggregateStorage implements LocalAggregateStorage with writes to disk every 5 seconds
+// DelayedLocalAggregateStorage implements LocalAggregateStorage with writes to disk every 5 minutes
 // by default.
 //
 // This implementation stores all MetricAggregates in a single GlobalAggregates proto. A background
-// thread will attempt to write this GlobalAggregates proto to disk every five seconds, but only if
+// thread will attempt to write this GlobalAggregates proto to disk every five minutes, but only if
 // a call to SaveMetricAggregate has happened.
 //
 // Note: This implementation has the potential to lose data if the system loses power before the 5
-// seconds are up, but it performs significantly better on systems with slow writes, and those that
+// minutes are up, but it performs significantly better on systems with slow writes, and those that
 // suffer from write amplification.
 class DelayedLocalAggregateStorage : public LocalAggregateStorage {
  public:
@@ -41,13 +41,13 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
 
   // Constructor for a DelayedLocalAggregateStorage object
   //
-  // |base_directory|: The absolute path to the directory where the local aggregation files are
-  //                   stored. This directory doesn't need to exist yet, but its parent
-  //                   directory must already exist.
+  // |filename|: The absolute path to the file where the local aggregation data is
+  //             stored. This file doesn't need to exist yet, but its parent
+  //             directory must already exist.
   // |fs|: An instance of the FileSystem interface. Used for reading/writing files.
   // |global_project_context_factory|: The current global registry.
   DelayedLocalAggregateStorage(
-      std::string base_directory, util::FileSystem *fs,
+      std::string filename, util::FileSystem *fs,
       const logger::ProjectContextFactory *global_project_context_factory,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
@@ -83,6 +83,12 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // TODO(fxbug.dev/51390): Customers that are not present in the registry should be deleted
   // too.
   void DeleteOutdatedMetrics();
+
+  // MigrateStoredData updates the data in the aggregate storage to reflect changes that have
+  // occurred. Changes that are migrated include:
+  // - data that is using deprecated fields, is migrated to use the new fields
+  // - data is migrated to reflect registry changes that change the way data is stored
+  void MigrateStoredData();
 
   // InitializePersistentStore iterates through the registry and creates the customer/project
   // directories for all of the metrics in the registry (if they don't already exist). Additionally,

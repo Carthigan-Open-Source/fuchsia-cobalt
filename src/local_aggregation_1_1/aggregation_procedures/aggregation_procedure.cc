@@ -201,8 +201,8 @@ util::TimeInfo AggregationProcedure::GetStartTimeInfo(
   return current_time_info;
 }
 
-lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
-    const util::TimeInfo &time_info, ReportAggregate *aggregate) {
+std::vector<EventCodeAggregate *> AggregationProcedure::GetEventCodeAggregatesToGenerate(
+    const util::TimeInfo &time_info, ReportAggregate *aggregate) const {
   std::vector<EventCodeAggregate *> aggregates;
 
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
@@ -213,10 +213,17 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::Gene
   } else {
     aggregates.push_back(GetEventCodeAggregate(start_time_info.hour_id, aggregate));
   }
+  return aggregates;
+}
 
-  CB_ASSIGN_OR_RETURN(
-      auto observation,
-      GenerateSingleObservation(aggregates, SelectEventVectorsForObservation(aggregates)));
+lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
+    const util::TimeInfo &time_info, ReportAggregate *aggregate) {
+  std::vector<EventCodeAggregate *> aggregates =
+      GetEventCodeAggregatesToGenerate(time_info, aggregate);
+
+  CB_ASSIGN_OR_RETURN(auto observation,
+                      GenerateSingleObservation(
+                          aggregates, SelectEventVectorsForObservation(aggregates), time_info));
 
   return observation;
 }

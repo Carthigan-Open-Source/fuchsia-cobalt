@@ -24,6 +24,7 @@ ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
       << "No global_project_context_factory provided. Cannot initialize store!";
 
   DeleteOutdatedMetrics();
+  MigrateStoredData();
   InitializePersistentStore();
 }
 
@@ -80,6 +81,48 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
             LOG(ERROR) << "Unable to delete metric file";
           }
         }
+      }
+    }
+  }
+}
+
+void ImmediateLocalAggregateStorage::MigrateStoredData() {
+  for (const auto &project : global_project_context_factory_->ListProjects()) {
+    std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
+    if (!fs_->FileExists(customer_dir)) {
+      continue;
+    }
+    std::string project_dir = absl::StrCat(customer_dir, "/", project.project_id());
+    if (!fs_->FileExists(project_dir)) {
+      continue;
+    }
+    std::unique_ptr<logger::ProjectContext> ctx =
+        global_project_context_factory_->NewProjectContext(project);
+    for (lib::MetricIdentifier metric : ctx->ListMetrics()) {
+      std::string metric_file = absl::StrCat(project_dir, "/", metric.metric_id());
+      if (!fs_->FileExists(metric_file)) {
+        continue;
+      }
+      MetricAggregate metric_aggregate;
+      auto status = proto_store_.Read(absl::StrCat(base_directory_, "/", metric.customer_id(), "/",
+                                                   metric.project_id(), "/", metric.metric_id()),
+                                      &metric_aggregate);
+      if (!status.ok()) {
+        LOG(ERROR) << "Failed to migrate aggregate file: " << metric.customer_id() << "/"
+                   << metric.project_id() << "/" << metric.metric_id() << ": " << status;
+        continue;
+      }
+      bool changed = LocalAggregateStorage::MigrateStoredData(metric_aggregate);
+      if (changed) {
+        status = proto_store_.Write(absl::StrCat(base_directory_, "/", metric.customer_id(), "/",
+                                                 metric.project_id(), "/", metric.metric_id()),
+                                    metric_aggregate);
+        if (!status.ok()) {
+          LOG(ERROR) << "Failed to write migrated aggregate file: " << metric.customer_id() << "/"
+                     << metric.project_id() << "/" << metric.metric_id() << ": " << status;
+          continue;
+        }
+        LOG(INFO) << "Migrated the local aggregate file for metric: " << metric;
       }
     }
   }

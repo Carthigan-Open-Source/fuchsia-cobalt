@@ -66,6 +66,13 @@ class LocalAggregateStorage {
       StorageStrategy strategy, std::string base_directory, util::FileSystem *fs,
       const logger::ProjectContextFactory *global_project_context_factory);
 
+  // MigrateStoredData updates the existing data in the metric to reflect changes that have
+  // occurred. Changes that are migrated include:
+  // - data that is using deprecated fields, is migrated to use the new fields
+  // - data is migrated to reflect registry changes that change the way data is stored
+  // Returns true if the data was changed.
+  static bool MigrateStoredData(MetricAggregate &metric);
+
   // GetMetricAggregate returns a pointer to the live, mutable MetricAggregate that was requested.
   // If no such aggregate exists, nullptr will be returned.
   //

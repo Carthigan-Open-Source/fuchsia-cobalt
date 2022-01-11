@@ -46,10 +46,15 @@ TEST_F(SelectFirstAggregationProcedureTest, UpdateAggregate1DayReport) {
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
 
   // Check that |aggregate| was updated for the first event vector but not the second.
-  ASSERT_EQ(aggregate.daily().by_day_index().count(kDayIndex), 1u);
+  ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
   ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).by_event_code(0).event_codes(0), 1);
-  ASSERT_TRUE(
-      aggregate.daily().by_day_index().at(kDayIndex).by_event_code(0).data().at_least_once());
+  ASSERT_TRUE(aggregate.daily()
+                  .by_day_index()
+                  .at(kDayIndex)
+                  .by_event_code(0)
+                  .data()
+                  .at_least_once()
+                  .at_least_once());
 }
 
 TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
@@ -80,7 +85,68 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
 
   // Check that obsolete aggregates get cleaned up.
   procedure->ObservationsCommitted(&report_aggregate, time_info);
-  EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 0u);
+  EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+
+  // Check that calling observation generation the next day generates no observation.
+  time_info.day_index++;
+  status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+}
+
+TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReportExpedited) {
+  uint32_t metric_id = kExpeditedOccurrenceMetricMetricId;
+  int report_index = kExpeditedOccurrenceMetricSelectFirst1DayReportIndex;
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
+
+  const uint32_t kDayIndex = 10000;
+  util::TimeInfo time_info;
+  time_info.day_index = kDayIndex;
+
+  const uint32_t kNumEventCodes = 2;
+
+  ReportAggregate report_aggregate;
+  // Add events for 2 different event vectors: {1} and {2}.
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
+
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+
+  // Check that |observation| includes the first event vector but not the second.
+  ASSERT_TRUE(observation->has_integer());
+  const IntegerObservation &integer_obs = observation->integer();
+  ASSERT_EQ(integer_obs.values_size(), 1u);
+  ASSERT_EQ(integer_obs.values(0).event_codes(0), 1u);
+
+  // Check that aggregates get marked as sent and don't get cleaned up while they are still needed
+  // that day.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
+  EXPECT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+  EXPECT_EQ(report_aggregate.daily()
+                .by_day_index()
+                .at(kDayIndex)
+                .by_event_code(0)
+                .data()
+                .at_least_once()
+                .last_day_index(),
+            kDayIndex);
+
+  // Check that calling observation generation again for the same day generates no observation.
+  status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+
+  // Check that calling observation generation the next day generates no observation.
+  time_info.day_index++;
+  status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+
+  // Check that obsolete aggregates get cleaned up the next day.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
+  EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
 }
 
 TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
@@ -101,23 +167,95 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
     AddOccurrenceEventsForDay(kNumEventCodes, day, procedure.get(), &report_aggregate);
   }
 
+  // Check that the observation is generated for the next 7 days.
+  for (int i = 0; i < 7; i++) {
+    time_info.day_index = kDayIndex + i;
+    lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+        procedure->GenerateObservation(time_info, &report_aggregate);
+    ASSERT_TRUE(status_or_observation.ok());
+    std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+
+    // Check that |observation| includes the first event vector but not the second.
+    ASSERT_TRUE(observation->has_integer());
+    const IntegerObservation &integer_obs = observation->integer();
+    ASSERT_EQ(integer_obs.values_size(), 1u);
+    ASSERT_EQ(integer_obs.values(0).event_codes(0), 1u);
+
+    // Check that obsolete aggregates get cleaned up.
+    procedure->ObservationsCommitted(&report_aggregate, time_info);
+    // No data for days beyond the 7-day window.
+    EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 6));
+    // Empty entries are created by the observation generation for other days in the 7-day window.
+    for (uint32_t day = time_info.day_index; day > time_info.day_index - 6; --day) {
+      ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(day));
+      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(),
+                day <= kDayIndex ? 1 : 0);
+    }
+  }
+
+  // After 7 days the observation is no longer generated.
+  time_info.day_index = kDayIndex + 7;
   lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
       procedure->GenerateObservation(time_info, &report_aggregate);
   ASSERT_TRUE(status_or_observation.ok());
-  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+}
 
-  // Check that |observation| includes the first event vector but not the second.
-  ASSERT_TRUE(observation->has_integer());
-  const IntegerObservation &integer_obs = observation->integer();
-  ASSERT_EQ(integer_obs.values_size(), 1u);
-  ASSERT_EQ(integer_obs.values(0).event_codes(0), 1u);
+TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReportExpedited) {
+  uint32_t metric_id = kExpeditedOccurrenceMetricMetricId;
+  int report_index = kExpeditedOccurrenceMetricSelectFirst7DayReportIndex;
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
-  // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, time_info);
-  EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
-  for (uint32_t day = kDayIndex; day > kDayIndex - 6; --day) {
-    EXPECT_EQ(report_aggregate.daily().by_day_index().count(day), 1u);
+  const uint32_t kDayIndex = 10000;
+  util::TimeInfo time_info;
+  time_info.day_index = kDayIndex;
+
+  const uint32_t kNumEventCodes = 2;
+
+  ReportAggregate report_aggregate;
+  // Add events for 2 different event vectors: {1} and {2}, for each of the 7 days in the window
+  // ending on |kDayIndex|.
+  for (uint32_t day = kDayIndex; day > kDayIndex - 7; --day) {
+    AddOccurrenceEventsForDay(kNumEventCodes, day, procedure.get(), &report_aggregate);
   }
+
+  // Check that the observation is generated for the next 7 days.
+  for (int i = 0; i < 7; i++) {
+    time_info.day_index = kDayIndex + i;
+    lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+        procedure->GenerateObservation(time_info, &report_aggregate);
+    ASSERT_TRUE(status_or_observation.ok());
+    std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+
+    // Check that |observation| includes the first event vector but not the second.
+    ASSERT_TRUE(observation->has_integer());
+    const IntegerObservation &integer_obs = observation->integer();
+    ASSERT_EQ(integer_obs.values_size(), 1u);
+    ASSERT_EQ(integer_obs.values(0).event_codes(0), 1u);
+
+    // Check that obsolete aggregates get cleaned up.
+    procedure->ObservationsCommitted(&report_aggregate, time_info);
+    // No data for days beyond the 7-day window.
+    EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 7));
+    // Empty entries are created by the observation generation for other days in the 7-day window.
+    for (uint32_t day = time_info.day_index; day > time_info.day_index - 7; --day) {
+      EXPECT_TRUE(report_aggregate.daily().by_day_index().contains(day));
+      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(),
+                day <= kDayIndex ? 1 : 0);
+    }
+
+    // Check that calling observation generation again for the same day generates no observation.
+    status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+    ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+    EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+  }
+
+  // After 7 days the observation is no longer generated.
+  time_info.day_index = kDayIndex + 7;
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
 }
 
 }  // namespace cobalt::local_aggregation

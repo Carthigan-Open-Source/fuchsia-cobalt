@@ -46,11 +46,16 @@ TEST_F(AtLeastOnceAggregationProcedureTest, UpdateAggregate1DayReport) {
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &aggregate);
 
   for (uint32_t i = 0; i < kNumEventCodes; ++i) {
-    ASSERT_EQ(aggregate.daily().by_day_index().count(kDayIndex), 1u);
+    ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
     ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).by_event_code(i).event_codes(0),
               i + 1);
-    ASSERT_TRUE(
-        aggregate.daily().by_day_index().at(kDayIndex).by_event_code(i).data().at_least_once());
+    ASSERT_TRUE(aggregate.daily()
+                    .by_day_index()
+                    .at(kDayIndex)
+                    .by_event_code(i)
+                    .data()
+                    .at_least_once()
+                    .at_least_once());
   }
 }
 
@@ -90,12 +95,18 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReport) {
 
   // Check that obsolete aggregates get cleaned up.
   procedure->ObservationsCommitted(&report_aggregate, time_info);
-  EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 0u);
+  EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+
+  // Check that calling observation generation the next day generates no observation.
+  time_info.day_index++;
+  status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
 }
 
-TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
-  uint32_t metric_id = kOccurrenceMetricMetricId;
-  int report_index = kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex;
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation1DayReportExpedited) {
+  uint32_t metric_id = kExpeditedOccurrenceMetricMetricId;
+  int report_index = kExpeditedOccurrenceMetricAtLeastOnce1DayReportIndex;
   std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
@@ -127,12 +138,154 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
   }
   ASSERT_EQ(obs_event_codes.size(), kNumEventCodes);
 
-  // Check that obsolete aggregates get cleaned up.
+  // Check that aggregates get marked as sent and don't get cleaned up while they are still needed
+  // that day.
   procedure->ObservationsCommitted(&report_aggregate, time_info);
-  EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
-  for (uint32_t day = kDayIndex; day > kDayIndex - 6; --day) {
-    EXPECT_EQ(report_aggregate.daily().by_day_index().count(day), 1u);
+  EXPECT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+  for (uint32_t i = 0; i < kNumEventCodes; ++i) {
+    EXPECT_EQ(report_aggregate.daily()
+                  .by_day_index()
+                  .at(kDayIndex)
+                  .by_event_code(i)
+                  .data()
+                  .at_least_once()
+                  .last_day_index(),
+              kDayIndex);
   }
+
+  // Check that calling observation generation again for the same day generates no observation.
+  status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+
+  // Check that calling observation generation the next day generates no observation.
+  time_info.day_index++;
+  status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+
+  // Check that obsolete aggregates get cleaned up the next day.
+  procedure->ObservationsCommitted(&report_aggregate, time_info);
+  EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+}
+
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReport) {
+  uint32_t metric_id = kOccurrenceMetricMetricId;
+  int report_index = kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex;
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
+
+  const uint32_t kDayIndex = 10000;
+  util::TimeInfo time_info;
+  time_info.day_index = kDayIndex;
+
+  const uint32_t kNumEventCodes = 7;
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
+
+  ReportAggregate report_aggregate;
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
+
+  // Check that the observation is generated for the next 7 days.
+  for (int i = 0; i < 7; i++) {
+    time_info.day_index = kDayIndex + i;
+    lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+        procedure->GenerateObservation(time_info, &report_aggregate);
+    ASSERT_TRUE(status_or_observation.ok());
+    std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+
+    ASSERT_TRUE(observation->has_integer());
+    const IntegerObservation &integer_obs = observation->integer();
+    ASSERT_EQ(integer_obs.values_size(), kNumEventCodes);
+
+    std::set<uint32_t> obs_event_codes;
+    for (const IntegerObservation::Value &val : integer_obs.values()) {
+      ASSERT_EQ(val.event_codes_size(), 1);
+      uint32_t first = val.event_codes(0);
+      ASSERT_LE(first, kNumEventCodes);
+      obs_event_codes.insert(first);
+      ASSERT_EQ(val.value(), 1);
+    }
+    ASSERT_EQ(obs_event_codes.size(), kNumEventCodes);
+
+    // Check that obsolete aggregates get cleaned up.
+    procedure->ObservationsCommitted(&report_aggregate, time_info);
+    // No data for days beyond the 7-day window.
+    EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 6));
+    // Empty entries are created by the observation generation for other days in the 7-day window.
+    for (uint32_t day = time_info.day_index; day > time_info.day_index - 6; --day) {
+      ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(day));
+      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(),
+                day == kDayIndex ? kNumEventCodes : 0);
+    }
+  }
+
+  // After 7 days the observation is no longer generated.
+  time_info.day_index = kDayIndex + 7;
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+}
+
+TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportExpedited) {
+  uint32_t metric_id = kExpeditedOccurrenceMetricMetricId;
+  int report_index = kExpeditedOccurrenceMetricAtLeastOnce7DayReportIndex;
+  std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
+
+  const uint32_t kDayIndex = 10000;
+  util::TimeInfo time_info;
+  time_info.day_index = kDayIndex;
+
+  const uint32_t kNumEventCodes = 7;
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
+
+  ReportAggregate report_aggregate;
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, procedure.get(), &report_aggregate);
+
+  // Check that the observation is generated for the next 7 days.
+  for (int i = 0; i < 7; i++) {
+    time_info.day_index = kDayIndex + i;
+    lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+        procedure->GenerateObservation(time_info, &report_aggregate);
+    ASSERT_TRUE(status_or_observation.ok());
+    std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+
+    ASSERT_TRUE(observation->has_integer());
+    const IntegerObservation &integer_obs = observation->integer();
+    ASSERT_EQ(integer_obs.values_size(), kNumEventCodes);
+
+    std::set<uint32_t> obs_event_codes;
+    for (const IntegerObservation::Value &val : integer_obs.values()) {
+      ASSERT_EQ(val.event_codes_size(), 1);
+      uint32_t first = val.event_codes(0);
+      ASSERT_LE(first, kNumEventCodes);
+      obs_event_codes.insert(first);
+      ASSERT_EQ(val.value(), 1);
+    }
+    ASSERT_EQ(obs_event_codes.size(), kNumEventCodes);
+
+    // Check that obsolete aggregates get cleaned up.
+    procedure->ObservationsCommitted(&report_aggregate, time_info);
+    // No data for days beyond the 7-day window.
+    EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 7));
+    // Empty entries are created by the observation generation for other days in the 7-day window.
+    for (uint32_t day = time_info.day_index; day > time_info.day_index - 7; --day) {
+      ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(day));
+      EXPECT_EQ(report_aggregate.daily().by_day_index().at(day).by_event_code_size(),
+                day == kDayIndex ? kNumEventCodes : 0);
+    }
+
+    // Check that calling observation generation again for the same day generates no observation.
+    status_or_observation = procedure->GenerateObservation(time_info, &report_aggregate);
+    ASSERT_EQ(status_or_observation.status().error_code(), StatusCode::OK);
+    EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
+  }
+
+  // After 7 days the observation is no longer generated.
+  time_info.day_index = kDayIndex + 7;
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
+      procedure->GenerateObservation(time_info, &report_aggregate);
+  ASSERT_TRUE(status_or_observation.ok());
+  EXPECT_EQ(status_or_observation.ValueOrDie(), nullptr);
 }
 
 // Test the case where a report with a 7 days window does not have daily aggregates for all days.
@@ -164,7 +317,7 @@ TEST_F(AtLeastOnceAggregationProcedureTest, GenerateObservation7DaysReportSomeDa
   EXPECT_EQ(integer_obs.values(0).event_codes(0), num_events);
 
   // Check that the aggregate for the latest day remains in the store.
-  EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 1u);
+  EXPECT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
 }
 
 // Test the case where no events have been seen for the aggregation period.

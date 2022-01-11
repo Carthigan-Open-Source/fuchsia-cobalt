@@ -61,7 +61,7 @@ bool NumericStatAggregationProcedure::IsDaily() const {
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 NumericStatAggregationProcedure::GenerateSingleObservation(
     const std::vector<EventCodeAggregate *> &aggregates,
-    const std::set<std::vector<uint32_t>> &event_vectors) {
+    const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
   std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
 
   for (const auto *aggregate : aggregates) {

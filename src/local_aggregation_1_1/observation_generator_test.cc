@@ -229,6 +229,7 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpected) {
       (*report->mutable_daily()->mutable_by_day_index())[i]
           .add_by_event_code()
           ->mutable_data()
+          ->mutable_at_least_once()
           ->set_at_least_once(true);
     }
     ASSERT_TRUE(aggregate.Save().ok());
@@ -280,6 +281,7 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpectedDespiteFail
       (*report->mutable_daily()->mutable_by_day_index())[i]
           .add_by_event_code()
           ->mutable_data()
+          ->mutable_at_least_once()
           ->set_at_least_once(true);
     }
     ASSERT_TRUE(aggregate.Save().ok());

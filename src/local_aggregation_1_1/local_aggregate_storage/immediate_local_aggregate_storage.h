@@ -70,6 +70,12 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   // too.
   void DeleteOutdatedMetrics();
 
+  // MigrateStoredData updates the data in the aggregate storage to reflect changes that have
+  // occurred. Changes that are migrated include:
+  // - data that is using deprecated fields, is migrated to use the new fields
+  // - data is migrated to reflect registry changes that change the way data is stored
+  void MigrateStoredData();
+
   // InitializePersistentStore iterates through the registry and creates the customer/project
   // directories for all of the metrics in the registry (if they don't already exist). Additionally,
   // it adds empty MetricAggregate objects to the |aggregates_| object. It does not create metric

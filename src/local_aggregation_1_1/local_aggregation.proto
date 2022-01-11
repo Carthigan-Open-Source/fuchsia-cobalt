@@ -76,13 +76,21 @@ message EventCodeAggregate {
 message AggregateData {
   oneof aggregate_data {
     uint32 count = 1;
-    bool at_least_once = 2;
+    bool deprecated_at_least_once = 2;
+    AtLeastOnce at_least_once = 8;
     SumAndCount sum_and_count = 3;
     int64 integer_value = 4;
     IntegerValues integer_values = 5;
     IntegerHistogram integer_histogram = 6;
     StringHistogram string_histogram = 7;
   }
+}
+
+message AtLeastOnce {
+  bool at_least_once = 1;
+  // The last TimeInfo that was sent. In practice, always a day index as only
+  // daily report types support expedited sending.
+  uint32 last_day_index = 2;
 }
 
 message SumAndCount {
