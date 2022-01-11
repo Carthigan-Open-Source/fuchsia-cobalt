@@ -35,7 +35,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 29
+// Next ID: 30
 message ReportDefinition {
   reserved 5, 6, 7, 12;
   reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
@@ -270,6 +270,12 @@ message ReportDefinition {
     // with system profile SP on which most of the widgets used during the
     // seven-day period ending yesterday were medium-red.
     //
+    // NOTE: Using a local aggregation procedure of AT_LEAST_ONCE or
+    // SELECT_FIRST, in combination with setting expedited_sending, results in
+    // the count being sent by the device when the event occurs (instead of at
+    // the end of the day). This can be desirable for having data for the
+    // current day appear faster in the reports output by Cobalt.
+    //
     // Input metric types: OCCURRENCE
     //
     // Local aggregation: AT_LEAST_ONCE, SELECT_FIRST, or SELECT_MOST_COMMON
@@ -282,6 +288,7 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_procedure
     //   - local_aggregation_period
+    //   - expedited_sending
     UNIQUE_DEVICE_COUNTS = 12;
 
     // For each system_profile SP and each event_vector EV, produces an
@@ -863,6 +870,21 @@ message ReportDefinition {
   // will log only a few of these strings per day. We may set string_buffer_max to a relatively
   // small number, say 20.
   uint32 string_buffer_max = 28;
+
+  // For reports of type UNIQUE_DEVICE_COUNTS, send observations as soon as the
+  // event occurs, instead of waiting for the end of the day.
+  //
+  // This can only be enabled when using a local aggregation procedure of
+  // AT_LEAST_ONCE or SELECT_FIRST, and when the privacy level is
+  // NO_ADDED_PRIVACY. When used with a system_profile_selection of REPORT_ALL
+  // or SELECT_FIRST, enabling this is recommended as Cobalt will send the count
+  // for the current day when the event occurs instead of at the end of the day.
+  // For a system_profile_selection of SELECT_LAST, this may also be desirable,
+  // though it may result in a slight change in the current day's system profile
+  // that is used, as Cobalt won't wait until the end of the day to determine
+  // the final system profile, but will instead send the count immediately with
+  // the system profile that is currently active on the device.
+  bool expedited_sending = 29;
 
   ///////////////////  Fields used by all report types ///////////////////
   // Next id: 105

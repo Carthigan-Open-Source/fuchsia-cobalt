@@ -896,3 +896,38 @@ func TestValidateLocalAggregationProcedure(t *testing.T) {
 		t.Error("Accepted report with unnecessary local_aggregation_procedure")
 	}
 }
+
+func TestValidateExpeditedSending(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	r.ExpeditedSending = true
+	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_MOST_COMMON
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	if err := validateExpeditedSending(m, r); err == nil {
+		t.Error("Accepted report with invalid local_aggregation_procedure for expedited_sending")
+	}
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	if err := validateExpeditedSending(m, r); err != nil {
+		t.Errorf("Rejected report with expedited_sending and valid local_aggregation_procedure: %v", err)
+	}
+	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_FIRST
+	if err := validateExpeditedSending(m, r); err != nil {
+		t.Errorf("Rejected report with expedited_sending and valid local_aggregation_procedure: %v", err)
+	}
+	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	if err := validateExpeditedSending(m, r); err == nil {
+		t.Error("Accepted report with invalid privacy_level for expedited_sending")
+	}
+
+	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
+	r.ExpeditedSending = true
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	if err := validateExpeditedSending(m, r); err == nil {
+		t.Error("Accepted report with invalid type for expedited_sending")
+	}
+	r.ExpeditedSending = false
+	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_MOST_COMMON
+	if err := validateExpeditedSending(m, r); err != nil {
+		t.Errorf("Rejected report with expedited_sending unset: %v", err)
+	}
+}

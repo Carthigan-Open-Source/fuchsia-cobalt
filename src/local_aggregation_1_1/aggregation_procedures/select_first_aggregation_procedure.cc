@@ -12,11 +12,7 @@ namespace cobalt::local_aggregation {
 
 SelectFirstAggregationProcedure::SelectFirstAggregationProcedure(const MetricDefinition &metric,
                                                                  const ReportDefinition &report)
-    : AggregationProcedure(metric, report),
-      is_expedited_(
-          (report.system_profile_selection() == SystemProfileSelectionPolicy::REPORT_ALL ||
-           report.system_profile_selection() == SystemProfileSelectionPolicy::SELECT_FIRST) &&
-          report.privacy_level() == ReportDefinition::NO_ADDED_PRIVACY) {
+    : AggregationProcedure(metric, report), is_expedited_(report.expedited_sending()) {
   // Record only the first event vector that is logged for each aggregation period.
   SetEventVectorBufferMax(1);
 }

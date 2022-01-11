@@ -210,6 +210,10 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 		reportErrors.addError("local_aggregation_procedure", err)
 	}
 
+	if err := validateExpeditedSending(m, r); err != nil {
+		reportErrors.addError("expedited_sending", err)
+	}
+
 	switch r.ReportType {
 
 	case config.ReportDefinition_STRING_COUNTS:
@@ -320,6 +324,27 @@ func validateLocalAggregationProcedure(m config.MetricDefinition, r config.Repor
 		if r.LocalAggregationProcedure != config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET {
 			return fmt.Errorf("reports of type %v do not support local_aggregation_procedure", r.ReportType)
 		}
+	}
+	return nil
+}
+
+func validateExpeditedSending(m config.MetricDefinition, r config.ReportDefinition) error {
+	if !r.ExpeditedSending {
+		return nil
+	}
+	switch r.ReportType {
+	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
+		switch r.LocalAggregationProcedure {
+		case config.ReportDefinition_AT_LEAST_ONCE,
+			config.ReportDefinition_SELECT_FIRST:
+		default:
+			return fmt.Errorf("reports of type UNIQUE_DEVICE_COUNTS with expedited_sending enabled must specify a local_aggregation_procedure in the list (AT_LEAST_ONCE, SELECT_FIRST)")
+		}
+	default:
+		return fmt.Errorf("reports of type %v do not support expedited_sending", r.ReportType)
+	}
+	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
+		return fmt.Errorf("The expedited_sending can not be enabled unless the privacy_level field is set to NO_ADDED_PRIVACY")
 	}
 	return nil
 }

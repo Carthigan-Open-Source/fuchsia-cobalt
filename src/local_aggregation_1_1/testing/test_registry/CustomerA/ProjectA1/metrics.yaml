@@ -240,7 +240,7 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_1_DAY
-        system_profile_selection: SELECT_FIRST
+        expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
       - id: 2
@@ -248,7 +248,7 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_7_DAYS
-        system_profile_selection: SELECT_FIRST
+        expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
       - id: 3
@@ -256,7 +256,7 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: SELECT_FIRST
         local_aggregation_period: WINDOW_1_DAY
-        system_profile_selection: SELECT_FIRST
+        expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
       - id: 4
@@ -264,6 +264,6 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: SELECT_FIRST
         local_aggregation_period: WINDOW_7_DAYS
-        system_profile_selection: SELECT_FIRST
+        expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
