@@ -96,7 +96,7 @@ TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
     agg.aggregate()->set_version(100);
     ASSERT_TRUE(agg.Save().ok());
-  }
+  }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
   ReplaceRegistry();
 
@@ -145,16 +145,18 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
-  // Have the storage create an aggregate file with a single MetricAggregate in it.
-  StatusOr<MetricAggregateRef> agg_or =
-      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
-                                       .ForProject(kProjectId)
-                                       .ForMetric(kOccurrenceMetricMetricId));
-  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
-  MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+  {
+    // Have the storage create an aggregate file with a single MetricAggregate in it.
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kOccurrenceMetricMetricId));
+    ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
 
-  agg.aggregate()->set_version(100);
-  ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+    agg.aggregate()->set_version(100);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
                   .ConsumeValueOrDie(),
@@ -184,9 +186,10 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   ReplaceRegistry();
 
-  agg_or = storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
-                                            .ForProject(kProjectId)
-                                            .ForMetric(kOccurrenceMetricMetricId));
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                       .ForProject(kProjectId)
+                                       .ForMetric(kOccurrenceMetricMetricId));
   ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
   report_agg = agg_or.ConsumeValueOrDie().aggregate()->by_report_id().at(
       kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId);
