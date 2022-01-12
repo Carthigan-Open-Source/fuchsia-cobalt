@@ -22,6 +22,8 @@
 
 namespace cobalt::local_aggregation {
 
+const uint32_t kDefaultBackfillManagerDays = 3;
+
 // ObservationGenerator manages the background task that is responsible for generating observations
 // and writing them to |observation_writer| on a regular schedule (~once per hour).
 //
@@ -43,7 +45,8 @@ class ObservationGenerator {
                        const logger::ProjectContextFactory* global_project_context_factory,
                        MetadataBuilder* metadata_builder,
                        const logger::ObservationWriter* observation_writer,
-                       std::unique_ptr<logger::PrivacyEncoder> privacy_encoder);
+                       std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
+                       uint32_t backfill_manager_days = kDefaultBackfillManagerDays);
 
   // Start begins the background thread to generate observations on a fixed schedule. This method
   // should only be called once when the system clock has become accurate.
@@ -85,6 +88,7 @@ class ObservationGenerator {
   std::chrono::seconds generate_obs_interval_;
   BackfillManager backfill_manager_;
   std::unique_ptr<logger::PrivacyEncoder> privacy_encoder_;
+  uint32_t backfill_manager_days_;
 
   std::thread worker_thread_;
   struct ProtectedFields {

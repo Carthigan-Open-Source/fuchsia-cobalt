@@ -57,6 +57,7 @@ using util::EncryptedMessageMaker;
 using util::FakeValidatedClock;
 using util::IncrementingSystemClock;
 using util::TimeToDayIndex;
+using util::TimeToHourId;
 
 namespace {
 // Number of seconds in a day
@@ -82,7 +83,8 @@ class LoggerTest : public util::testing::TestWithFiles {
     // Set the time to 1 year after the start of Unix time so that the start
     // date of any aggregation window falls after the start of time.
     mock_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
-    mock_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
+    mock_clock_->set_time(
+        std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear + 6 * 3600)));
     validated_clock_ = std::make_unique<FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
 
@@ -137,6 +139,12 @@ class LoggerTest : public util::testing::TestWithFiles {
     return TimeToDayIndex(std::chrono::system_clock::to_time_t(mock_clock_->peek_now()), time_zone);
   }
 
+  // Returns the hour ID of the current time according to |mock_clock_|, in
+  // |time_zone|, without incrementing the clock.
+  uint32_t CurrentHourId(MetricDefinition::TimeZonePolicy time_zone) {
+    return TimeToHourId(std::chrono::system_clock::to_time_t(mock_clock_->peek_now()), time_zone);
+  }
+
   // Clears the FakeObservationStore and resets counts of Observations received
   // by the FakeObservationStore and the TestUpdateRecipient.
   void ResetObservationStore() {
@@ -147,9 +155,19 @@ class LoggerTest : public util::testing::TestWithFiles {
   }
 
   void GenerateAggregatedObservations(uint32_t day_delta) {
+    util::TimeInfo utc =
+        util::TimeInfo::FromDayIndex(CurrentDayIndex(MetricDefinition::UTC) + day_delta);
+    utc.hour_id += 12;
+    util::TimeInfo local =
+        util::TimeInfo::FromDayIndex(CurrentDayIndex(MetricDefinition::LOCAL) + day_delta);
+    local.hour_id += 12;
+    local_aggregation_->GenerateAggregatedObservations(utc, local);
+  }
+
+  void GenerateHourlyAggregatedObservations(uint32_t hour_delta) {
     local_aggregation_->GenerateAggregatedObservations(
-        util::TimeInfo::FromDayIndex(CurrentDayIndex(MetricDefinition::UTC) + day_delta),
-        util::TimeInfo::FromDayIndex(CurrentDayIndex(MetricDefinition::LOCAL) + day_delta));
+        util::TimeInfo::FromHourId(CurrentHourId(MetricDefinition::UTC) + hour_delta),
+        util::TimeInfo::FromHourId(CurrentHourId(MetricDefinition::LOCAL) + hour_delta));
   }
 
   std::unique_ptr<Logger> logger_;
@@ -686,11 +704,11 @@ TEST_F(LoggerTest, ReplaceEventCountWithOccurrence) {
                     "", 0, 303)
                 .error_code());
 
-  // Generate up until today
-  GenerateAggregatedObservations(0);
+  // Generate up until last hour
+  GenerateHourlyAggregatedObservations(-2);
   ResetObservationStore();
-  // Generate just for tomorrow
-  GenerateAggregatedObservations(1);
+  // Generate just for this hour
+  GenerateHourlyAggregatedObservations(0);
 
   std::vector<uint32_t> expected_report_ids = {
       testing::cobalt_1_1_migration::kEventCountNewEventCountNewNumericStatsReportId,
@@ -716,11 +734,11 @@ TEST_F(LoggerTest, ReplaceEventCountWithInteger) {
                     "", 0, 303)
                 .error_code());
 
-  // Generate up until today
-  GenerateAggregatedObservations(0);
+  // Generate up until last hour
+  GenerateHourlyAggregatedObservations(-2);
   ResetObservationStore();
-  // Generate just for tomorrow
-  GenerateAggregatedObservations(1);
+  // Generate just for this hour
+  GenerateHourlyAggregatedObservations(0);
 
   std::vector<uint32_t> expected_report_ids = {
       testing::cobalt_1_1_migration::kBytesUploadedNewNumericStatsReportId,
@@ -746,11 +764,11 @@ TEST_F(LoggerTest, ReplaceEventCountWithString) {
                     "string_component", 0, 303)
                 .error_code());
 
-  // Generate up until today
-  GenerateAggregatedObservations(0);
+  // Generate up until last hour
+  GenerateHourlyAggregatedObservations(-2);
   ResetObservationStore();
-  // Generate just for tomorrow
-  GenerateAggregatedObservations(1);
+  // Generate just for this hour
+  GenerateHourlyAggregatedObservations(0);
 
   std::vector<uint32_t> expected_report_ids = {
       testing::cobalt_1_1_migration::kEventComponentCountNewStringCounstReportId};
@@ -879,11 +897,11 @@ TEST_F(LoggerTest, ReplaceIntHistogramWithIntegerHistogram) {
                     "", std::move(histogram))
                 .error_code());
 
-  // Generate up until today
-  GenerateAggregatedObservations(0);
+  // Generate up until last hour
+  GenerateHourlyAggregatedObservations(-2);
   ResetObservationStore();
-  // Generate just for tomorrow
-  GenerateAggregatedObservations(1);
+  // Generate just for this hour
+  GenerateHourlyAggregatedObservations(0);
 
   std::vector<uint32_t> expected_report_ids = {
       testing::cobalt_1_1_migration::kIntegerHistogramFleetwideReportId,
@@ -1043,7 +1061,7 @@ TEST_F(LoggerTest, AlreadyDeletedRaceCondition) {
 TEST_F(LoggerTest, AlreadyFlushedError) {
   validated_clock_->SetAccurate(false);
   IncrementingSystemClock system_clock(std::chrono::system_clock::duration(0));
-  system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
+  system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
   ASSERT_EQ(StatusCode::OK,
             logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
@@ -1058,7 +1076,7 @@ TEST_F(LoggerTest, ClockBecomesAccurateRaceCondition) {
   // Clock is initially invalid, but becomes valid on subsequent attempts.
   validated_clock_->SetAccurate({false, true});
   IncrementingSystemClock system_clock(std::chrono::system_clock::duration(0));
-  system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(kYear)));
+  system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
   ASSERT_EQ(StatusCode::OK,
             logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());

@@ -25,22 +25,22 @@
 namespace cobalt::local_aggregation {
 
 const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
-const uint32_t kBackfillManagerDays = 3;
 const std::chrono::hours kOneDay = std::chrono::hours(24);
 
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage* aggregate_storage,
     const logger::ProjectContextFactory* global_project_context_factory,
     MetadataBuilder* metadata_builder, const logger::ObservationWriter* observation_writer,
-    std::unique_ptr<logger::PrivacyEncoder> privacy_encoder)
+    std::unique_ptr<logger::PrivacyEncoder> privacy_encoder, uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
       metadata_builder_(metadata_builder),
       observation_writer_(observation_writer),
       steady_clock_(new util::SteadyClock()),
       generate_obs_interval_(kDefaultGenerateObsInterval),
-      backfill_manager_(kBackfillManagerDays),
-      privacy_encoder_(std::move(privacy_encoder)) {
+      backfill_manager_(backfill_manager_days),
+      privacy_encoder_(std::move(privacy_encoder)),
+      backfill_manager_days_(backfill_manager_days) {
   CHECK(aggregate_storage_);
 }
 
@@ -152,7 +152,7 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
   // We can guarantee that we will never need a metadata if it is older than:
   // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
   // We add an extra day just to be safe.
-  metadata_builder_->CleanupBefore(kOneDay * kBackfillManagerDays + kOneDay * WindowSize_MAX +
+  metadata_builder_->CleanupBefore(kOneDay * backfill_manager_days_ + kOneDay * WindowSize_MAX +
                                    kOneDay);
 
   if (!generation_errors.empty()) {
