@@ -60,12 +60,12 @@ bool NumericStatAggregationProcedure::IsDaily() const {
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 NumericStatAggregationProcedure::GenerateSingleObservation(
-    const std::vector<EventCodeAggregate *> &aggregates,
+    const std::vector<AggregationPeriodBucket *> &buckets,
     const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
   std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
 
-  for (const auto *aggregate : aggregates) {
-    for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+  for (const AggregationPeriodBucket *bucket : buckets) {
+    for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
       if (!event_vectors.count(event_vector)) {
@@ -90,7 +90,7 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
 
 void SumNumericStatAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   aggregate_data->set_integer_value(aggregate_data->integer_value() +
                                     event_record.event()->integer_event().value());
 }
@@ -105,7 +105,7 @@ int64_t SumNumericStatAggregationProcedure::CollectValue(
 
 void MinNumericStatAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   if (aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
     aggregate_data->set_integer_value(
         std::min(aggregate_data->integer_value(), event_record.event()->integer_event().value()));
@@ -124,7 +124,7 @@ int64_t MinNumericStatAggregationProcedure::CollectValue(
 
 void MaxNumericStatAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   if (aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
     aggregate_data->set_integer_value(
         std::max(aggregate_data->integer_value(), event_record.event()->integer_event().value()));
@@ -143,7 +143,7 @@ int64_t MaxNumericStatAggregationProcedure::CollectValue(
 
 void MeanNumericStatAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   SumAndCount *sum_and_count = aggregate_data->mutable_sum_and_count();
   sum_and_count->set_sum(sum_and_count->sum() + event_record.event()->integer_event().value());
   sum_and_count->set_count(sum_and_count->count() + 1);
@@ -161,7 +161,7 @@ int64_t MeanNumericStatAggregationProcedure::CollectValue(
 
 void MedianNumericStatAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   aggregate_data->mutable_integer_values()->add_value(
       event_record.event()->integer_event().value());
 }

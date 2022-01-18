@@ -17,32 +17,32 @@ namespace cobalt::local_aggregation {
 
 void StringHistogramAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate *aggregate) {
+    AggregationPeriodBucket *bucket) {
   StringHistogram *histogram = aggregate_data->mutable_string_histogram();
 
   std::string bytes =
       util::FarmhashFingerprint(event_record.event()->string_event().string_value());
 
-  for (int i = 0; i < aggregate->string_hashes_size(); i++) {
-    if (aggregate->string_hashes(i) == bytes) {
+  for (int i = 0; i < bucket->string_hashes_size(); i++) {
+    if (bucket->string_hashes(i) == bytes) {
       (*histogram->mutable_histogram())[i] += 1;
       return;
     }
   }
 
-  if (aggregate->string_hashes_size() < string_buffer_max_) {
+  if (bucket->string_hashes_size() < string_buffer_max_) {
     // Add new entry
-    (*histogram->mutable_histogram())[aggregate->string_hashes_size()] += 1;
-    aggregate->add_string_hashes(bytes);
+    (*histogram->mutable_histogram())[bucket->string_hashes_size()] += 1;
+    bucket->add_string_hashes(bytes);
   }
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-StringHistogramAggregationProcedure::GenerateHourlyObservation(EventCodeAggregate *aggregate) {
+StringHistogramAggregationProcedure::GenerateHourlyObservation(AggregationPeriodBucket *bucket) {
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
-  data.reserve(aggregate->by_event_code_size());
+  data.reserve(bucket->by_event_code_size());
 
-  for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+  for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
     const StringHistogram &histogram = aggregate_data.data().string_histogram();
     std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
                                       aggregate_data.event_codes().end());
@@ -59,7 +59,7 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(EventCodeAggregat
   }
 
   std::vector<std::string> hashes;
-  for (const auto &hash : aggregate->string_hashes()) {
+  for (const auto &hash : bucket->string_hashes()) {
     hashes.push_back(hash);
   }
 

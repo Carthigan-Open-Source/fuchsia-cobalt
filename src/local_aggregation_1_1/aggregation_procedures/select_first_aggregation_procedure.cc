@@ -19,7 +19,7 @@ SelectFirstAggregationProcedure::SelectFirstAggregationProcedure(const MetricDef
 
 void SelectFirstAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord & /*event_record*/, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   aggregate_data->mutable_at_least_once()->set_at_least_once(true);
 }
 
@@ -27,11 +27,11 @@ std::string SelectFirstAggregationProcedure::DebugString() const { return "SELEC
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 SelectFirstAggregationProcedure::GenerateSingleObservation(
-    const std::vector<EventCodeAggregate *> &aggregates,
+    const std::vector<AggregationPeriodBucket *> &buckets,
     const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo &time_info) {
   std::set<std::vector<uint32_t>> event_vectors_to_send;
-  for (const EventCodeAggregate *aggregate : aggregates) {
-    for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+  for (const AggregationPeriodBucket *bucket : buckets) {
+    for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
       if (!event_vectors.count(event_vector)) {
@@ -61,11 +61,11 @@ SelectFirstAggregationProcedure::GenerateSingleObservation(
 
 void SelectFirstAggregationProcedure::ObservationsCommitted(ReportAggregate *aggregate,
                                                             util::TimeInfo info) const {
-  std::vector<EventCodeAggregate *> aggregates = GetEventCodeAggregatesToGenerate(info, aggregate);
-  const std::set<std::vector<uint32_t>> &event_vectors =
-      SelectEventVectorsForObservation(aggregates);
-  for (EventCodeAggregate *event_code_aggregate : aggregates) {
-    for (EventCodesAggregateData &aggregate_data : *event_code_aggregate->mutable_by_event_code()) {
+  std::vector<AggregationPeriodBucket *> buckets =
+      GetAggregationPeriodBucketsToGenerate(info, aggregate);
+  const std::set<std::vector<uint32_t>> &event_vectors = SelectEventVectorsForObservation(buckets);
+  for (AggregationPeriodBucket *bucket : buckets) {
+    for (EventCodesAggregateData &aggregate_data : *bucket->mutable_by_event_code()) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
       if (!event_vectors.count(event_vector)) {

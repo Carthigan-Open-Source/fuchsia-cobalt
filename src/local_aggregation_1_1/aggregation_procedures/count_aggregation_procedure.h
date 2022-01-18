@@ -20,10 +20,10 @@ class CountAggregationProcedure : public AggregationProcedure {
   [[nodiscard]] bool IsDaily() const override;
 
   void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           EventCodeAggregate *aggregate) override;
+                           AggregationPeriodBucket * /*bucket*/) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const std::vector<EventCodeAggregate *> &aggregates,
+      const std::vector<AggregationPeriodBucket *> &buckets,
       const std::set<std::vector<uint32_t>> &event_vectors,
       const util::TimeInfo & /*time_info*/) override;
 

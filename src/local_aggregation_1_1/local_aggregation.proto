@@ -7,21 +7,30 @@ syntax = "proto3";
 package cobalt.local_aggregation;
 
 message GlobalAggregates {
+  // Map from the customer ID to all the aggregates stored for that customer.
   map<uint32, CustomerAggregates> by_customer_id = 1;
 }
 
+// All of the aggregate data for one customer.
 message CustomerAggregates {
+  // A map of the customer's project ID to all the aggregates stored for that
+  // project.
   map<uint32, ProjectAggregates> by_project_id = 1;
 }
 
+// All of the aggregate data for one project.
 message ProjectAggregates {
+  // A map of the project's metric ID to all the aggregates stored for that
+  // metric.
   map<uint32, MetricAggregate> by_metric_id = 1;
 }
 
+// All of the aggregate data for one metric.
 message MetricAggregate {
   uint32 version = 1;
 
-  // Map from report_id to ReportAggregate
+  // A map of the metric's report ID to all the aggregates stored for that
+  // report.
   map<uint32, ReportAggregate> by_report_id = 2;
 
   // DEPRECATED: Map from SystemProfile to report aggregates
@@ -33,6 +42,7 @@ message DeprecatedSystemProfileAggregate {
   reserved "profile", "by_report_id";
 }
 
+// All of the aggregate data for one report.
 message ReportAggregate {
   oneof time_period {
     DailyAggregate daily = 1;
@@ -40,72 +50,122 @@ message ReportAggregate {
   }
 }
 
+// All of the aggregate data for one report that uses a daily aggregation
+// period.
 message DailyAggregate {
-  // Map from day_index to EventCodeAggregate
-  map<uint32, EventCodeAggregate> by_day_index = 1;
+  // Map from day_index to the aggregate data for that single day.
+  map<uint32, AggregationPeriodBucket> by_day_index = 1;
 
   // The last day index this report has generated observations for
   uint32 last_day_index = 2;
 }
 
+// All of the aggregate data for one report that uses an hourly aggregation
+// period.
 message HourlyAggregate {
-  // Map from hour_id to EventCodeAggregate
-  map<uint32, EventCodeAggregate> by_hour_id = 1;
+  // Map from hour_id to the aggregate data for that single hour.
+  map<uint32, AggregationPeriodBucket> by_hour_id = 1;
 
   // The last hour id this report has generated observations for
   uint32 last_hour_id = 2;
 }
 
-message EventCodesAggregateData {
-  repeated uint32 event_codes = 1;
-
-  AggregateData data = 2;
-}
-
-message EventCodeAggregate {
+// The aggregate data stored for a single aggregation period's bucket. For
+// hourly reports, this will be all the data for a single hour. For daily
+// reports, this will be the data for a single day of the (possibly multi-day)
+// aggregation period.
+message AggregationPeriodBucket {
   reserved 1, 3;
 
-  // A map from event_codes vector to AggregateData, in order of first arrival
+  // A map from event_codes vector to the AggregateData for those event codes,
+  // in order of first arrival. A repeated EventCodesAggregateData is used as
+  // the uint32[] event codes can't be used in the key of a proto map. But this
+  // should be treated as a map (no duplicate event_codes).
   repeated EventCodesAggregateData by_event_code = 4;
 
-  // used for metrics of type STRING only. This list should not exceed string_buffer_max entries per
-  // aggregation period
+  // Used for metrics of type STRING only. The list is append only, as the
+  // indexes into the list appear below in the StringHistogram.histogram map.
+  // This list should not exceed string_buffer_max entries per aggregation
+  // period bucket.
+  // WARNING: for multi-day aggregation periods, more than string_buffer_max
+  // entries may be stored in different buckets for days that make up the
+  // aggregation period. Apply string_buffer_max limits to the combination of
+  // all the string_hashes found in all the aggregation period buckets.
   repeated bytes string_hashes = 2;
 }
 
+// All the aggregate data for a single event code, in a single aggregation
+// period bucket, and for a single report.
+message EventCodesAggregateData {
+  // Array of event codes that the aggregate data corresponds to.
+  repeated uint32 event_codes = 1;
+
+  // The aggregated data for the event codes.
+  AggregateData data = 2;
+}
+
+// Aggregated data specific to the local aggregation procedure.
 message AggregateData {
   oneof aggregate_data {
+    // Used by COUNT, COUNT_AS_INTEGER, SELECT_MOST_COMMON
     uint32 count = 1;
+    // DEPRECATED: use the AtLeastOnce message instead.
     bool deprecated_at_least_once = 2;
+    // Used by AT_LEAST_ONCE, SELECT_FIRST
     AtLeastOnce at_least_once = 8;
+    // Used by SUM_AND_COUNT, MEAN
     SumAndCount sum_and_count = 3;
+    // Used by SUM, MIN, MAX
     int64 integer_value = 4;
+    // Used by MEDIAN, PERCENTILE_N
     IntegerValues integer_values = 5;
+    // Used by INTEGER_HISTOGRAM
     IntegerHistogram integer_histogram = 6;
+    // Used by STRING_HISTOGRAM
     StringHistogram string_histogram = 7;
   }
 }
 
+// Aggregates whether or not an event has occurred in the period.
 message AtLeastOnce {
+  // Has the event occurred.
+  // Will always be set to true as the message would not exist otherwise.
   bool at_least_once = 1;
-  // The last TimeInfo that was sent. In practice, always a day index as only
-  // daily report types support expedited sending.
+  // The last TimeInfo that was sent expeditiously. In practice, always a day
+  // index as only daily report types support expedited sending.
   uint32 last_day_index = 2;
 }
 
+// Aggregates the sum of the values and the count of how many occurred in the
+// period, to calculate a mean value.
 message SumAndCount {
   int64 sum = 1;
   uint32 count = 2;
 }
 
+// Aggregates all of the integers that occurred in the period.
 message IntegerValues {
+  // Integers that occurred, in the order they occurred. If an integer occurs
+  // multiple times, it will be in the list multiple times.
   repeated int64 value = 1;
 }
 
+// Aggregates a histogram of counts of all the integers that occurred in the
+// period.
 message IntegerHistogram {
+  // A mapping from the bucket index to the count of the number of integers that
+  // occurred for that bucket. The bucket indices come from the definition of
+  // the buckets in the report definition of the registry.
   map<uint32, sint64> histogram = 1;
 }
 
+// Aggregates a histogram of counts of all the strings that occurred in the
+// period.
 message StringHistogram {
+  // A mapping from the string's index in the string_hashes field of this
+  // period's bucket, to the count of the number of times that string occurred.
+  // The keys are the position of the hash of the string in the repeated
+  // string_hashes field. The values are how many times a string with that hash
+  // occurred in the period.
   map<uint32, sint64> histogram = 2;
 }

@@ -18,10 +18,10 @@ class SumAndCountAggregationProcedure : public HourlyAggregationProcedure {
       : HourlyAggregationProcedure(metric, report) {}
 
   void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           EventCodeAggregate *aggregate) override;
+                           AggregationPeriodBucket *bucket) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
-      EventCodeAggregate *aggregates) override;
+      AggregationPeriodBucket *buckets) override;
 
   [[nodiscard]] std::string DebugString() const override;
 };

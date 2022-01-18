@@ -1874,9 +1874,9 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistograms) {
       testing::cobalt_new::kSettingsChangedMetricId, MetricDefinition::OCCURRENCE,
       testing::cobalt_new::kSettingsChangedSettingsChangedUniqueDeviceHistogramsReportId, &store);
   ASSERT_TRUE(report_aggregate.has_daily());
-  local_aggregation::EventCodeAggregate daily_aggregate =
+  local_aggregation::AggregationPeriodBucket daily_bucket =
       report_aggregate.daily().by_day_index().begin()->second;
-  local_aggregation::AggregateData data = daily_aggregate.by_event_code().at(0).data();
+  local_aggregation::AggregateData data = daily_bucket.by_event_code().at(0).data();
   EXPECT_EQ(data.count(), 1);
 }
 
@@ -1921,9 +1921,9 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeans) {
       testing::cobalt_new::kStreamingTimeMetricId, MetricDefinition::INTEGER,
       testing::cobalt_new::kStreamingTimeStreamingTimeAggregationReportId, &store);
   ASSERT_TRUE(report_aggregate.has_hourly());
-  local_aggregation::EventCodeAggregate hourly_aggregate =
+  local_aggregation::AggregationPeriodBucket hourly_bucket =
       report_aggregate.hourly().by_hour_id().begin()->second;
-  local_aggregation::AggregateData data = hourly_aggregate.by_event_code().at(0).data();
+  local_aggregation::AggregateData data = hourly_bucket.by_event_code().at(0).data();
   ASSERT_TRUE(data.has_sum_and_count());
   EXPECT_EQ(data.sum_and_count().sum(), 10);
 }
@@ -1986,9 +1986,9 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
       testing::cobalt_new::kFileSystemWriteTimesMetricId, MetricDefinition::INTEGER_HISTOGRAM,
       testing::cobalt_new::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId, &store);
   ASSERT_TRUE(report_aggregate.has_hourly());
-  local_aggregation::EventCodeAggregate hourly_aggregate =
+  local_aggregation::AggregationPeriodBucket hourly_bucket =
       report_aggregate.hourly().by_hour_id().begin()->second;
-  local_aggregation::AggregateData data = hourly_aggregate.by_event_code().at(0).data();
+  local_aggregation::AggregateData data = hourly_bucket.by_event_code().at(0).data();
   ASSERT_TRUE(data.has_integer_histogram());
   const auto& histogram = data.integer_histogram();
   EXPECT_EQ(histogram.histogram().at(0), 100);
@@ -2037,9 +2037,9 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistograms) {
       GetReportAggregate(testing::cobalt_new::kComponentMetricId, MetricDefinition::STRING,
                          testing::cobalt_new::kComponentComponentHistogramReportId, &store);
   ASSERT_TRUE(report_aggregate.has_hourly());
-  local_aggregation::EventCodeAggregate hourly_aggregate =
+  local_aggregation::AggregationPeriodBucket hourly_bucket =
       report_aggregate.hourly().by_hour_id().begin()->second;
-  local_aggregation::AggregateData data = hourly_aggregate.by_event_code().at(0).data();
+  local_aggregation::AggregateData data = hourly_bucket.by_event_code().at(0).data();
   ASSERT_TRUE(data.has_string_histogram());
   const auto& histogram = data.string_histogram();
   EXPECT_EQ(histogram.histogram().at(0), 1);

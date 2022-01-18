@@ -21,7 +21,7 @@ class HourlyAggregationProcedure : public AggregationProcedure {
       : AggregationProcedure(metric, report) {}
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const std::vector<EventCodeAggregate *> &aggregates,
+      const std::vector<AggregationPeriodBucket *> &buckets,
       const std::set<std::vector<uint32_t>> & /* event_vectors */,
       const util::TimeInfo & /*time_info*/) final;
 
@@ -29,7 +29,7 @@ class HourlyAggregationProcedure : public AggregationProcedure {
 
  protected:
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
-      EventCodeAggregate *aggregates) = 0;
+      AggregationPeriodBucket *bucket) = 0;
 };
 
 }  // namespace cobalt::local_aggregation

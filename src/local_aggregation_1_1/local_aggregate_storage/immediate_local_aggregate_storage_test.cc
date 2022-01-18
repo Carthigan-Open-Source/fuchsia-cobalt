@@ -174,9 +174,9 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
   ReportAggregate& report_agg =
       (*metric_agg.mutable_by_report_id())[kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId];
   report_agg.mutable_daily()->set_last_day_index(day_index);
-  EventCodeAggregate& event_code_agg =
+  AggregationPeriodBucket& mutable_bucket =
       (*report_agg.mutable_daily()->mutable_by_day_index())[day_index];
-  EventCodesAggregateData* data = event_code_agg.add_by_event_code();
+  EventCodesAggregateData* data = mutable_bucket.add_by_event_code();
   data->mutable_data()->set_deprecated_at_least_once(true);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
@@ -193,10 +193,10 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
   ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
   report_agg = agg_or.ConsumeValueOrDie().aggregate()->by_report_id().at(
       kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId);
-  const EventCodeAggregate& event_agg = report_agg.daily().by_day_index().at(day_index);
-  EXPECT_FALSE(event_agg.by_event_code(0).data().has_deprecated_at_least_once());
-  EXPECT_TRUE(event_agg.by_event_code(0).data().at_least_once().at_least_once());
-  EXPECT_EQ(event_agg.by_event_code(0).data().at_least_once().last_day_index(), day_index);
+  const AggregationPeriodBucket& bucket = report_agg.daily().by_day_index().at(day_index);
+  EXPECT_FALSE(bucket.by_event_code(0).data().has_deprecated_at_least_once());
+  EXPECT_TRUE(bucket.by_event_code(0).data().at_least_once().at_least_once());
+  EXPECT_EQ(bucket.by_event_code(0).data().at_least_once().last_day_index(), day_index);
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {

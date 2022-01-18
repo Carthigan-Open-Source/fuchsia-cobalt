@@ -34,18 +34,18 @@ bool CountAggregationProcedure::IsDaily() const {
 
 void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &event_record,
                                                     AggregateData *aggregate_data,
-                                                    EventCodeAggregate * /*aggregate*/) {
+                                                    AggregationPeriodBucket * /*bucket*/) {
   uint64_t occurrence_count = event_record.event()->occurrence_event().count();
   aggregate_data->set_count(aggregate_data->count() + occurrence_count);
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 CountAggregationProcedure::GenerateSingleObservation(
-    const std::vector<EventCodeAggregate *> &aggregates,
+    const std::vector<AggregationPeriodBucket *> &buckets,
     const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
   std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
-  for (const EventCodeAggregate *aggregate : aggregates) {
-    for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+  for (const AggregationPeriodBucket *bucket : buckets) {
+    for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
       if (!event_vectors.count(event_vector)) {

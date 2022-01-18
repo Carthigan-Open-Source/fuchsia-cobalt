@@ -16,7 +16,7 @@ SelectMostCommonAggregationProcedure::SelectMostCommonAggregationProcedure(
 
 void SelectMostCommonAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    EventCodeAggregate * /*aggregate*/) {
+    AggregationPeriodBucket * /*bucket*/) {
   // TODO(fxbug.dev/53775): Handle the case where event_record is malformed.
   aggregate_data->set_count(aggregate_data->count() +
                             event_record.event()->occurrence_event().count());
@@ -28,7 +28,7 @@ std::string SelectMostCommonAggregationProcedure::DebugString() const {
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 SelectMostCommonAggregationProcedure::GenerateSingleObservation(
-    const std::vector<EventCodeAggregate *> &aggregates,
+    const std::vector<AggregationPeriodBucket *> &buckets,
     const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   if (event_vectors.empty()) {
@@ -42,8 +42,8 @@ SelectMostCommonAggregationProcedure::GenerateSingleObservation(
   for (const std::vector<uint32_t> &event_vector : event_vectors) {
     uint32_t event_vector_count = 0;
 
-    for (const EventCodeAggregate *aggregate : aggregates) {
-      for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+    for (const AggregationPeriodBucket *bucket : buckets) {
+      for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
         if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
                        event_vector.begin(), event_vector.end())) {
           event_vector_count += aggregate_data.data().count();

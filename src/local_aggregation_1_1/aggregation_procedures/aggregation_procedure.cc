@@ -97,16 +97,16 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
   window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
 }
 
-EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(
+AggregationPeriodBucket *AggregationProcedure::GetAggregationPeriodBucket(
     const logger::EventRecord &event_record, ReportAggregate *aggregate) const {
   if (IsDaily()) {
-    return GetEventCodeAggregate(event_record.event()->day_index(), aggregate);
+    return GetAggregationPeriodBucket(event_record.event()->day_index(), aggregate);
   }
-  return GetEventCodeAggregate(event_record.event()->hour_id(), aggregate);
+  return GetAggregationPeriodBucket(event_record.event()->hour_id(), aggregate);
 }
 
-EventCodeAggregate *AggregationProcedure::GetEventCodeAggregate(uint32_t time,
-                                                                ReportAggregate *aggregate) const {
+AggregationPeriodBucket *AggregationProcedure::GetAggregationPeriodBucket(
+    uint32_t time, ReportAggregate *aggregate) const {
   if (IsDaily()) {
     return &(*aggregate->mutable_daily()->mutable_by_day_index())[time];
   }
@@ -131,7 +131,7 @@ bool AggregationProcedure::IsValidEventType(Event::TypeCase type) const {
 }
 
 AggregateData *AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
-                                                      EventCodeAggregate *aggregate) const {
+                                                      AggregationPeriodBucket *bucket) const {
   google::protobuf::RepeatedField<uint32_t> event_codes;
 
   switch (metric_type_) {
@@ -153,14 +153,14 @@ AggregateData *AggregationProcedure::GetAggregateData(const logger::EventRecord 
       return nullptr;
   }
 
-  for (EventCodesAggregateData &aggregate_data : *aggregate->mutable_by_event_code()) {
+  for (EventCodesAggregateData &aggregate_data : *bucket->mutable_by_event_code()) {
     if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
                    event_codes.begin(), event_codes.end())) {
       return aggregate_data.mutable_data();
     }
   }
-  if (aggregate->by_event_code_size() < event_vector_buffer_max_) {
-    EventCodesAggregateData *aggregate_data = aggregate->add_by_event_code();
+  if (bucket->by_event_code_size() < event_vector_buffer_max_) {
+    EventCodesAggregateData *aggregate_data = bucket->add_by_event_code();
     aggregate_data->mutable_event_codes()->CopyFrom(event_codes);
     return aggregate_data->mutable_data();
   }
@@ -175,16 +175,16 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
     return;
   }
 
-  EventCodeAggregate *event_code_aggregate;
+  AggregationPeriodBucket *bucket;
   if (IsDaily()) {
-    event_code_aggregate = GetEventCodeAggregate(event_record.event()->day_index(), aggregate);
+    bucket = GetAggregationPeriodBucket(event_record.event()->day_index(), aggregate);
   } else {
-    event_code_aggregate = GetEventCodeAggregate(event_record.event()->hour_id(), aggregate);
+    bucket = GetAggregationPeriodBucket(event_record.event()->hour_id(), aggregate);
   }
 
-  if (AggregateData *aggregate_data = GetAggregateData(event_record, event_code_aggregate);
+  if (AggregateData *aggregate_data = GetAggregateData(event_record, bucket);
       aggregate_data != nullptr) {
-    UpdateAggregateData(event_record, aggregate_data, event_code_aggregate);
+    UpdateAggregateData(event_record, aggregate_data, bucket);
   }
 }
 
@@ -201,37 +201,37 @@ util::TimeInfo AggregationProcedure::GetStartTimeInfo(
   return current_time_info;
 }
 
-std::vector<EventCodeAggregate *> AggregationProcedure::GetEventCodeAggregatesToGenerate(
+std::vector<AggregationPeriodBucket *> AggregationProcedure::GetAggregationPeriodBucketsToGenerate(
     const util::TimeInfo &time_info, ReportAggregate *aggregate) const {
-  std::vector<EventCodeAggregate *> aggregates;
+  std::vector<AggregationPeriodBucket *> buckets;
 
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
     for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
       if (aggregate->daily().by_day_index().contains(i)) {
-        aggregates.push_back(&(*aggregate->mutable_daily()->mutable_by_day_index())[i]);
+        buckets.push_back(&(*aggregate->mutable_daily()->mutable_by_day_index())[i]);
       }
     }
   } else {
     if (aggregate->hourly().by_hour_id().contains(start_time_info.hour_id)) {
-      aggregates.push_back(
+      buckets.push_back(
           &(*aggregate->mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id]);
     }
   }
-  return aggregates;
+  return buckets;
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
     const util::TimeInfo &time_info, ReportAggregate *aggregate) {
-  std::vector<EventCodeAggregate *> aggregates =
-      GetEventCodeAggregatesToGenerate(time_info, aggregate);
-  if (aggregates.empty()) {
+  std::vector<AggregationPeriodBucket *> buckets =
+      GetAggregationPeriodBucketsToGenerate(time_info, aggregate);
+  if (buckets.empty()) {
     return {nullptr};
   }
 
-  CB_ASSIGN_OR_RETURN(auto observation,
-                      GenerateSingleObservation(
-                          aggregates, SelectEventVectorsForObservation(aggregates), time_info));
+  CB_ASSIGN_OR_RETURN(
+      auto observation,
+      GenerateSingleObservation(buckets, SelectEventVectorsForObservation(buckets), time_info));
 
   return observation;
 }
@@ -273,10 +273,10 @@ void AggregationProcedure::ObservationsCommitted(ReportAggregate *aggregate,
 }
 
 std::set<std::vector<uint32_t>> AggregationProcedure::SelectEventVectorsForObservation(
-    const std::vector<EventCodeAggregate *> &aggregates) const {
+    const std::vector<AggregationPeriodBucket *> &buckets) const {
   std::set<std::vector<uint32_t>> event_vectors;
-  for (const auto &aggregate : aggregates) {
-    for (const EventCodesAggregateData &aggregate_data : aggregate->by_event_code()) {
+  for (const AggregationPeriodBucket *bucket : buckets) {
+    for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
       if (event_vectors.size() == event_vector_buffer_max_) {
         break;
       }

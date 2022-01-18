@@ -107,10 +107,10 @@ class AggregationProcedure {
   //
   // |event_record|: The event that needs to be added to the aggregate data.
   // |aggregate_data|: A mutable AggregateData object.
-  // |event_code_aggregate|: A mutable EventCodeAggregate object containing |aggregate_data|.
+  // |bucket|: A mutable AggregationPeriodBucket object containing |aggregate_data|.
   virtual void UpdateAggregateData(const logger::EventRecord &event_record,
                                    AggregateData *aggregate_data,
-                                   EventCodeAggregate *event_code_aggregate) = 0;
+                                   AggregationPeriodBucket *bucket) = 0;
 
   // GenerateSingleObservation generates an observation for the given report at the given time.
   //
@@ -118,7 +118,7 @@ class AggregationProcedure {
   // status means that the observation generation process completed successfully. The observation
   // may be null if there was nothing to send for this aggregate in this time window.
   //
-  // |aggregates|: A list of mutable references to EventCodeAggregate objects.
+  // |buckets|: A list of mutable references to AggregationPeriodBucket objects.
   // |event_vectors|: The event vectors which should be included in the observation.
   // |time_info|: The time for which the observation is being generated.
   //
@@ -128,45 +128,47 @@ class AggregationProcedure {
   // implementation must be able to determine if an observation has already been generated for the
   // data and not regenerate it.
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const std::vector<EventCodeAggregate *> &aggregates,
+      const std::vector<AggregationPeriodBucket *> &buckets,
       const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo &time_info) = 0;
 
   ReportDefinition::ReportType report_type() const { return report_type_; }
   MetricDefinition::MetricType metric_type() const { return metric_type_; }
 
-  // Returns a pointer to the EventCodeAggregate for the current time window (daily or hourly,
+  // Returns a pointer to the AggregationPeriodBucket for the current time window (daily or hourly,
   // depending on the report for which |event_record| was logged). If there was no aggregate
   // for the time window, an empty one is created and stored by this method.
-  EventCodeAggregate *GetEventCodeAggregate(const logger::EventRecord &event_record,
-                                            ReportAggregate *aggregate) const;
+  AggregationPeriodBucket *GetAggregationPeriodBucket(const logger::EventRecord &event_record,
+                                                      ReportAggregate *aggregate) const;
 
-  // Accumulates the aggregates that need to be checked for observation generation for time_info.
-  std::vector<EventCodeAggregate *> GetEventCodeAggregatesToGenerate(
+  // Accumulates the buckets that need to be checked for observation generation for time_info.
+  std::vector<AggregationPeriodBucket *> GetAggregationPeriodBucketsToGenerate(
       const util::TimeInfo &time_info, ReportAggregate *aggregate) const;
 
   // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
-  // for |aggregates|. The |aggregates| should be ordered from earliest to latest.
+  // for |aggregates|. The |buckets| should be ordered from earliest to latest aggregation period.
   std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
-      const std::vector<EventCodeAggregate *> &aggregates) const;
+      const std::vector<AggregationPeriodBucket *> &buckets) const;
 
   void SetEventVectorBufferMax(uint64_t event_vector_buffer_max) {
     event_vector_buffer_max_ = event_vector_buffer_max;
   }
 
  private:
-  // Returns a mutable reference to the EventCodeAggregate associated with the given time specifier.
+  // Returns a mutable reference to the AggregationPeriodBucket associated with the given time
+  // specifier.
   //
   // |time|: Either a day_index (for daily metrics) or an hour_id (for hourly metrics)
   // |aggregate|: A mutable reference to a ReportAggregate object.
-  EventCodeAggregate *GetEventCodeAggregate(uint32_t time, ReportAggregate *aggregate) const;
+  AggregationPeriodBucket *GetAggregationPeriodBucket(uint32_t time,
+                                                      ReportAggregate *aggregate) const;
 
-  // Returns a pointer to the AggregateData of |aggregate| that |event_record| should be added to,
-  // if |aggregate| has capacity for the event vector of |event_record|. In addition, adds
-  // the event vector of |event_record| to |aggregate|'s event_vectors buffer if it has capacity and
-  // the event vector is not yet present. Returns a null pointer if |aggregate| does not have
+  // Returns a pointer to the AggregateData of |bucket| that |event_record| should be added to,
+  // if |bucket| has capacity for the event vector of |event_record|. In addition, adds
+  // the event vector of |event_record| to |bucket|'s event_vectors buffer if it has capacity and
+  // the event vector is not yet present. Returns a null pointer if |bucket| does not have
   // capacity.
   AggregateData *GetAggregateData(const logger::EventRecord &event_record,
-                                  EventCodeAggregate *aggregate) const;
+                                  AggregationPeriodBucket *bucket) const;
 
   // Returns the starting TimeInfo to use aggregate data from for this report, when processing the
   // current_time_info.
@@ -186,12 +188,12 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
 
   void UpdateAggregateData(const logger::EventRecord & /* event_record */,
                            AggregateData * /*aggregate_data*/,
-                           EventCodeAggregate * /* aggregate */) override {
-    LOG(ERROR) << "UpdateEventCodeAggregate is UNIMPLEMENTED for " << DebugString();
+                           AggregationPeriodBucket * /* bucket */) override {
+    LOG(ERROR) << "UpdateAggregateData is UNIMPLEMENTED for " << DebugString();
   }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const std::vector<EventCodeAggregate *> & /* aggregates */,
+      const std::vector<AggregationPeriodBucket *> & /* aggregates */,
       const std::set<std::vector<uint32_t>> & /*event_vectors*/,
       const util::TimeInfo & /*time_info*/) override {
     return util::StatusBuilder(StatusCode::CANCELLED,
