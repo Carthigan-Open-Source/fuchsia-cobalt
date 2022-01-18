@@ -48,6 +48,14 @@ class LocalAggregateStorage {
     // Returns the pointer to the contained MetricAggregate
     MetricAggregate *aggregate() { return aggregate_; }
 
+    // Store the filtered SystemProfile in the aggregate storage.
+    // This must be called for any system_profile_hash values that are added to the MetricAggregate
+    // data, after adding them to the aggregate data, and before calling Save.
+    void StoreFilteredSystemProfile(uint64_t system_profile_hash,
+                                    const SystemProfile &filtered_system_profile) {
+      self_->StoreFilteredSystemProfile(system_profile_hash, filtered_system_profile);
+    }
+
     // Triggers the source LocalAggregateStorage to save the given MetricAggregate.
     Status Save() { return self_->SaveMetricAggregate(metric_); }
 
@@ -93,12 +101,34 @@ class LocalAggregateStorage {
   virtual ~LocalAggregateStorage() = default;
 
  protected:
+  // StoreFilteredSystemProfile ensures that a filtered SystemProfile is present in the aggregate
+  // storage data.
+  //
+  // This must be called after modifying the MetricAggregate returned by GetMetricAggregate, to add
+  // the use of the system_profile_hash, and before calling SaveMetricAggregate. It must be called
+  // while a MetricAggregateRef continues to hold the mutex for the LocalAggregateStorage it came
+  // from.
+  //
+  // LocalAggregateStorage implementations should implement periodic garbage collection of unused
+  // SystemProfiles from the store. When there are no outstanding MetricAggregateRef locks, any
+  // system_profile_hash values that don't appear in any MetricAggregates can be removed.
+  //
+  // TODO(fxbug.dev/91520): implement this method in sub-classes and make this pure virtual.
+  virtual void StoreFilteredSystemProfile(uint64_t system_profile_hash,
+                                          const SystemProfile &filtered_system_profile) {}
+
   // SaveMetricAggregate writes the current state of the MetricAggregate for the given
   // (customer, project, metric) tuple to disk.
   //
   // Note: This should be called after modifying the MetricAggregate returned by
   // GetMetricAggregate.
   virtual Status SaveMetricAggregate(lib::MetricIdentifier metric) = 0;
+
+  // GarbageCollection is called periodically to allow the storage to garbage collect any unneeded
+  // data.
+  //
+  // TODO(fxbug.dev/91520): implement this method in sub-classes and make this pure virtual.
+  virtual Status GarbageCollection() { return Status::OkStatus(); }
 };
 
 }  // namespace cobalt::local_aggregation
