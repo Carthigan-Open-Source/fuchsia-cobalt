@@ -38,14 +38,15 @@ void StringHistogramAggregationProcedure::UpdateAggregateData(
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-StringHistogramAggregationProcedure::GenerateHourlyObservation(AggregationPeriodBucket *bucket) {
+StringHistogramAggregationProcedure::GenerateHourlyObservation(
+    const AggregateDataToGenerate &bucket) {
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
-  data.reserve(bucket->by_event_code_size());
+  data.reserve(bucket.aggregate_data.size());
 
-  for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
-    const StringHistogram &histogram = aggregate_data.data().string_histogram();
-    std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
-                                      aggregate_data.event_codes().end());
+  for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
+    const StringHistogram &histogram = aggregate_data->data().string_histogram();
+    std::vector<uint32_t> event_codes(aggregate_data->event_codes().begin(),
+                                      aggregate_data->event_codes().end());
     std::vector<std::tuple<uint32_t, int64_t>> event_code_histogram;
     for (const auto &[index, count] : histogram.histogram()) {
       event_code_histogram.emplace_back(index, count);
@@ -59,7 +60,7 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(AggregationPeriod
   }
 
   std::vector<std::string> hashes;
-  for (const auto &hash : bucket->string_hashes()) {
+  for (const std::string &hash : bucket.string_hashes) {
     hashes.push_back(hash);
   }
 

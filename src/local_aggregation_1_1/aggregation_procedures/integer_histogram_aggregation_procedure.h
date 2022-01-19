@@ -22,7 +22,7 @@ class IntegerHistogramAggregationProcedure : public HourlyAggregationProcedure {
                            AggregationPeriodBucket * /*bucket*/) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
-      AggregationPeriodBucket *buckets) override;
+      const AggregateDataToGenerate &bucket) override;
 
   [[nodiscard]] std::string DebugString() const override;
 

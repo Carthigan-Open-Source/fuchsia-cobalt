@@ -41,17 +41,17 @@ void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &e
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 CountAggregationProcedure::GenerateSingleObservation(
-    const std::vector<AggregationPeriodBucket *> &buckets,
+    const std::vector<AggregateDataToGenerate> &buckets,
     const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
   std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
-  for (const AggregationPeriodBucket *bucket : buckets) {
-    for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
-      std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
-                                         aggregate_data.event_codes().end());
+  for (const AggregateDataToGenerate &bucket : buckets) {
+    for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
+      std::vector<uint32_t> event_vector(aggregate_data->event_codes().begin(),
+                                         aggregate_data->event_codes().end());
       if (!event_vectors.count(event_vector)) {
         continue;
       }
-      aggregates_by_event_code[event_vector].push_back(&aggregate_data.data());
+      aggregates_by_event_code[event_vector].push_back(&aggregate_data->data());
     }
   }
 

@@ -201,21 +201,22 @@ util::TimeInfo AggregationProcedure::GetStartTimeInfo(
   return current_time_info;
 }
 
-std::vector<AggregationPeriodBucket *> AggregationProcedure::GetAggregationPeriodBucketsToGenerate(
+std::vector<AggregateDataToGenerate> AggregationProcedure::GetAggregateDataToGenerate(
     const util::TimeInfo &time_info, ReportAggregate *aggregate) const {
-  std::vector<AggregationPeriodBucket *> buckets;
+  std::vector<AggregateDataToGenerate> buckets;
 
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
     for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
       if (aggregate->daily().by_day_index().contains(i)) {
-        buckets.push_back(&(*aggregate->mutable_daily()->mutable_by_day_index())[i]);
+        buckets.emplace_back(
+            AggregateDataToGenerate(&(*aggregate->mutable_daily()->mutable_by_day_index())[i]));
       }
     }
   } else {
     if (aggregate->hourly().by_hour_id().contains(start_time_info.hour_id)) {
-      buckets.push_back(
-          &(*aggregate->mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id]);
+      buckets.emplace_back(AggregateDataToGenerate(
+          &(*aggregate->mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id]));
     }
   }
   return buckets;
@@ -223,8 +224,7 @@ std::vector<AggregationPeriodBucket *> AggregationProcedure::GetAggregationPerio
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
     const util::TimeInfo &time_info, ReportAggregate *aggregate) {
-  std::vector<AggregationPeriodBucket *> buckets =
-      GetAggregationPeriodBucketsToGenerate(time_info, aggregate);
+  std::vector<AggregateDataToGenerate> buckets = GetAggregateDataToGenerate(time_info, aggregate);
   if (buckets.empty()) {
     return {nullptr};
   }
@@ -273,15 +273,15 @@ void AggregationProcedure::ObservationsCommitted(ReportAggregate *aggregate,
 }
 
 std::set<std::vector<uint32_t>> AggregationProcedure::SelectEventVectorsForObservation(
-    const std::vector<AggregationPeriodBucket *> &buckets) const {
+    const std::vector<AggregateDataToGenerate> &buckets) const {
   std::set<std::vector<uint32_t>> event_vectors;
-  for (const AggregationPeriodBucket *bucket : buckets) {
-    for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
+  for (const AggregateDataToGenerate &bucket : buckets) {
+    for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
       if (event_vectors.size() == event_vector_buffer_max_) {
         break;
       }
       event_vectors.insert(
-          {aggregate_data.event_codes().begin(), aggregate_data.event_codes().end()});
+          {aggregate_data->event_codes().begin(), aggregate_data->event_codes().end()});
     }
   }
   return event_vectors;

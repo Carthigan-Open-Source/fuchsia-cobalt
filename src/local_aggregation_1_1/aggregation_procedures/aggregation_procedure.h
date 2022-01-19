@@ -24,6 +24,24 @@
 
 namespace cobalt::local_aggregation {
 
+// The EventCodesAggregateData objects, and any other data, needed to generate a single observation.
+// An instance of this object corresponds to the data for a single time period bucket of a report.
+// For hourly or 1-day reports, this object is all the data needed to generate the observation.
+// For multi-day reports, multiple of these objects are needed to generate the observation. When
+// generating observations, all AggregateDataToGenerate and all the aggregate_data they contain must
+// be for the same system profile.
+struct AggregateDataToGenerate {
+  std::vector<EventCodesAggregateData *> aggregate_data;
+  const google::protobuf::RepeatedPtrField<std::string> &string_hashes;
+
+  explicit AggregateDataToGenerate(AggregationPeriodBucket *bucket)
+      : string_hashes(bucket->string_hashes()) {
+    for (EventCodesAggregateData &aggregate : *bucket->mutable_by_event_code()) {
+      aggregate_data.push_back(&aggregate);
+    }
+  }
+};
+
 // AggregationProcedure is the abstract interface for aggregation logic.
 //
 // For each local aggregation procedure, there should be an implementation of this class.
@@ -112,13 +130,25 @@ class AggregationProcedure {
                                    AggregateData *aggregate_data,
                                    AggregationPeriodBucket *bucket) = 0;
 
+  // Merge two instances of the aggregate data for this procedure.
+  //
+  // The data from |aggregate_data| is merged into the data in |merged_aggregate_data|. Any fields
+  // in the |bucket| (which contains |aggregate_data|) are also merged into |merged_bucket| (which
+  // contains |merged_aggregate_data|).
+  //
+  // TODO(fxbug.dev/91520): implement this in all subclasses and make it pure virtual.
+  virtual void MergeAggregateData(AggregateData *merged_aggregate_data,
+                                  AggregationPeriodBucket *merged_bucket,
+                                  const AggregateData &aggregate_data,
+                                  const AggregationPeriodBucket &bucket) {}
+
   // GenerateSingleObservation generates an observation for the given report at the given time.
   //
   // A non-ok Status means there was an error at some point while generating observations. An ok
   // status means that the observation generation process completed successfully. The observation
   // may be null if there was nothing to send for this aggregate in this time window.
   //
-  // |buckets|: A list of mutable references to AggregationPeriodBucket objects.
+  // |buckets|: A list of AggregateDataToGenerate objects containing the AggregationData objects.
   // |event_vectors|: The event vectors which should be included in the observation.
   // |time_info|: The time for which the observation is being generated.
   //
@@ -128,7 +158,7 @@ class AggregationProcedure {
   // implementation must be able to determine if an observation has already been generated for the
   // data and not regenerate it.
   virtual lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const std::vector<AggregationPeriodBucket *> &buckets,
+      const std::vector<AggregateDataToGenerate> &buckets,
       const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo &time_info) = 0;
 
   ReportDefinition::ReportType report_type() const { return report_type_; }
@@ -141,13 +171,13 @@ class AggregationProcedure {
                                                       ReportAggregate *aggregate) const;
 
   // Accumulates the buckets that need to be checked for observation generation for time_info.
-  std::vector<AggregationPeriodBucket *> GetAggregationPeriodBucketsToGenerate(
-      const util::TimeInfo &time_info, ReportAggregate *aggregate) const;
+  std::vector<AggregateDataToGenerate> GetAggregateDataToGenerate(const util::TimeInfo &time_info,
+                                                                  ReportAggregate *aggregate) const;
 
   // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
   // for |aggregates|. The |buckets| should be ordered from earliest to latest aggregation period.
   std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
-      const std::vector<AggregationPeriodBucket *> &buckets) const;
+      const std::vector<AggregateDataToGenerate> &buckets) const;
 
   void SetEventVectorBufferMax(uint64_t event_vector_buffer_max) {
     event_vector_buffer_max_ = event_vector_buffer_max;
@@ -193,7 +223,7 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   }
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
-      const std::vector<AggregationPeriodBucket *> & /* aggregates */,
+      const std::vector<AggregateDataToGenerate> & /* aggregates */,
       const std::set<std::vector<uint32_t>> & /*event_vectors*/,
       const util::TimeInfo & /*time_info*/) override {
     return util::StatusBuilder(StatusCode::CANCELLED,

@@ -54,17 +54,18 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
-IntegerHistogramAggregationProcedure::GenerateHourlyObservation(AggregationPeriodBucket *bucket) {
+IntegerHistogramAggregationProcedure::GenerateHourlyObservation(
+    const AggregateDataToGenerate &bucket) {
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
-  data.reserve(bucket->by_event_code_size());
+  data.reserve(bucket.aggregate_data.size());
 
-  for (const EventCodesAggregateData &aggregate_data : bucket->by_event_code()) {
+  for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
     std::vector<std::tuple<uint32_t, int64_t>> histogram;
-    for (const auto &[key, value] : aggregate_data.data().integer_histogram().histogram()) {
+    for (const auto &[key, value] : aggregate_data->data().integer_histogram().histogram()) {
       histogram.emplace_back(std::make_tuple(key, value));
     }
-    std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
-                                      aggregate_data.event_codes().end());
+    std::vector<uint32_t> event_codes(aggregate_data->event_codes().begin(),
+                                      aggregate_data->event_codes().end());
     data.emplace_back(std::make_tuple(event_codes, histogram));
   }
 
