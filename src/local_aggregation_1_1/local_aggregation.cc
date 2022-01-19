@@ -42,11 +42,6 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
                       aggregate_storage_->GetMetricAggregate(event_record.MetricIdentifier()));
 
   for (const auto &report : event_record.metric()->reports()) {
-    // NOTE(fxbug.dev/87271): This is needed to clean up excess by_system_profiles in the aggregate
-    // store. Do not delete unless you are *certain* there are no devices in the wild that still
-    // need this cleanup
-    aggregate.aggregate()->clear_deprecated_by_system_profile();
-
     CB_ASSIGN_OR_RETURN(std::unique_ptr<AggregationProcedure> procedure,
                         AggregationProcedure::Get(*event_record.metric(), report));
     if (procedure) {

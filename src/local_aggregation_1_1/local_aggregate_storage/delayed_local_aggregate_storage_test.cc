@@ -136,7 +136,50 @@ TEST_F(DelayedLocalAggregateStorageTest, CleansUpOldProjects) {
       storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1)).ok());
 }
 
-TEST_F(DelayedLocalAggregateStorageTest, MigrateStoredData) {
+TEST_F(DelayedLocalAggregateStorageTest, ClearBySystemProfiles) {
+  // Have the storage create an aggregate file with a single MetricAggregate in it.
+  {
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kOccurrenceMetricMetricId));
+    ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    agg.aggregate()->set_version(100);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }
+  storage_->WaitUntilSave(kMaxWait);
+
+  // Load the written global aggregate file.
+  GlobalAggregates aggregates;
+  Status status = fs()->Read(local_aggregation_store_path(), &aggregates);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+  // Update the stored local aggregate data to use the DEPRECATED_by_system_profile field.
+  MetricAggregate& metric_agg = aggregates.mutable_by_customer_id()
+                                    ->at(kCustomerId)
+                                    .mutable_by_project_id()
+                                    ->at(kProjectId)
+                                    .mutable_by_metric_id()
+                                    ->at(kOccurrenceMetricMetricId);
+  metric_agg.add_deprecated_by_system_profile();
+  EXPECT_EQ(metric_agg.deprecated_by_system_profile_size(), 1);
+
+  // Write the updated local aggregate storage file and recreate the storage so it reads the file.
+  status = fs()->Write(local_aggregation_store_path(), aggregates);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+  InitStorage();
+
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                       .ForProject(kProjectId)
+                                       .ForMetric(kOccurrenceMetricMetricId));
+  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(agg_or.ConsumeValueOrDie().aggregate()->deprecated_by_system_profile_size(), 0);
+}
+
+TEST_F(DelayedLocalAggregateStorageTest, MigrateAtLeastOnce) {
   // Have the storage create an aggregate file with a single MetricAggregate in it.
   {
     StatusOr<MetricAggregateRef> agg_or =

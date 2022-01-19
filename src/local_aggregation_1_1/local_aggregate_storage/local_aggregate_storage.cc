@@ -28,12 +28,24 @@ std::unique_ptr<LocalAggregateStorage> LocalAggregateStorage::New(
 
 bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric) {
   bool changed = false;
+
+  if (metric.deprecated_by_system_profile_size() > 0) {
+    // NOTE(fxbug.dev/87271): This is needed to clean up excess by_system_profiles in the aggregate
+    // store. Do not delete unless you are *certain* there are no devices in the wild that still
+    // need this cleanup
+    metric.clear_deprecated_by_system_profile();
+    changed = true;
+    LOG(INFO) << "Cleared the local aggregate data storage use of the DEPRECATED_by_system_profile "
+                 "field.";
+  }
+
   for (auto& [report_id, report] : *metric.mutable_by_report_id()) {
     if (report.has_daily()) {
       uint32_t last_day_index = report.daily().last_day_index();
       for (auto& [day_index, event_code_aggregate] :
            *report.mutable_daily()->mutable_by_day_index()) {
         for (EventCodesAggregateData& data : *event_code_aggregate.mutable_by_event_code()) {
+          // Migration from deprecated_at_least_once boolean to new AtLeastOnce message.
           if (data.data().deprecated_at_least_once()) {
             changed = true;
             data.mutable_data()->clear_deprecated_at_least_once();
