@@ -194,6 +194,10 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 		reportErrors.addError("privacy_level", fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType))
 	}
 
+	if r.SystemProfileSelection == config.SystemProfileSelectionPolicy_REPORT_ALL {
+		reportErrors.addError("system_profile_selection", fmt.Errorf("The REPORT_ALL system_profile_selection is not yet ready to be used"))
+	}
+
 	if err := validateMinValueMaxValue(r); err != nil {
 		reportErrors.addError("min_value or max_value", err)
 	}
