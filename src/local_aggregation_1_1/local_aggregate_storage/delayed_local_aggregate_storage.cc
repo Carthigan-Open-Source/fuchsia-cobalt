@@ -65,7 +65,11 @@ void DelayedLocalAggregateStorage::ShutDown() {
 void DelayedLocalAggregateStorage::ReadPersistentStore() { proto_store_.Read(&aggregates_); }
 
 void DelayedLocalAggregateStorage::DeleteData() {
+  // Lock the class so no new calls to GetMetricAggregate will return until the deletion has
+  // completed. Lock data_mutex_ first, before taking a lock on state_.
+  std::scoped_lock<std::mutex> data_lock(data_mutex_);
   aggregates_.clear_by_customer_id();
+  aggregates_.clear_filtered_system_profiles();
   state_.lock()->data_modified = true;
   WaitUntilSave(writeback_frequency_ * 2);
 }
@@ -262,8 +266,88 @@ DelayedLocalAggregateStorage::GetMetricAggregate(lib::MetricIdentifier metric) {
                             std::move(data_lock));
 }
 
+void DelayedLocalAggregateStorage::StoreFilteredSystemProfile(
+    uint64_t system_profile_hash, const SystemProfile& filtered_system_profile) {
+  if (!aggregates_.filtered_system_profiles().by_system_profile_hash().contains(
+          system_profile_hash)) {
+    (*aggregates_.mutable_filtered_system_profiles()
+          ->mutable_by_system_profile_hash())[system_profile_hash] = filtered_system_profile;
+  }
+}
+
+lib::statusor::StatusOr<SystemProfile> DelayedLocalAggregateStorage::RetrieveFilteredSystemProfile(
+    uint64_t system_profile_hash) const {
+  const google::protobuf::Map<::google::protobuf::uint64, SystemProfile>& by_system_profile_hash =
+      aggregates_.filtered_system_profiles().by_system_profile_hash();
+  const auto& system_profile_it = by_system_profile_hash.find(system_profile_hash);
+  if (system_profile_it != by_system_profile_hash.end()) {
+    return system_profile_it->second;
+  }
+  return util::StatusBuilder(StatusCode::NOT_FOUND, "SystemProfile hash `")
+      .AppendMsg(system_profile_hash)
+      .AppendMsg("` not found in filtered SystemProfile cache")
+      .Build();
+}
+
 Status DelayedLocalAggregateStorage::SaveMetricAggregate(lib::MetricIdentifier /* metric */) {
   state_.lock()->data_modified = true;
+  return Status::OkStatus();
+}
+
+Status DelayedLocalAggregateStorage::GarbageCollection() {
+  VLOG(4) << "Garbage collecting unused system profiles from the local aggregate storage.";
+  // Lock the class so no new calls to GetMetricAggregate will return until the garbage collection
+  // has completed.
+  std::scoped_lock<std::mutex> data_lock(data_mutex_);
+  int removed = 0;
+  std::set<uint64_t> system_profiles_in_use;
+
+  // Find the hashes of all the system_profiles that are currently in use in the aggregate data.
+  for (const auto& [_, customer] : aggregates_.by_customer_id()) {
+    for (const auto& [_, project] : customer.by_project_id()) {
+      for (const auto& [_, metric] : project.by_metric_id()) {
+        for (const auto& [_, report] : metric.by_report_id()) {
+          switch (report.time_period_case()) {
+            case ReportAggregate::kHourly:
+              for (const auto& [_, bucket] : report.hourly().by_hour_id()) {
+                for (const SystemProfileAggregate& aggregate : bucket.system_profile_aggregates()) {
+                  system_profiles_in_use.insert(aggregate.system_profile_hash());
+                }
+              }
+              break;
+            case ReportAggregate::kDaily:
+              for (const auto& [_, bucket] : report.daily().by_day_index()) {
+                for (const SystemProfileAggregate& aggregate : bucket.system_profile_aggregates()) {
+                  system_profiles_in_use.insert(aggregate.system_profile_hash());
+                }
+              }
+              break;
+            default:
+              LOG(ERROR) << "";
+          }
+        }
+      }
+    }
+  }
+
+  // Remove the entries from the by_system_profile_hash that are not needed.
+  auto* by_system_profiles =
+      aggregates_.mutable_filtered_system_profiles()->mutable_by_system_profile_hash();
+  for (auto it = by_system_profiles->begin(); it != by_system_profiles->end();) {
+    if (system_profiles_in_use.count(it->first) == 0) {
+      ++removed;
+      it = by_system_profiles->erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  if (removed > 0) {
+    VLOG(4) << "Garbage collecting " << removed
+            << " filtered SystemProfiles from the local aggregate storage.";
+    state_.lock()->data_modified = true;
+  }
+
   return Status::OkStatus();
 }
 

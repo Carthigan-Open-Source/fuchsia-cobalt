@@ -12,6 +12,10 @@ proto_library("proto") {
   import_protobuf_full = true
   generate_python = false
   cc_generator_options = "lite"
+  import_dirs = [
+    "$cobalt_root",
+    "$cobalt_root/src/pb",
+  ]
 
   deps = [ "$cobalt_root/src/pb" ]
 

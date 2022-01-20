@@ -149,6 +149,8 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
     }
   }
 
+  aggregate_storage_->GarbageCollection();
+
   // We can guarantee that we will never need a metadata if it is older than:
   // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
   // We add an extra day just to be safe.

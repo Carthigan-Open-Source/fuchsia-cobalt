@@ -6,9 +6,21 @@ syntax = "proto3";
 
 package cobalt.local_aggregation;
 
+import "src/pb/common.proto";
+
 message GlobalAggregates {
   // Map from the customer ID to all the aggregates stored for that customer.
   map<uint32, CustomerAggregates> by_customer_id = 1;
+
+  // A cache of all of the filtered system profiles currently referenced in the
+  // aggregate data.
+  FilteredSystemProfiles filtered_system_profiles = 2;
+}
+
+message FilteredSystemProfiles {
+  // Mapping of the Farmhash Fingerprint64 of the serialized filtered
+  // SystemProfile, to the stored system profile.
+  map<uint64, SystemProfile> by_system_profile_hash = 1;
 }
 
 // All of the aggregate data for one customer.
@@ -92,6 +104,33 @@ message AggregationPeriodBucket {
   // aggregation period. Apply string_buffer_max limits to the combination of
   // all the string_hashes found in all the aggregation period buckets.
   repeated bytes string_hashes = 2;
+
+  // Aggregates for this report, with the filtered system profile they apply
+  // to. SELECT_FIRST and SELECT_LAST reports will have only a single entry.
+  // REPORT_ALL reports may have multiple entries.
+  // NOTE: this field is not yet used by the local aggregation procedures.
+  repeated SystemProfileAggregate system_profile_aggregates = 5;
+}
+
+// The aggregate data stored for a single system profile that occurred in an
+// aggregation period's bucket. For SELECT_FIRST and SELECT_LAST reports, this
+// will be all the data for a single aggregation period bucket. For REPORT_ALL
+// reports, there may be multiple of these aggregates in a single aggregation
+// period bucket.
+message SystemProfileAggregate {
+  // The Farmhash Fingerprint64 of the serialized filtered SystemProfile.
+  uint64 system_profile_hash = 1;
+
+  // The exact unix timestamps at which the SystemProfile was first and last
+  // seen in an event during this aggregation period bucket.
+  uint32 first_seen_timestamp = 2;
+  uint32 last_seen_timestamp = 3;
+
+  // A map from event_codes vector to the AggregateData for those event codes,
+  // in order of first arrival. A repeated EventCodesAggregateData is used as
+  // the uint32[] event codes can't be used in the key of a proto map. But this
+  // should be treated as a map (no duplicate event_codes).
+  repeated EventCodesAggregateData by_event_code = 4;
 }
 
 // All the aggregate data for a single event code, in a single aggregation

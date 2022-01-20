@@ -31,4 +31,6 @@ std::string FarmhashFingerprint(const std::string &data) {
   return bytes;
 }
 
+uint64_t Farmhash64(const std::string &data) { return farmhash::Fingerprint64(data); }
+
 }  // namespace cobalt::util

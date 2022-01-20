@@ -80,6 +80,7 @@ class StatusOrData {
     }
   }
 
+  // NOLINTNEXTLINE(modernize-pass-by-value)
   explicit StatusOrData(const T& value) : data_(value) { MakeStatus(); }
   explicit StatusOrData(T&& value) : data_(std::move(value)) { MakeStatus(); }
 

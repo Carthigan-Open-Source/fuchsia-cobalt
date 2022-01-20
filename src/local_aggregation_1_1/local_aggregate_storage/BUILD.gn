@@ -37,6 +37,7 @@ source_set("tests") {
   deps = [
     ":local_aggregate_storage",
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1_1:proto",
     "$cobalt_root/src/local_aggregation_1_1/testing:test_registry",

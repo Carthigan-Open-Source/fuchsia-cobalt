@@ -56,6 +56,8 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
       lib::MetricIdentifier metric) override;
 
+  Status GarbageCollection() override;
+
   void DeleteData() override;
 
   // Blocks for |max_wait| milliseconds or until the writeback thread has written data to disk.
@@ -75,6 +77,12 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
 
  protected:
   Status SaveMetricAggregate(lib::MetricIdentifier metric) override;
+
+  void StoreFilteredSystemProfile(uint64_t system_profile_hash,
+                                  const SystemProfile &filtered_system_profile) override;
+
+  [[nodiscard]] lib::statusor::StatusOr<SystemProfile> RetrieveFilteredSystemProfile(
+      uint64_t system_profile_hash) const override;
 
  private:
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes
