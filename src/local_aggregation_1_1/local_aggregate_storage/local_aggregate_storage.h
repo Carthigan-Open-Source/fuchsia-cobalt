@@ -99,9 +99,7 @@ class LocalAggregateStorage {
 
   // GarbageCollection is called periodically to allow the storage to garbage collect any unneeded
   // data.
-  //
-  // TODO(fxbug.dev/91520): implement this method in sub-classes and make this pure virtual.
-  virtual Status GarbageCollection() { return Status::OkStatus(); }
+  virtual Status GarbageCollection() = 0;
 
   // When DeleteData is called, all aggregated data should be deleted and written to disk
   // immediately.
@@ -121,28 +119,21 @@ class LocalAggregateStorage {
   // This must be called after modifying the MetricAggregate returned by GetMetricAggregate, to add
   // the use of the system_profile_hash, and before calling SaveMetricAggregate. It must be called
   // while a MetricAggregateRef continues to hold the mutex for the LocalAggregateStorage it came
-  // from.
+  // from. It can also be called during the call to MigrateStoredData.
   //
   // LocalAggregateStorage implementations should implement periodic garbage collection of unused
   // SystemProfiles from the store. When there are no outstanding MetricAggregateRef locks, any
   // system_profile_hash values that don't appear in any MetricAggregates can be removed.
-  //
-  // TODO(fxbug.dev/91520): implement this method in sub-classes and make this pure virtual.
   virtual void StoreFilteredSystemProfile(uint64_t system_profile_hash,
-                                          const SystemProfile &filtered_system_profile) {}
+                                          const SystemProfile &filtered_system_profile) = 0;
 
   // RetrieveFilteredSystemProfile loads a filtered SystemProfile that is present in the aggregates
   // from the storage data.
   //
   // This must be called while a MetricAggregateRef continues to hold the mutex for the
   // LocalAggregateStorage it came from.
-  //
-  // TODO(fxbug.dev/91520): implement this method in sub-classes and make this pure virtual.
   [[nodiscard]] virtual lib::statusor::StatusOr<SystemProfile> RetrieveFilteredSystemProfile(
-      uint64_t system_profile_hash) const {
-    return Status(StatusCode::UNIMPLEMENTED,
-                  "RetrieveFilteredSystemProfile is not yet implemented");
-  }
+      uint64_t system_profile_hash) const = 0;
 
   // SaveMetricAggregate writes the current state of the MetricAggregate for the given
   // (customer, project, metric) tuple to disk.

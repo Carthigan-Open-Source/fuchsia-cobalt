@@ -299,7 +299,6 @@ Status DelayedLocalAggregateStorage::GarbageCollection() {
   // Lock the class so no new calls to GetMetricAggregate will return until the garbage collection
   // has completed.
   std::scoped_lock<std::mutex> data_lock(data_mutex_);
-  int removed = 0;
   std::set<uint64_t> system_profiles_in_use;
 
   // Find the hashes of all the system_profiles that are currently in use in the aggregate data.
@@ -333,6 +332,7 @@ Status DelayedLocalAggregateStorage::GarbageCollection() {
   // Remove the entries from the by_system_profile_hash that are not needed.
   auto* by_system_profiles =
       aggregates_.mutable_filtered_system_profiles()->mutable_by_system_profile_hash();
+  int removed = 0;
   for (auto it = by_system_profiles->begin(); it != by_system_profiles->end();) {
     if (system_profiles_in_use.count(it->first) == 0) {
       ++removed;

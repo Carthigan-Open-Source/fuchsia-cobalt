@@ -17,6 +17,9 @@
 
 namespace cobalt::local_aggregation {
 
+// File name to use to store FilteredSystemProfiles in the base directory.
+constexpr char kFilteredSystemProfilesFile[] = "filtered_system_profiles";
+
 // ImmediateLocalAggregateStorage implements LocalAggregateStorage with immediate write to disk.
 //
 // This implementation uses a directory structure as follows:
@@ -52,6 +55,8 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
       lib::MetricIdentifier metric) override;
 
+  Status GarbageCollection() override;
+
   void DeleteData() override;
 
   // Since we write immediately, nothing needs to be done to shut down.
@@ -59,6 +64,12 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
 
  protected:
   Status SaveMetricAggregate(lib::MetricIdentifier metric) override;
+
+  void StoreFilteredSystemProfile(uint64_t system_profile_hash,
+                                  const SystemProfile &filtered_system_profile) override;
+
+  [[nodiscard]] lib::statusor::StatusOr<SystemProfile> RetrieveFilteredSystemProfile(
+      uint64_t system_profile_hash) const override;
 
   void ResetInternalMetrics(logger::InternalMetrics *internal_metrics) override {}
 
@@ -79,7 +90,8 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   // InitializePersistentStore iterates through the registry and creates the customer/project
   // directories for all of the metrics in the registry (if they don't already exist). Additionally,
   // it adds empty MetricAggregate objects to the |aggregates_| object. It does not create metric
-  // files, since at this point they are guaranteed to be empty.
+  // files, since at this point they are guaranteed to be empty, but it does ensure that every
+  // metric has an entry in |aggregates_| or a file in the appropriate directory.
   void InitializePersistentStore();
 
   const std::string base_directory_;
@@ -87,6 +99,8 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
   std::map<lib::MetricIdentifier, MetricAggregate> aggregates_;
+  FilteredSystemProfiles filtered_system_profiles_;
+  bool filtered_system_profiles_changed_ = false;
   std::mutex mutex_;
 };
 
