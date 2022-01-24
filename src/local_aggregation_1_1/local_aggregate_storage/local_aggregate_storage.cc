@@ -58,6 +58,21 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric) {
         }
       }
     }
+    if (report.has_hourly()) {
+      for (auto& [hour_id, event_code_aggregate] : *report.mutable_hourly()->mutable_by_hour_id()) {
+        for (EventCodesAggregateData& data : *event_code_aggregate.mutable_by_event_code()) {
+          // Migration from deprecated_at_least_once boolean to new AtLeastOnce message.
+          if (data.data().deprecated_at_least_once()) {
+            changed = true;
+            data.mutable_data()->clear_deprecated_at_least_once();
+            data.mutable_data()->mutable_at_least_once()->set_at_least_once(true);
+            LOG(INFO) << "Migrated the local aggregate data to use the new AtLeastOnce "
+                         "message for report: "
+                      << report_id;
+          }
+        }
+      }
+    }
   }
   return changed;
 }
