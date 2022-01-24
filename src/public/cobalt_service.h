@@ -65,12 +65,17 @@ class CobaltService : public CobaltServiceInterface {
   std::unique_ptr<logger::LoggerInterface> NewLogger(uint32_t customer_id,
                                                      uint32_t project_id) override;
 
+  std::unique_ptr<logger::LoggerInterface> NewLogger(uint32_t customer_id, uint32_t project_id,
+                                                     std::vector<uint32_t> experiment_ids) override;
+
  private:
   std::unique_ptr<logger::Logger> NewLogger(std::unique_ptr<logger::ProjectContext> project_context,
-                                            bool include_internal_logger);
+                                            bool include_internal_logger,
+                                            std::vector<uint32_t> experiment_ids);
 
   std::unique_ptr<logger::Logger> NewLogger(uint32_t customer_id, uint32_t project_id,
-                                            bool include_internal_logger);
+                                            bool include_internal_logger,
+                                            std::vector<uint32_t> experiment_ids);
 
  public:
   // SystemClockIsAccurate lets CobaltService know that it no longer needs to maintain an

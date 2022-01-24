@@ -13,6 +13,7 @@
 #include "src/lib/util/status_builder.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
+#include "src/pb/common.pb.h"
 #include "src/pb/event.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/metric_definition.pb.h"
@@ -46,6 +47,12 @@ class EventRecord {
   // Get the Event that is to be logged.
   [[nodiscard]] Event* event() const { return event_.get(); }
 
+  // Get a mutable version of the SystemProfile. Any set values will be used to
+  // override the global system profile during local aggregation.
+  [[nodiscard]] SystemProfile* system_profile_overrides() const {
+    return system_profile_overrides_.get();
+  }
+
   [[nodiscard]] std::string GetLogDetails() const {
     return absl::StrCat("project_id:", metric_->project_id(), " metric_id:", metric_->id());
   }
@@ -60,13 +67,16 @@ class EventRecord {
 
  private:
   EventRecord(std::shared_ptr<const ProjectContext> project_context, uint32_t metric_id)
-      : project_context_(std::move(project_context)), event_(std::make_unique<Event>()) {
+      : project_context_(std::move(project_context)),
+        event_(std::make_unique<Event>()),
+        system_profile_overrides_(std::make_unique<SystemProfile>()) {
     metric_ = project_context_->GetMetric(metric_id);
   }
 
   const std::shared_ptr<const ProjectContext> project_context_;
   const MetricDefinition* metric_;
   std::unique_ptr<Event> event_;
+  std::unique_ptr<SystemProfile> system_profile_overrides_;
 };
 
 }  // namespace cobalt::logger

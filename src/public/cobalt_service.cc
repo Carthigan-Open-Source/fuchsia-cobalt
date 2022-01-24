@@ -120,7 +120,7 @@ CobaltService::CobaltService(CobaltConfig cfg)
       validated_clock_(cfg.validated_clock),
       internal_logger_(
           (global_project_context_factory_)
-              ? NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false)
+              ? NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false, {})
               : nullptr),
       internal_metrics_(
           logger::InternalMetrics::NewWithLogger(internal_logger_.get(), diagnostics_.get())),
@@ -143,25 +143,32 @@ CobaltService::CobaltService(CobaltConfig cfg)
 
 std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
     std::unique_ptr<logger::ProjectContext> project_context) {
-  return NewLogger(std::move(project_context), true);
+  return NewLogger(std::move(project_context), true, {});
 }
 
 std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(uint32_t customer_id,
                                                                   uint32_t project_id) {
-  return NewLogger(customer_id, project_id, true);
+  return NewLogger(customer_id, project_id, true, {});
+}
+
+std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
+    uint32_t customer_id, uint32_t project_id, std::vector<uint32_t> experiment_ids) {
+  return NewLogger(customer_id, project_id, true, std::move(experiment_ids));
 }
 
 std::unique_ptr<logger::Logger> CobaltService::NewLogger(uint32_t customer_id, uint32_t project_id,
-                                                         bool include_internal_logger) {
+                                                         bool include_internal_logger,
+                                                         std::vector<uint32_t> experiment_ids) {
   CHECK(global_project_context_factory_)
       << "No global_registry provided. NewLogger with customer/project id is not supported";
   return NewLogger(global_project_context_factory_->NewProjectContext(
                        lib::CustomerIdentifier(customer_id).ForProject(project_id)),
-                   include_internal_logger);
+                   include_internal_logger, std::move(experiment_ids));
 }
 
 std::unique_ptr<logger::Logger> CobaltService::NewLogger(
-    std::unique_ptr<logger::ProjectContext> project_context, bool include_internal_logger) {
+    std::unique_ptr<logger::ProjectContext> project_context, bool include_internal_logger,
+    std::vector<uint32_t> experiment_ids) {
   if (project_context == nullptr) {
     return nullptr;
   }
@@ -169,16 +176,16 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
   cobalt::logger::InternalMetrics *metrics =
       include_internal_logger ? internal_metrics_.get() : nullptr;
   if (undated_event_manager_) {
-    return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
-                                            event_aggregator_manager_.GetEventAggregator(),
-                                            &local_aggregation_, &observation_writer_,
-                                            &system_data_, validated_clock_, undated_event_manager_,
-                                            enable_replacement_metrics_, metrics);
+    return std::make_unique<logger::Logger>(
+        std::move(project_context), &logger_encoder_,
+        event_aggregator_manager_.GetEventAggregator(), &local_aggregation_, &observation_writer_,
+        &system_data_, validated_clock_, undated_event_manager_, std::move(experiment_ids),
+        enable_replacement_metrics_, metrics);
   }
-  return std::make_unique<logger::Logger>(std::move(project_context), &logger_encoder_,
-                                          event_aggregator_manager_.GetEventAggregator(),
-                                          &local_aggregation_, &observation_writer_, &system_data_,
-                                          enable_replacement_metrics_, metrics);
+  return std::make_unique<logger::Logger>(
+      std::move(project_context), &logger_encoder_, event_aggregator_manager_.GetEventAggregator(),
+      &local_aggregation_, &observation_writer_, &system_data_, std::move(experiment_ids),
+      enable_replacement_metrics_, metrics);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,

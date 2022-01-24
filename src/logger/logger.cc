@@ -44,10 +44,11 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
                EventAggregator* event_aggregator,
                local_aggregation::LocalAggregation* local_aggregation,
                ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
-               bool enable_replacement_metrics, InternalMetrics* internal_metrics)
+               std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
+               InternalMetrics* internal_metrics)
     : Logger(std::move(project_context), encoder, event_aggregator, local_aggregation,
              observation_writer, system_data, nullptr, std::weak_ptr<UndatedEventManager>(),
-             enable_replacement_metrics, internal_metrics) {}
+             std::move(experiment_ids), enable_replacement_metrics, internal_metrics) {}
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
                EventAggregator* event_aggregator,
@@ -55,7 +56,8 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
                ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
                util::ValidatedClockInterface* validated_clock,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
-               bool enable_replacement_metrics, InternalMetrics* internal_metrics)
+               std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
+               InternalMetrics* internal_metrics)
     : project_context_(std::move(project_context)),
       encoder_(encoder),
       event_aggregator_(event_aggregator),
@@ -64,6 +66,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* e
       system_data_(system_data),
       validated_clock_(validated_clock),
       undated_event_manager_(std::move(undated_event_manager)),
+      experiment_ids_(std::move(experiment_ids)),
       enable_replacement_metrics_(enable_replacement_metrics),
       internal_metrics_(internal_metrics) {
   CHECK(project_context_);
@@ -442,6 +445,9 @@ Status Logger::LogSerializedCustomEvent2(uint32_t metric_id,
 
 Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
                    std::unique_ptr<EventRecord> event_record) {
+  for (const uint32_t& id : experiment_ids_) {
+    event_record->system_profile_overrides()->add_experiment_ids(id);
+  }
   const int kVerboseLoggingLevel = (is_internal_logger_ ? 9 : 7);
   VLOG(kVerboseLoggingLevel) << "Received logged event for " << event_record->FullMetricName();
   auto event_logger =

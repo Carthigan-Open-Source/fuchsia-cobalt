@@ -65,6 +65,10 @@ class Logger : public LoggerInterface {
   //
   // |system_data| A pointer to a SystemDataInterface.
   //
+  // |experiment_ids| The set of all active experiments to be associated with
+  // this logger.
+  //
+  //
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
@@ -72,7 +76,8 @@ class Logger : public LoggerInterface {
          local_aggregation::EventAggregator* event_aggregator,
          local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
-         bool enable_replacement_metrics = false, InternalMetrics* internal_metrics = nullptr);
+         std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
+         InternalMetrics* internal_metrics = nullptr);
 
   // Constructor for a Logger when the clock is not yet accurate.
   //
@@ -102,6 +107,9 @@ class Logger : public LoggerInterface {
   // |validated_clock| An instance of a clock that refuses to provide the time if a quality
   // condition is not satisfied.
   //
+  // |experiment_ids| The set of all active experiments to be associated with
+  // this logger.
+  //
   // |undated_event_manager| An instance of UndatedEventManager to use to save events until the
   // clock becomes accurate.
   //
@@ -114,7 +122,8 @@ class Logger : public LoggerInterface {
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          util::ValidatedClockInterface* validated_clock,
          std::weak_ptr<UndatedEventManager> undated_event_manager,
-         bool enable_replacement_metrics = false, InternalMetrics* internal_metrics = nullptr);
+         std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
+         InternalMetrics* internal_metrics = nullptr);
 
   ~Logger() override = default;
 
@@ -174,6 +183,7 @@ class Logger : public LoggerInterface {
   friend class cobalt::internal::RealLoggerFactory;
 
   // Constructs an appropriate event logger and sends it an |event_record| to log.
+  // All experiment IDs are added to the event_logger.
   Status Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
              std::unique_ptr<EventRecord> event_record);
 
@@ -189,6 +199,7 @@ class Logger : public LoggerInterface {
   util::ValidatedClockInterface* validated_clock_;
   std::unique_ptr<util::ValidatedClockInterface> local_validated_clock_;
   std::weak_ptr<UndatedEventManager> undated_event_manager_;
+  std::vector<uint32_t> experiment_ids_;
 
   // Is this instance of Logger associated with Cobalt's own
   // internal logging, a.k.a Cobalt-measuring-Cobalt.
