@@ -20,6 +20,7 @@
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
+#include "src/pb/common.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
 

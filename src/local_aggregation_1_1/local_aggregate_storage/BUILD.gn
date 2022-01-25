@@ -13,7 +13,10 @@ source_set("local_aggregate_storage") {
     "local_aggregate_storage.cc",
     "local_aggregate_storage.h",
   ]
-  public_deps = [ "$cobalt_root/src/lib/util:file_system" ]
+  public_deps = [
+    "$cobalt_root/src/lib/util:file_system",
+    "$cobalt_root/src/pb",
+  ]
   deps = [
     "$cobalt_root/src/lib/util:consistent_proto_store",
     "$cobalt_root/src/lib/util:protected_fields",
