@@ -81,11 +81,11 @@ class FakeCobaltService : public CobaltServiceInterface {
   // so they are mostly unimplemented.
   //
 
-  Status GenerateAggregatedObservations2(uint32_t final_day_index_utc) override {
+  Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override {
     return Status::OkStatus();
   }
 
-  Status GenerateAggregatedObservations2() override { return Status::OkStatus(); }
+  Status GenerateAggregatedObservations() override { return Status::OkStatus(); }
 
   [[nodiscard]] uint64_t num_aggregator_runs() const override { return 0; }
 

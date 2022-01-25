@@ -236,7 +236,7 @@ void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy 
   }
 }
 
-Status CobaltService::GenerateAggregatedObservations2() {
+Status CobaltService::GenerateAggregatedObservations() {
   std::chrono::system_clock::time_point now = system_clock_->now();
   util::TimeInfo utc = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::UTC);
   util::TimeInfo local = util::TimeInfo::FromTimePointPrevious(now, MetricDefinition::LOCAL);
@@ -257,7 +257,7 @@ Status CobaltService::GenerateAggregatedObservations2() {
   return Status::OkStatus();
 }
 
-Status CobaltService::GenerateAggregatedObservations2(uint32_t final_day_index_utc) {
+Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_utc) {
   Status status = event_aggregator_manager_.GenerateObservationsNoWorker(final_day_index_utc);
   if (!status.ok()) {
     return status;

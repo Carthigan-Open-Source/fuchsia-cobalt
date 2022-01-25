@@ -39,7 +39,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 }  // namespace
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-Status FakeLogger::LogEvent2(uint32_t metric_id, uint32_t event_code) {
+Status FakeLogger::LogEvent(uint32_t metric_id, uint32_t event_code) {
   call_count_ += 1;
 
   Event event;
@@ -50,7 +50,7 @@ Status FakeLogger::LogEvent2(uint32_t metric_id, uint32_t event_code) {
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogEventCount2(
+Status FakeLogger::LogEventCount(
     uint32_t metric_id, const std::vector<uint32_t>& event_codes, const std::string& component,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t period_duration_micros, uint32_t count) {
@@ -67,8 +67,8 @@ Status FakeLogger::LogEventCount2(
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogElapsedTime2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                   const std::string& component, int64_t elapsed_micros) {
+Status FakeLogger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                  const std::string& component, int64_t elapsed_micros) {
   call_count_ += 1;
 
   Event event;
@@ -81,8 +81,8 @@ Status FakeLogger::LogElapsedTime2(uint32_t metric_id, const std::vector<uint32_
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogFrameRate2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                 const std::string& component, float fps) {
+Status FakeLogger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                const std::string& component, float fps) {
   call_count_ += 1;
 
   Event event;
@@ -96,8 +96,8 @@ Status FakeLogger::LogFrameRate2(uint32_t metric_id, const std::vector<uint32_t>
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogMemoryUsage2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                   const std::string& component, int64_t bytes) {
+Status FakeLogger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                  const std::string& component, int64_t bytes) {
   call_count_ += 1;
 
   Event event;
@@ -110,8 +110,8 @@ Status FakeLogger::LogMemoryUsage2(uint32_t metric_id, const std::vector<uint32_
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogIntHistogram2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                    const std::string& component, HistogramPtr histogram) {
+Status FakeLogger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                   const std::string& component, HistogramPtr histogram) {
   call_count_ += 1;
 
   Event event;
@@ -125,8 +125,8 @@ Status FakeLogger::LogIntHistogram2(uint32_t metric_id, const std::vector<uint32
 }
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-Status FakeLogger::LogOccurrence2(uint32_t metric_id, uint64_t count,
-                                  const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogOccurrence(uint32_t metric_id, uint64_t count,
+                                 const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -140,8 +140,8 @@ Status FakeLogger::LogOccurrence2(uint32_t metric_id, uint64_t count,
 }
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-Status FakeLogger::LogInteger2(uint32_t metric_id, int64_t value,
-                               const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogInteger(uint32_t metric_id, int64_t value,
+                              const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -154,8 +154,8 @@ Status FakeLogger::LogInteger2(uint32_t metric_id, int64_t value,
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogIntegerHistogram2(uint32_t metric_id, HistogramPtr histogram,
-                                        const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
+                                       const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -168,8 +168,8 @@ Status FakeLogger::LogIntegerHistogram2(uint32_t metric_id, HistogramPtr histogr
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogString2(uint32_t metric_id, const std::string& string_value,
-                              const std::vector<uint32_t>& event_codes) {
+Status FakeLogger::LogString(uint32_t metric_id, const std::string& string_value,
+                             const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
 
   Event event;
@@ -182,7 +182,7 @@ Status FakeLogger::LogString2(uint32_t metric_id, const std::string& string_valu
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogCustomEvent2(uint32_t metric_id, EventValuesPtr event_values) {
+Status FakeLogger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
   call_count_ += 1;
 
   Event event;
@@ -193,8 +193,8 @@ Status FakeLogger::LogCustomEvent2(uint32_t metric_id, EventValuesPtr event_valu
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogSerializedCustomEvent2(uint32_t metric_id,
-                                             std::unique_ptr<std::string> serialized_proto) {
+Status FakeLogger::LogSerializedCustomEvent(uint32_t metric_id,
+                                            std::unique_ptr<std::string> serialized_proto) {
   call_count_ += 1;
 
   Event event;

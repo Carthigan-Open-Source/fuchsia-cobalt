@@ -38,10 +38,7 @@ class LoggerInterface {
   // set of all event types is specified in the Metric definition. Use 0
   // if there is no natural notion of event type.
   //
-  virtual Status LogEvent2(uint32_t metric_id, uint32_t event_code) = 0;
-  Status LogEvent(uint32_t metric_id, uint32_t event_code) {
-    return LogEvent2(metric_id, event_code);
-  }
+  virtual Status LogEvent(uint32_t metric_id, uint32_t event_code) = 0;
 
   // Logs that an event has occurred a given number of times.
   //
@@ -65,14 +62,9 @@ class LoggerInterface {
   // always set this value to 1 and always set |period_duration_micros| to 0
   // in order to achieve a semantics similar to the LogEventOccurred() method,
   // but with a |component|.
-  virtual Status LogEventCount2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                const std::string& component, int64_t period_duration_micros,
-                                uint32_t count) = 0;
-  Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                       const std::string& component, int64_t period_duration_micros,
-                       uint32_t count) {
-    return LogEventCount2(metric_id, event_codes, component, period_duration_micros, count);
-  }
+  virtual Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                               const std::string& component, int64_t period_duration_micros,
+                               uint32_t count) = 0;
 
   // Logs that an event lasted a given amount of time.
   //
@@ -89,12 +81,8 @@ class LoggerInterface {
   //
   // |elapsed_micros| The elapsed time of the event, specified as a number
   // of microseconds.
-  virtual Status LogElapsedTime2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                 const std::string& component, int64_t elapsed_micros) = 0;
-  Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                        const std::string& component, int64_t elapsed_micros) {
-    return LogElapsedTime2(metric_id, event_codes, component, elapsed_micros);
-  }
+  virtual Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                const std::string& component, int64_t elapsed_micros) = 0;
 
   // Logs a measured average frame rate.
   //
@@ -110,12 +98,9 @@ class LoggerInterface {
   // logged. Use the empty string if there is no natural notion of component.
   //
   // |fps| The average-frame rate in frames-per-second.
-  virtual Status LogFrameRate2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                               const std::string& component, float fps) = 0;
-  Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                      const std::string& component, float fps) {
-    return LogFrameRate2(metric_id, event_codes, component, fps);
-  }
+  virtual Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                              const std::string& component, float fps) = 0;
+
   // Logs a measured memory usage.
   //
   // |metric_id| ID of the Metric the logged Event will belong to. It must
@@ -130,12 +115,8 @@ class LoggerInterface {
   // logged. Use the empty string if there is no natural notion of component.
   //
   // |bytes| The memory used, in bytes.
-  virtual Status LogMemoryUsage2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                 const std::string& component, int64_t bytes) = 0;
-  Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                        const std::string& component, int64_t bytes) {
-    return LogMemoryUsage2(metric_id, event_codes, component, bytes);
-  }
+  virtual Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                const std::string& component, int64_t bytes) = 0;
 
   // Logs a histogram over a set of integer buckets. The meaning of the
   // Metric and the buckets is specified in the Metric definition.
@@ -154,12 +135,8 @@ class LoggerInterface {
   // |histogram| The histogram to log. Each HistogramBucket gives the count
   //  for one bucket of the histogram. The definitions of the buckets is
   //  given in the Metric definition.
-  virtual Status LogIntHistogram2(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                                  const std::string& component, HistogramPtr histogram) = 0;
-  Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                         const std::string& component, HistogramPtr histogram) {
-    return LogIntHistogram2(metric_id, event_codes, component, std::move(histogram));
-  }
+  virtual Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
+                                 const std::string& component, HistogramPtr histogram) = 0;
 
   // New Logger Log* methods for use in Cobalt 1.1.
 
@@ -175,12 +152,8 @@ class LoggerInterface {
   // |event_codes| The event codes for the event that occurred. There must be
   // one for each metric dimension specified in the MetricDefinition. Use the
   // empty vector if no metric dimensions have been defined.
-  virtual Status LogOccurrence2(uint32_t metric_id, uint64_t count,
-                                const std::vector<uint32_t>& event_codes) = 0;
-  Status LogOccurrence(uint32_t metric_id, uint64_t count,
-                       const std::vector<uint32_t>& event_codes) {
-    return LogOccurrence2(metric_id, count, event_codes);
-  }
+  virtual Status LogOccurrence(uint32_t metric_id, uint64_t count,
+                               const std::vector<uint32_t>& event_codes) = 0;
 
   // Logs a measured integer value.
   //
@@ -193,11 +166,8 @@ class LoggerInterface {
   // |event_codes| The event codes for the event that occurred. There must be
   // one for each metric dimension specified in the MetricDefinition. Use the
   // empty vector if no metric dimensions have been defined.
-  virtual Status LogInteger2(uint32_t metric_id, int64_t value,
-                             const std::vector<uint32_t>& event_codes) = 0;
-  Status LogInteger(uint32_t metric_id, int64_t value, const std::vector<uint32_t>& event_codes) {
-    return LogInteger2(metric_id, value, event_codes);
-  }
+  virtual Status LogInteger(uint32_t metric_id, int64_t value,
+                            const std::vector<uint32_t>& event_codes) = 0;
 
   // Logs a histogram over a set of integer buckets. The meaning of the
   // Metric and the buckets is specified in the Metric definition.
@@ -213,12 +183,8 @@ class LoggerInterface {
   // |event_codes| The event codes for the event that occurred. There must be
   // one for each metric dimension specified in the MetricDefinition. Use the
   // empty vector if no metric dimensions have been defined.
-  virtual Status LogIntegerHistogram2(uint32_t metric_id, HistogramPtr histogram,
-                                      const std::vector<uint32_t>& event_codes) = 0;
-  Status LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
-                             const std::vector<uint32_t>& event_codes) {
-    return LogIntegerHistogram2(metric_id, std::move(histogram), event_codes);
-  }
+  virtual Status LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
+                                     const std::vector<uint32_t>& event_codes) = 0;
 
   // Logs a string value that was observed.
   //
@@ -231,12 +197,8 @@ class LoggerInterface {
   // |event_codes| The event codes for the event that occurred. There must be
   // one for each metric dimension specified in the MetricDefinition. Use the
   // empty vector if no metric dimensions have been defined.
-  virtual Status LogString2(uint32_t metric_id, const std::string& string_value,
-                            const std::vector<uint32_t>& event_codes) = 0;
-  Status LogString(uint32_t metric_id, const std::string& string_value,
-                   const std::vector<uint32_t>& event_codes) {
-    return LogString2(metric_id, string_value, event_codes);
-  }
+  virtual Status LogString(uint32_t metric_id, const std::string& string_value,
+                           const std::vector<uint32_t>& event_codes) = 0;
 
   // Logs a custom event. The structure of the event is defined in a proto file
   // in the project's config folder.
@@ -250,10 +212,7 @@ class LoggerInterface {
   // dimension of the logged event. The conversion to proto is done  serverside,
   // therefore it is the client's responsibility to make sure the EventValues
   // contents match the proto defined.
-  virtual Status LogCustomEvent2(uint32_t metric_id, EventValuesPtr event_values) = 0;
-  Status LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
-    return LogCustomEvent2(metric_id, std::move(event_values));
-  }
+  virtual Status LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) = 0;
 
   // Logs a custom event. The structure of the event is defined in a proto file
   // in the project's config folder.
@@ -265,12 +224,8 @@ class LoggerInterface {
   // |serialized_proto| The serialized protocol buffer to be sent to the server. The serialized
   // proto is parsed server-side, therefore it is the client's responsibility to make the sure the
   // serialized proto matches the defined proto.
-  virtual Status LogSerializedCustomEvent2(uint32_t metric_id,
-                                           std::unique_ptr<std::string> serialized_proto) = 0;
-  Status LogSerializedCustomEvent(uint32_t metric_id,
-                                  std::unique_ptr<std::string> serialized_proto) {
-    return LogSerializedCustomEvent2(metric_id, std::move(serialized_proto));
-  }
+  virtual Status LogSerializedCustomEvent(uint32_t metric_id,
+                                          std::unique_ptr<std::string> serialized_proto) = 0;
 
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made) and
   // (cobalt_internal::metrics::per_project_logger_calls_made) are logged for

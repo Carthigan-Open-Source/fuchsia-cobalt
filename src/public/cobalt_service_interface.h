@@ -79,8 +79,7 @@ class CobaltServiceInterface {
   //
   // This method should be called before attempting to read observations from the ObservationStore
   // for uploading, to make sure that the most up-to-date aggregated observations have been created.
-  virtual Status GenerateAggregatedObservations2() = 0;
-  Status GenerateAggregatedObservations() { return GenerateAggregatedObservations2(); }
+  virtual Status GenerateAggregatedObservations() = 0;
 
   // The remaining methods are mostly useful for testing the Cobalt system.
   //
@@ -92,10 +91,7 @@ class CobaltServiceInterface {
   //
   // This method is intended for use in the Cobalt testapps which require a single thread to
   // both log events to and generate Observations from an EventAggregator.
-  virtual Status GenerateAggregatedObservations2(uint32_t final_day_index_utc) = 0;
-  Status GenerateAggregatedObservations(uint32_t final_day_index_utc) {
-    return GenerateAggregatedObservations2(final_day_index_utc);
-  }
+  virtual Status GenerateAggregatedObservations(uint32_t final_day_index_utc) = 0;
 
   // Returns a count of the number of times the aggregation has occurred. This is likely
   // only useful in testing to verify that the worker thread is not running too frequently.
