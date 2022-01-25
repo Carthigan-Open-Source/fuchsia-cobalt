@@ -31,7 +31,7 @@ using StorageStrategy = local_aggregation::LocalAggregateStorage::StorageStrateg
 class TargetPipelineInterface {
  public:
   explicit TargetPipelineInterface(system_data::Environment environment)
-      : environment_(environment){}
+      : environment_(environment) {}
   virtual ~TargetPipelineInterface() = default;
 
   // The target environment for the pipeline. Used to determine where to send the data.
@@ -228,8 +228,13 @@ struct CobaltConfig {
   //          Immediate performs poorly)
   StorageStrategy local_aggregate_store_strategy = StorageStrategy::Immediate;
 
-  // |system_data_cache_path|: The absolute path where the MetadataBuilder will cache its previously
-  // seen SystemData.
+  // Any missing system profile fields at observation generation time should be taken from the
+  // current system profile. This should be set on systems where some of the system profile
+  // information is not available at logging time.
+  bool generate_observations_with_current_system_profile = false;
+
+  // |system_data_cache_path|: The absolute path where the MetadataBuilder will cache its
+  // previously seen SystemData.
   std::string system_data_cache_path;
 
   // |upload_schedule|: config values provided to the UploadScheduler.

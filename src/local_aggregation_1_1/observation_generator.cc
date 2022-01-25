@@ -31,7 +31,8 @@ ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage* aggregate_storage,
     const logger::ProjectContextFactory* global_project_context_factory,
     MetadataBuilder* metadata_builder, const logger::ObservationWriter* observation_writer,
-    std::unique_ptr<logger::PrivacyEncoder> privacy_encoder, uint32_t backfill_manager_days)
+    std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
+    bool /*generate_observations_with_current_system_profile*/, uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
       metadata_builder_(metadata_builder),

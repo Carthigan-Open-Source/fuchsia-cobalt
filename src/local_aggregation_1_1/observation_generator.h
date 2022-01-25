@@ -41,11 +41,14 @@ class ObservationGenerator {
   // |metadata_builder|: Used to create ObservationMetadata.
   // |observation_writer|: Used for writing generated observations to observation storage.
   // |privacy_encoder|: Used for encoding generated observations using privacy algorithms.
+  // |generate_observations_with_current_system_profile|: If set, any missing system profile fields
+  // should be taken from the current system profile.
   ObservationGenerator(LocalAggregateStorage* aggregate_storage,
                        const logger::ProjectContextFactory* global_project_context_factory,
                        MetadataBuilder* metadata_builder,
                        const logger::ObservationWriter* observation_writer,
                        std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
+                       bool generate_observations_with_current_system_profile,
                        uint32_t backfill_manager_days = kDefaultBackfillManagerDays);
 
   // Start begins the background thread to generate observations on a fixed schedule. This method

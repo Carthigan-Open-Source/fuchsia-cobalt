@@ -134,7 +134,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
                                      std::unique_ptr<FakePrivacyEncoder> privacy_encoder) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         aggregate_storage_.get(), project_context_factory_.get(), metadata_builder_.get(),
-        observation_writer, std::move(privacy_encoder));
+        observation_writer, std::move(privacy_encoder), false);
   }
 
   void TearDown() override { observation_generator_->ShutDown(); }

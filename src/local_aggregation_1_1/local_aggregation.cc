@@ -31,6 +31,7 @@ LocalAggregation::LocalAggregation(
       observation_generator_(aggregate_storage_.get(), global_project_context_factory,
                              metadata_builder_, observation_writer,
                              logger::PrivacyEncoder::MakeSecurePrivacyEncoder(),
+                             cfg.generate_observations_with_current_system_profile,
                              cfg.local_aggregation_backfill_days + 1) {}
 
 Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
