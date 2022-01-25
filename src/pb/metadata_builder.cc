@@ -4,7 +4,10 @@
 
 #include "src/pb/metadata_builder.h"
 
+#include <stdint.h>
+
 #include <chrono>
+#include <set>
 
 #include "google/protobuf/repeated_field.h"
 #include "src/lib/util/clock.h"
