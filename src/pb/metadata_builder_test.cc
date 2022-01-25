@@ -89,6 +89,7 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
 
   ReportDefinition report;
   report.set_id(kReportId);
+  report.add_experiment_id(2);
   report.add_system_profile_field(SystemProfileField::BOARD_NAME);
   report.add_system_profile_field(SystemProfileField::PRODUCT_NAME);
   report.add_system_profile_field(SystemProfileField::CHANNEL);
@@ -97,37 +98,34 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
 
   logger::MetricRef metric_ref(&proj, &metric);
   auto metadata = BuildForDay(metric_ref, report, 0);
-  ASSERT_EQ(metadata->customer_id(), kCustomerId);
-  ASSERT_EQ(metadata->project_id(), kProjectId);
-  ASSERT_EQ(metadata->metric_id(), kMetricId);
-  ASSERT_EQ(metadata->report_id(), kReportId);
+  EXPECT_EQ(metadata->customer_id(), kCustomerId);
+  EXPECT_EQ(metadata->project_id(), kProjectId);
+  EXPECT_EQ(metadata->metric_id(), kMetricId);
+  EXPECT_EQ(metadata->report_id(), kReportId);
 
-  // These fields should match, since they were selcted.
-  ASSERT_EQ(metadata->system_profile().board_name(), system_data_->system_profile().board_name());
-  ASSERT_EQ(metadata->system_profile().product_name(),
+  // These fields should match, since they were selected.
+  EXPECT_EQ(metadata->system_profile().board_name(), system_data_->system_profile().board_name());
+  EXPECT_EQ(metadata->system_profile().product_name(),
             system_data_->system_profile().product_name());
-  ASSERT_EQ(metadata->system_profile().channel(), system_data_->channel());
+  EXPECT_EQ(metadata->system_profile().channel(), system_data_->channel());
 
-  ASSERT_EQ(metadata->system_profile().experiment_ids_size(),
-            system_data_->system_profile().experiment_ids_size());
-  for (int i = 0; i < metadata->system_profile().experiment_ids_size(); ++i) {
-    ASSERT_EQ(metadata->system_profile().experiment_ids(i),
-              system_data_->system_profile().experiment_ids(i));
-  }
+  // Only the one experiment ID listed in the report should be included.
+  ASSERT_EQ(metadata->system_profile().experiment_ids_size(), 1);
+  EXPECT_EQ(metadata->system_profile().experiment_ids(0), 2);
 
   ASSERT_EQ(metadata->system_profile().experiment_tokens_size(),
             system_data_->system_profile().experiment_tokens_size());
   for (int i = 0; i < metadata->system_profile().experiment_tokens_size(); ++i) {
-    ASSERT_EQ(metadata->system_profile().experiment_tokens(i).ns(),
+    EXPECT_EQ(metadata->system_profile().experiment_tokens(i).ns(),
               system_data_->system_profile().experiment_tokens(i).ns());
-    ASSERT_EQ(metadata->system_profile().experiment_tokens(i).token(),
+    EXPECT_EQ(metadata->system_profile().experiment_tokens(i).token(),
               system_data_->system_profile().experiment_tokens(i).token());
   }
 
   // These fields should not match.
-  ASSERT_NE(metadata->system_profile().os(), system_data_->system_profile().os());
-  ASSERT_NE(metadata->system_profile().arch(), system_data_->system_profile().arch());
-  ASSERT_NE(metadata->system_profile().realm(), system_data_->system_profile().realm());
+  EXPECT_NE(metadata->system_profile().os(), system_data_->system_profile().os());
+  EXPECT_NE(metadata->system_profile().arch(), system_data_->system_profile().arch());
+  EXPECT_NE(metadata->system_profile().realm(), system_data_->system_profile().realm());
 }
 
 TEST_F(MetadataBuilderTest, CollectsAsExpected) {

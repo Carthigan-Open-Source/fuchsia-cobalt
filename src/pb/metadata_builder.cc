@@ -215,7 +215,7 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
 void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
                                             const SystemProfile& profile_in,
                                             SystemProfile* profile_out) {
-  for (const auto& field : report.system_profile_field()) {
+  for (const int field : report.system_profile_field()) {
     switch (field) {
       case SystemProfileField::OS:
         profile_out->set_os(profile_in.os());
@@ -242,13 +242,17 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
         profile_out->set_build_type(profile_in.build_type());
         break;
       case SystemProfileField::EXPERIMENT_TOKENS:
-        for (const auto& experiment_token : profile_in.experiment_tokens()) {
+        for (const ExperimentToken& experiment_token : profile_in.experiment_tokens()) {
           profile_out->add_experiment_tokens()->CopyFrom(experiment_token);
         }
         break;
       case SystemProfileField::EXPERIMENT_IDS:
-        for (const auto& experiment_id : profile_in.experiment_ids()) {
-          profile_out->add_experiment_ids(experiment_id);
+        std::set<int64_t> report_experiment_ids(report.experiment_id().begin(),
+                                                report.experiment_id().end());
+        for (const int64_t experiment_id : profile_in.experiment_ids()) {
+          if (report_experiment_ids.count(experiment_id) > 0) {
+            profile_out->add_experiment_ids(experiment_id);
+          }
         }
         break;
     }
@@ -307,7 +311,7 @@ void MetadataBuilder::CleanupBefore(std::chrono::hours hours_ago) {
 
   google::protobuf::RepeatedPtrField<SystemProfileSnapshot> kept_snapshots;
   auto history = system_profile_history_.lock();
-  for (auto& snapshot : *history->mutable_snapshots()) {
+  for (SystemProfileSnapshot& snapshot : *history->mutable_snapshots()) {
     if (snapshot.timestamp() >= delete_before_timestamp) {
       kept_snapshots.Add()->Swap(&snapshot);
     }
