@@ -58,7 +58,8 @@ class FakeHTTPClient : public lib::HTTPClient {
     EXPECT_GT(req.log_event_size(), 0);
     for (const auto& event : req.log_event()) {
       EXPECT_TRUE(event.HasExtension(LogEventExtension::ext));
-      auto log_event = event.GetExtension(LogEventExtension::ext);
+      const clearcut_extensions::LogEventExtension& log_event =
+          event.GetExtension(LogEventExtension::ext);
       Envelope recovered_envelope;
       EXPECT_TRUE(
           recovered_envelope.ParseFromString(log_event.cobalt_encrypted_envelope().ciphertext()));

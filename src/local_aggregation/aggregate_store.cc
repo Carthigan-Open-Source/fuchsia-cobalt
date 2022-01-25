@@ -710,7 +710,7 @@ Status AggregateStore::GenerateUniqueActivesObservations(
   CHECK_GT(final_day_index, backfill_days_);
   // The earliest day index for which we might need to generate an
   // Observation.
-  auto backfill_period_start = uint32_t(final_day_index - backfill_days_);
+  auto backfill_period_start = static_cast<uint32_t>(final_day_index - backfill_days_);
 
   for (uint32_t event_code = 0; event_code < num_event_codes; event_code++) {
     auto daily_aggregates =
@@ -924,7 +924,7 @@ Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_r
                                                         uint32_t final_day_index) {
   CHECK_GT(final_day_index, backfill_days_);
   // The first day index for which we might have to generate an Observation.
-  auto backfill_period_start = uint32_t(final_day_index - backfill_days_);
+  auto backfill_period_start = static_cast<uint32_t>(final_day_index - backfill_days_);
 
   // Generate any necessary PerDeviceNumericObservations for this report.
   for (const auto& [component, event_code_aggregates] :

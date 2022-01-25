@@ -239,11 +239,11 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
   // EventVectorToIndex() and EventVectorFromIndex().
   std::vector<uint32_t> event_vector = {0, 0, 0};
   uint64_t expected = 0;
-  for (event_vector[2] = 0; event_vector[2] < uint32_t(dim_2->event_codes_size());
+  for (event_vector[2] = 0; event_vector[2] < static_cast<uint32_t>(dim_2->event_codes_size());
        ++event_vector[2]) {
     for (uint32_t event_code_1 : non_consecutive_codes) {
       event_vector[1] = event_code_1;
-      for (event_vector[0] = 0; event_vector[0] < uint32_t(dim_0->event_codes_size());
+      for (event_vector[0] = 0; event_vector[0] < static_cast<uint32_t>(dim_0->event_codes_size());
            event_vector[0]++) {
         auto status_or_index_event_vector = EventVectorToIndex(event_vector, metric_def);
         ASSERT_TRUE(status_or_index_event_vector.ok());

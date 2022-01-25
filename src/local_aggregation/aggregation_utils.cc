@@ -12,13 +12,13 @@ namespace cobalt::local_aggregation {
 
 OnDeviceAggregationWindow MakeDayWindow(int num_days) {
   OnDeviceAggregationWindow window;
-  window.set_days(AggregationDays(num_days));
+  window.set_days(static_cast<AggregationDays>(num_days));
   return window;
 }
 
 OnDeviceAggregationWindow MakeHourWindow(int num_hours) {
   OnDeviceAggregationWindow window;
-  window.set_hours(AggregationHours(num_hours));
+  window.set_hours(static_cast<AggregationHours>(num_hours));
   return window;
 }
 

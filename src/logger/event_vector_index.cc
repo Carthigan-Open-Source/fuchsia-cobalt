@@ -83,7 +83,7 @@ lib::statusor::StatusOr<uint32_t> EventCodeFromIndexForDimension(
 
 lib::statusor::StatusOr<uint64_t> EventVectorToIndex(std::vector<uint32_t> event_vector,
                                                      const MetricDefinition &metric_def) {
-  if (int(event_vector.size()) != metric_def.metric_dimensions_size()) {
+  if (static_cast<int>(event_vector.size()) != metric_def.metric_dimensions_size()) {
     return Status(StatusCode::INVALID_ARGUMENT,
                   "event_vector size differs from number of metric dimensions");
   }
