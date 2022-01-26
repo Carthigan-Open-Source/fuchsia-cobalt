@@ -1,10 +1,3 @@
-[submodule "third_party/boringssl"]
-	path = third_party/boringssl
-	url = https://fuchsia.googlesource.com/third_party/boringssl
-	# third_party/boringssl-src is symlinked to third_party/boringssl/src which
-	# causes git to report this repository as dirty. We ignore the dirty status
-	# for this submodule so it doesn't always show up as modified.
-	ignore = dirty
 [submodule "third_party/googletest"]
 	path = third_party/googletest/src
 	url = https://fuchsia.googlesource.com/third_party/github.com/google/googletest
@@ -51,9 +44,6 @@
 [submodule "third_party/python/mock"]
 	path = third_party/python/mock
 	url = https://fuchsia.googlesource.com/third_party/python/testing-cabal/mock
-[submodule "third_party/boringssl-src"]
-	path = third_party/boringssl-src
-	url = https://fuchsia.googlesource.com/third_party/boringssl
 [submodule "third_party/pytoml"]
 	path = third_party/pytoml
 	url = https://fuchsia.googlesource.com/third_party/pytoml
@@ -72,3 +62,8 @@
 [submodule "third_party/pyyaml"]
 	path = third_party/pyyaml
 	url = https://fuchsia.googlesource.com/third_party/pyyaml
+[submodule "third_party/boringssl/src"]
+	path = third_party/boringssl/src
+	url = https://fuchsia.googlesource.com/third_party/boringssl
+	# Temporarily ignore issues for boringssl/src
+	ignore = all

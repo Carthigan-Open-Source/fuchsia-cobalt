@@ -102,9 +102,15 @@ def _update_config(args):
 
 
 def _sync_with_fuchsia(args):
-  sync_with_fuchsia.sync(args.integration_repo, args.fuchsia_repo,
-                         args.manifest, args.files_to_copy, args.prebuilts_file,
-                         args.desired_prebuilts, args.make_commit)
+  sync_with_fuchsia.sync(
+      integration_repo=args.integration_repo,
+      fuchsia_repo=args.fuchsia_repo,
+      manifest_files=args.manifest,
+      to_copy_from_fuchsia=args.to_copy_from_fuchsia,
+      retain_paths=args.retain_paths,
+      prebuilts_files=args.prebuilts_files,
+      desired_prebuilts=args.desired_prebuilts,
+      make_commit=args.make_commit)
 
   # Run setup.sh to ensure that any CIPD changes propagate.
   subprocess.check_call(['./setup.sh'])
@@ -590,20 +596,25 @@ def main():
       help='The integration repo to download manifests from.',
       default=sync_with_fuchsia.DEFAULT_FUCHSIA_REPO)
   sub_parser.add_argument(
-      '--files_to_copy',
-      help='Which files to copy from fuchsia_repo. Can be specified more than once',
+      '--to_copy_from_fuchsia',
+      help='Which files or directories to copy from fuchsia_repo. Can be specified more than once',
       action='append',
-      default=sync_with_fuchsia.DEFAULT_FUCHSIA_FILES_TO_COPY,
+      default=sync_with_fuchsia.DEFAULT_TO_COPY_FROM_FUCHSIA,
   )
+  sub_parser.add_argument(
+      '--retain_paths',
+      help='Which paths to retain when syncing directories from fuchsia',
+      action='append',
+      default=sync_with_fuchsia.DEFAULT_RETAIN_PATHS)
   sub_parser.add_argument(
       '--manifest',
       help='Which manifest to read from. Can be specified more than once',
       action='append',
       default=sync_with_fuchsia.DEFAULT_MANIFEST_FILES)
   sub_parser.add_argument(
-      '--prebuilts_file',
-      help='Which file in the fuchsia repo to fetch prebuilts from.',
-      default=sync_with_fuchsia.DEFAULT_PREBUILTS_FILE)
+      '--prebuilts_files',
+      help='Which files in the fuchsia repo to fetch prebuilts from.',
+      default=sync_with_fuchsia.DEFAULT_PREBUILTS_FILES)
   sub_parser.add_argument(
       '--desired_prebuilts',
       help='Which prebuilts to fetch from the prebuilts file.',
