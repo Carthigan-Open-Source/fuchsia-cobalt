@@ -190,6 +190,11 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,
                                           bool start_event_aggregator_worker) {
+  // Now that validated_clock is accurate, snapshot the system data before flushing cached events or
+  // starting the aggregators that can generate observations, so that a system profile is available
+  // for observation generation.
+  metadata_builder_.SnapshotSystemData();
+
   if (undated_event_manager_) {
     undated_event_manager_->Flush(system_clock.get(), internal_metrics_.get());
     undated_event_manager_.reset();
@@ -201,7 +206,6 @@ void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInter
   }
 
   system_clock_ = std::move(system_clock);
-  metadata_builder_.SnapshotSystemData();
 }
 
 void CobaltService::SetDataCollectionPolicy(CobaltService::DataCollectionPolicy policy) {
