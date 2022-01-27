@@ -47,11 +47,8 @@ class EventRecord {
   // Get the Event that is to be logged.
   [[nodiscard]] Event* event() const { return event_.get(); }
 
-  // Get a mutable version of the SystemProfile. Any set values will be used to
-  // override the global system profile during local aggregation.
-  [[nodiscard]] SystemProfile* system_profile_overrides() const {
-    return system_profile_overrides_.get();
-  }
+  // Get the SystemProfile that is to be logged with the event. Only used for Cobalt 1.1 metrics.
+  [[nodiscard]] SystemProfile* system_profile() const { return system_profile_.get(); }
 
   [[nodiscard]] std::string GetLogDetails() const {
     return absl::StrCat("project_id:", metric_->project_id(), " metric_id:", metric_->id());
@@ -69,14 +66,14 @@ class EventRecord {
   EventRecord(std::shared_ptr<const ProjectContext> project_context, uint32_t metric_id)
       : project_context_(std::move(project_context)),
         event_(std::make_unique<Event>()),
-        system_profile_overrides_(std::make_unique<SystemProfile>()) {
+        system_profile_(std::make_unique<SystemProfile>()) {
     metric_ = project_context_->GetMetric(metric_id);
   }
 
   const std::shared_ptr<const ProjectContext> project_context_;
   const MetricDefinition* metric_;
   std::unique_ptr<Event> event_;
-  std::unique_ptr<SystemProfile> system_profile_overrides_;
+  std::unique_ptr<SystemProfile> system_profile_;
 };
 
 }  // namespace cobalt::logger
