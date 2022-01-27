@@ -482,14 +482,22 @@ TEST_F(LoggerTest, LogOccurrence) {
                                 std::vector<uint32_t>({}))
                 .error_code());
 
+  // Generate up until last hour
+  GenerateHourlyAggregatedObservations(-2);
+  ResetObservationStore();
+  // Generate just for this hour
+  GenerateHourlyAggregatedObservations(0);
+
   std::vector<uint32_t> expected_report_ids = {
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
-  // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
-  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
-  //                                           observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
+                                            observation_store_.get(), update_recipient_.get()));
   ResetObservationStore();
+
+  // Advance the clock to the next hour.
+  mock_clock_->increment_by(std::chrono::hours(1));
 
   // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
   EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
@@ -505,13 +513,11 @@ TEST_F(LoggerTest, LogOccurrence) {
                                 std::vector<uint32_t>({43}))
                 .error_code());
 
-  expected_report_ids = {
-      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
-      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
-      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
-  // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
-  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
-  //                                           observation_store_.get(), update_recipient_.get()));
+  // Generate just for the current (next) hour
+  GenerateHourlyAggregatedObservations(0);
+
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
+                                            observation_store_.get(), update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {

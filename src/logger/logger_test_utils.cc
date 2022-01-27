@@ -331,9 +331,14 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
           return false;
         }
         const auto& integer_value = integer.values(0);
-        EXPECT_EQ(expected_event_code, integer_value.event_codes(0));
-        if (expected_event_code != integer_value.event_codes(0)) {
-          return false;
+        if (expected_event_code == 0) {
+          EXPECT_EQ(integer_value.event_codes_size(), 0);
+        } else {
+          EXPECT_EQ(integer_value.event_codes_size(), 1);
+          EXPECT_EQ(expected_event_code, integer_value.event_codes(0));
+          if (expected_event_code != integer_value.event_codes(0)) {
+            return false;
+          }
         }
         EXPECT_EQ(expected_int_value, integer_value.value());
         if (expected_int_value != integer_value.value()) {

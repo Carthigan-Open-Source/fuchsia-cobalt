@@ -318,6 +318,7 @@ metric_definitions:
     - report_name: "NewLoginModuleFrameRate_PerDevice"
       id: 3
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      local_aggregation_procedure: SUM_PROCEDURE
   meta_data: *meta_data
 
 - id: 17
