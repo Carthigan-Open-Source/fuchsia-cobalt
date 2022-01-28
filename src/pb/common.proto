@@ -16,14 +16,6 @@ option java_package = "com.google.cobalt";
 // is next copied.
 ////////////////////////////////////////////////////////////////////////////////
 
-// The state of a single experiment on a device.
-message Experiment {
-  // The id of the experiment as defined by the Experiment framework.
-  int64 experiment_id = 1;
-  // The id of the experiment arm as defined by the Experiment framework.
-  int64 arm_id = 2;
-}
-
 // A single experiment token with its associated experiments namespace.
 message ExperimentToken {
   // The experiments namespace is the namespace containing the experiment ids to
