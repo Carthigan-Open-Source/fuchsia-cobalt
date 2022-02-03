@@ -91,7 +91,6 @@ class ObservationGenerator {
   std::chrono::seconds generate_obs_interval_;
   BackfillManager backfill_manager_;
   std::unique_ptr<logger::PrivacyEncoder> privacy_encoder_;
-  uint32_t backfill_manager_days_;
 
   std::thread worker_thread_;
   struct ProtectedFields {

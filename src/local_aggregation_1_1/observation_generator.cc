@@ -25,7 +25,6 @@
 namespace cobalt::local_aggregation {
 
 const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
-const std::chrono::hours kOneDay = std::chrono::hours(24);
 
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage* aggregate_storage,
@@ -40,8 +39,7 @@ ObservationGenerator::ObservationGenerator(
       steady_clock_(new util::SteadyClock()),
       generate_obs_interval_(kDefaultGenerateObsInterval),
       backfill_manager_(backfill_manager_days),
-      privacy_encoder_(std::move(privacy_encoder)),
-      backfill_manager_days_(backfill_manager_days) {
+      privacy_encoder_(std::move(privacy_encoder)) {
   CHECK(aggregate_storage_);
 }
 
@@ -154,12 +152,6 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
   if (!status.ok()) {
     generation_errors.push_back(status);
   }
-
-  // We can guarantee that we will never need a metadata if it is older than:
-  // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
-  // We add an extra day just to be safe.
-  metadata_builder_->CleanupBefore(kOneDay * backfill_manager_days_ + kOneDay * WindowSize_MAX +
-                                   kOneDay);
 
   if (!generation_errors.empty()) {
     util::StatusBuilder sb(StatusCode::INTERNAL, "Encountered ");

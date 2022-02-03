@@ -6,10 +6,12 @@
 
 #include <memory>
 
+#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/status_builder.h"
+#include "src/registry/window_size.pb.h"
 
 namespace cobalt::local_aggregation {
 
@@ -25,9 +27,11 @@ const std::chrono::seconds EventAggregatorManager::kDefaultGCInterval = std::chr
 
 EventAggregatorManager::EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem* fs,
                                                const logger::Encoder* encoder,
-                                               const logger::ObservationWriter* observation_writer)
+                                               const logger::ObservationWriter* observation_writer,
+                                               MetadataBuilder* metadata_builder)
     : encoder_(encoder),
       observation_writer_(observation_writer),
+      metadata_builder_(metadata_builder),
       backfill_days_(cfg.local_aggregation_backfill_days),
       aggregate_backup_interval_(kDefaultAggregateBackupInterval),
       generate_obs_interval_(kDefaultGenerateObsInterval),
@@ -124,6 +128,12 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
           aggregate_store_->GenerateObservations(yesterday_utc, yesterday_local_time);
       if (obs_status.ok()) {
         aggregate_store_->BackUpObservationHistory();
+
+        // We can guarantee that we will never need a metadata if it is older than:
+        // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
+        // We add an extra day just to be safe.
+        metadata_builder_->CleanupBefore(kOneDay * (backfill_days_ + 1) + kOneDay * WindowSize_MAX +
+                                         kOneDay);
       } else {
         LOG(ERROR) << "GenerateObservations failed with status: " << obs_status.error_message();
       }
@@ -154,7 +164,17 @@ Status EventAggregatorManager::GenerateObservationsNoWorker(uint32_t final_day_i
         .LogError()
         .Build();
   }
-  return aggregate_store_->GenerateObservations(final_day_index_utc, final_day_index_local);
+
+  CB_RETURN_IF_ERROR(
+      aggregate_store_->GenerateObservations(final_day_index_utc, final_day_index_local));
+
+  // We can guarantee that we will never need a metadata if it is older than:
+  // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
+  // We add an extra day just to be safe.
+  metadata_builder_->CleanupBefore(kOneDay * (backfill_days_ + 1) + kOneDay * WindowSize_MAX +
+                                   kOneDay);
+
+  return Status::OkStatus();
 }
 
 void EventAggregatorManager::TriggerBackups() {

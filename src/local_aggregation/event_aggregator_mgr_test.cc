@@ -93,7 +93,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     cfg.obs_history_proto_store_path = obs_history_path();
 
     auto event_aggregator_mgr = std::make_unique<TestEventAggregatorManager>(
-        cfg, &fs_, encoder_.get(), observation_writer_.get());
+        cfg, &fs_, encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     event_aggregator_mgr->SetSteadyClock(steady_clock);
     return event_aggregator_mgr;
   }

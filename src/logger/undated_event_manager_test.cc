@@ -93,8 +93,8 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     project_context_factory_ =
         GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
 
-    event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(cfg, fs(), encoder_.get(),
-                                                                     observation_writer_.get());
+    event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(
+        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
                                                             metadata_builder_.get(), fs(),
                                                             observation_writer_.get());

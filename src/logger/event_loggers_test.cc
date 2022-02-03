@@ -117,8 +117,8 @@ class EventLoggersTest : public util::testing::TestWithFiles {
 
     project_context_factory_ = GetTestProjectContextFactory(registry_base64);
 
-    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
-                                                                         observation_writer_.get());
+    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
+        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
                                                             metadata_builder_.get(), fs(),
                                                             observation_writer_.get());
@@ -1504,8 +1504,8 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
 
-    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
-                                                                         observation_writer_.get());
+    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
+        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
                                                             metadata_builder_.get(), fs(),
@@ -1741,8 +1741,8 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     cfg.obs_history_proto_store_path = obs_history_path();
     cfg.local_aggregate_store_dir = local_aggregation_store_path();
 
-    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
-                                                                         observation_writer_.get());
+    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
+        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
                                                             metadata_builder_.get(), fs(),

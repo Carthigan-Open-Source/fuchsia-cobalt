@@ -220,8 +220,8 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
 
-    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(cfg, fs(), encoder_.get(),
-                                                                         observation_writer_.get());
+    event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
+        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     day_store_created_ = CurrentDayIndex();
     test_steady_clock_ = new IncrementingSteadyClock(std::chrono::system_clock::duration(0));
     event_aggregator_mgr_->SetSteadyClock(test_steady_clock_);

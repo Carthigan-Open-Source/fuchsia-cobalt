@@ -63,7 +63,8 @@ class EventAggregatorManager {
   // observation_writer: The interface EventAggregator can use to write aggregated observations.
   EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem* fs,
                          const logger::Encoder* encoder,
-                         const logger::ObservationWriter* observation_writer);
+                         const logger::ObservationWriter* observation_writer,
+                         MetadataBuilder* metadata_builder);
 
   // Shut down the worker thread before destructing the EventAggregatorManager.
   ~EventAggregatorManager() { ShutDown(); }
@@ -162,6 +163,7 @@ class EventAggregatorManager {
 
   const logger::Encoder* encoder_;
   const logger::ObservationWriter* observation_writer_;
+  MetadataBuilder* metadata_builder_;
   logger::InternalMetrics* internal_metrics_ = nullptr;
   size_t backfill_days_ = 0;
   std::chrono::seconds aggregate_backup_interval_;
