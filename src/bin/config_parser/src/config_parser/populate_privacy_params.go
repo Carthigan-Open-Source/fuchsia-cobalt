@@ -60,7 +60,7 @@ func populateParamsForReport(calc *privacy.PrivacyEncodingParamsCalculator, metr
 	report.ProbBitFlip = params.ProbBitFlip
 	report.NumIndexPoints = params.NumIndexPoints
 
-	if report.ReportType == config.ReportDefinition_STRING_COUNTS {
+	if metric.MetricType == config.MetricDefinition_STRING {
 		err = populateParamsForStringReport(calc, report)
 	}
 

@@ -95,6 +95,12 @@ class PrivacyEncoder {
       const Observation &observation, const MetricDefinition &metric_def,
       const ReportDefinition &report_def, size_t num_cells_per_hash, size_t num_hashes);
 
+  static lib::statusor::StatusOr<std::vector<uint64_t>>
+  PrepareIndexVectorForUniqueDeviceStringCountsReport(const Observation &observation,
+                                                      const MetricDefinition &metric_def,
+                                                      const ReportDefinition &report_def,
+                                                      size_t num_cells_per_hash, size_t num_hashes);
+
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices);
 
@@ -105,6 +111,11 @@ class PrivacyEncoder {
   static int64_t ClipValue(int64_t value, const ReportDefinition &report_def);
 
   static uint64_t ClipCount(uint64_t count, const ReportDefinition &report_def);
+
+  static lib::statusor::StatusOr<CountMin<uint64_t>> MakeCountMinSketch(
+      const IndexHistogram &string_histogram,
+      const google::protobuf::RepeatedPtrField<std::string> &string_hashes,
+      size_t num_cells_per_hash, size_t num_hashes);
 
   std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> secure_gen_;
   std::unique_ptr<BitGeneratorInterface<uint32_t>> gen_;

@@ -190,6 +190,14 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVecto
                                                            num_cells_per_hash, num_hashes));
       break;
     }
+    case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
+      CB_ASSIGN_OR_RETURN(size_t num_cells_per_hash, GetNumCountMinCellsPerHash(report_def));
+      CB_ASSIGN_OR_RETURN(size_t num_hashes, GetNumCountMinHashes(report_def));
+      CB_ASSIGN_OR_RETURN(indices,
+                          PrepareIndexVectorForUniqueDeviceStringCountsReport(
+                              observation, metric_def, report_def, num_cells_per_hash, num_hashes));
+      break;
+    }
 
     default:
       return Status(StatusCode::UNIMPLEMENTED, "this is not yet implemented");
@@ -361,7 +369,6 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
     return Status(StatusCode::INVALID_ARGUMENT,
                   "observation type is not StringHistogramObservation.");
   }
-
   std::vector<uint64_t> occurred_indices;
 
   for (const auto &string_histogram : observation.string_histogram().string_histograms()) {
@@ -369,12 +376,10 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
                                       string_histogram.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
-    auto count_min = CountMin<uint64_t>::MakeSketch(num_cells_per_hash, num_hashes);
-    for (int i = 0; i < string_histogram.bucket_indices_size(); ++i) {
-      std::string string_hash = observation.string_histogram().string_hashes(
-          static_cast<int>(string_histogram.bucket_indices(i)));
-      count_min.Increment(string_hash, string_histogram.bucket_counts(i));
-    }
+    CB_ASSIGN_OR_RETURN(
+        CountMin<uint64_t> count_min,
+        MakeCountMinSketch(string_histogram, observation.string_histogram().string_hashes(),
+                           num_cells_per_hash, num_hashes));
 
     for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
       CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
@@ -385,6 +390,38 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
                                            report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
             count_min_index, event_vector_index,
+            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+      }
+    }
+  }
+  return occurred_indices;
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::PrepareIndexVectorForUniqueDeviceStringCountsReport(
+    const Observation &observation, const MetricDefinition &metric_def,
+    const ReportDefinition &report_def, size_t num_cells_per_hash, size_t num_hashes) {
+  if (!observation.has_string_histogram()) {
+    return Status(StatusCode::INVALID_ARGUMENT,
+                  "observation type is not StringHistogramObservation.");
+  }
+  std::vector<uint64_t> occurred_indices;
+
+  for (const auto &string_histogram : observation.string_histogram().string_histograms()) {
+    std::vector<uint32_t> event_codes(string_histogram.event_codes().begin(),
+                                      string_histogram.event_codes().end());
+    CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
+
+    CB_ASSIGN_OR_RETURN(
+        CountMin<uint64_t> count_min,
+        MakeCountMinSketch(string_histogram, observation.string_histogram().string_hashes(),
+                           num_cells_per_hash, num_hashes));
+
+    for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
+      CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
+      if (cell_value > 0) {
+        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
+            cell_index, event_vector_index,
             GetNumEventVectors(metric_def.metric_dimensions()) - 1));
       }
     }
@@ -407,6 +444,19 @@ uint64_t PrivacyEncoder::ClipCount(uint64_t count, const ReportDefinition &repor
     return report_def.max_count();
   }
   return count;
+}
+
+lib::statusor::StatusOr<CountMin<uint64_t>> PrivacyEncoder::MakeCountMinSketch(
+    const IndexHistogram &string_histogram,
+    const google::protobuf::RepeatedPtrField<std::string> &string_hashes, size_t num_cells_per_hash,
+    size_t num_hashes) {
+  auto count_min = CountMin<uint64_t>::MakeSketch(num_cells_per_hash, num_hashes);
+  for (int i = 0; i < string_histogram.bucket_indices_size(); ++i) {
+    const std::string &string_hash =
+        string_hashes.at(static_cast<int>(string_histogram.bucket_indices(i)));
+    count_min.Increment(string_hash, string_histogram.bucket_counts(i));
+  }
+  return count_min;
 }
 
 }  // namespace cobalt::logger

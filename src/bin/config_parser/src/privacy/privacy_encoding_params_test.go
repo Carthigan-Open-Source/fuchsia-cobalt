@@ -146,6 +146,10 @@ func TestGetIntegerRangeForReport(t *testing.T) {
 		ReportName: "HourlyValueHistograms",
 		ReportType: config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 	}
+	uniqueDeviceStringCountsReport := config.ReportDefinition{
+		ReportName: "UniqueDeviceStringCounts",
+		ReportType: config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+	}
 	// Invalid report type
 	unsetReportTypeReport := config.ReportDefinition{
 		ReportName: "UnsetReportType",
@@ -166,6 +170,7 @@ func TestGetIntegerRangeForReport(t *testing.T) {
 		{&uniqueDeviceCountsReport, true, 1},
 		{&uniqueDeviceHistogramsReport, true, 1},
 		{&hourlyValueHistogramsReport, true, 1},
+		{&uniqueDeviceStringCountsReport, true, 1},
 		// Invalid input:
 		{&unsetReportTypeReport, false, 0},
 	}
@@ -346,6 +351,11 @@ func TestGetSparsityForReport(t *testing.T) {
 		ReportType:           config.ReportDefinition_STRING_COUNTS,
 		EventVectorBufferMax: eventVectorBufferMax,
 	}
+	uniqueDeviceStringCountsReport := config.ReportDefinition{
+		ReportName:           "UniqueDeviceStringCounts",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+		EventVectorBufferMax: eventVectorBufferMax,
+	}
 	unsetReportTypeReport := config.ReportDefinition{
 		ReportName: "UnsetReportType",
 	}
@@ -384,6 +394,8 @@ func TestGetSparsityForReport(t *testing.T) {
 
 		{args{&stringMetricNoStringBufferMax, &stringCountsReport}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
 		{args{&stringMetricWithStringBufferMax, &stringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
+		{args{&stringMetricNoStringBufferMax, &uniqueDeviceStringCountsReport}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
+		{args{&stringMetricWithStringBufferMax, &uniqueDeviceStringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
 
 		// Invalid input:
 		// This report does not have a report type set.

@@ -65,6 +65,16 @@ class PrivacyEncoderTest : public testing::Test {
         observation, metric_def, report_def, num_cells_per_hash, num_hashes);
   }
 
+  lib::statusor::StatusOr<std::vector<uint64_t>>
+  PrepareIndexVectorForUniqueDeviceStringCountsReport(const Observation &observation,
+                                                      const MetricDefinition &metric_def,
+                                                      const ReportDefinition &report_def,
+                                                      size_t num_cells_per_hash,
+                                                      size_t num_hashes) {
+    return privacy_encoder_->PrepareIndexVectorForUniqueDeviceStringCountsReport(
+        observation, metric_def, report_def, num_cells_per_hash, num_hashes);
+  }
+
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices) {
     return PrivacyEncoder::ObservationsFromIndices(indices);
@@ -140,7 +150,8 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsImplemented) {
       ReportDefinition::HOURLY_VALUE_HISTOGRAMS,
       ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS,
       ReportDefinition::FLEETWIDE_HISTOGRAMS,
-      ReportDefinition::STRING_COUNTS};
+      ReportDefinition::STRING_COUNTS,
+      ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS};
 
   MetricDefinition metric_def;
   ReportDefinition report_def;
@@ -565,6 +576,74 @@ TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
                           PrepareIndexVectorForStringCountsReport(
                               observation, metric_def, report_def, num_cells_per_hash, num_hashes));
   EXPECT_EQ(indices, std::vector<uint64_t>({expected_index}));
+}
+
+TEST_F(PrivacyEncoderTest, UniqueDeviceStringCounts) {
+  size_t num_cells_per_hash = 2;
+  size_t num_hashes = 2;
+  uint32_t max_event_code = 1;
+
+  // |metric_def| has 2 valid event vectors.
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::STRING);
+  MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
+  metric_dim->set_dimension("dimension 0");
+  metric_dim->set_max_event_code(max_event_code);
+
+  ReportDefinition report_def;
+
+  // Prepare a StringHistogramObservation with 2 IndexHistograms with count 1 for each included
+  // string:
+  // - with event vector {0}: ("blobfs", count = 1), ("thinfs", count = 1)
+  // - with event vector {1}: ("thinfs", count = 1)
+  Observation observation;
+  StringHistogramObservation *string_histogram_obs = observation.mutable_string_histogram();
+
+  string_histogram_obs->add_string_hashes(util::FarmhashFingerprint("blobfs"));
+  string_histogram_obs->add_string_hashes(util::FarmhashFingerprint("thinfs"));
+
+  IndexHistogram *histogram_1 = string_histogram_obs->add_string_histograms();
+  histogram_1->add_event_codes(0u);
+  histogram_1->add_bucket_indices(0u);
+  histogram_1->add_bucket_counts(1u);
+  histogram_1->add_bucket_indices(1u);
+  histogram_1->add_bucket_counts(1u);
+
+  IndexHistogram *histogram_2 = string_histogram_obs->add_string_histograms();
+  histogram_2->add_event_codes(1u);
+  histogram_2->add_bucket_indices(1u);
+  histogram_2->add_bucket_counts(1u);
+
+  // The general formula for an expected index is:
+  // sketch cell index * num_event_vectors + event_vector_index.
+  // Cells with count 0 are omitted.
+  CountMin<uint64_t> count_min = CountMin<uint64_t>::MakeSketch(num_cells_per_hash, num_hashes);
+  std::vector<size_t> blobfs_indices =
+      count_min.GetCellIndices(string_histogram_obs->string_hashes(0));
+  std::vector<size_t> thinfs_indices =
+      count_min.GetCellIndices(string_histogram_obs->string_hashes(1));
+
+  std::vector<uint64_t> expected_private_indices;
+  expected_private_indices.reserve(6);
+
+  for (size_t index : blobfs_indices) {
+    // Expected private indices for a count of 1 for "blobfs" with event vector {0}
+    expected_private_indices.push_back(index * (max_event_code + 1) + 0);
+  }
+
+  for (size_t index : thinfs_indices) {
+    // Expected private indices for a count of 1 for "thinfs" with event vector {0}
+    expected_private_indices.push_back(index * (max_event_code + 1) + 0);
+    // Expected private indices for a count of 1 for "thinfs" with event vector {1}
+    expected_private_indices.push_back(index * (max_event_code + 1) + 1);
+  }
+
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<uint64_t> indices,
+                          PrepareIndexVectorForUniqueDeviceStringCountsReport(
+                              observation, metric_def, report_def, num_cells_per_hash, num_hashes));
+  std::sort(indices.begin(), indices.end());
+  std::sort(expected_private_indices.begin(), expected_private_indices.end());
+  EXPECT_EQ(indices, expected_private_indices);
 }
 
 TEST_F(PrivacyEncoderTest, ObservationsFromIndicesNoIndices) {

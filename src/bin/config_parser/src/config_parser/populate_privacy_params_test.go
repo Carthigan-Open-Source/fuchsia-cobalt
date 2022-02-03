@@ -27,9 +27,9 @@ var testParamRecords = [][]string{
 	{"10.0", "20000", "10", "0.0004855785518884659", "15"},
 }
 
-// Test cases where the report's integer range size is larger than the number of index
+// Test cases where the report's integer range size is largerer than the number of index
 // points given by |testParamRecords|.
-func TestPopulateParamsForReport(t *testing.T) {
+func TestPopulateParamsForReportLargeRange(t *testing.T) {
 	var eventVectorBufferMax uint64 = 10
 	var smallEventVectorBufferMax uint64 = 2
 	var stringBufferMax uint32 = 1
@@ -114,16 +114,15 @@ func TestPopulateParamsForReport(t *testing.T) {
 		// For each report, the sparsity is |eventCodeBufferMax| = 10 and the target
 		// population is 15000.
 		//
-		// The best-match record has key (1.0, 10000, 10).
+		// The best-match record has key (1.0, 10000, 10) and no string sketch params are populated.
 		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.019537480548024178, 4}},
-		// The best-match record has key (5.0, 10000, 10).
+		// The best-match record has key (5.0, 10000, 10) and no string sketch params are populated.
 		{args{&occurrenceMetric, &mediumPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0014028092846274376, 10}},
-		// The best-match record has key (10.0, 10000, 10).
+		// The best-match record has key (10.0, 10000, 10) and no string sketch params are populated.
 		{args{&occurrenceMetric, &lowPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0008652620017528534, 12}},
-		// The best-match record has key (1.0, 10000, 10).
+		// The best-match record has key (1.0, 10000, 10) and string sketch params are populated.
 		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{0.019537480548024178, 4}},
-		// The reports have no added privacy, so both ProbBitFlip and NumIndexPoints should remain 0.
-		// STRING_COUNTS with no added privacy are supported.
+		// The reports have no added privacy, so all parameters should be 0.
 		{args{&occurrenceMetric, &noAddedPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0, 0}},
 		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{0.0, 0}},
 		// The report has no privacy level set, so both ProbBitFlip and NumIndexPoints should remain 0.
@@ -153,10 +152,12 @@ func TestPopulateParamsForReport(t *testing.T) {
 // as the number of index points.
 func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 	var eventVectorBufferMax uint64 = 5
+	var smallEventVectorBufferMax uint64 = 2
 	var minValue int64 = 0
 	var maxValue int64 = 1
 	var maxCount uint64 = 1
 	var numLinearBuckets uint32 = 2
+	var stringBufferMax uint32 = 1
 
 	linearBuckets := config.LinearIntegerBuckets{NumBuckets: numLinearBuckets}
 	buckets := config.IntegerBuckets{
@@ -171,6 +172,12 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		MetricName: "IntegerMetric",
 		MetricType: config.MetricDefinition_INTEGER,
 	}
+	stringMetric := config.MetricDefinition{
+		MetricName:      "StringMetric",
+		MetricType:      config.MetricDefinition_STRING,
+		StringBufferMax: stringBufferMax,
+	}
+
 	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:           "HighPrivacyFleetwideOccurrenceCounts",
 		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
@@ -186,6 +193,12 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		MaxCount:             maxCount,
 		EventVectorBufferMax: eventVectorBufferMax,
+	}
+	highPrivacyUniqueDeviceStringCountsReport := config.ReportDefinition{
+		ReportName:           "HighPrivacyUniqueDeviceStringCounts",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		EventVectorBufferMax: smallEventVectorBufferMax,
 	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
@@ -217,6 +230,9 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		// The best-match record has key (1.0, 10000, 10).
 		{args{&integerMetric, &highPrivacyFleetwideHistogramsReport}, true,
 			expectedParams{0.019537480548024178, uint32(maxCount + 1)}},
+		// The best-match record has key (1.0, 10000, 10) identifying the noise parameter, and the number
+		// of index points should be 1 since that is the max count sent per string..
+		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, true, expectedParams{0.019537480548024178, 1}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)
@@ -232,6 +248,89 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 			if test.input.report.NumIndexPoints != test.expected.numIndexPoints {
 				t.Errorf("populateParamsForReport() wrote incorrect NumIndexPoints for report %s: expected %d, got %d",
 					test.input.report.ReportName, test.expected.numIndexPoints, test.input.report.NumIndexPoints)
+			}
+		}
+	}
+}
+
+func TestPopulateStringSketchParams(t *testing.T) {
+	var smallEventVectorBufferMax uint64 = 2
+	var stringBufferMax uint32 = 1
+	var maxCount uint64 = 100
+
+	stringMetric := config.MetricDefinition{
+		MetricName:      "StringMetric",
+		MetricType:      config.MetricDefinition_STRING,
+		StringBufferMax: stringBufferMax,
+	}
+	highPrivacyStringCountsReport := config.ReportDefinition{
+		ReportName:           "HighPrivacyStringCounts",
+		ReportType:           config.ReportDefinition_STRING_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		MaxCount:             maxCount,
+		EventVectorBufferMax: smallEventVectorBufferMax,
+	}
+	noAddedPrivacyStringCountsReport := config.ReportDefinition{
+		ReportName:   "NoAddedPrivacyStringCounts",
+		ReportType:   config.ReportDefinition_STRING_COUNTS,
+		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+	}
+	highPrivacyUniqueDeviceStringCountsReport := config.ReportDefinition{
+		ReportName:           "HighPrivacyUniqueDeviceStringCounts",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
+		EventVectorBufferMax: smallEventVectorBufferMax,
+	}
+	noAddedPrivacyUniqueDeviceStringCountsReport := config.ReportDefinition{
+		ReportName:   "NoAddedPrivacyUniqueDeviceStringCounts",
+		ReportType:   config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+	}
+
+	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
+	if err != nil {
+		t.Errorf("Failed precondition: failed to create PrivacyEncodingParamsCalculator. Error: %v", err)
+	}
+
+	type args struct {
+		metric *config.MetricDefinition
+		report *config.ReportDefinition
+	}
+	type expectedParams struct {
+		hasSketchParams bool
+		numHashes       int32
+		numCellsPerHash int32
+	}
+	var tests = []struct {
+		input    args
+		expected expectedParams
+	}{
+		// These reports should have the default sketch params.
+		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{true, 5, 10}},
+		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, expectedParams{true, 5, 10}},
+		// These reports have no added privacy, so sketch params should not be populated..
+		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{false, 0, 0}},
+		{args{&stringMetric, &noAddedPrivacyUniqueDeviceStringCountsReport}, expectedParams{false, 0, 0}},
+	}
+	for _, test := range tests {
+		err := populateParamsForReport(calc, test.input.metric, test.input.report)
+		if err != nil {
+			t.Errorf("populateParamsForReport() failed for report %s: %v", test.input.report.ReportName, err)
+		} else {
+			params := test.input.report.GetStringSketchParams()
+			if test.expected.hasSketchParams == false {
+				if params != nil {
+					t.Errorf("populateParamsForReport() populated StringSketchParams when not expected for report %s", test.input.report.ReportName)
+				}
+			} else {
+				if params.NumHashes != test.expected.numHashes {
+					t.Errorf("populateParamsForReport() wrote incorrect StringSketchParams.NumHashes for report %s: expected %d, got %d",
+						test.input.report.ReportName, test.expected.numHashes, params.NumHashes)
+				}
+				if params.NumCellsPerHash != test.expected.numCellsPerHash {
+					t.Errorf("populateParamsForReport() wrote incorrect StringSketchParams.NumCellsPerHash for report %s: expected %d, got %d",
+						test.input.report.ReportName, test.expected.numCellsPerHash, params.NumCellsPerHash)
+				}
 			}
 		}
 	}

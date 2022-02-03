@@ -540,7 +540,6 @@ message ReportDefinition {
     //     uniqueness, REPORT_ALL may be useful in some cases)
     UNIQUE_DEVICE_STRING_COUNTS = 21;
 
-
     /////////////////////// Custom Raw Dump Report /////////////////////////////
 
     // Gives a raw dump of the Observations for a CustomMetric for a day.

@@ -304,7 +304,8 @@ func GetIntegerRangeSizeForReport(report *config.ReportDefinition) (rangeSize ui
 		}
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
-		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		rangeSize = 1
 	default:
 		return rangeSize, fmt.Errorf("unsupported ReportType: %v", report.ReportType)
@@ -351,7 +352,8 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-		config.ReportDefinition_STRING_COUNTS:
+		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		numEventVectors, err = getEventVectorBufferMax(metric, report), nil
 
 	default:
@@ -444,12 +446,19 @@ func getNumHistogramBuckets(buckets *config.IntegerBuckets) (numBuckets uint64, 
 // Returns the dimensions of a CountMin sketch for a report of type StringCounts, or an error if
 // the report is of a different type. Currently these dimensions are hard-coded.
 func getCountMinSketchDimensionsForReport(report *config.ReportDefinition) (numCellsPerHash int32, numHashes int32, err error) {
-	if report.ReportType != config.ReportDefinition_STRING_COUNTS {
-		return numCellsPerHash, numHashes, fmt.Errorf("expected report of type StringCounts, found %v", report.ReportType)
+	switch report.ReportType {
+	case config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
+		{
+			numCellsPerHash = 10
+			numHashes = 5
+			err = nil
+		}
+	default:
+		err = fmt.Errorf("expected report of type StringCounts or UniqueDeviceStringCounts, found %v",
+			report.ReportType)
 	}
-	numCellsPerHash = 10
-	numHashes = 5
-	return numCellsPerHash, numHashes, nil
+	return numCellsPerHash, numHashes, err
 }
 
 func (calc *PrivacyEncodingParamsCalculator) GetStringSketchParameters(report *config.ReportDefinition) (params *config.StringSketchParameters, err error) {
