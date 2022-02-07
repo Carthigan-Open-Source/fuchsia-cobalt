@@ -94,7 +94,7 @@ message IntegerHistogramReportRow {
 }
 
 // A row of output for reports that use the SUM_AND_COUNTS global aggregation
-// procedure, namely reports of type FLEETWIDE_MEAN. The goal of such a report
+// procedure, namely reports of type FLEETWIDE_MEANS. The goal of such a report
 // is to compute the mean of a set of event values when each device in the fleet
 // contributues a different number of event values. The fleetwide mean is
 // given by sum/count. We emit sum and count separately so that a
