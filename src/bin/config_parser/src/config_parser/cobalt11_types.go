@@ -27,4 +27,5 @@ var Cobalt11ReportTypesSet = map[config.ReportDefinition_ReportType]bool{
 	config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS: true,
 	config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:  true,
 	config.ReportDefinition_STRING_COUNTS:               true,
+	config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS: true,
 }

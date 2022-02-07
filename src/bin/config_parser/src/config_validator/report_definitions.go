@@ -65,7 +65,8 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS: true,
 	},
 	config.MetricDefinition_STRING: map[config.ReportDefinition_ReportType]bool{
-		config.ReportDefinition_STRING_COUNTS: true,
+		config.ReportDefinition_STRING_COUNTS:               true,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS: true,
 	},
 	config.MetricDefinition_CUSTOM: map[config.ReportDefinition_ReportType]bool{
 		config.ReportDefinition_CUSTOM_RAW_DUMP: true,
@@ -224,6 +225,10 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 		if err := validateStringCountsReportDef(r); err != nil {
 			reportErrors.addError("other", err)
 		}
+	case config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
+		if err := validateUniqueDeviceStringCountsReportDef(r); err != nil {
+			reportErrors.addError("other", err)
+		}
 	}
 
 	return reportErrors.err()
@@ -268,7 +273,8 @@ func validateLocalAggregationPeriod(r config.ReportDefinition) error {
 	switch r.ReportType {
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
-		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		if r.LocalAggregationPeriod == config.WindowSize_UNSET {
 			return fmt.Errorf("day based metrics must specify a local_aggregation_period")
 		}
@@ -344,6 +350,7 @@ func validateExpeditedSending(m config.MetricDefinition, r config.ReportDefiniti
 		default:
 			return fmt.Errorf("reports of type UNIQUE_DEVICE_COUNTS with expedited_sending enabled must specify a local_aggregation_procedure in the list (AT_LEAST_ONCE, SELECT_FIRST)")
 		}
+	case config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 	default:
 		return fmt.Errorf("reports of type %v do not support expedited_sending", r.ReportType)
 	}
@@ -405,6 +412,14 @@ func validateNumericAggregationReportDef(r config.ReportDefinition) error {
 }
 
 func validateStringCountsReportDef(r config.ReportDefinition) error {
+	if r.IntBuckets != nil {
+		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
+	}
+
+	return nil
+}
+
+func validateUniqueDeviceStringCountsReportDef(r config.ReportDefinition) error {
 	if r.IntBuckets != nil {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
 	}
@@ -488,7 +503,8 @@ func validateMinValueMaxValue(r config.ReportDefinition) error {
 			config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
 			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
-			config.ReportDefinition_STRING_COUNTS:
+			config.ReportDefinition_STRING_COUNTS,
+			config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 			if r.MinValue != 0 || r.MaxValue != 0 {
 				return fmt.Errorf("min_value and max_value should not be set for reports of type %s", r.ReportType)
 			}
@@ -527,7 +543,8 @@ func validateMaxCount(r config.ReportDefinition) error {
 			config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 			config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 			config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
-			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:
+			config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+			config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 			if r.MaxCount != 0 {
 				return fmt.Errorf("max_count should not be set for reports of type %s", r.ReportType)
 			}

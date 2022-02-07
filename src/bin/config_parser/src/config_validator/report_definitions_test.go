@@ -152,6 +152,7 @@ func TestValidateMinValueMaxValueNoAddedPrivacy(t *testing.T) {
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 	}
 	type args struct {
 		minValue int64
@@ -200,6 +201,7 @@ func TestValidateMinValueMaxValueWithAddedPrivacy(t *testing.T) {
 		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 	}
 	type args struct {
 		reportTypes []config.ReportDefinition_ReportType
@@ -253,6 +255,7 @@ func TestValidateMaxCountNoAddedPrivacy(t *testing.T) {
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 	}
 	var tests = []struct {
 		maxCount uint64
@@ -294,6 +297,7 @@ func TestValidateMaxCountWithAddedPrivacy(t *testing.T) {
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
 		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 	}
 	type args struct {
 		reportTypes []config.ReportDefinition_ReportType
@@ -445,6 +449,24 @@ func TestValidateReportDefinitionForStringCounts(t *testing.T) {
 	r.IntBuckets = &config.IntegerBuckets{}
 	if err := validateReportDefinition(m, r); err == nil {
 		t.Error("Accepted report definition of type STRING_COUNTS with int_buckets specified.")
+	}
+}
+
+// Test that int_buckets is not set if the report type is UNIQUE_DEVICE_STRING_COUNTS.
+func TestValidateReportDefitionForUniqueDeviceStringCounts(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	r := makeValidReport()
+	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+
+	if err := validateReportDefinition(m, r); err != nil {
+		t.Errorf("Failed validation for valid report of type UNIQUE_DEVICE_STRING_COUNTS: %v", err)
+	}
+
+	r.IntBuckets = &config.IntegerBuckets{}
+	if err := validateReportDefinition(m, r); err == nil {
+		t.Errorf("Accepted report definition of type UNIQUE_DEVICE_STRING_COUNTS with int_buckets specified.")
 	}
 }
 
@@ -788,6 +810,7 @@ func TestValidateLocalAggregationPeriod(t *testing.T) {
 		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 	}
 	hourlyReportTypes := []config.ReportDefinition_ReportType{
 		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
@@ -929,6 +952,15 @@ func TestValidateExpeditedSending(t *testing.T) {
 	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_MOST_COMMON
 	if err := validateExpeditedSending(m, r); err != nil {
 		t.Errorf("Rejected report with expedited_sending unset: %v", err)
+	}
+
+	m = makeValidMetric(config.MetricDefinition_STRING)
+	r = makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS)
+	r.ExpeditedSending = true
+	r.LocalAggregationProcedure = config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	if err := validateExpeditedSending(m, r); err != nil {
+		t.Errorf("Rejected report with expedited_sending and valid report type: %v", err)
 	}
 }
 
