@@ -39,6 +39,7 @@ source_set("tests") {
   sources = [
     "delayed_local_aggregate_storage_test.cc",
     "immediate_local_aggregate_storage_test.cc",
+    "local_aggregate_storage_test.cc",
   ]
   deps = [
     ":local_aggregate_storage",

@@ -1752,7 +1752,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
   local_aggregation::ImmediateLocalAggregateStorage GetLocalAggregateStorage() {
     return local_aggregation::ImmediateLocalAggregateStorage(local_aggregation_store_path(), fs(),
                                                              project_context_factory_.get(),
-                                                             metadata_builder_.get());
+                                                             metadata_builder_.get(), 0);
   }
 
   local_aggregation::ReportAggregate GetReportAggregate(

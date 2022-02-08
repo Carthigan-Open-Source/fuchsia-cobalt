@@ -125,6 +125,15 @@ class TargetPipeline : public TargetPipelineInterface {
   size_t clearcut_max_retries_;
 };
 
+struct StorageQuotas {
+  int64_t per_project_reserved_bytes;
+  int64_t total_capacity_bytes;
+};
+const StorageQuotas kDefaultStorageQuotas = {
+    .per_project_reserved_bytes = size_t{1024} * 1024,   // Default to 1KiB
+    .total_capacity_bytes = size_t{1024} * 1024 * 1024,  // Default to 1MiB
+};
+
 // These four values are provided to the UploadScheduler of the shipping manager.
 // REQUIRED:
 // 0 <= min_interval <= target_interval <= kMaxSeconds
@@ -183,7 +192,7 @@ struct CobaltConfig {
 
   // These three values are provided to the ObservationStore.
   //
-  //|max_bytes_per_event|: Attempting to log an event that is larger than this value will result in
+  // |max_bytes_per_event|: Attempting to log an event that is larger than this value will result in
   // an error code kObservationTooBig. (See observation_store.h)
   //
   // |max_bytes_per_envelope|: When pooling together Observaitons into an Envelope, the
@@ -201,6 +210,10 @@ struct CobaltConfig {
   size_t max_bytes_per_event;
   size_t max_bytes_per_envelope;
   size_t max_bytes_total;
+
+  // |storage_quota|: provided to local aggregation to cap the amount of disk usage used by the
+  // local aggregate storage.
+  StorageQuotas storage_quotas = kDefaultStorageQuotas;
 
   // |observation_store_directory|: If |use_memory_observation_store| is false, this is the absolute
   // path to the directory the observation_store will use to store observations. This directory

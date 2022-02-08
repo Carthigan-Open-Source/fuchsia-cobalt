@@ -57,6 +57,7 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
 
  public:
   void InitStorage(std::unique_ptr<CobaltRegistry> registry = GetRegistry(),
+                   size_t per_project_reserved_bytes = 0,
                    std::chrono::milliseconds writeback_delay = std::chrono::milliseconds(200)) {
     storage_ = nullptr;
     system_data_.ResetChangeCallbacks();
@@ -73,7 +74,7 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<DelayedLocalAggregateStorage>(
         local_aggregation_store_path(), fs(), global_project_context_factory_.get(),
-        metadata_builder_.get(), writeback_delay);
+        metadata_builder_.get(), per_project_reserved_bytes, writeback_delay);
   }
 
  protected:
@@ -456,7 +457,7 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
 
 TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
   // Construct a storage with an extremely long writeback frequency.
-  InitStorage(GetRegistry(), std::chrono::hours(99999));
+  InitStorage(GetRegistry(), 0, std::chrono::hours(99999));
   {
     StatusOr<MetricAggregateRef> agg_or =
         storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
@@ -469,7 +470,7 @@ TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {
   // Destroy the storage. Immediate writeback should occur.
   storage_ = nullptr;
 
-  InitStorage(GetRegistry(), std::chrono::hours(99999));
+  InitStorage(GetRegistry(), 0, std::chrono::hours(99999));
   {
     StatusOr<MetricAggregateRef> agg_or =
         storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
@@ -655,6 +656,66 @@ TEST_F(DelayedLocalAggregateStorageTest, GarbageCollection) {
   }
 }
 
+TEST_F(DelayedLocalAggregateStorageTest, UsageTrackingWorks) {
+  // Set per-project-reserved-bytes to 2
+  InitStorage(GetRegistry(), 2);
+
+  lib::ProjectIdentifier proj = lib::CustomerIdentifier(123).ForProject(100);
+  ASSERT_EQ(storage_->AmountStored(), 0);
+  ASSERT_EQ(storage_->AmountStored(proj), 0);
+
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(proj.ForMetric(1));
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = std::move(agg_or.ValueOrDie());
+    agg.aggregate()->set_version(100);  // Aggregate should now take up 2 bytes
+    agg.Save();
+  }
+
+  ASSERT_EQ(storage_->SlushUsed(), 0);
+  ASSERT_EQ(storage_->AmountStored(), 2);
+  ASSERT_EQ(storage_->AmountStored(proj), 2);
+
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(proj.ForMetric(1));
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = std::move(agg_or.ValueOrDie());
+    agg.aggregate()->set_version(1000000);  // Aggregate should now take up 4 bytes.
+    agg.Save();
+  }
+
+  ASSERT_EQ(storage_->SlushUsed(), 2);
+  ASSERT_EQ(storage_->AmountStored(), 4);
+  ASSERT_EQ(storage_->AmountStored(proj), 4);
+
+  // Add another 4 bytes. All should be counted by slush.
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(proj.ForMetric(2));
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = std::move(agg_or.ValueOrDie());
+    agg.aggregate()->set_version(1000000);  // Aggregate should now take up 4 bytes.
+    agg.Save();
+  }
+
+  ASSERT_EQ(storage_->SlushUsed(), 6);
+  ASSERT_EQ(storage_->AmountStored(), 8);
+  ASSERT_EQ(storage_->AmountStored(proj), 8);
+
+  // Reloading the store from disk, the usage counts should remain the same.
+  storage_->WaitUntilSave(kMaxWait);
+  InitStorage(GetRegistry(), 2);
+  ASSERT_EQ(storage_->SlushUsed(), 6);
+  ASSERT_EQ(storage_->AmountStored(), 8);
+  ASSERT_EQ(storage_->AmountStored(proj), 8);
+
+  // Reloading with different slush size should only update SlushUsed.
+  storage_->WaitUntilSave(kMaxWait);
+  InitStorage(GetRegistry(), 4);
+  ASSERT_EQ(storage_->SlushUsed(), 4);
+  ASSERT_EQ(storage_->AmountStored(), 8);
+  ASSERT_EQ(storage_->AmountStored(proj), 8);
+}
+
 class DelayedLocalAggregateStorageTestDeadlock : public util::testing::TestWithFiles {};
 TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
   std::promise<bool> complete;
@@ -662,7 +723,7 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
   auto thread = std::thread([this, &complete]() {
     logger::ProjectContextFactory global_project_context_factory(GetRegistry());
     DelayedLocalAggregateStorage storage(local_aggregation_store_path(), fs(),
-                                         &global_project_context_factory, nullptr,
+                                         &global_project_context_factory, nullptr, 0,
                                          std::chrono::milliseconds(100));
 
     StatusOr<MetricAggregateRef> agg_or =

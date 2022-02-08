@@ -15,6 +15,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -38,8 +39,8 @@ constexpr char kFilteredSystemProfilesFile[] = "filtered_system_profiles";
 // Each call to SaveMetricAggregate uses ConsistentProtoStore to overwrite the appropriate
 // <metric_id> file.
 //
-// Note: This implementation fares poorly on systems with slow file system writes, and especially on
-// those that suffer from write amplification.
+// Note: This implementation fares poorly on systems with slow file system writes, and especially
+// on those that suffer from write amplification.
 class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
  public:
   // Constructor for a ImmediateLocalAggregateStorage object
@@ -52,7 +53,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   ImmediateLocalAggregateStorage(
       std::string base_directory, util::FileSystem *fs,
       const logger::ProjectContextFactory *global_project_context_factory,
-      MetadataBuilder *metadata_builder);
+      MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes);
 
   ~ImmediateLocalAggregateStorage() override = default;
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
@@ -91,10 +92,10 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   void MigrateStoredData();
 
   // InitializePersistentStore iterates through the registry and creates the customer/project
-  // directories for all of the metrics in the registry (if they don't already exist). Additionally,
-  // it adds empty MetricAggregate objects to the |aggregates_| object. It does not create metric
-  // files, since at this point they are guaranteed to be empty, but it does ensure that every
-  // metric has an entry in |aggregates_| or a file in the appropriate directory.
+  // directories for all of the metrics in the registry (if they don't already exist).
+  // Additionally, it adds empty MetricAggregate objects to the |aggregates_| object. It does not
+  // create metric files, since at this point they are guaranteed to be empty, but it does ensure
+  // that every metric has an entry in |aggregates_| or a file in the appropriate directory.
   void InitializePersistentStore();
 
   const std::string base_directory_;

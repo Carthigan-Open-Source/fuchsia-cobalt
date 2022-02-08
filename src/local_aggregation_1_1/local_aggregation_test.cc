@@ -27,6 +27,8 @@
 
 namespace cobalt::local_aggregation {
 using ::testing::Contains;
+using ::testing::ContainsRegex;
+using ::testing::HasSubstr;
 using ::testing::Not;
 using TimeInfo = util::TimeInfo;
 
@@ -82,9 +84,13 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
   }
 
  protected:
-  std::unique_ptr<LocalAggregation> MakeLocalAggregation() {
-    CobaltConfig cfg = {.local_aggregate_store_dir = local_aggregation_store_path(),
-                        .client_secret = system_data::ClientSecret::GenerateNewSecret()};
+  std::unique_ptr<LocalAggregation> MakeLocalAggregation(
+      cobalt::StorageQuotas storage_quotas = cobalt::kDefaultStorageQuotas) {
+    CobaltConfig cfg = {
+        .storage_quotas = storage_quotas,
+        .local_aggregate_store_dir = local_aggregation_store_path(),
+        .client_secret = system_data::ClientSecret::GenerateNewSecret(),
+    };
 
     return std::make_unique<LocalAggregation>(cfg, global_project_context_factory_.get(),
                                               &system_data_, metadata_builder_.get(), fs(),
@@ -760,6 +766,65 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
         util::TimeInfo::FromTimePointPrevious(system_time, MetricDefinition::LOCAL));
     ASSERT_EQ(test_writer_->num_observations_added(), 18);
   }
+}
+
+TEST_F(LocalAggregationTest, StorageQuotasWork) {
+  std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation({
+      .per_project_reserved_bytes = 60,
+      .total_capacity_bytes = 120,
+  });
+
+  auto record =
+      logger::EventRecord::MakeEventRecord(GetProjectContext(), kIntegerHistogramMetricMetricId)
+          .ValueOrDie();
+  ::cobalt::HistogramBucket* bucket =
+      record->event()->mutable_integer_histogram_event()->add_buckets();
+  bucket->set_count(100);
+  record->event()->set_day_index(1);
+  record->event()->set_hour_id(1);
+
+  // Add entries to the histogram, until its size exceeds the per_project_reserved_bytes.
+  int num_to_slush = 0;
+  while (aggregation->SlushUsed() == 0) {
+    bucket->set_index(num_to_slush);
+    ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+    num_to_slush++;
+  }
+
+  // Must have stored at least a couple events successfully before exceeding
+  // per_project_reserved_bytes.
+  ASSERT_GT(num_to_slush, 2);
+
+  // We should be able to add another num_to_slush events successfully.
+  for (int i = 0; i < num_to_slush; i++) {
+    bucket->set_index(i + num_to_slush);
+    ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  }
+
+  bool failure_occurred = false;
+  Status last_status;
+  // Add another 8 events, it should fail on one of these.
+  for (int i = 0; i < 8; i++) {
+    bucket->set_index(num_to_slush * 2 + i);
+    last_status = aggregation->AddEvent(*record, mock_clock_->now());
+    if (last_status.error_code() == StatusCode::RESOURCE_EXHAUSTED) {
+      failure_occurred = true;
+    }
+  }
+
+  ASSERT_TRUE(failure_occurred);
+  ASSERT_THAT(last_status.error_details(), HasSubstr("per_project_reserved_bytes=60"));
+  ASSERT_THAT(last_status.error_details(), ContainsRegex("project_bytes=1.."));
+  ASSERT_THAT(last_status.error_details(), HasSubstr("SlushSize=60"));
+  ASSERT_THAT(last_status.error_details(), ContainsRegex("SlushUsed=6."));
+}
+
+TEST_F(LocalAggregationTest, CrashesIfTooManyBytes) {
+  ASSERT_DEATH(std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation({
+                   .per_project_reserved_bytes = 120,
+                   .total_capacity_bytes = 100,
+               }),
+               "There is no space in slush");
 }
 
 }  // namespace cobalt::local_aggregation

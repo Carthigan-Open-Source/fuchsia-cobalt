@@ -77,6 +77,7 @@ source_set("local_aggregation") {
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/public:cobalt_config",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/public/lib:status",
     "aggregation_procedures",
     "local_aggregate_storage",

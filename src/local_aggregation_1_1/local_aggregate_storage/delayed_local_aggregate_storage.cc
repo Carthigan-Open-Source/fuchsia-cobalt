@@ -29,14 +29,17 @@ constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::string filename, util::FileSystem* fs,
     const logger::ProjectContextFactory* global_project_context_factory,
-    MetadataBuilder* metadata_builder, std::chrono::milliseconds writeback_frequency)
-    : proto_store_(std::move(filename), fs),
+    MetadataBuilder* metadata_builder, int64_t per_project_reserved_bytes,
+    std::chrono::milliseconds writeback_frequency)
+    : LocalAggregateStorage(per_project_reserved_bytes),
+      proto_store_(std::move(filename), fs),
       global_project_context_factory_(global_project_context_factory),
       metadata_builder_(metadata_builder),
       writeback_frequency_(writeback_frequency) {
   ReadPersistentStore();
   DeleteOutdatedMetrics();
   MigrateStoredData();
+  InitializePersistentStore();
 
   std::thread t([this] { this->Run(); });
   writeback_thread_ = std::move(t);
@@ -155,6 +158,18 @@ void DelayedLocalAggregateStorage::MigrateStoredData() {
     Status status = proto_store_.Write(aggregates_);
     if (!status.ok()) {
       LOG(ERROR) << "Failed to write migrated local aggregate file to disk: " << status;
+    }
+  }
+}
+
+void DelayedLocalAggregateStorage::InitializePersistentStore() {
+  for (auto [customer_id, customer] : aggregates_.by_customer_id()) {
+    lib::CustomerIdentifier cust(customer_id);
+    for (auto [project_id, project] : customer.by_project_id()) {
+      for (auto [unused, metric] : project.by_metric_id()) {
+        UpdateProjectSizeBy(cust.ForProject(project_id),
+                            static_cast<int64_t>(metric.ByteSizeLong()));
+      }
     }
   }
 }
