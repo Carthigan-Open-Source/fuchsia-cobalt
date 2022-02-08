@@ -21,6 +21,7 @@
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
+#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
 
@@ -50,6 +51,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   DelayedLocalAggregateStorage(
       std::string filename, util::FileSystem *fs,
       const logger::ProjectContextFactory *global_project_context_factory,
+      MetadataBuilder *metadata_builder,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
   ~DelayedLocalAggregateStorage() override;
@@ -111,6 +113,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
 
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
+  MetadataBuilder *metadata_builder_;
   logger::InternalMetricsPtr internal_metrics_;
 
   // This mutex only guards aggregates_ and its lock is passed into the MetricAggregateRef returned

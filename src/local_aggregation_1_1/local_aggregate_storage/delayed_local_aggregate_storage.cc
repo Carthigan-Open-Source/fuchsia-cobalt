@@ -16,6 +16,7 @@
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
+#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 
@@ -28,9 +29,10 @@ constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::string filename, util::FileSystem* fs,
     const logger::ProjectContextFactory* global_project_context_factory,
-    std::chrono::milliseconds writeback_frequency)
+    MetadataBuilder* metadata_builder, std::chrono::milliseconds writeback_frequency)
     : proto_store_(std::move(filename), fs),
       global_project_context_factory_(global_project_context_factory),
+      metadata_builder_(metadata_builder),
       writeback_frequency_(writeback_frequency) {
   ReadPersistentStore();
   DeleteOutdatedMetrics();
@@ -121,8 +123,26 @@ void DelayedLocalAggregateStorage::MigrateStoredData() {
   bool changed = false;
   for (auto& [customer_id, customer] : *aggregates_.mutable_by_customer_id()) {
     for (auto& [project_id, project] : *customer.mutable_by_project_id()) {
+      std::unique_ptr<logger::ProjectContext> ctx =
+          global_project_context_factory_->NewProjectContext(
+              lib::CustomerIdentifier(customer_id).ForProject(project_id));
+      if (!ctx) {
+        // This shouldn't happen since DeleteOutdatedMetrics() is called before MigrateStoredData().
+        LOG(ERROR) << "Found customer/project that is not present in the registry: (" << customer_id
+                   << ", " << project_id << "): it will not be migrated.";
+        continue;
+      }
       for (auto& [metric_id, metric] : *project.mutable_by_metric_id()) {
-        if (LocalAggregateStorage::MigrateStoredData(metric)) {
+        const MetricDefinition* metric_def = ctx->GetMetric(metric_id);
+        if (!metric_def) {
+          // This shouldn't happen since DeleteOutdatedMetrics() is called before
+          // MigrateStoredData().
+          LOG(ERROR) << "Found metric that is not present in the registry: (" << customer_id << ", "
+                     << project_id << ", " << metric_id << "): it will not be migrated.";
+          continue;
+        }
+
+        if (LocalAggregateStorage::MigrateStoredData(metric, *metric_def, metadata_builder_)) {
           changed = true;
           LOG(INFO) << "Migrated some local aggregate data for metric: " << customer_id << "-"
                     << project_id << "-" << metric_id;

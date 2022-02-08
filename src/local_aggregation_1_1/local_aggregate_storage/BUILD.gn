@@ -19,11 +19,14 @@ source_set("local_aggregate_storage") {
   ]
   deps = [
     "$cobalt_root/src/lib/util:consistent_proto_store",
+    "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/lib/util:protected_fields",
     "$cobalt_root/src/local_aggregation_1_1:proto",
     "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/registry:cobalt_registry_proto",
@@ -46,7 +49,9 @@ source_set("tests") {
     "$cobalt_root/src/local_aggregation_1_1:proto",
     "$cobalt_root/src/local_aggregation_1_1/testing:test_registry",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/registry:cobalt_registry_proto",
+    "$cobalt_root/src/system_data:fake_system_data",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]

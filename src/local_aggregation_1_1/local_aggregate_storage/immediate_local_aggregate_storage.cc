@@ -12,17 +12,20 @@
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
+#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 
 namespace cobalt::local_aggregation {
 
 ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
     std::string base_directory, util::FileSystem *fs,
-    const logger::ProjectContextFactory *global_project_context_factory)
+    const logger::ProjectContextFactory *global_project_context_factory,
+    MetadataBuilder *metadata_builder)
     : base_directory_(std::move(base_directory)),
       fs_(fs),
       proto_store_(fs_),
-      global_project_context_factory_(global_project_context_factory) {
+      global_project_context_factory_(global_project_context_factory),
+      metadata_builder_(metadata_builder) {
   CHECK(global_project_context_factory_)
       << "No global_project_context_factory provided. Cannot initialize store!";
 
@@ -136,7 +139,8 @@ void ImmediateLocalAggregateStorage::MigrateStoredData() {
                    << metric.project_id() << "/" << metric.metric_id() << ": " << status;
         continue;
       }
-      bool changed = LocalAggregateStorage::MigrateStoredData(metric_aggregate);
+      bool changed = LocalAggregateStorage::MigrateStoredData(
+          metric_aggregate, *ctx->GetMetric(metric), metadata_builder_);
       if (changed) {
         status = proto_store_.Write(absl::StrCat(base_directory_, "/", metric.customer_id(), "/",
                                                  metric.project_id(), "/", metric.metric_id()),

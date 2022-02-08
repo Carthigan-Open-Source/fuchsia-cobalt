@@ -18,7 +18,9 @@
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
+#include "src/pb/metadata_builder.h"
 #include "src/registry/cobalt_registry.pb.h"
+#include "src/system_data/fake_system_data.h"
 
 namespace cobalt::local_aggregation {
 using lib::statusor::StatusOr;
@@ -55,14 +57,28 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
 
  public:
   void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
+    system_data_.ResetChangeCallbacks();
+    system_data_.SetVersion("100");
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    mock_clock_ =
+        std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    mock_clock_->increment_by(std::chrono::hours(24 * 100));
+    validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
+    validated_clock_->SetAccurate(true);
+    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+                                                          system_data_cache_path(), fs());
+    metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_folder(), fs(), global_project_context_factory_.get());
+        test_folder(), fs(), global_project_context_factory_.get(), metadata_builder_.get());
   }
 
  protected:
+  system_data::FakeSystemData system_data_;
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
+  std::unique_ptr<util::IncrementingSystemClock> mock_clock_;
+  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ImmediateLocalAggregateStorage> storage_;
 };
 
@@ -123,6 +139,50 @@ TEST_F(ImmediateLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
             system_profile.system_version());
 }
 
+TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldReports) {
+  {
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kOccurrenceMetricMetricId));
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    ReportAggregate& report_agg =
+        (*agg.aggregate()
+              ->mutable_by_report_id())[kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId];
+    report_agg.mutable_daily()->set_last_day_index(1000);
+    AggregationPeriodBucket& mutable_bucket =
+        (*report_agg.mutable_daily()->mutable_by_day_index())[1000];
+    SystemProfileAggregate* system_profile_aggregate =
+        mutable_bucket.add_system_profile_aggregates();
+    EventCodesAggregateData* data = system_profile_aggregate->add_by_event_code();
+    data->mutable_data()->mutable_at_least_once()->set_at_least_once(true);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }
+
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+              Contains("1"));
+
+  auto registry = GetRegistry();
+  google::protobuf::RepeatedPtrField<ReportDefinition>* reports =
+      registry->mutable_customers(0)
+          ->mutable_projects(0)
+          ->mutable_metrics(kOccurrenceMetricMetricIndex)
+          ->mutable_reports();
+  reports->erase(reports->begin() + kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex);
+  ReplaceRegistry(std::move(registry));
+
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                       .ForProject(kProjectId)
+                                       .ForMetric(kOccurrenceMetricMetricId));
+  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+  MetricAggregateRef metric_agg = agg_or.ConsumeValueOrDie();
+  EXPECT_FALSE(metric_agg.aggregate()->by_report_id().contains(
+      kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId));
+}
+
 TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
   StatusOr<MetricAggregateRef> agg_or =
       storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
@@ -161,7 +221,147 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
               Not(Contains("100")));
 }
 
-TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
+TEST_F(ImmediateLocalAggregateStorageTest, MigrateDailyToSystemProfileAggregates) {
+  {
+    // Have the storage create an aggregate file with a single MetricAggregate in it.
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kOccurrenceMetricMetricId));
+    ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    agg.aggregate()->set_version(100);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
+
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+                  .ConsumeValueOrDie(),
+              Contains("1"));
+
+  // Load the written metric aggregate file.
+  MetricAggregate metric_agg;
+  Status status = fs()->Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                          kOccurrenceMetricMetricId),
+                             &metric_agg);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+  // Update the stored local aggregate data to use the deprecated_by_event_code field.
+  uint32_t day_index = cobalt::util::TimeToDayIndex(
+      std::chrono::system_clock::to_time_t(mock_clock_->now()), MetricDefinition::UTC);
+  ReportAggregate& report_agg =
+      (*metric_agg.mutable_by_report_id())[kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId];
+  report_agg.mutable_daily()->set_last_day_index(day_index);
+  AggregationPeriodBucket& mutable_bucket =
+      (*report_agg.mutable_daily()->mutable_by_day_index())[day_index];
+  EventCodesAggregateData* data = mutable_bucket.add_deprecated_by_event_code();
+  data->mutable_data()->mutable_at_least_once()->set_at_least_once(true);
+
+  // Write the updated local aggregate storage file and recreate the storage so it reads the file.
+  status = fs()->Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                    kOccurrenceMetricMetricId),
+                       metric_agg);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+  ReplaceRegistry();
+
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                       .ForProject(kProjectId)
+                                       .ForMetric(kOccurrenceMetricMetricId));
+  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+  MetricAggregateRef migrated_metric_agg = agg_or.ConsumeValueOrDie();
+  report_agg = migrated_metric_agg.aggregate()->by_report_id().at(
+      kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId);
+  ASSERT_TRUE(report_agg.daily().by_day_index().contains(day_index));
+  const AggregationPeriodBucket& bucket = report_agg.daily().by_day_index().at(day_index);
+  EXPECT_EQ(bucket.deprecated_by_event_code_size(), 0);
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1);
+  const SystemProfileAggregate& system_profile_aggregate = bucket.system_profile_aggregates(0);
+  EXPECT_EQ(system_profile_aggregate.first_seen_timestamp(),
+            util::DayIndexToUnixSeconds(day_index));
+  EXPECT_EQ(system_profile_aggregate.last_seen_timestamp(), util::DayIndexToUnixSeconds(day_index));
+  EXPECT_TRUE(system_profile_aggregate.by_event_code(0).data().at_least_once().at_least_once());
+
+  StatusOr<SystemProfile> system_profile_or = migrated_metric_agg.RetrieveFilteredSystemProfile(
+      system_profile_aggregate.system_profile_hash());
+  ASSERT_EQ(system_profile_or.status().error_code(), StatusCode::OK);
+  SystemProfile system_profile = system_profile_or.ConsumeValueOrDie();
+  EXPECT_EQ(system_profile.system_version(), system_data_.system_profile().system_version());
+  EXPECT_EQ(system_profile.os(), system_data_.system_profile().os());
+  EXPECT_EQ(system_profile.board_name(), "");
+}
+
+TEST_F(ImmediateLocalAggregateStorageTest, MigrateHourlyToSystemProfileAggregates) {
+  {
+    // Have the storage create an aggregate file with a single MetricAggregate in it.
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kOccurrenceMetricMetricId));
+    ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+
+    agg.aggregate()->set_version(100);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
+
+  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+                  .ConsumeValueOrDie(),
+              Contains("1"));
+
+  // Load the written metric aggregate file.
+  MetricAggregate metric_agg;
+  Status status = fs()->Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                          kOccurrenceMetricMetricId),
+                             &metric_agg);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+  // Update the stored local aggregate data to use the deprecated_by_event_code field.
+  uint32_t hour_id = cobalt::util::TimeToHourId(
+      std::chrono::system_clock::to_time_t(mock_clock_->now()), MetricDefinition::UTC);
+  ReportAggregate& report_agg =
+      (*metric_agg
+            .mutable_by_report_id())[kOccurrenceMetricFleetwideOccurrenceCountsReportReportId];
+  report_agg.mutable_hourly()->set_last_hour_id(hour_id);
+  AggregationPeriodBucket& mutable_bucket =
+      (*report_agg.mutable_hourly()->mutable_by_hour_id())[hour_id];
+  EventCodesAggregateData* data = mutable_bucket.add_deprecated_by_event_code();
+  data->mutable_data()->set_count(10);
+
+  // Write the updated local aggregate storage file and recreate the storage so it reads the file.
+  status = fs()->Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                    kOccurrenceMetricMetricId),
+                       metric_agg);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+  ReplaceRegistry();
+
+  StatusOr<MetricAggregateRef> agg_or =
+      storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                       .ForProject(kProjectId)
+                                       .ForMetric(kOccurrenceMetricMetricId));
+  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+  MetricAggregateRef migrated_metric_agg = agg_or.ConsumeValueOrDie();
+  report_agg = migrated_metric_agg.aggregate()->by_report_id().at(
+      kOccurrenceMetricFleetwideOccurrenceCountsReportReportId);
+  ASSERT_TRUE(report_agg.hourly().by_hour_id().contains(hour_id));
+  const AggregationPeriodBucket& bucket = report_agg.hourly().by_hour_id().at(hour_id);
+  EXPECT_EQ(bucket.deprecated_by_event_code_size(), 0);
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1);
+  const SystemProfileAggregate& system_profile_aggregate = bucket.system_profile_aggregates(0);
+  EXPECT_EQ(system_profile_aggregate.first_seen_timestamp(), util::HourIdToUnixSeconds(hour_id));
+  EXPECT_EQ(system_profile_aggregate.last_seen_timestamp(), util::HourIdToUnixSeconds(hour_id));
+  EXPECT_EQ(system_profile_aggregate.by_event_code(0).data().count(), 10);
+
+  StatusOr<SystemProfile> system_profile_or = migrated_metric_agg.RetrieveFilteredSystemProfile(
+      system_profile_aggregate.system_profile_hash());
+  ASSERT_EQ(system_profile_or.status().error_code(), StatusCode::OK);
+  SystemProfile system_profile = system_profile_or.ConsumeValueOrDie();
+  EXPECT_EQ(system_profile.system_version(), system_data_.system_profile().system_version());
+  EXPECT_EQ(system_profile.os(), system_data_.system_profile().os());
+  EXPECT_EQ(system_profile.board_name(), "");
+}
+
+TEST_F(ImmediateLocalAggregateStorageTest, MigrateAtLeastOnce) {
   {
     // Have the storage create an aggregate file with a single MetricAggregate in it.
     StatusOr<MetricAggregateRef> agg_or =
@@ -193,7 +393,8 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
   report_agg.mutable_daily()->set_last_day_index(day_index);
   AggregationPeriodBucket& mutable_bucket =
       (*report_agg.mutable_daily()->mutable_by_day_index())[day_index];
-  EventCodesAggregateData* data = mutable_bucket.add_by_event_code();
+  SystemProfileAggregate* system_profile_aggregate = mutable_bucket.add_system_profile_aggregates();
+  EventCodesAggregateData* data = system_profile_aggregate->add_by_event_code();
   data->mutable_data()->set_deprecated_at_least_once(true);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
@@ -210,10 +411,15 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateStoredData) {
   ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
   report_agg = agg_or.ConsumeValueOrDie().aggregate()->by_report_id().at(
       kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId);
+  ASSERT_TRUE(report_agg.daily().by_day_index().contains(day_index));
   const AggregationPeriodBucket& bucket = report_agg.daily().by_day_index().at(day_index);
-  EXPECT_FALSE(bucket.by_event_code(0).data().has_deprecated_at_least_once());
-  EXPECT_TRUE(bucket.by_event_code(0).data().at_least_once().at_least_once());
-  EXPECT_EQ(bucket.by_event_code(0).data().at_least_once().last_day_index(), day_index);
+  EXPECT_FALSE(
+      bucket.system_profile_aggregates(0).by_event_code(0).data().has_deprecated_at_least_once());
+  EXPECT_TRUE(
+      bucket.system_profile_aggregates(0).by_event_code(0).data().at_least_once().at_least_once());
+  EXPECT_EQ(
+      bucket.system_profile_aggregates(0).by_event_code(0).data().at_least_once().last_day_index(),
+      day_index);
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
@@ -441,7 +647,7 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_subfolder(), fs(), global_project_context_factory_.get());
+        test_subfolder(), fs(), global_project_context_factory_.get(), nullptr);
   }
 
  protected:

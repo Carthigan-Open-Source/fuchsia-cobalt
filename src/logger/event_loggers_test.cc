@@ -120,8 +120,8 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
         cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
-                                                            metadata_builder_.get(), fs(),
-                                                            observation_writer_.get());
+                                                            &system_data_, metadata_builder_.get(),
+                                                            fs(), observation_writer_.get());
     project_context_ = GetTestProject(registry_base64);
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
     logger_ = std::make_unique<EventLoggerClass>(
@@ -1508,8 +1508,8 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
         cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
-                                                            metadata_builder_.get(), fs(),
-                                                            observation_writer_.get());
+                                                            &system_data_, metadata_builder_.get(),
+                                                            fs(), observation_writer_.get());
   }
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
@@ -1745,13 +1745,14 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
         cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
     event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
-                                                            metadata_builder_.get(), fs(),
-                                                            observation_writer_.get());
+                                                            &system_data_, metadata_builder_.get(),
+                                                            fs(), observation_writer_.get());
   }
 
   local_aggregation::ImmediateLocalAggregateStorage GetLocalAggregateStorage() {
     return local_aggregation::ImmediateLocalAggregateStorage(local_aggregation_store_path(), fs(),
-                                                             project_context_factory_.get());
+                                                             project_context_factory_.get(),
+                                                             metadata_builder_.get());
   }
 
   local_aggregation::ReportAggregate GetReportAggregate(
@@ -1876,7 +1877,8 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistograms) {
   ASSERT_TRUE(report_aggregate.has_daily());
   local_aggregation::AggregationPeriodBucket daily_bucket =
       report_aggregate.daily().by_day_index().begin()->second;
-  local_aggregation::AggregateData data = daily_bucket.by_event_code().at(0).data();
+  local_aggregation::AggregateData data =
+      daily_bucket.system_profile_aggregates(0).by_event_code().at(0).data();
   EXPECT_EQ(data.count(), 1);
 }
 
@@ -1923,7 +1925,8 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeans) {
   ASSERT_TRUE(report_aggregate.has_hourly());
   local_aggregation::AggregationPeriodBucket hourly_bucket =
       report_aggregate.hourly().by_hour_id().begin()->second;
-  local_aggregation::AggregateData data = hourly_bucket.by_event_code().at(0).data();
+  local_aggregation::AggregateData data =
+      hourly_bucket.system_profile_aggregates(0).by_event_code().at(0).data();
   ASSERT_TRUE(data.has_sum_and_count());
   EXPECT_EQ(data.sum_and_count().sum(), 10);
 }
@@ -1988,7 +1991,8 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
   ASSERT_TRUE(report_aggregate.has_hourly());
   local_aggregation::AggregationPeriodBucket hourly_bucket =
       report_aggregate.hourly().by_hour_id().begin()->second;
-  local_aggregation::AggregateData data = hourly_bucket.by_event_code().at(0).data();
+  local_aggregation::AggregateData data =
+      hourly_bucket.system_profile_aggregates(0).by_event_code().at(0).data();
   ASSERT_TRUE(data.has_integer_histogram());
   const auto& histogram = data.integer_histogram();
   EXPECT_EQ(histogram.histogram().at(0), 100);
@@ -2039,7 +2043,8 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistograms) {
   ASSERT_TRUE(report_aggregate.has_hourly());
   local_aggregation::AggregationPeriodBucket hourly_bucket =
       report_aggregate.hourly().by_hour_id().begin()->second;
-  local_aggregation::AggregateData data = hourly_bucket.by_event_code().at(0).data();
+  local_aggregation::AggregateData data =
+      hourly_bucket.system_profile_aggregates(0).by_event_code().at(0).data();
   ASSERT_TRUE(data.has_string_histogram());
   const auto& histogram = data.string_histogram();
   EXPECT_EQ(histogram.histogram().at(0), 1);

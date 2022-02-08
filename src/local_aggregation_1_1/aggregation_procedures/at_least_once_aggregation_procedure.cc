@@ -58,23 +58,37 @@ AtLeastOnceAggregationProcedure::GenerateSingleObservation(
 }
 
 void AtLeastOnceAggregationProcedure::ObservationsCommitted(ReportAggregate *aggregate,
-                                                            util::TimeInfo info) const {
-  std::vector<AggregateDataToGenerate> buckets = GetAggregateDataToGenerate(info, aggregate);
-  const std::set<std::vector<uint32_t>> &event_vectors = SelectEventVectorsForObservation(buckets);
-  for (AggregateDataToGenerate &bucket : buckets) {
-    for (EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
-      std::vector<uint32_t> event_vector(aggregate_data->event_codes().begin(),
-                                         aggregate_data->event_codes().end());
-      if (!event_vectors.count(event_vector)) {
-        continue;
+                                                            util::TimeInfo info,
+                                                            uint64_t system_profile_hash) const {
+  std::map<uint64_t, std::vector<AggregateDataToGenerate>> data_to_generate =
+      GetAggregateDataToGenerate(info, aggregate);
+  auto data_to_generate_it = data_to_generate.find(system_profile_hash);
+  if (data_to_generate_it == data_to_generate.end()) {
+    // This shouldn't happen, since the storage is locked during observation generation, so the
+    // return value of GetAggregateDataToGenerate should not have changed from the call in
+    // GenerateObservations.
+    LOG(ERROR) << "Failed to find the aggregate data for observations that were committed with a "
+                  "SystemProfile hash of: "
+               << system_profile_hash;
+  } else {
+    std::vector<AggregateDataToGenerate> buckets = std::move(data_to_generate_it->second);
+    const std::set<std::vector<uint32_t>> &event_vectors =
+        SelectEventVectorsForObservation(buckets);
+    for (AggregateDataToGenerate &bucket : buckets) {
+      for (EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
+        std::vector<uint32_t> event_vector(aggregate_data->event_codes().begin(),
+                                           aggregate_data->event_codes().end());
+        if (!event_vectors.count(event_vector)) {
+          continue;
+        }
+        if (!aggregate_data->data().at_least_once().at_least_once()) {
+          continue;
+        }
+        if (aggregate_data->data().at_least_once().last_day_index() >= info.day_index) {
+          continue;
+        }
+        aggregate_data->mutable_data()->mutable_at_least_once()->set_last_day_index(info.day_index);
       }
-      if (!aggregate_data->data().at_least_once().at_least_once()) {
-        continue;
-      }
-      if (aggregate_data->data().at_least_once().last_day_index() >= info.day_index) {
-        continue;
-      }
-      aggregate_data->mutable_data()->mutable_at_least_once()->set_last_day_index(info.day_index);
     }
   }
   util::TimeInfo clean_up_time_info = info;
@@ -82,7 +96,7 @@ void AtLeastOnceAggregationProcedure::ObservationsCommitted(ReportAggregate *agg
     // Only cleanup data from before the current day, which can be reused for expedited metrics.
     clean_up_time_info = util::TimeInfo::FromDayIndex(info.day_index - 1);
   }
-  AggregationProcedure::ObservationsCommitted(aggregate, clean_up_time_info);
+  AggregationProcedure::ObservationsCommitted(aggregate, clean_up_time_info, system_profile_hash);
 }
 
 }  // namespace cobalt::local_aggregation

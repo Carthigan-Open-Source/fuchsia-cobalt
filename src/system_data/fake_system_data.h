@@ -77,6 +77,8 @@ class FakeSystemData : public SystemDataInterface {
     }
   }
 
+  void ResetChangeCallbacks() { change_callbacks_.clear(); }
+
  private:
   SystemProfile system_profile_;
   ReleaseStage release_stage_ = ReleaseStage::GA;

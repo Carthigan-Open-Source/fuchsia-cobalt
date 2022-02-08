@@ -82,18 +82,15 @@ message HourlyAggregate {
   uint32 last_hour_id = 2;
 }
 
-// The aggregate data stored for a single aggregation period's bucket. For
+// The aggregate data stored for a single aggregation period's time bucket. For
 // hourly reports, this will be all the data for a single hour. For daily
 // reports, this will be the data for a single day of the (possibly multi-day)
 // aggregation period.
 message AggregationPeriodBucket {
   reserved 1, 3;
 
-  // A map from event_codes vector to the AggregateData for those event codes,
-  // in order of first arrival. A repeated EventCodesAggregateData is used as
-  // the uint32[] event codes can't be used in the key of a proto map. But this
-  // should be treated as a map (no duplicate event_codes).
-  repeated EventCodesAggregateData by_event_code = 4;
+  // DEPRECATED: use by_event_code in the appropriate SystemProfileAggregate.
+  repeated EventCodesAggregateData deprecated_by_event_code = 4;
 
   // Used for metrics of type STRING only. The list is append only, as the
   // indexes into the list appear below in the StringHistogram.histogram map.
@@ -108,7 +105,6 @@ message AggregationPeriodBucket {
   // Aggregates for this report, with the filtered system profile they apply
   // to. SELECT_FIRST and SELECT_LAST reports will have only a single entry.
   // REPORT_ALL reports may have multiple entries.
-  // NOTE: this field is not yet used by the local aggregation procedures.
   repeated SystemProfileAggregate system_profile_aggregates = 5;
 }
 
@@ -134,7 +130,7 @@ message SystemProfileAggregate {
 }
 
 // All the aggregate data for a single event code, in a single aggregation
-// period bucket, and for a single report.
+// period bucket, and for a single report and system profile.
 message EventCodesAggregateData {
   // Array of event codes that the aggregate data corresponds to.
   repeated uint32 event_codes = 1;

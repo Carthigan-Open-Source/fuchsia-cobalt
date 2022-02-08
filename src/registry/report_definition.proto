@@ -919,13 +919,18 @@ enum SystemProfileSelectionPolicy {
   // The default implementation. May change without notice.
   SELECT_DEFAULT = 0;
 
-  // Always report the last SystemProfile seen in the aggregation_window.
+  // Always report the last SystemProfile seen in the aggregation_window. For
+  // Cobalt 1.1 this will be the last SystemProfile seen *at the time of an
+  // event* in the aggregation window.
   SELECT_LAST = 1;
 
-  // Always report the first SystemProfile seen in the aggregation_window.
+  // Always report the first SystemProfile seen in the aggregation_window. For
+  // Cobalt 1.1 this will be the first SystemProfile seen *at the time of an
+  // event* in the aggregation window.
   SELECT_FIRST = 2;
 
-  // Report all system profiles in the aggregation_window.
+  // Report all system profiles seen at the time of an event in the aggregation
+  // window. Only applicable to Cobalt 1.1 reports.
   REPORT_ALL = 3;
 }
 

@@ -158,16 +158,12 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::BuildFromProfile(
   return metadata;
 }
 
-std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::MetricRef& metric,
-                                                            const ReportDefinition& report,
-                                                            util::TimeInfo time_info) const {
+SystemProfile MetadataBuilder::GetSystemProfile(const MetricDefinition& metric,
+                                                const ReportDefinition& report,
+                                                util::TimeInfo time_info) const {
   std::optional<const SystemProfile*> profile = std::nullopt;
 
   switch (report.system_profile_selection()) {
-    case SystemProfileSelectionPolicy::REPORT_ALL:
-      LOG(FATAL) << "MetadataBuilder::Build should not be called for reports with "
-                    "SystemProfileSelectionPolicy::REPORT_ALL";
-      return nullptr;
     case SystemProfileSelectionPolicy::SELECT_FIRST: {
       util::TimeInfo selected_time_info = time_info;
       switch (report.local_aggregation_period()) {
@@ -177,9 +173,9 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::Metric
           selected_time_info.day_index -= report.local_aggregation_period() - 1;
           break;
       }
-      profile = FindProfileForSelectFirst(
-          *system_profile_history_.const_lock(), report.report_type(),
-          metric.metric_definition()->time_zone_policy(), selected_time_info);
+      profile =
+          FindProfileForSelectFirst(*system_profile_history_.const_lock(), report.report_type(),
+                                    metric.time_zone_policy(), selected_time_info);
 
     } break;
     case SystemProfileSelectionPolicy::SELECT_LAST:
@@ -187,20 +183,25 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::Metric
     default:
       profile =
           FindProfileForSelectLast(*system_profile_history_.const_lock(), report.report_type(),
-                                   metric.metric_definition()->time_zone_policy(), time_info);
+                                   metric.time_zone_policy(), time_info);
       break;
   }
 
   SystemProfile resolved_profile;
   if (profile) {
-    resolved_profile = *profile.value();
-  } else {
-    LOG(ERROR) << "There is no viable snapshot stored in MetadataBuilder. This could be caused "
-                  "by system_profile_cache_dir not being provided. For report: "
-               << metric.FullyQualifiedName() << "." << report.report_name();
-    resolved_profile = system_data_->system_profile();
+    return *profile.value();
   }
+  LOG(ERROR) << "There is no viable snapshot stored in MetadataBuilder. This could be caused "
+                "by system_profile_cache_dir not being provided. For report: "
+             << metric.customer_name() << "." << metric.project_name() << "."
+             << metric.metric_name() << "." << report.report_name();
+  return system_data_->system_profile();
+}
 
+std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::MetricRef& metric,
+                                                            const ReportDefinition& report,
+                                                            util::TimeInfo time_info) const {
+  SystemProfile resolved_profile = GetSystemProfile(*metric.metric_definition(), report, time_info);
   return BuildFromProfile(metric, report, time_info.day_index, resolved_profile);
 }
 

@@ -14,6 +14,7 @@
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
+#include "src/pb/metadata_builder.h"
 #include "src/registry/cobalt_registry.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -50,7 +51,8 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   // |global_project_context_factory|: The current global registry.
   ImmediateLocalAggregateStorage(
       std::string base_directory, util::FileSystem *fs,
-      const logger::ProjectContextFactory *global_project_context_factory);
+      const logger::ProjectContextFactory *global_project_context_factory,
+      MetadataBuilder *metadata_builder);
 
   ~ImmediateLocalAggregateStorage() override = default;
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
@@ -99,6 +101,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   util::FileSystem *fs_;
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
+  MetadataBuilder *metadata_builder_;
   std::map<lib::MetricIdentifier, MetricAggregate> aggregates_;
   FilteredSystemProfiles filtered_system_profiles_;
   bool filtered_system_profiles_changed_ = false;

@@ -28,11 +28,16 @@ class MetadataBuilder {
                   util::ValidatedClockInterface *validated_clock,
                   std::string system_profile_cache_dir, util::FileSystem *fs);
 
+  // GetSystemProfile retrieves the full SystemProfile from the time-based storage, as selected by
+  // the SystemProfileSelectionPolicy.
+  [[nodiscard]] SystemProfile GetSystemProfile(const MetricDefinition &metric,
+                                               const ReportDefinition &report,
+                                               util::TimeInfo time_info) const;
+
   // Build constructs an ObservationMetadata instance based on the time-based SystemProfile selected
   // by the SystemProfileSelectionPolicy.
   //
-  // Note: This only works with SystemProfileSelectionPolicies SELECT_FIRT and SELECT_LAST.
-  // REPORT_ALL will panic.
+  // Note: This only works with SystemProfileSelectionPolicies SELECT_FIRST and SELECT_LAST.
   [[nodiscard]] std::unique_ptr<ObservationMetadata> Build(const logger::MetricRef &metric,
                                                            const ReportDefinition &report,
                                                            util::TimeInfo time_info) const;
@@ -55,11 +60,11 @@ class MetadataBuilder {
   // in the given ReportDefinition.
   SystemProfile CurrentSystemProfile(const ReportDefinition &report) const;
 
- private:
-  void FilteredSystemProfile(const ReportDefinition &report, SystemProfile *profile_out) const;
-
   static void FilteredSystemProfile(const ReportDefinition &report, const SystemProfile &profile_in,
                                     SystemProfile *profile_out);
+
+ private:
+  void FilteredSystemProfile(const ReportDefinition &report, SystemProfile *profile_out) const;
 
   void WriteHistory(util::ProtectedFields<SystemProfileHistory>::LockedFieldsPtr history);
 

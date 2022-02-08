@@ -152,6 +152,7 @@ CalendarDate MonthIndexToCalendarDate(uint32_t month_index);
 // Returns the the given time as a number of seconds since the Unix epoch.
 int64_t ToUnixSeconds(std::chrono::system_clock::time_point t);
 int64_t DayIndexToUnixSeconds(uint32_t day_index);
+int64_t HourIdToUnixSeconds(uint32_t hour_id);
 
 // Returns the given number of seconds since the Unix epoch as a time_point.
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds);

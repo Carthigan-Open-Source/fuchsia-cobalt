@@ -24,18 +24,20 @@ TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
 
   const int64_t kValue = 42;
   const uint32_t kHourId = 1;
-  AddIntegerEvents(kNumEventCodes, kValue, kHourId, procedure.get(), &aggregate);
+  const uint64_t system_profile_hash = 634354ULL;
+  AddIntegerEvents(kNumEventCodes, kValue, kHourId, system_profile_hash, procedure.get(),
+                   &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
-  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
+  const SystemProfileAggregate &system_profile_agg =
+      aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+  EXPECT_EQ(system_profile_agg.system_profile_hash(), system_profile_hash);
+  EXPECT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
 
   for (uint32_t i = 0; i < kNumEventCodes; ++i) {
-    ASSERT_EQ(
-        aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().sum_and_count().count(),
-        i + 1);
-    ASSERT_EQ(
-        aggregate.hourly().by_hour_id().at(kHourId).by_event_code(i).data().sum_and_count().sum(),
-        (i + 1) * kValue);
+    EXPECT_EQ(system_profile_agg.by_event_code(i).data().sum_and_count().count(), i + 1);
+    EXPECT_EQ(system_profile_agg.by_event_code(i).data().sum_and_count().sum(), (i + 1) * kValue);
   }
 }
 
@@ -50,30 +52,33 @@ TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
 
   const int64_t kValue = 42;
   const uint32_t kEndHourId = 11;
+  const uint64_t system_profile_hash = 634354ULL;
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    AddIntegerEvents(kNumEventCodes, kValue, hour_id, procedure.get(), &aggregate);
+    AddIntegerEvents(kNumEventCodes, kValue, hour_id, system_profile_hash, procedure.get(),
+                     &aggregate);
   }
 
   util::TimeInfo info;
   info.hour_id = kEndHourId;
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> observation_or =
-      GenerateObservation(info, procedure.get(), &aggregate);
-  ASSERT_TRUE(observation_or.ok());
-
-  std::unique_ptr<Observation> observation = observation_or.ConsumeValueOrDie();
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(info, &aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
   // Should only generate for kEndHourId
-  ASSERT_TRUE(observation);
-  ASSERT_EQ(observation->sum_and_count().sums_and_counts_size(), kNumEventCodes);
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
 
-  for (const SumAndCountObservation_SumAndCount& sum_and_count :
-       observation->sum_and_count().sums_and_counts()) {
-    ASSERT_EQ(sum_and_count.event_codes(0), sum_and_count.count());
-    ASSERT_EQ(sum_and_count.event_codes(0) * kValue, sum_and_count.sum());
+  EXPECT_EQ(observations[0].observation->sum_and_count().sums_and_counts_size(), kNumEventCodes);
+
+  for (const SumAndCountObservation_SumAndCount &sum_and_count :
+       observations[0].observation->sum_and_count().sums_and_counts()) {
+    EXPECT_EQ(sum_and_count.event_codes(0), sum_and_count.count());
+    EXPECT_EQ(sum_and_count.event_codes(0) * kValue, sum_and_count.sum());
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, info);
-  ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
+  procedure->ObservationsCommitted(&aggregate, info, system_profile_hash);
+  EXPECT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
 
 }  // namespace cobalt::local_aggregation

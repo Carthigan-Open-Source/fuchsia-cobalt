@@ -35,6 +35,7 @@ source_set("tests") {
     "$cobalt_root/src/algorithms/random:test_secure_random",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1_1/testing:test_registry",
     "$cobalt_root/src/logger:event_record",
@@ -69,6 +70,7 @@ source_set("local_aggregation") {
   deps = [
     ":observation_generator",
     "$cobalt_root/src/lib/util:datetime_util",
+    "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/logger:encoder",
     "$cobalt_root/src/logger:event_record",
     "$cobalt_root/src/logger:privacy_encoder",

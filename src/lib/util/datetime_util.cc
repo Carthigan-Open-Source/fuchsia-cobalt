@@ -211,6 +211,14 @@ int64_t DayIndexToUnixSeconds(uint32_t day_index) {
   return static_cast<int64_t>(day_index) * kNumUnixSecondsPerDay;
 }
 
+int64_t HourIdToUnixSeconds(uint32_t hour_id) {
+  int64_t unix_seconds = DayIndexToUnixSeconds(HourIdToDayIndex(hour_id));
+  // Divide by 2 as there are 48 hour_ids in a day. Also removes the possibility of dst.
+  uint32_t remaining_hours = (hour_id % kHourIdsPerDay) / 2;
+  unix_seconds += static_cast<int64_t>(remaining_hours * kNumUnixSecondsPerHour);
+  return unix_seconds;
+}
+
 // Returns the given number of seconds since the Unix epoch as a time_point.
 std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds) {
   return std::chrono::system_clock::time_point(

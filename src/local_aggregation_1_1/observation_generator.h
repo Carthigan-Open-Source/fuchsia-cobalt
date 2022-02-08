@@ -38,14 +38,14 @@ class ObservationGenerator {
   //
   // |aggregate_storage|: The file-backed storage for MetricAggregate objects.
   // |global_project_context_factory|: The current global registry.
-  // |metadata_builder|: Used to create ObservationMetadata.
+  // |system_data|: Used to retrieve global SystemProfile data.
   // |observation_writer|: Used for writing generated observations to observation storage.
   // |privacy_encoder|: Used for encoding generated observations using privacy algorithms.
   // |generate_observations_with_current_system_profile|: If set, any missing system profile fields
   // should be taken from the current system profile.
   ObservationGenerator(LocalAggregateStorage* aggregate_storage,
                        const logger::ProjectContextFactory* global_project_context_factory,
-                       MetadataBuilder* metadata_builder,
+                       system_data::SystemDataInterface* system_data,
                        const logger::ObservationWriter* observation_writer,
                        std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
                        bool generate_observations_with_current_system_profile,
@@ -77,20 +77,34 @@ class ObservationGenerator {
   // GenerateObservationsForReportAggregate generates all needed observations for a given
   // ReportAggregate, returning a Status::OK if all observations were generated.
   Status GenerateObservationsForReportAggregate(
-      ReportAggregate* report_aggregate, AggregationProcedure* procedure,
-      util::TimeInfo end_time_info, const MetricDefinition* metric,
-      const logger::MetricRef& metric_ref, const ReportDefinition& report,
-      std::optional<const SystemProfile*> profile = std::nullopt);
+      const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate* report_aggregate,
+      AggregationProcedure* procedure, util::TimeInfo end_time_info, const MetricDefinition* metric,
+      const logger::MetricRef& metric_ref, const ReportDefinition& report);
+
+  Status WriteObservations(ReportAggregate* report_aggregate, AggregationProcedure* procedure,
+                           util::TimeInfo time_info, const logger::MetricRef& metric_ref,
+                           const ReportDefinition& report,
+                           const std::vector<std::unique_ptr<Observation>>& private_observations,
+                           const SystemProfile& system_profile,
+                           std::optional<uint64_t> commit_system_profile_hash);
+
+  lib::statusor::StatusOr<const SystemProfile*> GetSystemProfile(
+      uint64_t system_profile_hash, std::map<uint64_t, SystemProfile>* system_profile_cache,
+      const LocalAggregateStorage::MetricAggregateRef& aggregate, const ReportDefinition& report);
+
+  // Merge any unset fields in |to| with the values in |from|.
+  static void MergeSystemProfiles(SystemProfile* to, const SystemProfile& from);
 
   LocalAggregateStorage* aggregate_storage_;
   const logger::ProjectContextFactory* global_project_context_factory_;
-  MetadataBuilder* metadata_builder_;
+  system_data::SystemDataInterface* system_data_;
   const logger::ObservationWriter* observation_writer_;
   std::unique_ptr<util::SteadyClockInterface> steady_clock_;
   std::chrono::steady_clock::time_point next_generate_obs_;
   std::chrono::seconds generate_obs_interval_;
   BackfillManager backfill_manager_;
   std::unique_ptr<logger::PrivacyEncoder> privacy_encoder_;
+  bool generate_observations_with_current_system_profile_;
 
   std::thread worker_thread_;
   struct ProtectedFields {

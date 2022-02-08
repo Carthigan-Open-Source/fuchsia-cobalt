@@ -31,17 +31,22 @@ class NumericStatAggregationProcedureTest
                      int64_t /* expected value */>> {
  public:
   void LogIntegerSequence(const std::vector<int64_t> &values, util::TimeInfo time_info,
-                          AggregationProcedure *procedure, ReportAggregate *aggregate) {
+                          uint64_t system_profile_hash, AggregationProcedure *procedure,
+                          ReportAggregate *aggregate) {
     std::unique_ptr<logger::EventRecord> record = MakeEventRecord(time_info);
     IntegerEvent *event = record->event()->mutable_integer_event();
     for (int64_t value : values) {
       event->set_value(value);
-      procedure->UpdateAggregate(*record, aggregate);
+      procedure->UpdateAggregate(
+          *record, aggregate, system_profile_hash,
+          util::FromUnixSeconds(util::HourIdToUnixSeconds(time_info.hour_id)));
     }
     event->add_event_code(1);
     for (int64_t value : values) {
       event->set_value(value);
-      procedure->UpdateAggregate(*record, aggregate);
+      procedure->UpdateAggregate(
+          *record, aggregate, system_profile_hash,
+          util::FromUnixSeconds(util::HourIdToUnixSeconds(time_info.hour_id)));
     }
   }
 };
@@ -158,6 +163,7 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
 
   ReportAggregate report_aggregate;
   const uint32_t kDayIndex = 7;
+  const uint64_t system_profile_hash = 987ULL;
 
   int64_t window_size = static_cast<int64_t>(integer_sequence.size()) / kDayIndex;
   std::vector<int64_t> window;
@@ -168,24 +174,28 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
     } else {
       window.assign(integer_sequence.begin() + (window_size * day), integer_sequence.end());
     }
-    LogIntegerSequence(window, TimeInfo::FromDayIndex(day + 1), procedure.get(), &report_aggregate);
+    LogIntegerSequence(window, TimeInfo::FromDayIndex(day + 1), system_profile_hash,
+                       procedure.get(), &report_aggregate);
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation = GenerateObservation(
-      util::TimeInfo::FromDayIndex(kDayIndex), procedure.get(), &report_aggregate);
-  ASSERT_TRUE(status_or_observation.ok());
-  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromDayIndex(kDayIndex), &report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
-  Observation *obs = observation.get();
-  ASSERT_TRUE(obs->has_integer());
-  const IntegerObservation &integer_obs = obs->integer();
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
+
+  ASSERT_TRUE(observations[0].observation->has_integer());
+  const IntegerObservation &integer_obs = observations[0].observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 2);
   ASSERT_EQ(integer_obs.values(0).value(), expected_value);
   ASSERT_EQ(integer_obs.values(1).event_codes(0), 1);
   ASSERT_EQ(integer_obs.values(1).value(), expected_value);
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromDayIndex(kDayIndex));
+  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromDayIndex(kDayIndex),
+                                   system_profile_hash);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
 }
 
@@ -199,27 +209,31 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
 
   ReportAggregate report_aggregate;
   const uint32_t kHourId = 20;
+  const uint64_t system_profile_hash = 987ULL;
 
   for (uint32_t hour = 0; hour <= kHourId; hour += 2) {
-    LogIntegerSequence(integer_sequence, TimeInfo::FromHourId(hour), procedure.get(),
-                       &report_aggregate);
+    LogIntegerSequence(integer_sequence, TimeInfo::FromHourId(hour), system_profile_hash,
+                       procedure.get(), &report_aggregate);
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> status_or_observation =
-      GenerateObservation(util::TimeInfo::FromHourId(kHourId), procedure.get(), &report_aggregate);
-  ASSERT_TRUE(status_or_observation.ok());
-  std::unique_ptr<Observation> observation = std::move(status_or_observation.ValueOrDie());
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kHourId), &report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
-  Observation *obs = observation.get();
-  ASSERT_TRUE(obs->has_integer());
-  const IntegerObservation &integer_obs = obs->integer();
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
+
+  ASSERT_TRUE(observations[0].observation->has_integer());
+  const IntegerObservation &integer_obs = observations[0].observation->integer();
   ASSERT_EQ(integer_obs.values_size(), 2);
   ASSERT_EQ(integer_obs.values(0).value(), expected_value);
   ASSERT_EQ(integer_obs.values(1).event_codes(0), 1);
   ASSERT_EQ(integer_obs.values(1).value(), expected_value);
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromHourId(kHourId));
+  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromHourId(kHourId),
+                                   system_profile_hash);
   EXPECT_EQ(report_aggregate.hourly().by_hour_id().count(kHourId), 0u);
 }
 

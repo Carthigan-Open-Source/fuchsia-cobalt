@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation_1_1/observation_generator.h"
 
+#include <map>
 #include <optional>
 #include <thread>
 
@@ -29,17 +30,20 @@ const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage* aggregate_storage,
     const logger::ProjectContextFactory* global_project_context_factory,
-    MetadataBuilder* metadata_builder, const logger::ObservationWriter* observation_writer,
+    system_data::SystemDataInterface* system_data,
+    const logger::ObservationWriter* observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
-    bool /*generate_observations_with_current_system_profile*/, uint32_t backfill_manager_days)
+    bool generate_observations_with_current_system_profile, uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
-      metadata_builder_(metadata_builder),
+      system_data_(system_data),
       observation_writer_(observation_writer),
       steady_clock_(new util::SteadyClock()),
       generate_obs_interval_(kDefaultGenerateObsInterval),
       backfill_manager_(backfill_manager_days),
-      privacy_encoder_(std::move(privacy_encoder)) {
+      privacy_encoder_(std::move(privacy_encoder)),
+      generate_observations_with_current_system_profile_(
+          generate_observations_with_current_system_profile) {
   CHECK(aggregate_storage_);
 }
 
@@ -135,8 +139,9 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
             ReportAggregate* report_aggregate =
                 &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
 
-            Status status = GenerateObservationsForReportAggregate(
-                report_aggregate, procedure.get(), end_time_info, metric, metric_ref, report);
+            Status status =
+                GenerateObservationsForReportAggregate(aggregate, report_aggregate, procedure.get(),
+                                                       end_time_info, metric, metric_ref, report);
             if (!status.ok()) {
               generation_errors.push_back(status);
             }
@@ -166,42 +171,111 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
 }
 
 Status ObservationGenerator::GenerateObservationsForReportAggregate(
-    ReportAggregate* report_aggregate, AggregationProcedure* procedure,
-    util::TimeInfo end_time_info, const MetricDefinition* metric,
-    const logger::MetricRef& metric_ref, const ReportDefinition& report,
-    std::optional<const SystemProfile*> profile) {
+    const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate* report_aggregate,
+    AggregationProcedure* procedure, util::TimeInfo end_time_info, const MetricDefinition* metric,
+    const logger::MetricRef& metric_ref, const ReportDefinition& report) {
   if (procedure->IsDaily() && procedure->IsExpedited()) {
     // Also try to generate expedited observations for the current day.
     end_time_info.day_index++;
   }
+  SystemProfile current_filtered_system_profile;
+  MetadataBuilder::FilteredSystemProfile(report, system_data_->system_profile(),
+                                         &current_filtered_system_profile);
+  std::map<uint64_t, SystemProfile> system_profile_cache;
   for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
            procedure->GetLastTimeInfo(*report_aggregate), end_time_info, metric->time_zone_policy(),
            procedure->IsDaily())) {
-    CB_ASSIGN_OR_RETURN(std::unique_ptr<Observation> observation,
-                        procedure->GenerateObservation(time_info, report_aggregate));
+    CB_ASSIGN_OR_RETURN(std::vector<ObservationAndSystemProfile> observations,
+                        procedure->GenerateObservations(time_info, report_aggregate));
 
-    CB_ASSIGN_OR_RETURN(
-        std::vector<std::unique_ptr<Observation>> observations,
-        privacy_encoder_->MaybeMakePrivateObservations(std::move(observation), *metric, report));
+    if (!observations.empty()) {
+      for (ObservationAndSystemProfile& observation : observations) {
+        CB_ASSIGN_OR_RETURN(const SystemProfile* system_profile,
+                            GetSystemProfile(observation.system_profile_hash, &system_profile_cache,
+                                             aggregate, report));
 
-    bool is_contribution = true;
-    for (const std::unique_ptr<Observation>& observation : observations) {
-      if (observation == nullptr) {
-        continue;
+        CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> private_observations,
+                            privacy_encoder_->MaybeMakePrivateObservations(
+                                std::move(observation.observation), *metric, report));
+
+        CB_RETURN_IF_ERROR(WriteObservations(report_aggregate, procedure, time_info, metric_ref,
+                                             report, private_observations, *system_profile,
+                                             observation.system_profile_hash));
       }
-      CB_RETURN_IF_ERROR(observation_writer_->WriteObservation(
-          observation,
-          profile ? MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index,
-                                                      *profile.value())
-                  : metadata_builder_->Build(metric_ref, report, time_info),
-          is_contribution));
-      is_contribution = false;
-    }
+    } else {
+      // Allow the privacy encoder a chance to create a fabricated observation.
+      CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> private_observations,
+                          privacy_encoder_->MaybeMakePrivateObservations(nullptr, *metric, report));
 
-    procedure->ObservationsCommitted(report_aggregate, time_info);
+      // Use the current system profile if any fabricated private observations are created.
+      // TODO(fxbug.dev/92955): choose plausible SystemProfiles for fabricated observations.
+      CB_RETURN_IF_ERROR(WriteObservations(report_aggregate, procedure, time_info, metric_ref,
+                                           report, private_observations,
+                                           current_filtered_system_profile, std::nullopt));
+    }
   }
 
   return Status::OkStatus();
+}
+Status ObservationGenerator::WriteObservations(
+    ReportAggregate* report_aggregate, AggregationProcedure* procedure, util::TimeInfo time_info,
+    const logger::MetricRef& metric_ref, const ReportDefinition& report,
+    const std::vector<std::unique_ptr<Observation>>& private_observations,
+    const SystemProfile& system_profile, std::optional<uint64_t> commit_system_profile_hash) {
+  bool is_contribution = true;
+  for (const std::unique_ptr<Observation>& private_observation : private_observations) {
+    if (private_observation == nullptr) {
+      continue;
+    }
+    CB_RETURN_IF_ERROR(observation_writer_->WriteObservation(
+        private_observation,
+        MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index, system_profile),
+        is_contribution));
+    is_contribution = false;
+  }
+
+  if (commit_system_profile_hash != std::nullopt) {
+    procedure->ObservationsCommitted(report_aggregate, time_info, *commit_system_profile_hash);
+  }
+  return Status::OkStatus();
+}
+
+lib::statusor::StatusOr<const SystemProfile*> ObservationGenerator::GetSystemProfile(
+    uint64_t system_profile_hash, std::map<uint64_t, SystemProfile>* system_profile_cache,
+    const LocalAggregateStorage::MetricAggregateRef& aggregate, const ReportDefinition& report) {
+  auto system_profile_cache_it = system_profile_cache->find(system_profile_hash);
+  if (system_profile_cache_it != system_profile_cache->end()) {
+    return &system_profile_cache_it->second;
+  }
+  CB_ASSIGN_OR_RETURN(SystemProfile aggregate_profile,
+                      aggregate.RetrieveFilteredSystemProfile(system_profile_hash));
+  if (generate_observations_with_current_system_profile_) {
+    SystemProfile current_system_profile;
+    MetadataBuilder::FilteredSystemProfile(report, system_data_->system_profile(),
+                                           &current_system_profile);
+    MergeSystemProfiles(&current_system_profile, aggregate_profile);
+
+    system_profile_cache->emplace(system_profile_hash, std::move(current_system_profile));
+  } else {
+    system_profile_cache->emplace(system_profile_hash, std::move(aggregate_profile));
+  }
+  return &system_profile_cache->at(system_profile_hash);
+}
+
+void ObservationGenerator::MergeSystemProfiles(SystemProfile* to, const SystemProfile& from) {
+  // From
+  // https://developers.google.com/protocol-buffers/docs/reference/cpp/google.protobuf.message#Message.MergeFrom.details:
+  // Singular fields will be overwritten, if specified in from, except for embedded messages which
+  // will be merged. Repeated fields will be concatenated.
+  //
+  // Concatenating repeated fields is undesirable here. Instead, replace the repeated field data.
+  if (from.experiment_ids_size() > 0) {
+    to->clear_experiment_ids();
+  }
+  if (from.experiment_tokens_size() > 0) {
+    to->clear_experiment_tokens();
+  }
+  to->MergeFrom(from);
 }
 
 }  // namespace cobalt::local_aggregation

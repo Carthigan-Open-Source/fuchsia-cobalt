@@ -29,13 +29,14 @@ class LocalAggregation {
   //
   // |cfg|: A reference to the CobaltConfig used to construct the CobaltService.
   // |global_project_context_factory|: The current global registry.
-  // |metadata_builder|: Used to construct ObservationMetadata.
+  // |system_data|: Used by the ObservationGenerator to get the current SystemProfile.
+  // |metadata_builder|: Used to construct LocalAggregateStorage.
   // |fs|: An instance of util::FileSystem
   // |observation_writer|: An implementation of the ObservationWriter interface.
   LocalAggregation(const CobaltConfig &cfg,
                    const logger::ProjectContextFactory *global_project_context_factory,
-                   MetadataBuilder *metadata_builder, util::FileSystem *fs,
-                   const logger::ObservationWriter *observation_writer);
+                   system_data::SystemDataInterface *system_data, MetadataBuilder *metadata_builder,
+                   util::FileSystem *fs, const logger::ObservationWriter *observation_writer);
 
   // Start should be called when the system is ready to start the background process for generating
   // observations based on the aggregated events.
@@ -57,8 +58,10 @@ class LocalAggregation {
   //         testing)
   Status GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local);
 
-  // AddEvent adds an EventRecord to local aggregation.
-  Status AddEvent(const logger::EventRecord &event_record);
+  // AddEvent adds an EventRecord to local aggregation. The |event_timestamp| is used as the
+  // time the event occurred at.
+  Status AddEvent(const logger::EventRecord &event_record,
+                  const std::chrono::system_clock::time_point &event_timestamp);
 
   // Disable allows enabling/disabling LocalAggregation. When aggregation is disabled, AddEvent()
   // will return kOk, but the event will not be stored.
@@ -76,7 +79,6 @@ class LocalAggregation {
 
  private:
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
-  MetadataBuilder *metadata_builder_;
   ObservationGenerator observation_generator_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool is_disabled_ = false;

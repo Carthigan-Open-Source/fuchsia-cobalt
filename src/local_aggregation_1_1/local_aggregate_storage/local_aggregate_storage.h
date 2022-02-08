@@ -8,12 +8,14 @@
 #include <mutex>
 
 #include "src/lib/statusor/statusor.h"
+#include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
+#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 
@@ -81,14 +83,16 @@ class LocalAggregateStorage {
   // used.
   static std::unique_ptr<LocalAggregateStorage> New(
       StorageStrategy strategy, std::string base_directory, util::FileSystem *fs,
-      const logger::ProjectContextFactory *global_project_context_factory);
+      const logger::ProjectContextFactory *global_project_context_factory,
+      MetadataBuilder *metadata_builder);
 
   // MigrateStoredData updates the existing data in the metric to reflect changes that have
   // occurred. Changes that are migrated include:
   // - data that is using deprecated fields, is migrated to use the new fields
   // - data is migrated to reflect registry changes that change the way data is stored
   // Returns true if the data was changed.
-  static bool MigrateStoredData(MetricAggregate &metric);
+  bool MigrateStoredData(MetricAggregate &metric, const MetricDefinition &metric_definition,
+                         const MetadataBuilder *metadata_builder);
 
   // GetMetricAggregate returns a pointer to the live, mutable MetricAggregate that was requested.
   // If no such aggregate exists, nullptr will be returned.
@@ -142,6 +146,12 @@ class LocalAggregateStorage {
   // Note: This should be called after modifying the MetricAggregate returned by
   // GetMetricAggregate.
   virtual Status SaveMetricAggregate(lib::MetricIdentifier metric) = 0;
+
+ private:
+  void MigrateAggregationPeriodBucket(AggregationPeriodBucket &bucket, util::TimeInfo time_info,
+                                      int64_t timestamp, const MetricDefinition &metric_definition,
+                                      const ReportDefinition &report_def,
+                                      const MetadataBuilder *metadata_builder);
 };
 
 }  // namespace cobalt::local_aggregation

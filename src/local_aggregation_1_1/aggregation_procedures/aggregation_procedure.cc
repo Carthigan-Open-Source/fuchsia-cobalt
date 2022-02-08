@@ -86,7 +86,9 @@ lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProced
 
 AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
                                            const ReportDefinition &report)
-    : metric_type_(metric.metric_type()), report_type_(report.report_type()) {
+    : metric_type_(metric.metric_type()),
+      report_type_(report.report_type()),
+      system_profile_selection_policy_(report.system_profile_selection()) {
   if (report.event_vector_buffer_max() > 0) {
     event_vector_buffer_max_ = report.event_vector_buffer_max();
   } else {
@@ -95,14 +97,6 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
   // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been
   // switched to OnDeviceAggregationWindow.
   window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
-}
-
-AggregationPeriodBucket *AggregationProcedure::GetAggregationPeriodBucket(
-    const logger::EventRecord &event_record, ReportAggregate *aggregate) const {
-  if (IsDaily()) {
-    return GetAggregationPeriodBucket(event_record.event()->day_index(), aggregate);
-  }
-  return GetAggregationPeriodBucket(event_record.event()->hour_id(), aggregate);
 }
 
 AggregationPeriodBucket *AggregationProcedure::GetAggregationPeriodBucket(
@@ -130,8 +124,9 @@ bool AggregationProcedure::IsValidEventType(Event::TypeCase type) const {
   }
 }
 
-AggregateData *AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
-                                                      AggregationPeriodBucket *bucket) const {
+AggregateData *AggregationProcedure::GetAggregateData(
+    const logger::EventRecord &event_record, AggregationPeriodBucket *bucket,
+    uint64_t system_profile_hash, std::chrono::system_clock::time_point system_time) const {
   google::protobuf::RepeatedField<uint32_t> event_codes;
 
   switch (metric_type_) {
@@ -153,22 +148,56 @@ AggregateData *AggregationProcedure::GetAggregateData(const logger::EventRecord 
       return nullptr;
   }
 
-  for (EventCodesAggregateData &aggregate_data : *bucket->mutable_by_event_code()) {
-    if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
-                   event_codes.begin(), event_codes.end())) {
-      return aggregate_data.mutable_data();
+  int64_t system_timestamp = util::ToUnixSeconds(system_time);
+
+  if (system_profile_selection_policy_ == SELECT_FIRST ||
+      system_profile_selection_policy_ == SELECT_LAST ||
+      system_profile_selection_policy_ == SELECT_DEFAULT) {
+    SystemProfileAggregate *system_profile_aggregate;
+    if (bucket->system_profile_aggregates_size() >= 1) {
+      if (bucket->system_profile_aggregates_size() > 1) {
+        LOG(ERROR) << "There are " << bucket->system_profile_aggregates_size()
+                   << " system profile aggregates for a report with system_profile_selection "
+                   << system_profile_selection_policy_ << ". There should be only one.";
+        // Use the first aggregate anyway.
+      }
+      system_profile_aggregate = bucket->mutable_system_profile_aggregates(0);
+      if ((system_profile_selection_policy_ == SELECT_LAST ||
+           system_profile_selection_policy_ == SELECT_DEFAULT) &&
+          system_profile_aggregate->system_profile_hash() != system_profile_hash) {
+        system_profile_aggregate->set_system_profile_hash(system_profile_hash);
+      }
+      system_profile_aggregate->set_last_seen_timestamp(system_timestamp);
+    } else {
+      system_profile_aggregate = bucket->add_system_profile_aggregates();
+      system_profile_aggregate->set_system_profile_hash(system_profile_hash);
+      system_profile_aggregate->set_first_seen_timestamp(system_timestamp);
+      system_profile_aggregate->set_last_seen_timestamp(system_timestamp);
+    }
+
+    for (EventCodesAggregateData &aggregate_data :
+         *system_profile_aggregate->mutable_by_event_code()) {
+      // Find the event codes that match the event's.
+      if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
+                     event_codes.begin(), event_codes.end())) {
+        return aggregate_data.mutable_data();
+      }
+    }
+    // Event codes were not found, so add them as a new entry.
+    if (system_profile_aggregate->by_event_code_size() < event_vector_buffer_max_) {
+      EventCodesAggregateData *aggregate_data = system_profile_aggregate->add_by_event_code();
+      aggregate_data->mutable_event_codes()->CopyFrom(event_codes);
+      return aggregate_data->mutable_data();
     }
   }
-  if (bucket->by_event_code_size() < event_vector_buffer_max_) {
-    EventCodesAggregateData *aggregate_data = bucket->add_by_event_code();
-    aggregate_data->mutable_event_codes()->CopyFrom(event_codes);
-    return aggregate_data->mutable_data();
-  }
+  // TODO(fxbug.dev/85440): add support for finding or adding the system profile for REPORT_ALL.
+
   return nullptr;
 }
 
 void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_record,
-                                           ReportAggregate *aggregate) {
+                                           ReportAggregate *aggregate, uint64_t system_profile_hash,
+                                           std::chrono::system_clock::time_point system_time) {
   if (!IsValidEventType(event_record.event()->type_case())) {
     LOG(ERROR) << "Unable to log event of type " << event_record.event()->type_case()
                << " with aggregation procedure of type " << DebugString() << ".";
@@ -182,7 +211,8 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
     bucket = GetAggregationPeriodBucket(event_record.event()->hour_id(), aggregate);
   }
 
-  if (AggregateData *aggregate_data = GetAggregateData(event_record, bucket);
+  if (AggregateData *aggregate_data =
+          GetAggregateData(event_record, bucket, system_profile_hash, system_time);
       aggregate_data != nullptr) {
     UpdateAggregateData(event_record, aggregate_data, bucket);
   }
@@ -201,43 +231,89 @@ util::TimeInfo AggregationProcedure::GetStartTimeInfo(
   return current_time_info;
 }
 
-std::vector<AggregateDataToGenerate> AggregationProcedure::GetAggregateDataToGenerate(
-    const util::TimeInfo &time_info, ReportAggregate *aggregate) const {
-  std::vector<AggregateDataToGenerate> buckets;
+std::map<uint64_t, std::vector<AggregateDataToGenerate>>
+AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info,
+                                                 ReportAggregate *aggregate) const {
+  std::map<uint64_t, std::vector<AggregateDataToGenerate>> data_to_generate;
 
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
+    // TODO(fxbug.dev/85440): add multiple system profiles to data_to_generate for REPORT_ALL.
+    uint64_t system_profile_hash;
+    uint32_t last_seen_timestamp = 0;
+    uint32_t first_seen_timestamp = UINT32_MAX;
+    std::vector<AggregateDataToGenerate> data_to_generate_for_system_profile;
     for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
-      if (aggregate->daily().by_day_index().contains(i)) {
-        buckets.emplace_back(
-            AggregateDataToGenerate(&(*aggregate->mutable_daily()->mutable_by_day_index())[i]));
+      if (!aggregate->daily().by_day_index().contains(i)) {
+        continue;
       }
+      AggregationPeriodBucket *agg = &(*aggregate->mutable_daily()->mutable_by_day_index())[i];
+      AggregateDataToGenerate agg_to_generate = {.string_hashes = agg->string_hashes()};
+      for (SystemProfileAggregate &system_profile_aggregate :
+           *agg->mutable_system_profile_aggregates()) {
+        // For SELECT_FIRST and SELECT_LAST there should only be one SystemProfileAggregate, but
+        // for multi-day reports the correct system profile to use has to be determined from the
+        // multiple AggregationPeriodBuckets for the days in the aggregation window.
+        if ((system_profile_selection_policy_ == SELECT_LAST ||
+             system_profile_selection_policy_ == SELECT_DEFAULT) &&
+            system_profile_aggregate.last_seen_timestamp() >= last_seen_timestamp) {
+          system_profile_hash = system_profile_aggregate.system_profile_hash();
+          last_seen_timestamp = system_profile_aggregate.last_seen_timestamp();
+        } else if (system_profile_selection_policy_ == SELECT_FIRST &&
+                   system_profile_aggregate.first_seen_timestamp() < first_seen_timestamp) {
+          system_profile_hash = system_profile_aggregate.system_profile_hash();
+          first_seen_timestamp = system_profile_aggregate.first_seen_timestamp();
+        }
+        for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
+          agg_to_generate.aggregate_data.push_back(&data);
+        }
+      }
+      if (!agg_to_generate.aggregate_data.empty()) {
+        data_to_generate_for_system_profile.emplace_back(std::move(agg_to_generate));
+      }
+    }
+    if (!data_to_generate_for_system_profile.empty()) {
+      data_to_generate[system_profile_hash] = std::move(data_to_generate_for_system_profile);
     }
   } else {
     if (aggregate->hourly().by_hour_id().contains(start_time_info.hour_id)) {
-      buckets.emplace_back(AggregateDataToGenerate(
-          &(*aggregate->mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id]));
+      AggregationPeriodBucket *agg =
+          &(*aggregate->mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id];
+      for (SystemProfileAggregate &system_profile_aggregate :
+           *agg->mutable_system_profile_aggregates()) {
+        AggregateDataToGenerate agg_to_generate{.string_hashes = agg->string_hashes()};
+        for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
+          agg_to_generate.aggregate_data.push_back(&data);
+        }
+        data_to_generate[system_profile_aggregate.system_profile_hash()].emplace_back(
+            std::move(agg_to_generate));
+      }
     }
   }
-  return buckets;
+  return data_to_generate;
 }
 
-lib::statusor::StatusOr<std::unique_ptr<Observation>> AggregationProcedure::GenerateObservation(
-    const util::TimeInfo &time_info, ReportAggregate *aggregate) {
-  std::vector<AggregateDataToGenerate> buckets = GetAggregateDataToGenerate(time_info, aggregate);
-  if (buckets.empty()) {
-    return {nullptr};
+lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>>
+AggregationProcedure::GenerateObservations(const util::TimeInfo &time_info,
+                                           ReportAggregate *aggregate) {
+  std::map<uint64_t, std::vector<AggregateDataToGenerate>> data_to_generate =
+      GetAggregateDataToGenerate(time_info, aggregate);
+
+  std::vector<ObservationAndSystemProfile> observations;
+  for (const auto &[system_profile_hash, aggregates] : data_to_generate) {
+    CB_ASSIGN_OR_RETURN(std::unique_ptr<Observation> observation,
+                        GenerateSingleObservation(
+                            aggregates, SelectEventVectorsForObservation(aggregates), time_info));
+    observations.push_back(
+        {.system_profile_hash = system_profile_hash, .observation = std::move(observation)});
   }
 
-  CB_ASSIGN_OR_RETURN(
-      auto observation,
-      GenerateSingleObservation(buckets, SelectEventVectorsForObservation(buckets), time_info));
-
-  return observation;
+  return observations;
 }
 
 void AggregationProcedure::ObservationsCommitted(ReportAggregate *aggregate,
-                                                 util::TimeInfo time_info) const {
+                                                 util::TimeInfo time_info,
+                                                 uint64_t system_profile_hash) const {
   util::TimeInfo delete_before = GetStartTimeInfo(time_info);
 
   // Clean up aggregates that will never be used again.
@@ -278,7 +354,7 @@ std::set<std::vector<uint32_t>> AggregationProcedure::SelectEventVectorsForObser
   for (const AggregateDataToGenerate &bucket : buckets) {
     for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
       if (event_vectors.size() == event_vector_buffer_max_) {
-        break;
+        return event_vectors;
       }
       event_vectors.insert(
           {aggregate_data->event_codes().begin(), aggregate_data->event_codes().end()});

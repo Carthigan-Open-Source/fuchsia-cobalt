@@ -11,7 +11,6 @@
 #include "src/local_aggregation_1_1/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/metadata_builder.h"
 
 namespace cobalt::local_aggregation {
 
@@ -20,8 +19,8 @@ using ::testing::Contains;
 class StringHistogramAggregationProcedureTest : public testing::TestAggregationProcedure {
  public:
   void LogStringEvents(uint32_t hour_id, uint32_t num_event_codes,
-                       const std::vector<std::string>& strings, AggregationProcedure* procedure,
-                       ReportAggregate* aggregate) {
+                       const std::vector<std::string>& strings, uint64_t system_profile_hash,
+                       AggregationProcedure* procedure, ReportAggregate* aggregate) {
     std::unique_ptr<logger::EventRecord> record =
         MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     StringEvent* event = record->event()->mutable_string_event();
@@ -30,7 +29,8 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
       event->set_event_code(0, i);
       for (const std::string& str : strings) {
         event->set_string_value(str);
-        procedure->UpdateAggregate(*record, aggregate);
+        procedure->UpdateAggregate(*record, aggregate, system_profile_hash,
+                                   util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
       }
     }
   }
@@ -43,6 +43,7 @@ TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
   const uint32_t kHourId = 1;
+  const uint64_t system_profile_hash = 111111ULL;
   const std::vector<std::string> kTestStrings = {
       "Nunc dictum justo ac arcu.",
       "Suspendisse ullamcorper mi vel pulvinar dictum.",
@@ -50,10 +51,15 @@ TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
       "Integer a ullamcorper dolor.",
       "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
   };
-  LogStringEvents(kHourId, kNumEventCodes, kTestStrings, procedure.get(), &aggregate);
+  LogStringEvents(kHourId, kNumEventCodes, kTestStrings, system_profile_hash, procedure.get(),
+                  &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
-  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).by_event_code_size(), kNumEventCodes);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
+  const SystemProfileAggregate& system_profile_agg =
+      aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+  EXPECT_EQ(system_profile_agg.system_profile_hash(), system_profile_hash);
+  ASSERT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
 }
 
 TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
@@ -63,6 +69,7 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
   const uint32_t kEndHourId = 11;
+  const uint64_t system_profile_hash = 111111ULL;
   const std::vector<std::string> kTestStrings = {
       "Nunc dictum justo ac arcu.",
       "Suspendisse ullamcorper mi vel pulvinar dictum.",
@@ -71,20 +78,23 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
       "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
   };
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, procedure.get(), &aggregate);
+    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, procedure.get(),
+                    &aggregate);
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> observation_or =
-      GenerateObservation(util::TimeInfo::FromHourId(kEndHourId), procedure.get(), &aggregate);
-  ASSERT_TRUE(observation_or.ok());
-
-  std::unique_ptr<Observation> observation = observation_or.ConsumeValueOrDie();
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), &aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
   // Should only generate for kEndHourId
-  ASSERT_TRUE(observation);
-  ASSERT_EQ(observation->string_histogram().string_histograms_size(), kNumEventCodes);
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
 
-  const StringHistogramObservation& histogram = observation->string_histogram();
+  ASSERT_EQ(observations[0].observation->string_histogram().string_histograms_size(),
+            kNumEventCodes);
+
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
 
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
@@ -100,7 +110,8 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
     }
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId));
+  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId),
+                                   system_profile_hash);
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
 
@@ -111,6 +122,7 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
   const uint32_t kEndHourId = 11;
+  const uint64_t system_profile_hash = 111111ULL;
   // The string_buffer_max is 5, this is too many
   const std::vector<std::string> kTestStrings = {
       "Nunc dictum justo ac arcu.",
@@ -126,24 +138,29 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
       "Pellentesque dictum quam nec lectus sagittis interdum.",
   };
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, procedure.get(), &aggregate);
+    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, procedure.get(),
+                    &aggregate);
   }
 
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> observation_or =
-      GenerateObservation(util::TimeInfo::FromHourId(kEndHourId), procedure.get(), &aggregate);
-  ASSERT_TRUE(observation_or.ok());
-
-  std::unique_ptr<Observation> observation = observation_or.ConsumeValueOrDie();
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), &aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
   // Should only generate for kEndHourId
-  ASSERT_TRUE(observation);
-  ASSERT_EQ(observation->string_histogram().string_histograms_size(), kNumEventCodes);
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
 
-  for (const IndexHistogram& value : observation->string_histogram().string_histograms()) {
+  ASSERT_EQ(observations[0].observation->string_histogram().string_histograms_size(),
+            kNumEventCodes);
+
+  for (const IndexHistogram& value :
+       observations[0].observation->string_histogram().string_histograms()) {
     ASSERT_EQ(value.bucket_counts_size(), 5);
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId));
+  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId),
+                                   system_profile_hash);
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
 

@@ -33,13 +33,12 @@ namespace cobalt::local_aggregation {
 struct AggregateDataToGenerate {
   std::vector<EventCodesAggregateData *> aggregate_data;
   const google::protobuf::RepeatedPtrField<std::string> &string_hashes;
+};
 
-  explicit AggregateDataToGenerate(AggregationPeriodBucket *bucket)
-      : string_hashes(bucket->string_hashes()) {
-    for (EventCodesAggregateData &aggregate : *bucket->mutable_by_event_code()) {
-      aggregate_data.push_back(&aggregate);
-    }
-  }
+// A container for the observation, with the hash of the system profile that it is for.
+struct ObservationAndSystemProfile {
+  uint64_t system_profile_hash;
+  std::unique_ptr<Observation> observation;
 };
 
 // AggregationProcedure is the abstract interface for aggregation logic.
@@ -76,15 +75,23 @@ class AggregationProcedure {
   //
   // |event_record|: The event that needs to be added to the aggregate.
   // |aggregate|: A mutable ReportAggregate object.
-  void UpdateAggregate(const logger::EventRecord &event_record, ReportAggregate *aggregate);
+  // |system_profile_hash|: The hash of the filtered system profile this event is for.
+  // |system_time|: The system time that the event occurred at.
+  void UpdateAggregate(const logger::EventRecord &event_record, ReportAggregate *aggregate,
+                       uint64_t system_profile_hash,
+                       std::chrono::system_clock::time_point system_time);
 
-  // GenerateObservation is the public interface for generating observations. It handles
+  // GenerateObservations is the public interface for generating observations. It handles
   // reading EventCodeAggregates out of the ReportAggregate based on the provided time_info, and
   // passing all that information down to GenerateSingleObservation.
   //
-  // |time_info|: Time period for which this observation should be generated.
+  // |time_info|: Time period for which the observations should be generated.
   // |aggregate|: A mutable reference to a ReportAggregate object.
-  lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateObservation(
+  //
+  // Returns all the generated observations (multiple can be generated for REPORT_ALL reports),
+  // and the system profile hash to use when generating their ObservationMetadata.
+  //
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> GenerateObservations(
       const util::TimeInfo &time_info, ReportAggregate *aggregate);
 
   [[nodiscard]] virtual std::string DebugString() const = 0;
@@ -116,7 +123,8 @@ class AggregationProcedure {
   // observations, they should be deleted. If an hour_id or a day_index is passed to this function,
   // an earlier hour_id or day_index will never be passed and the data associated with that can be
   // deleted.
-  virtual void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo time_info) const;
+  virtual void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo time_info,
+                                     uint64_t system_profile_hash) const;
 
  protected:
   // UpdateAggregateData takes an |event_record| and adds it to the given |aggregate_data|
@@ -164,15 +172,11 @@ class AggregationProcedure {
   ReportDefinition::ReportType report_type() const { return report_type_; }
   MetricDefinition::MetricType metric_type() const { return metric_type_; }
 
-  // Returns a pointer to the AggregationPeriodBucket for the current time window (daily or hourly,
-  // depending on the report for which |event_record| was logged). If there was no aggregate
-  // for the time window, an empty one is created and stored by this method.
-  AggregationPeriodBucket *GetAggregationPeriodBucket(const logger::EventRecord &event_record,
-                                                      ReportAggregate *aggregate) const;
-
-  // Accumulates the buckets that need to be checked for observation generation for time_info.
-  std::vector<AggregateDataToGenerate> GetAggregateDataToGenerate(const util::TimeInfo &time_info,
-                                                                  ReportAggregate *aggregate) const;
+  // Accumulates the data that needs to be checked for observation generation for time_info.
+  // The return value is a map from the system_profile_hash, to the data to use to generate the
+  // observation for that system profile.
+  std::map<uint64_t, std::vector<AggregateDataToGenerate>> GetAggregateDataToGenerate(
+      const util::TimeInfo &time_info, ReportAggregate *aggregate) const;
 
   // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
   // for |aggregates|. The |buckets| should be ordered from earliest to latest aggregation period.
@@ -198,7 +202,8 @@ class AggregationProcedure {
   // the event vector is not yet present. Returns a null pointer if |bucket| does not have
   // capacity.
   AggregateData *GetAggregateData(const logger::EventRecord &event_record,
-                                  AggregationPeriodBucket *bucket) const;
+                                  AggregationPeriodBucket *bucket, uint64_t system_profile_hash,
+                                  std::chrono::system_clock::time_point system_time) const;
 
   // Returns the starting TimeInfo to use aggregate data from for this report, when processing the
   // current_time_info.
@@ -207,6 +212,7 @@ class AggregationProcedure {
   OnDeviceAggregationWindow window_;
   MetricDefinition::MetricType metric_type_;
   ReportDefinition::ReportType report_type_;
+  SystemProfileSelectionPolicy system_profile_selection_policy_;
   uint64_t event_vector_buffer_max_;
 };
 

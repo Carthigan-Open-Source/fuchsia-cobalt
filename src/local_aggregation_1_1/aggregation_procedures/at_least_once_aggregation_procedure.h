@@ -25,7 +25,8 @@ class AtLeastOnceAggregationProcedure : public AggregationProcedure {
   [[nodiscard]] bool IsDaily() const override { return true; }
   // Call observation generation more frequently so that data can be sent as soon as possible.
   [[nodiscard]] bool IsExpedited() const override { return is_expedited_; }
-  void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo info) const override;
+  void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo info,
+                             uint64_t system_profile_hash) const override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<AggregateDataToGenerate> &buckets,

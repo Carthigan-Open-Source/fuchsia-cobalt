@@ -75,6 +75,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     validated_clock_->SetAccurate(true);
     metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
+    system_data_.SetVersion("never used");
     metadata_builder_->SnapshotSystemData();
     test_writer_ = std::make_unique<logger::testing::FakeObservationStore>();
     observation_writer_ = std::make_unique<logger::ObservationWriter>(test_writer_.get(), nullptr);
@@ -86,7 +87,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
                         .client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     return std::make_unique<LocalAggregation>(cfg, global_project_context_factory_.get(),
-                                              metadata_builder_.get(), fs(),
+                                              &system_data_, metadata_builder_.get(), fs(),
                                               observation_writer_.get());
   }
 
@@ -102,7 +103,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
 
   void VerifyStoredIntegerObservation(
       int observation_num, lib::ReportIdentifier report, uint32_t day_index,
-      std::vector<int> expected_count,
+      const std::string& system_version, std::vector<int> expected_count,
       std::vector<std::vector<uint32_t>> expected_event_codes = {}) {
     ObservationMetadata* metadata = test_writer_->metadata_received[observation_num].get();
     EXPECT_EQ(metadata->customer_id(), report.customer_id())
@@ -112,6 +113,10 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     EXPECT_EQ(metadata->metric_id(), report.metric_id()) << " for observation: " << observation_num;
     EXPECT_EQ(metadata->report_id(), report.report_id()) << " for observation: " << observation_num;
     EXPECT_EQ(metadata->day_index(), day_index) << " for observation: " << observation_num;
+    EXPECT_EQ(metadata->system_profile().system_version(), system_version)
+        << " for observation: " << observation_num;
+    EXPECT_EQ(metadata->system_profile().product_name(), "")
+        << " for observation: " << observation_num;
     observation_store::StoredObservation* stored_observation =
         test_writer_->messages_received[observation_num].get();
     ASSERT_TRUE(stored_observation->has_unencrypted()) << " for observation: " << observation_num;
@@ -156,7 +161,7 @@ TEST_F(LocalAggregationTest, AddEventWorks) {
   auto record = logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId)
                     .ValueOrDie();
   record->event()->mutable_occurrence_event();
-  aggregation->AddEvent(*record);
+  aggregation->AddEvent(*record, mock_clock_->now());
 
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
                                            kProjectId))
@@ -177,7 +182,7 @@ TEST_F(LocalAggregationTest, DisableWorks) {
   auto record = logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId)
                     .ValueOrDie();
   record->event()->mutable_occurrence_event();
-  aggregation->AddEvent(*record);
+  aggregation->AddEvent(*record, mock_clock_->now());
 
   // Check that the data still isn't present.
   ASSERT_THAT(fs()->ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
@@ -214,10 +219,12 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  record->system_profile()->set_system_version("100");
+  record->system_profile()->set_product_name("should-be-filtered");
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 50 minutes later (1 hour from the previous run) at 8:10PM, aggregation run happens.
   mock_clock_->increment_by(std::chrono::minutes(50));
@@ -229,9 +236,10 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   ASSERT_EQ(test_writer_->num_observations_added(), 2);
   VerifyStoredIntegerObservation(
       0, metric_id.ForReport(kOccurrenceMetricFleetwideOccurrenceCountsReportReportId), day_index,
-      {4});
+      "100", {4});
   VerifyStoredIntegerObservation(
-      1, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, {4});
+      1, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, "100",
+      {4});
 
   // An hour later at 9:10PM, no more events, next aggregation run happens.
   mock_clock_->increment_by(std::chrono::minutes(60));
@@ -242,14 +250,15 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   // Still only the original 2 observations created.
   ASSERT_EQ(test_writer_->num_observations_added(), 2);
 
-  // 45 minutes later, 2 more events occur.
+  // 45 minutes later, 2 more events occur, with a new system version.
   mock_clock_->increment_by(std::chrono::minutes(45));
   now = std::chrono::system_clock::to_time_t(mock_clock_->now());
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  record->system_profile()->set_system_version("101");
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 15 minutes later (1 hour from the previous run) at 10:10PM, aggregation run happens.
   mock_clock_->increment_by(std::chrono::minutes(15));
@@ -261,9 +270,10 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   ASSERT_EQ(test_writer_->num_observations_added(), 4);
   VerifyStoredIntegerObservation(
       2, metric_id.ForReport(kOccurrenceMetricFleetwideOccurrenceCountsReportReportId), day_index,
-      {2});
+      "101", {2});
   VerifyStoredIntegerObservation(
-      3, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, {2});
+      3, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, "101",
+      {2});
 
   // An hour later at 11:10PM, no more events, next aggregation run happens.
   mock_clock_->increment_by(std::chrono::minutes(60));
@@ -284,23 +294,90 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   ASSERT_EQ(test_writer_->num_observations_added(), 10);
   VerifyStoredIntegerObservation(
       4, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport1DayReportId), day_index,
-      {1});
+      "101", {1});
   VerifyStoredIntegerObservation(
       5, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId), day_index,
-      {1});
+      "101", {1});
+  // SELECT_FIRST reports use the first system version, others use the second.
   VerifyStoredIntegerObservation(
       6, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportId),
-      day_index, {1});
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
       7, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportId),
-      day_index, {1});
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
       8, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportId),
-      day_index, {1});
+      day_index, "101", {1});
   VerifyStoredIntegerObservation(
       9,
       metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportId),
-      day_index, {1});
+      day_index, "101", {1});
+
+  // 45 minutes later, 1 more event occurs, again with a new system version.
+  day_index += 1;
+  mock_clock_->increment_by(std::chrono::minutes(45));
+  now = std::chrono::system_clock::to_time_t(mock_clock_->now());
+  record->event()->set_day_index(day_index);
+  record->event()->set_hour_id(
+      cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
+  record->system_profile()->set_system_version("102");
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+
+  // 15 minutes later (1 hour from the previous run) at 1:10AM, aggregation run happens.
+  mock_clock_->increment_by(std::chrono::minutes(15));
+  aggregation->GenerateAggregatedObservations(
+      util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::UTC),
+      util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::LOCAL));
+
+  // 2 new observations created, this time with an incremental count of 1.
+  ASSERT_EQ(test_writer_->num_observations_added(), 12);
+  VerifyStoredIntegerObservation(
+      10, metric_id.ForReport(kOccurrenceMetricFleetwideOccurrenceCountsReportReportId), day_index,
+      "102", {1});
+  VerifyStoredIntegerObservation(
+      11, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, "102",
+      {1});
+
+  // The rest of the day, no more events occur so 22 hourly aggregation runs create no new
+  // observations.
+  for (int i = 1; i <= 22; i++) {
+    mock_clock_->increment_by(std::chrono::minutes(60));
+    aggregation->GenerateAggregatedObservations(
+        util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::UTC),
+        util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::LOCAL));
+    ASSERT_EQ(test_writer_->num_observations_added(), 12);
+  }
+
+  // At 12:10AM (just after midnight UTC), daily event aggregation run happens.
+  mock_clock_->increment_by(std::chrono::minutes(60));
+  aggregation->GenerateAggregatedObservations(
+      util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::UTC),
+      util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::LOCAL));
+
+  // 6 new observations are created, one for each of the UNIQUE_DEVICE_COUNTS reports.
+  ASSERT_EQ(test_writer_->num_observations_added(), 18);
+  VerifyStoredIntegerObservation(
+      12, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport1DayReportId), day_index,
+      "102", {1});
+  VerifyStoredIntegerObservation(
+      13, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId), day_index,
+      "102", {1});
+  // SELECT_FIRST 1-day report uses the new system version.
+  VerifyStoredIntegerObservation(
+      14, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportId),
+      day_index, "102", {1});
+  // SELECT_FIRST 7-day report continues to use the original system version.
+  VerifyStoredIntegerObservation(
+      15, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportId),
+      day_index, "100", {1});
+  VerifyStoredIntegerObservation(
+      16,
+      metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportId),
+      day_index, "102", {1});
+  VerifyStoredIntegerObservation(
+      17,
+      metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportId),
+      day_index, "102", {1});
 
   // The next day, no events occur so all 23 hourly aggregation runs create no new observations.
   for (int i = 1; i <= 23; i++) {
@@ -308,7 +385,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
     aggregation->GenerateAggregatedObservations(
         util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::UTC),
         util::TimeInfo::FromTimePointPrevious(mock_clock_->now(), MetricDefinition::LOCAL));
-    ASSERT_EQ(test_writer_->num_observations_added(), 10);
+    ASSERT_EQ(test_writer_->num_observations_added(), 18);
   }
 
   // Finally, at 12:10AM (just after midnight UTC), daily event aggregation run happens.
@@ -319,18 +396,19 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
 
   // 3 new observations are created for the next day, only for the 7-day window
   // UNIQUE_DEVICE_COUNTS reports.
-  ASSERT_EQ(test_writer_->num_observations_added(), 13);
+  ASSERT_EQ(test_writer_->num_observations_added(), 21);
   day_index += 1;
   VerifyStoredIntegerObservation(
-      10, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId), day_index,
-      {1});
+      18, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId), day_index,
+      "102", {1});
+  // SELECT_FIRST 7-day report continues to use the original system version.
   VerifyStoredIntegerObservation(
-      11, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportId),
-      day_index, {1});
+      19, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportId),
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
-      12,
+      20,
       metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportId),
-      day_index, {1});
+      day_index, "102", {1});
 }
 
 TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
@@ -362,10 +440,11 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  record->system_profile()->set_system_version("100");
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 50 minutes later (1 hour from the previous run) at 8:10PM, aggregation run happens.
   // But errors occur in the writing to the ObservationStore.
@@ -390,9 +469,10 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   ASSERT_EQ(test_writer_->num_observations_added(), 2);
   VerifyStoredIntegerObservation(
       0, metric_id.ForReport(kOccurrenceMetricFleetwideOccurrenceCountsReportReportId), day_index,
-      {4});
+      "100", {4});
   VerifyStoredIntegerObservation(
-      1, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, {4});
+      1, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, "100",
+      {4});
 
   // 45 minutes later, 2 more events occur.
   mock_clock_->increment_by(std::chrono::minutes(45));
@@ -400,8 +480,8 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 15 minutes later (1 hour from the previous run) at 10:10PM, aggregation run happens.
   // But errors occur again in the writing to the ObservationStore.
@@ -419,7 +499,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 30 minutes later at 11:10PM, next aggregation run happens, but still fails.
   mock_clock_->increment_by(std::chrono::minutes(30));
@@ -451,33 +531,35 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   ASSERT_EQ(test_writer_->num_observations_added(), 12);
   VerifyStoredIntegerObservation(
       2, metric_id.ForReport(kOccurrenceMetricFleetwideOccurrenceCountsReportReportId), day_index,
-      {2});
+      "100", {2});
   VerifyStoredIntegerObservation(
       3, metric_id.ForReport(kOccurrenceMetricFleetwideOccurrenceCountsReportReportId), day_index,
-      {1});
+      "100", {1});
   VerifyStoredIntegerObservation(
       4, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport1DayReportId), day_index,
-      {1});
+      "100", {1});
   VerifyStoredIntegerObservation(
       5, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId), day_index,
-      {1});
+      "100", {1});
   VerifyStoredIntegerObservation(
       6, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportId),
-      day_index, {1});
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
       7, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportId),
-      day_index, {1});
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
       8, metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportId),
-      day_index, {1});
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
       9,
       metric_id.ForReport(kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport7DaysReportId),
-      day_index, {1});
+      day_index, "100", {1});
   VerifyStoredIntegerObservation(
-      10, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, {2});
+      10, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, "100",
+      {2});
   VerifyStoredIntegerObservation(
-      11, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, {1});
+      11, metric_id.ForReport(kOccurrenceMetricHourlyDeviceHistogramsReportId), day_index, "100",
+      {1});
 }
 
 TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
@@ -517,10 +599,11 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  record->system_profile()->set_system_version("100");
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 50 minutes later (1 hour from the previous run) at 8:10PM, aggregation run happens.
   system_time += std::chrono::minutes(50);
@@ -531,17 +614,17 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   // 4 observations created, for the expedited UNIQUE_DEVICE_COUNTS reports.
   ASSERT_EQ(test_writer_->num_observations_added(), 4);
   VerifyStoredIntegerObservation(
-      0, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce1DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+      0, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce1DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
   VerifyStoredIntegerObservation(
-      1, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+      1, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
   VerifyStoredIntegerObservation(
-      2, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst1DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+      2, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst1DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
   VerifyStoredIntegerObservation(
-      3, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+      3, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
 
   // An hour later at 9:10PM, no more events, next aggregation run happens.
   system_time += std::chrono::minutes(60);
@@ -560,10 +643,10 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   record->event()->set_day_index(day_index);
   record->event()->set_hour_id(
       cobalt::util::TimeToHourId(now, record->metric()->time_zone_policy()));
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
   record->event()->mutable_occurrence_event()->set_event_code(
       0, ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46);
-  ASSERT_TRUE(aggregation->AddEvent(*record).ok());
+  ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 15 minutes later (1 hour from the previous run) at 10:10PM, aggregation run happens.
   system_time += std::chrono::minutes(15);
@@ -576,11 +659,11 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   // Also, no new observations for event code 45 are created, as they were already sent.
   ASSERT_EQ(test_writer_->num_observations_added(), 6);
   VerifyStoredIntegerObservation(
-      4, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce1DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
+      4, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce1DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
   VerifyStoredIntegerObservation(
-      5, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
+      5, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
 
   // An hour later at 11:10PM, no more events, next aggregation run happens.
   system_time += std::chrono::minutes(60);
@@ -603,12 +686,13 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   ASSERT_EQ(test_writer_->num_observations_added(), 8);
   day_index += 1;
   VerifyStoredIntegerObservation(
-      6, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, {1, 1},
+      6, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, "100",
+      {1, 1},
       {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45},
        {ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
   VerifyStoredIntegerObservation(
-      7, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+      7, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
 
   // The next day, no events occur so all 23 hourly aggregation runs create no new observations.
   for (int i = 1; i <= 23; i++) {
@@ -629,12 +713,13 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   ASSERT_EQ(test_writer_->num_observations_added(), 10);
   day_index += 1;
   VerifyStoredIntegerObservation(
-      8, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, {1, 1},
+      8, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId), day_index, "100",
+      {1, 1},
       {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45},
        {ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
   VerifyStoredIntegerObservation(
-      9, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId), day_index, {1},
-      {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+      9, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId), day_index, "100",
+      {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
 
   // For the next 4 days (3 days of data have been sent above) no more events occur, and the 7-day
   // reports continue to be sent at the start of the day.
@@ -659,12 +744,12 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
     day_index += 1;
     VerifyStoredIntegerObservation(
         10 + 2 * j, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId),
-        day_index, {1, 1},
+        day_index, "100", {1, 1},
         {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45},
          {ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46}});
     VerifyStoredIntegerObservation(
         11 + 2 * j, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId),
-        day_index, {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
+        day_index, "100", {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45}});
   }
 
   // Finally, on the 8th day, and all subsequent days, no observations are created at all.
