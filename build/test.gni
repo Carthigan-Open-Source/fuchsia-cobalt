@@ -8,10 +8,10 @@
 #
 #
 template("test") {
-  forward_variables_from(invoker, [ "visibility" ])
   executable(target_name) {
-    output_dir = "$root_out_dir/tests/cpp"
+    forward_variables_from(invoker, [ "visibility" ])
     forward_variables_from(invoker, "*")
+    output_dir = "$root_out_dir/tests/cpp"
     testonly = true
   }
 }
