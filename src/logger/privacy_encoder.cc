@@ -5,9 +5,9 @@
 #include "src/algorithms/privacy/rappor.h"
 #include "src/algorithms/random/random.h"
 #include "src/lib/client/cpp/buckets_config.h"
-#include "src/lib/statusor/status_macros.h"
 #include "src/logger/event_vector_index.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::logger {
 namespace {

@@ -8,12 +8,12 @@
 
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
-#include "src/lib/statusor/status_macros.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
 #include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::local_aggregation {
 

@@ -5,8 +5,8 @@
 #ifndef COBALT_SRC_LIB_CLEARCUT_CURL_HTTP_CLIENT_H_
 #define COBALT_SRC_LIB_CLEARCUT_CURL_HTTP_CLIENT_H_
 
-#include "src/lib/statusor/statusor.h"
 #include "src/public/lib/http_client.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::lib::clearcut {
 

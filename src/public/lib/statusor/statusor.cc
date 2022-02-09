@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "src/lib/statusor/statusor.h"
+#include "src/public/lib/statusor/statusor.h"
 
 #include "glog/logging.h"
 #include "src/public/lib/status.h"

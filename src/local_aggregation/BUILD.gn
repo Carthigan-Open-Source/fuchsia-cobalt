@@ -48,8 +48,8 @@ source_set("event_aggregator_mgr") {
   ]
 
   deps = [
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/lib/util:status_builder",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
   public_deps = [

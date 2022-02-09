@@ -22,11 +22,11 @@ source_set("clearcut") {
   public_deps = [
     ":clearcut_proto",
     "$cobalt_root/src:logging",
-    "$cobalt_root/src/lib/statusor:statusor",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:sleeper",
     "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/public/lib:http_client",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp",
   ]
 
@@ -70,9 +70,9 @@ source_set("curl_handle") {
   ]
 
   deps = [
-    "$cobalt_root/src/lib/statusor:statusor",
     "$cobalt_root/src/public/lib:http_client",
     "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/curl:libcurl",
   ]
 

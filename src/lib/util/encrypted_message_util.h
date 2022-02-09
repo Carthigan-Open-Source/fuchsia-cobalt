@@ -18,8 +18,8 @@
 #include <vector>
 
 #include "google/protobuf/message_lite.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/pb/encrypted_message.pb.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
 

@@ -10,8 +10,8 @@
 #include <vector>
 
 #include "src/algorithms/privacy/hash.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/public/lib/status.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt {
 

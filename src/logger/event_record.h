@@ -9,13 +9,13 @@
 
 #include <third_party/abseil-cpp/absl/strings/str_cat.h>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/status_builder.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
 #include "src/pb/common.pb.h"
 #include "src/pb/event.pb.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::logger {

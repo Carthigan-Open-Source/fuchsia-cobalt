@@ -7,12 +7,12 @@
 #include <tuple>
 
 #include "src/lib/client/cpp/buckets_config.h"
-#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/encoder.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

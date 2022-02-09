@@ -7,7 +7,7 @@
 
 #include <google/protobuf/repeated_field.h>
 
-#include "src/lib/statusor/statusor.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::logger {

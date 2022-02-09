@@ -8,8 +8,8 @@
 #include <set>
 #include <vector>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::local_aggregation {
 

@@ -11,7 +11,6 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/hash.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
@@ -19,6 +18,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/system_data/fake_system_data.h"
 

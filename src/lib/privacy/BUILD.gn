@@ -18,9 +18,9 @@ source_set("private_index_decoding") {
 
   public_deps = [
     "$cobalt_root/src/algorithms/privacy:numeric_encoding",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/logger:event_vector_index",
     "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "//third_party/protobuf:protobuf_lite",
   ]

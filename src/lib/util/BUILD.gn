@@ -54,8 +54,8 @@ source_set("encrypted_message_util") {
 
   deps = [
     "$cobalt_root/src/lib/crypto_util",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp/absl/strings",
   ]
 
@@ -117,8 +117,8 @@ static_library("file_util") {
     ":named_type",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/crypto_util",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp/absl/strings",
   ]
   visibility += [ "//src/cobalt/bin/app:lib" ]
@@ -204,7 +204,7 @@ source_set("file_system") {
   configs += [ "$cobalt_root:cobalt_config" ]
   public_deps = [
     ":proto_serialization",
-    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp/absl/strings",
   ]
 }
@@ -228,9 +228,9 @@ static_library("consistent_proto_store") {
   deps = [
     ":proto_serialization",
     "$cobalt_root/src:logging",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/lib/util:posix_file_system",
     "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp/absl/strings",
   ]
   public_deps = [ "//third_party/protobuf:protobuf_lite" ]

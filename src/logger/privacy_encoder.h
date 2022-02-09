@@ -7,8 +7,8 @@
 
 #include "src/algorithms/privacy/count_min.h"
 #include "src/algorithms/random/random.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

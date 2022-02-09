@@ -13,7 +13,7 @@
 
 #include <google/protobuf/io/zero_copy_stream.h>
 
-#include "src/lib/statusor/statusor.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
 

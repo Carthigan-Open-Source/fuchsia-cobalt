@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include "src/lib/statusor/status_macros.h"
+#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt {
 

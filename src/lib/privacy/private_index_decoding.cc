@@ -1,8 +1,8 @@
 #include "src/lib/privacy/private_index_decoding.h"
 
 #include "src/algorithms/privacy/numeric_encoding.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/logger/event_vector_index.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt {
 namespace {

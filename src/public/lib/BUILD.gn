@@ -1,6 +1,6 @@
 source_set("http_client") {
   sources = [ "http_client.h" ]
-  public_deps = [ "$cobalt_root/src/lib/statusor" ]
+  public_deps = [ "$cobalt_root/src/public/lib/statusor" ]
   deps = [ ":status" ]
 }
 

@@ -77,8 +77,8 @@ source_set("count_min") {
 
   deps = [
     ":hash",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
   ]
 }
 
@@ -88,7 +88,7 @@ source_set("count_min_test") {
 
   deps = [
     ":count_min",
-    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/gflags",
     "//third_party/googletest:gtest",
   ]

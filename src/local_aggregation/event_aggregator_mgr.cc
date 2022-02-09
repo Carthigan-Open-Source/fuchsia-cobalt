@@ -6,11 +6,11 @@
 
 #include <memory>
 
-#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/status_builder.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/window_size.pb.h"
 
 namespace cobalt::local_aggregation {

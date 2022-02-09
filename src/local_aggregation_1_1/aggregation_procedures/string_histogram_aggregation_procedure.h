@@ -5,8 +5,8 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_STRING_HISTOGRAM_AGGREGATION_PROCEDURE_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_STRING_HISTOGRAM_AGGREGATION_PROCEDURE_H_
 
-#include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/hourly_aggregation_procedure.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {

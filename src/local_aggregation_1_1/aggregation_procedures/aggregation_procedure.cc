@@ -6,8 +6,6 @@
 
 #include <memory>
 
-#include "src/lib/statusor/status_macros.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/count_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/integer_histogram_aggregation_procedure.h"
@@ -19,6 +17,8 @@
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/event_vector_index.h"
 #include "src/logging.h"
+#include "src/public/lib/statusor/status_macros.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

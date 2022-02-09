@@ -11,7 +11,6 @@
 #include <string>
 #include <thread>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/protected_fields.h"
@@ -23,6 +22,7 @@
 #include "src/pb/common.pb.h"
 #include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/cobalt_registry.pb.h"
 
 namespace cobalt::local_aggregation {

@@ -6,9 +6,9 @@
 
 #include <string>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/named_type.h"
 #include "src/lib/util/status_builder.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
 

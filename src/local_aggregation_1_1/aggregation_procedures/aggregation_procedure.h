@@ -10,7 +10,6 @@
 #include <string>
 #include <vector>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/status_builder.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
@@ -18,6 +17,7 @@
 #include "src/logging.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/aggregation_window.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"

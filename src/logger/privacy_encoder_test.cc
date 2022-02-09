@@ -6,10 +6,10 @@
 
 #include "src/algorithms/privacy/count_min.h"
 #include "src/algorithms/random/test_secure_random.h"
-#include "src/lib/statusor/status_macros.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/hash.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/status_macros.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

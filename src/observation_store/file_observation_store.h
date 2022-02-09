@@ -14,13 +14,13 @@
 #include <vector>
 
 #include "google/protobuf/io/zero_copy_stream.h"
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics.h"
 #include "src/observation_store/envelope_maker.h"
 #include "src/observation_store/observation_store.h"
 #include "src/public/diagnostics_interface.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.h"
 
 namespace cobalt::observation_store {

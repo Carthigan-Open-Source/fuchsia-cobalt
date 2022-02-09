@@ -8,10 +8,10 @@
 #include <string>
 
 #include "google/protobuf/repeated_field.h"
-#include "src/lib/statusor/status_macros.h"
 #include "src/logger/event_loggers.h"
 #include "src/logger/event_record.h"
 #include "src/logging.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

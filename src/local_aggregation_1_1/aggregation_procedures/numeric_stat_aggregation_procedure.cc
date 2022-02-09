@@ -8,10 +8,10 @@
 #include <limits>
 #include <memory>
 
-#include "src/lib/statusor/status_macros.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 

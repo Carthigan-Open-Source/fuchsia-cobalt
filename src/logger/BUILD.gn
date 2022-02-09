@@ -54,7 +54,7 @@ source_set("project_context") {
   ]
   public_deps = [
     "$cobalt_root/src:logging",
-    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "$cobalt_root/src/registry:project_configs",
   ]
@@ -452,7 +452,7 @@ source_set("event_vector_index") {
   ]
 
   public_deps = [
-    "$cobalt_root/src/lib/statusor",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
 }
@@ -481,8 +481,8 @@ source_set("privacy_encoder") {
     "$cobalt_root/src/algorithms/privacy:rappor",
     "$cobalt_root/src/algorithms/random:random",
     "$cobalt_root/src/lib/client/cpp:buckets_config",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/pb",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
 }
@@ -496,8 +496,8 @@ source_set("privacy_encoder_test") {
     ":privacy_encoder",
     "$cobalt_root/src/algorithms/privacy:count_min",
     "$cobalt_root/src/algorithms/random:test_secure_random",
-    "$cobalt_root/src/lib/statusor",
     "$cobalt_root/src/lib/util:hash",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "//third_party/googletest:gtest",
   ]

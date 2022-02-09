@@ -8,8 +8,8 @@
 #include <future>
 #include <map>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/public/lib/status.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::lib {
 

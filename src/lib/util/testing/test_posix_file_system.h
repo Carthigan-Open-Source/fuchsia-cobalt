@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/posix_file_system.h"
+#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::util::testing {
 

@@ -4,8 +4,8 @@
 
 #include "src/logger/event_vector_index.h"
 
-#include "src/lib/statusor/status_macros.h"
-#include "src/lib/statusor/statusor.h"
+#include "src/public/lib/statusor/status_macros.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::logger {
 

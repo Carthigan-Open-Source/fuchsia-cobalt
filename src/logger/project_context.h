@@ -12,9 +12,9 @@
 
 #include <google/protobuf/repeated_field.h>
 
-#include "src/lib/statusor/statusor.h"
 #include "src/lib/util/status_builder.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/project.pb.h"
