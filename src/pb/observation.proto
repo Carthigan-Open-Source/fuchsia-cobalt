@@ -146,7 +146,9 @@ message IndexHistogramObservation {
 // mapping string hashes to indices and one or more pairs of event vectors
 // and lists of bucket counts.
 //
-// This type of observation is used only with the STRING_COUNTS report type.
+// This type of observation is used for the following report types:
+// STRING_COUNTS
+// UNIQUE_DEVICE_STRING_COUNTS
 message StringHistogramObservation {
   // List of hashes of strings (hashed using Farmhash Fingerprint128).
   // The string that hashes to the bytes value in the ith position in

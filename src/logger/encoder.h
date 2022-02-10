@@ -33,9 +33,14 @@ using HistogramPtr = std::unique_ptr<google::protobuf::RepeatedPtrField<Histogra
 // custom event.
 using EventValuesPtr = std::unique_ptr<google::protobuf::Map<std::string, CustomDimensionValue>>;
 
-// An Encoder is used for creating Observations, including applying any
-// privacy-preserving encodings that may be employed. An Observation
-// is the unit of encoded data that is sent from a client device to the Shuffler
+// A vector of event codes that the data corresponds to.
+using EventCodes = std::vector<uint32_t>;
+
+// Histogram vector of (index, count) pairs.
+using Histogram = std::vector<std::tuple<uint32_t, int64_t>>;
+
+// An Encoder is used for creating Observations. An Observation is the
+// unit of encoded data that is sent from a client device to the Shuffler
 // and ultimately to the Analyzer.
 //
 // Observations are derived from Events. Events are the raw data directly
@@ -54,46 +59,11 @@ using EventValuesPtr = std::unique_ptr<google::protobuf::Map<std::string, Custom
 // definition indicates whether the Observation should be an immediate or
 // locally aggregated Observation and how the Observation should be encoded.
 //
-// An Observation is always tagged with a day_index indicating the day on
-// which the Observation was encoded. For immediate Observations this will
-// be the same as the day the corresponding Event was logged. For
-// locally-aggregated Observations this will be the day the aggregation was
-// completed.
-//
-// An Observation is always associated with an instance of ObservationMetadata
-// that contains the metric_id, report_id and day_index, among other data.
-//
 // There will usually be a singleton instance of Encoder on a client device.
 // The Encoder interface is not exposed directly to Cobalt users. Instead it
 // is used by the Logger implementation in order to encode immediate
 // Observations and it is used by the Local Aggregator to encode
 // locally-aggregated Observations.
-//
-// All of the Encode*() methods take the same first three parameters:
-// (1) |metric| A MetricRef that provides the names and IDs of the customer,
-//     project and metric associated with the Observation being encoded.
-//     Note that the methods of this class do not see the MetricDefinition
-//     itself and have no knowledge of the different Metric types or their
-//     meanings. In particular no validation against the MetricDefintion or type
-//     is performed by this class. If any such validation is needed it must be
-//     performed by the caller prior to invoking the Encode*() methods of this
-//     class.
-// (2) |report| A pointer to the definition of the Report associated with the
-//     Observation being encoded. The ReportDefinition may carry fields
-//     particular to the encoding to be performed. The following
-//     ReportDefinition fields are always required to be populated: |name|,
-//     |id|, |system_profile_field|. Additionaly, each Encode*() method may
-//     require other fields of ReportDefinition to be populated. This will be
-//     specified in the comments for each Encode*() method.
-// (3) |day_index| The day associated with the Observation being encoded.
-//
-// Historical note: This Encoder class is in the |logger| package and was
-// created as part of Cobalt 1.0. There is also an older class named "Encoder"
-// in the |encoder| package that was created as part of Cobalt 0.1. In Cobalt
-// 0.1 there were only immediate Observations, there was no Logger class, and
-// the older Encoder class played the role of both the newer Logger and the
-// newer Encoder. During the transition from Cobalt 0.1 to Cobalt 1.0
-// code in the logger package may reference code in the older encoder package.
 class Encoder {
  public:
   // Constructor
@@ -105,8 +75,41 @@ class Encoder {
   //     metadata_builder.
   Encoder(system_data::ClientSecret client_secret, MetadataBuilder* metadata_builder);
 
-  // The output of the Encode*() methods is a triple consisting of a status
-  // and, if the status is kOK, a new observation and its metadata. The
+  //////////////////////////////////////////////////////////////////////////////////////////////////
+  //
+  // Cobalt 1.0 Encoding methods.
+  //
+  // An Observation is always tagged with a day_index indicating the day on
+  // which the Observation was encoded. For immediate Observations this will
+  // be the same as the day the corresponding Event was logged. For
+  // locally-aggregated Observations this will be the day the aggregation was
+  // completed.
+  //
+  // An Observation is always associated with an instance of ObservationMetadata
+  // that contains the metric_id, report_id and day_index, among other data.
+  //
+  // All of the Encode*() methods take the same first three parameters:
+  // (1) |metric| A MetricRef that provides the names and IDs of the customer,
+  //     project and metric associated with the Observation being encoded.
+  //     Note that the methods of this class do not see the MetricDefinition
+  //     itself and have no knowledge of the different Metric types or their
+  //     meanings. In particular no validation against the MetricDefinition or type
+  //     is performed by this class. If any such validation is needed it must be
+  //     performed by the caller prior to invoking the Encode*() methods of this
+  //     class.
+  // (2) |report| A pointer to the definition of the Report associated with the
+  //     Observation being encoded. The ReportDefinition may carry fields
+  //     particular to the encoding to be performed. The following
+  //     ReportDefinition fields are always required to be populated: |name|,
+  //     |id|, |system_profile_field|. Additionally, each Encode*() method may
+  //     require other fields of ReportDefinition to be populated. This will be
+  //     specified in the comments for each Encode*() method.
+  // (3) |day_index| The day associated with the Observation being encoded.
+  //
+  //////////////////////////////////////////////////////////////////////////////////////////////////
+
+  // The output of the Cobalt 1.0 Encode*() methods is a triple consisting of a
+  // status and, if the status is kOK, a new observation and its metadata. The
   // observation will have been assigned a new quasi-unique |random_id|.
   struct Result {
     Status status;
@@ -318,9 +321,12 @@ class Encoder {
   // day_index: The day index associated with the Observation being encoded.
   Result EncodeReportParticipationObservation(MetricRef metric, const ReportDefinition* report,
                                               uint32_t day_index) const;
+
   //////////////////////////////////////////////////////////////////////////////////////////////////
   //
-  // Cobalt 1.1
+  // Cobalt 1.1 Encoding methods.
+  //
+  // All Cobalt 1.1 Observations are locally aggregated.
   //
   //////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -340,6 +346,7 @@ class Encoder {
       const std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>>& data);
 
   // Encodes an Observation of type IndexHistogramObservation.
+  //
   // data: A vector of (event_codes, histogram vector of (index, count)) pairs that will be used to
   // encode the Observation.
   [[nodiscard]] static lib::statusor::StatusOr<std::unique_ptr<Observation>>
@@ -347,11 +354,15 @@ class Encoder {
       const std::vector<
           std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>>& data);
 
+  // Encodes an Observation of type StringHistogramObservation.
+  //
+  // hashes: Vector of hashes of strings (hashed using Farmhash Fingerprint128).
+  // data: A vector of (event_codes, histogram vector of (index, count)) pairs that will be used to
+  // encode the Observation. The bucket with index i in the histogram contains the count for the
+  // string whose hash is in position i in the hashes vector.
   [[nodiscard]] static lib::statusor::StatusOr<std::unique_ptr<Observation>>
-  EncodeStringHistogramObservation(
-      const std::vector<std::string>& hashes,
-      const std::vector<
-          std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>>& data);
+  EncodeStringHistogramObservation(const std::vector<std::string>& hashes,
+                                   const std::vector<std::tuple<EventCodes, Histogram>>& data);
 
  private:
   // Encodes a BasicRapporObservation for a given |metric|, |report|, and
