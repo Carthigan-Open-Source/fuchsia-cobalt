@@ -39,6 +39,11 @@ void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &e
   aggregate_data->set_count(aggregate_data->count() + occurrence_count);
 }
 
+void CountAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                   const AggregateData &aggregate_data) {
+  merged_aggregate_data->set_count(merged_aggregate_data->count() + aggregate_data.count());
+}
+
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 CountAggregationProcedure::GenerateSingleObservation(
     const std::vector<AggregateDataToGenerate> &buckets,

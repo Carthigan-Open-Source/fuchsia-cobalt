@@ -20,6 +20,9 @@ class SumAndCountAggregationProcedure : public HourlyAggregationProcedure {
   void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
                            AggregationPeriodBucket *bucket) override;
 
+  void MergeAggregateData(AggregateData *merged_aggregate_data,
+                          const AggregateData &aggregate_data) override;
+
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(
       const AggregateDataToGenerate &bucket) override;
 

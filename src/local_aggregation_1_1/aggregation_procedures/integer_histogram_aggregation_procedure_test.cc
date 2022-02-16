@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "src/local_aggregation_1_1/aggregation_procedures/integer_histogram_aggregation_procedure.h"
+
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
@@ -47,6 +49,12 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
                                  util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
     }
   }
+
+  std::unique_ptr<IntegerHistogramAggregationProcedure> GetProcedure(uint32_t metric_id,
+                                                                     int report_index) {
+    return std::make_unique<IntegerHistogramAggregationProcedure>(
+        GetMetricDef(metric_id), GetReportDef(metric_id, report_index));
+  }
 };
 
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
@@ -59,7 +67,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kHourId = 1;
-  const uint64_t system_profile_hash = 1867ULL;
+  const uint64_t system_profile_hash = uint64_t{1867};
   LogIntegerEvents(kHourId, kNumEventCodes, system_profile_hash, procedure.get(), &aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
@@ -80,7 +88,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHist
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kHourId = 1;
-  const uint64_t system_profile_hash = 1867ULL;
+  const uint64_t system_profile_hash = uint64_t{1867};
   LogIntegerHistogramEvents(kHourId, kNumEventCodes, {{1, 10}, {2, 100}, {3, 50}},
                             system_profile_hash, procedure.get(), &aggregate);
 
@@ -90,6 +98,73 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHist
       aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
   EXPECT_EQ(system_profile_agg.system_profile_hash(), system_profile_hash);
   EXPECT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
+}
+
+TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataBothSet) {
+  AggregateData data;
+  data.mutable_integer_histogram()->mutable_histogram()->insert({0, 10});
+  data.mutable_integer_histogram()->mutable_histogram()->insert({1, 20});
+  AggregateData merged_data;
+  merged_data.mutable_integer_histogram()->mutable_histogram()->insert({1, 30});
+  merged_data.mutable_integer_histogram()->mutable_histogram()->insert({2, 40});
+
+  std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 3);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(0));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(0), 10);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(1));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(1), 50);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(2));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(2), 40);
+}
+
+TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataNeitherSet) {
+  AggregateData data;
+  AggregateData merged_data;
+
+  std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_FALSE(merged_data.has_integer_histogram());
+  EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 0);
+}
+
+TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataFromSet) {
+  AggregateData data;
+  data.mutable_integer_histogram()->mutable_histogram()->insert({0, 10});
+  data.mutable_integer_histogram()->mutable_histogram()->insert({1, 20});
+  AggregateData merged_data;
+
+  std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 2);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(0));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(0), 10);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(1));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(1), 20);
+}
+
+TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
+  AggregateData data;
+  AggregateData merged_data;
+  merged_data.mutable_integer_histogram()->mutable_histogram()->insert({1, 30});
+  merged_data.mutable_integer_histogram()->mutable_histogram()->insert({2, 40});
+
+  std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 2);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(1));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(1), 30);
+  ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(2));
+  EXPECT_EQ(merged_data.integer_histogram().histogram().at(2), 40);
 }
 
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger) {
@@ -102,7 +177,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 1867ULL;
+  const uint64_t system_profile_hash = uint64_t{1867};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     LogIntegerEvents(hour_id, kNumEventCodes, system_profile_hash, procedure.get(), &aggregate);
   }
@@ -139,7 +214,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 1867ULL;
+  const uint64_t system_profile_hash = uint64_t{1867};
   const std::map<uint32_t, uint64_t> kLoggedHistogram = {{1, 10}, {2, 100}, {3, 50}};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     LogIntegerHistogramEvents(hour_id, kNumEventCodes, kLoggedHistogram, system_profile_hash,

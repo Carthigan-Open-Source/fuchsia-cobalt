@@ -193,6 +193,10 @@ class LocalAggregateStorage {
                                       const ReportDefinition &report_def,
                                       const MetadataBuilder *metadata_builder);
 
+  static bool MigrateReportAllData(AggregationPeriodBucket &bucket,
+                                   const MetricDefinition &metric_definition,
+                                   const ReportDefinition &report_def);
+
   const int64_t per_project_reserved_bytes_;
   struct ByteTracking {
     // The total number of bytes used across all projects.

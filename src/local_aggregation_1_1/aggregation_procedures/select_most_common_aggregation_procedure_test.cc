@@ -23,7 +23,8 @@ class SelectMostCommonAggregationProcedureTest : public testing::TestAggregation
     return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).ValueOrDie();
   }
 
-  std::unique_ptr<AggregationProcedure> GetProcedure(uint32_t metric_id, int report_index) {
+  std::unique_ptr<SelectMostCommonAggregationProcedure> GetProcedure(uint32_t metric_id,
+                                                                     int report_index) {
     return std::make_unique<SelectMostCommonAggregationProcedure>(
         GetMetricDef(metric_id), GetReportDef(metric_id, report_index));
   }
@@ -37,7 +38,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
   std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  const uint64_t system_profile_hash = 1234568ULL;
+  const uint64_t system_profile_hash = uint64_t{1234568};
   uint32_t kNumEventCodes = 100;
   ASSERT_GE(report.event_vector_buffer_max(), kNumEventCodes);
 
@@ -54,6 +55,58 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
     EXPECT_EQ(system_profile_agg.by_event_code(i).data().count(), i + 1)
         << "Incorrect count for event code " << i + 1;
   }
+}
+
+TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataBothSet) {
+  AggregateData data;
+  data.set_count(100);
+  AggregateData merged_data;
+  merged_data.set_count(121);
+
+  std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 221);
+}
+
+TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataNeitherSet) {
+  AggregateData data;
+  AggregateData merged_data;
+
+  std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 0);
+}
+
+TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataFromSet) {
+  AggregateData data;
+  data.set_count(100);
+  AggregateData merged_data;
+
+  std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 100);
+}
+
+TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataToSet) {
+  AggregateData data;
+  AggregateData merged_data;
+  merged_data.set_count(121);
+
+  std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 121);
 }
 
 TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNoEvents) {
@@ -83,7 +136,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
-  const uint64_t system_profile_hash = 1234568ULL;
+  const uint64_t system_profile_hash = uint64_t{1234568};
 
   const uint32_t kNumEventCodes = 100;
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
@@ -122,7 +175,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
-  const uint64_t system_profile_hash = 1234568ULL;
+  const uint64_t system_profile_hash = uint64_t{1234568};
 
   const uint32_t kNumEventCodes = 7;
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);

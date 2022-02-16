@@ -8,10 +8,12 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
+#include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/delayed_local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/immediate_local_aggregate_storage.h"
 #include "src/logging.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::local_aggregation {
 
@@ -76,6 +78,40 @@ void LocalAggregateStorage::MigrateAggregationPeriodBucket(
   StoreFilteredSystemProfile(system_profile_hash, filtered_system_profile);
 }
 
+bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket,
+                                                 const MetricDefinition& metric_definition,
+                                                 const ReportDefinition& report_def) {
+  lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> procedure_or =
+      AggregationProcedure::Get(metric_definition, report_def);
+  if (!procedure_or.ok()) {
+    LOG(ERROR) << "Failed to create aggregation procedure to migrate REPORT_ALL data for report "
+               << metric_definition.id() << "-" << report_def.id() << ": " << procedure_or.status();
+    return false;
+  }
+  std::unique_ptr<AggregationProcedure> procedure = procedure_or.ConsumeValueOrDie();
+  if (procedure == nullptr) {
+    // This is a non cobalt 1.1 report type, should be silently ignored.
+    return false;
+  }
+
+  google::protobuf::RepeatedPtrField<SystemProfileAggregate>* system_profile_aggregates =
+      bucket.mutable_system_profile_aggregates();
+  auto system_profile_aggregates_it = system_profile_aggregates->begin();
+
+  // Merge all the other aggregates into the first entry.
+  SystemProfileAggregate& merged_system_profile_aggregate = *system_profile_aggregates_it;
+
+  ++system_profile_aggregates_it;
+  while (system_profile_aggregates_it != system_profile_aggregates->end()) {
+    procedure->MergeSystemProfileAggregates(&merged_system_profile_aggregate,
+                                            *system_profile_aggregates_it);
+
+    // After merging, remove the old aggregate from the repeated field.
+    system_profile_aggregates_it = system_profile_aggregates->erase(system_profile_aggregates_it);
+  }
+  return true;
+}
+
 bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
                                               const MetricDefinition& metric_definition,
                                               const MetadataBuilder* metadata_builder) {
@@ -121,6 +157,15 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
                          "for report: "
                       << report_id << " hour id: " << hour_id;
           }
+          if (report_def->system_profile_selection() != REPORT_ALL &&
+              bucket.system_profile_aggregates_size() > 1) {
+            if (MigrateReportAllData(bucket, metric_definition, *report_def)) {
+              changed = true;
+              LOG(INFO) << "Migrated the previously REPORT_ALL report " << report_id << " to: "
+                        << SystemProfileSelectionPolicy_Name(
+                               report_def->system_profile_selection());
+            }
+          }
         }
         break;
       case ReportAggregate::kDaily:
@@ -133,6 +178,15 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
             LOG(INFO) << "Migrated the local aggregate data to store SystemProfiles "
                          "for report: "
                       << report_id << " day index: " << day_index;
+          }
+          if (report_def->system_profile_selection() != REPORT_ALL &&
+              bucket.system_profile_aggregates_size() > 1) {
+            if (MigrateReportAllData(bucket, metric_definition, *report_def)) {
+              changed = true;
+              LOG(INFO) << "Migrated the previously REPORT_ALL report " << report_id << " to: "
+                        << SystemProfileSelectionPolicy_Name(
+                               report_def->system_profile_selection());
+            }
           }
         }
         break;

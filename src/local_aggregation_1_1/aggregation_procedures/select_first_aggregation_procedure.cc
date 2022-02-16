@@ -23,6 +23,18 @@ void SelectFirstAggregationProcedure::UpdateAggregateData(
   aggregate_data->mutable_at_least_once()->set_at_least_once(true);
 }
 
+void SelectFirstAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                         const AggregateData &aggregate_data) {
+  if (aggregate_data.at_least_once().at_least_once()) {
+    merged_aggregate_data->mutable_at_least_once()->set_at_least_once(true);
+    if (aggregate_data.at_least_once().last_day_index() >
+        merged_aggregate_data->at_least_once().last_day_index()) {
+      merged_aggregate_data->mutable_at_least_once()->set_last_day_index(
+          aggregate_data.at_least_once().last_day_index());
+    }
+  }
+}
+
 std::string SelectFirstAggregationProcedure::DebugString() const { return "SELECT_FIRST"; }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>

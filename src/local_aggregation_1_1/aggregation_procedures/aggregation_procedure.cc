@@ -175,23 +175,30 @@ AggregateData *AggregationProcedure::GetAggregateData(
       system_profile_aggregate->set_last_seen_timestamp(system_timestamp);
     }
 
-    for (EventCodesAggregateData &aggregate_data :
-         *system_profile_aggregate->mutable_by_event_code()) {
-      // Find the event codes that match the event's.
-      if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
-                     event_codes.begin(), event_codes.end())) {
-        return aggregate_data.mutable_data();
-      }
-    }
-    // Event codes were not found, so add them as a new entry.
-    if (system_profile_aggregate->by_event_code_size() < event_vector_buffer_max_) {
-      EventCodesAggregateData *aggregate_data = system_profile_aggregate->add_by_event_code();
-      aggregate_data->mutable_event_codes()->CopyFrom(event_codes);
-      return aggregate_data->mutable_data();
-    }
+    return GetAggregateData(system_profile_aggregate, event_codes);
   }
   // TODO(fxbug.dev/85440): add support for finding or adding the system profile for REPORT_ALL.
 
+  return nullptr;
+}
+
+AggregateData *AggregationProcedure::GetAggregateData(
+    SystemProfileAggregate *system_profile_aggregate,
+    google::protobuf::RepeatedField<uint32_t> event_codes) const {
+  for (EventCodesAggregateData &aggregate_data :
+       *system_profile_aggregate->mutable_by_event_code()) {
+    // Find the event codes that match the event's.
+    if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
+                   event_codes.begin(), event_codes.end())) {
+      return aggregate_data.mutable_data();
+    }
+  }
+  // Event codes were not found, so add them as a new entry.
+  if (system_profile_aggregate->by_event_code_size() < event_vector_buffer_max_) {
+    EventCodesAggregateData *aggregate_data = system_profile_aggregate->add_by_event_code();
+    aggregate_data->mutable_event_codes()->CopyFrom(event_codes);
+    return aggregate_data->mutable_data();
+  }
   return nullptr;
 }
 
@@ -215,6 +222,36 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
           GetAggregateData(event_record, bucket, system_profile_hash, system_time);
       aggregate_data != nullptr) {
     UpdateAggregateData(event_record, aggregate_data, bucket);
+  }
+}
+
+void AggregationProcedure::MergeSystemProfileAggregates(SystemProfileAggregate *merged_aggregate,
+                                                        const SystemProfileAggregate &aggregate) {
+  if (system_profile_selection_policy_ == SELECT_FIRST) {
+    if (aggregate.first_seen_timestamp() < merged_aggregate->first_seen_timestamp()) {
+      merged_aggregate->set_system_profile_hash(aggregate.system_profile_hash());
+      merged_aggregate->set_first_seen_timestamp(aggregate.first_seen_timestamp());
+    }
+    if (aggregate.last_seen_timestamp() > merged_aggregate->last_seen_timestamp()) {
+      merged_aggregate->set_last_seen_timestamp(aggregate.last_seen_timestamp());
+    }
+  } else {  // SELECT_LAST or SELECT_DEFAULT
+    if (aggregate.last_seen_timestamp() >= merged_aggregate->last_seen_timestamp()) {
+      merged_aggregate->set_system_profile_hash(aggregate.system_profile_hash());
+      merged_aggregate->set_last_seen_timestamp(aggregate.last_seen_timestamp());
+    }
+    if (aggregate.first_seen_timestamp() < merged_aggregate->first_seen_timestamp()) {
+      merged_aggregate->set_first_seen_timestamp(aggregate.first_seen_timestamp());
+    }
+  }
+
+  for (const EventCodesAggregateData &aggregate_data : aggregate.by_event_code()) {
+    // Find or create the corresponding AggregateData in the merged system profile aggregate.
+    AggregateData *data = GetAggregateData(merged_aggregate, aggregate_data.event_codes());
+    // nullptr means there is no room in event_vector_buffer_max_ for more event codes.
+    if (data != nullptr) {
+      MergeAggregateData(data, aggregate_data.data());
+    }
   }
 }
 

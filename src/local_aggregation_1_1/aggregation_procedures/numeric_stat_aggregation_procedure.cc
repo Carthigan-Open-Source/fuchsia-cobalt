@@ -94,6 +94,13 @@ void SumNumericStatAggregationProcedure::UpdateAggregateData(
   aggregate_data->set_integer_value(aggregate_data->integer_value() +
                                     event_record.event()->integer_event().value());
 }
+
+void SumNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                            const AggregateData &aggregate_data) {
+  merged_aggregate_data->set_integer_value(merged_aggregate_data->integer_value() +
+                                           aggregate_data.integer_value());
+}
+
 int64_t SumNumericStatAggregationProcedure::CollectValue(
     const std::vector<const AggregateData *> &aggregates) {
   int64_t value = 0;
@@ -113,6 +120,19 @@ void MinNumericStatAggregationProcedure::UpdateAggregateData(
     aggregate_data->set_integer_value(event_record.event()->integer_event().value());
   }
 }
+
+void MinNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                            const AggregateData &aggregate_data) {
+  if (aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
+    if (merged_aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
+      merged_aggregate_data->set_integer_value(
+          std::min(aggregate_data.integer_value(), merged_aggregate_data->integer_value()));
+    } else {
+      merged_aggregate_data->set_integer_value(aggregate_data.integer_value());
+    }
+  }
+}
+
 int64_t MinNumericStatAggregationProcedure::CollectValue(
     const std::vector<const AggregateData *> &aggregates) {
   int64_t value = std::numeric_limits<int64_t>::max();
@@ -132,6 +152,19 @@ void MaxNumericStatAggregationProcedure::UpdateAggregateData(
     aggregate_data->set_integer_value(event_record.event()->integer_event().value());
   }
 }
+
+void MaxNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                            const AggregateData &aggregate_data) {
+  if (aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
+    if (merged_aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
+      merged_aggregate_data->set_integer_value(
+          std::max(aggregate_data.integer_value(), merged_aggregate_data->integer_value()));
+    } else {
+      merged_aggregate_data->set_integer_value(aggregate_data.integer_value());
+    }
+  }
+}
+
 int64_t MaxNumericStatAggregationProcedure::CollectValue(
     const std::vector<const AggregateData *> &aggregates) {
   int64_t value = std::numeric_limits<int64_t>::min();
@@ -148,6 +181,14 @@ void MeanNumericStatAggregationProcedure::UpdateAggregateData(
   sum_and_count->set_sum(sum_and_count->sum() + event_record.event()->integer_event().value());
   sum_and_count->set_count(sum_and_count->count() + 1);
 }
+
+void MeanNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                             const AggregateData &aggregate_data) {
+  SumAndCount *sum_and_count = merged_aggregate_data->mutable_sum_and_count();
+  sum_and_count->set_sum(sum_and_count->sum() + aggregate_data.sum_and_count().sum());
+  sum_and_count->set_count(sum_and_count->count() + aggregate_data.sum_and_count().count());
+}
+
 int64_t MeanNumericStatAggregationProcedure::CollectValue(
     const std::vector<const AggregateData *> &aggregates) {
   int64_t sum = 0;
@@ -164,6 +205,11 @@ void MedianNumericStatAggregationProcedure::UpdateAggregateData(
     AggregationPeriodBucket * /*bucket*/) {
   aggregate_data->mutable_integer_values()->add_value(
       event_record.event()->integer_event().value());
+}
+
+void MedianNumericStatAggregationProcedure::MergeAggregateData(
+    AggregateData *merged_aggregate_data, const AggregateData &aggregate_data) {
+  merged_aggregate_data->mutable_integer_values()->MergeFrom(aggregate_data.integer_values());
 }
 
 namespace {

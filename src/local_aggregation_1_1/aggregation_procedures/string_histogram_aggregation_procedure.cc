@@ -37,6 +37,18 @@ void StringHistogramAggregationProcedure::UpdateAggregateData(
   }
 }
 
+void StringHistogramAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                             const AggregateData &aggregate_data) {
+  // Merge in the aggregate data's mapping of indexes to their count.
+  // This only works correctly if the AggregateData objects are both part of the same
+  // AggregationPeriodBucket, such that their string_index values both refer to the same repeated
+  // string_hashes field in the bucket.
+  for (const auto &[string_index, count] : aggregate_data.string_histogram().histogram()) {
+    (*merged_aggregate_data->mutable_string_histogram()->mutable_histogram())[string_index] +=
+        count;
+  }
+}
+
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 StringHistogramAggregationProcedure::GenerateHourlyObservation(
     const AggregateDataToGenerate &bucket) {

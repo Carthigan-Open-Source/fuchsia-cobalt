@@ -48,8 +48,8 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     current_metric_id_ = metric_id;
     current_report_index_ = report_index;
 
-    const auto& metric = GetMetricDef(current_metric_id_);
-    const auto& report = metric.reports(current_report_index_);
+    const MetricDefinition& metric = GetMetricDef(current_metric_id_);
+    const ReportDefinition& report = metric.reports(current_report_index_);
     current_event_vector_buffer_max_ = report.event_vector_buffer_max();
 
     auto agg_or = AggregationProcedure::Get(metric, report);
@@ -83,7 +83,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
       AggregationProcedure* procedure, ReportAggregate* aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     auto record = MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
-    auto* event = record->event()->mutable_occurrence_event();
+    OccurrenceEvent* event = record->event()->mutable_occurrence_event();
     event->add_event_code(0);
     event->set_count(count);
 
@@ -110,7 +110,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
       AggregationProcedure* procedure, ReportAggregate* aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
-    auto* event = record->event()->mutable_occurrence_event();
+    OccurrenceEvent* event = record->event()->mutable_occurrence_event();
     event->add_event_code(0);
     event->set_count(count);
 

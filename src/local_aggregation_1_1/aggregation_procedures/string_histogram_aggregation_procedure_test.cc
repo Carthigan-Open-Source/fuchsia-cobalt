@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "src/local_aggregation_1_1/aggregation_procedures/string_histogram_aggregation_procedure.h"
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -17,7 +19,7 @@ namespace cobalt::local_aggregation {
 using ::testing::Contains;
 
 class StringHistogramAggregationProcedureTest : public testing::TestAggregationProcedure {
- public:
+ protected:
   void LogStringEvents(uint32_t hour_id, uint32_t num_event_codes,
                        const std::vector<std::string>& strings, uint64_t system_profile_hash,
                        AggregationProcedure* procedure, ReportAggregate* aggregate) {
@@ -34,6 +36,12 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
       }
     }
   }
+
+  std::unique_ptr<StringHistogramAggregationProcedure> GetProcedure(uint32_t metric_id,
+                                                                    int report_index) {
+    return std::make_unique<StringHistogramAggregationProcedure>(
+        GetMetricDef(metric_id), GetReportDef(metric_id, report_index));
+  }
 };
 
 TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
@@ -43,7 +51,7 @@ TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
   const uint32_t kHourId = 1;
-  const uint64_t system_profile_hash = 111111ULL;
+  const uint64_t system_profile_hash = uint64_t{111111};
   const std::vector<std::string> kTestStrings = {
       "Nunc dictum justo ac arcu.",
       "Suspendisse ullamcorper mi vel pulvinar dictum.",
@@ -62,6 +70,73 @@ TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
   ASSERT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
 }
 
+TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataBothSet) {
+  AggregateData data;
+  data.mutable_string_histogram()->mutable_histogram()->insert({0, 10});
+  data.mutable_string_histogram()->mutable_histogram()->insert({1, 20});
+  AggregateData merged_data;
+  merged_data.mutable_string_histogram()->mutable_histogram()->insert({1, 30});
+  merged_data.mutable_string_histogram()->mutable_histogram()->insert({2, 40});
+
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.string_histogram().histogram_size(), 3);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(0));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(0), 10);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(1));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(1), 50);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(2));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(2), 40);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataNeitherSet) {
+  AggregateData data;
+  AggregateData merged_data;
+
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_FALSE(merged_data.has_string_histogram());
+  EXPECT_EQ(merged_data.string_histogram().histogram_size(), 0);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataFromSet) {
+  AggregateData data;
+  data.mutable_string_histogram()->mutable_histogram()->insert({0, 10});
+  data.mutable_string_histogram()->mutable_histogram()->insert({1, 20});
+  AggregateData merged_data;
+
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.string_histogram().histogram_size(), 2);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(0));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(0), 10);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(1));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(1), 20);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
+  AggregateData data;
+  AggregateData merged_data;
+  merged_data.mutable_string_histogram()->mutable_histogram()->insert({1, 30});
+  merged_data.mutable_string_histogram()->mutable_histogram()->insert({2, 40});
+
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.string_histogram().histogram_size(), 2);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(1));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(1), 30);
+  ASSERT_TRUE(merged_data.string_histogram().histogram().contains(2));
+  EXPECT_EQ(merged_data.string_histogram().histogram().at(2), 40);
+}
+
 TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
   std::unique_ptr<AggregationProcedure> procedure =
       GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
@@ -69,7 +144,7 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 111111ULL;
+  const uint64_t system_profile_hash = uint64_t{111111};
   const std::vector<std::string> kTestStrings = {
       "Nunc dictum justo ac arcu.",
       "Suspendisse ullamcorper mi vel pulvinar dictum.",
@@ -122,7 +197,7 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 111111ULL;
+  const uint64_t system_profile_hash = uint64_t{111111};
   // The string_buffer_max is 5, this is too many
   const std::vector<std::string> kTestStrings = {
       "Nunc dictum justo ac arcu.",

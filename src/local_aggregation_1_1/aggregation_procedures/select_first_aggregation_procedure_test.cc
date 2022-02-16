@@ -23,7 +23,8 @@ class SelectFirstAggregationProcedureTest : public testing::TestAggregationProce
     return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).ValueOrDie();
   }
 
-  std::unique_ptr<AggregationProcedure> GetProcedure(uint32_t metric_id, int report_index) {
+  std::unique_ptr<SelectFirstAggregationProcedure> GetProcedure(uint32_t metric_id,
+                                                                int report_index) {
     return std::make_unique<SelectFirstAggregationProcedure>(GetMetricDef(metric_id),
                                                              GetReportDef(metric_id, report_index));
   }
@@ -36,7 +37,7 @@ TEST_F(SelectFirstAggregationProcedureTest, UpdateAggregate1DayReport) {
   std::unique_ptr<AggregationProcedure> procedure = GetProcedure(metric_id, report_index);
 
   const uint32_t kDayIndex = 10000;
-  const uint64_t system_profile_hash = 999ULL;
+  const uint64_t system_profile_hash = uint64_t{999};
   std::unique_ptr<logger::EventRecord> record = GetEventRecord(metric_id);
   record->event()->set_day_index(kDayIndex);
 
@@ -57,6 +58,67 @@ TEST_F(SelectFirstAggregationProcedureTest, UpdateAggregate1DayReport) {
   ASSERT_TRUE(system_profile_agg.by_event_code(0).data().at_least_once().at_least_once());
 }
 
+TEST_F(SelectFirstAggregationProcedureTest, MergeAggregateDataBothSet) {
+  AggregateData data;
+  data.mutable_at_least_once()->set_at_least_once(true);
+  data.mutable_at_least_once()->set_last_day_index(101);
+  AggregateData merged_data;
+  merged_data.mutable_at_least_once()->set_at_least_once(true);
+  merged_data.mutable_at_least_once()->set_last_day_index(100);
+
+  std::unique_ptr<SelectFirstAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_TRUE(merged_data.at_least_once().at_least_once());
+  EXPECT_EQ(merged_data.at_least_once().last_day_index(), 101);
+}
+
+TEST_F(SelectFirstAggregationProcedureTest, MergeAggregateDataNeitherSet) {
+  AggregateData data;
+  AggregateData merged_data;
+
+  std::unique_ptr<SelectFirstAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_FALSE(merged_data.has_at_least_once());
+  EXPECT_FALSE(merged_data.at_least_once().at_least_once());
+  EXPECT_EQ(merged_data.at_least_once().last_day_index(), 0);
+}
+
+TEST_F(SelectFirstAggregationProcedureTest, MergeAggregateDataFromSet) {
+  AggregateData data;
+  data.mutable_at_least_once()->set_at_least_once(true);
+  data.mutable_at_least_once()->set_last_day_index(101);
+  AggregateData merged_data;
+
+  std::unique_ptr<SelectFirstAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_TRUE(merged_data.at_least_once().at_least_once());
+  EXPECT_EQ(merged_data.at_least_once().last_day_index(), 101);
+}
+
+TEST_F(SelectFirstAggregationProcedureTest, MergeAggregateDataToSet) {
+  AggregateData data;
+  AggregateData merged_data;
+  merged_data.mutable_at_least_once()->set_at_least_once(true);
+  merged_data.mutable_at_least_once()->set_last_day_index(100);
+
+  std::unique_ptr<SelectFirstAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId,
+                   kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_TRUE(merged_data.at_least_once().at_least_once());
+  EXPECT_EQ(merged_data.at_least_once().last_day_index(), 100);
+}
+
 TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex;
@@ -65,7 +127,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
-  const uint64_t system_profile_hash = 999ULL;
+  const uint64_t system_profile_hash = uint64_t{999};
 
   const uint32_t kNumEventCodes = 2;
 
@@ -108,7 +170,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReportExpedit
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
-  const uint64_t system_profile_hash = 999ULL;
+  const uint64_t system_profile_hash = uint64_t{999};
 
   const uint32_t kNumEventCodes = 2;
 
@@ -170,7 +232,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
-  const uint64_t system_profile_hash = 999ULL;
+  const uint64_t system_profile_hash = uint64_t{999};
 
   const uint32_t kNumEventCodes = 2;
 
@@ -237,7 +299,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReportExpedi
   const uint32_t kDayIndex = 10000;
   util::TimeInfo time_info;
   time_info.day_index = kDayIndex;
-  const uint64_t system_profile_hash = 999ULL;
+  const uint64_t system_profile_hash = uint64_t{999};
 
   const uint32_t kNumEventCodes = 2;
 

@@ -22,6 +22,9 @@ class CountAggregationProcedure : public AggregationProcedure {
   void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
                            AggregationPeriodBucket * /*bucket*/) override;
 
+  void MergeAggregateData(AggregateData *merged_aggregate_data,
+                          const AggregateData &aggregate_data) override;
+
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<AggregateDataToGenerate> &buckets,
       const std::set<std::vector<uint32_t>> &event_vectors,

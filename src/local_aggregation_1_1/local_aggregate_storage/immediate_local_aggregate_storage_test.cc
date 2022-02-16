@@ -101,7 +101,7 @@ TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
         storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
-    agg.StoreFilteredSystemProfile(12345ULL, SystemProfile());
+    agg.StoreFilteredSystemProfile(uint64_t{12345}, SystemProfile());
     agg.Save();
   }
 
@@ -430,7 +430,7 @@ TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
         storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
     ASSERT_TRUE(agg_or.ok());
     MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
-    agg.StoreFilteredSystemProfile(12345ULL, SystemProfile());
+    agg.StoreFilteredSystemProfile(uint64_t{12345}, SystemProfile());
     agg.Save();
   }
 

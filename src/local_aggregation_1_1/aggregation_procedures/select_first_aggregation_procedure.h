@@ -18,6 +18,10 @@ class SelectFirstAggregationProcedure : public AggregationProcedure {
   void UpdateAggregateData(const logger::EventRecord & /*event_record*/,
                            AggregateData *aggregate_data,
                            AggregationPeriodBucket * /*bucket*/) override;
+
+  void MergeAggregateData(AggregateData *merged_aggregate_data,
+                          const AggregateData &aggregate_data) override;
+
   [[nodiscard]] std::string DebugString() const override;
   [[nodiscard]] bool IsDaily() const override { return true; }
   // Call observation generation more frequently so that data can be sent as soon as possible.

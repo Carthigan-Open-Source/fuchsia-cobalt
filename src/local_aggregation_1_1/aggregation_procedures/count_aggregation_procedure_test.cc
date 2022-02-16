@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "src/local_aggregation_1_1/aggregation_procedures/count_aggregation_procedure.h"
+
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
@@ -12,7 +14,13 @@
 
 namespace cobalt::local_aggregation {
 
-class CountAggregationProcedureTest : public testing::TestAggregationProcedure {};
+class CountAggregationProcedureTest : public testing::TestAggregationProcedure {
+ protected:
+  std::unique_ptr<CountAggregationProcedure> GetProcedure(uint32_t metric_id, int report_index) {
+    return std::make_unique<CountAggregationProcedure>(GetMetricDef(metric_id),
+                                                       GetReportDef(metric_id, report_index));
+  }
+};
 
 TEST_F(CountAggregationProcedureTest, UpdateAggregateWorks) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
@@ -21,7 +29,7 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorks) {
 
   ReportAggregate aggregate;
   const uint32_t kHourId = 1;
-  const uint64_t system_profile_hash = 56789ULL;
+  const uint64_t system_profile_hash = uint64_t{56789};
   const uint32_t kNumEventCodes = 100;
   AddOccurrenceEventsForHour(kNumEventCodes, kHourId, system_profile_hash, procedure.get(),
                              &aggregate);
@@ -45,7 +53,7 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
 
   ReportAggregate aggregate;
   const uint32_t kHourId = 1;
-  const uint64_t system_profile_hash = 56789ULL;
+  const uint64_t system_profile_hash = uint64_t{56789};
   const uint32_t kNumEventCodes = 100;
   AddOccurrenceEventsForHourWithCount(kNumEventCodes, 5, kHourId, system_profile_hash,
                                       procedure.get(), &aggregate);
@@ -62,6 +70,54 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
   }
 }
 
+TEST_F(CountAggregationProcedureTest, MergeAggregateDataBothSet) {
+  AggregateData data;
+  data.set_count(10);
+  AggregateData merged_data;
+  merged_data.set_count(20);
+
+  std::unique_ptr<CountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 30);
+}
+
+TEST_F(CountAggregationProcedureTest, MergeAggregateDataNeitherSet) {
+  AggregateData data;
+  AggregateData merged_data;
+
+  std::unique_ptr<CountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 0);
+}
+
+TEST_F(CountAggregationProcedureTest, MergeAggregateDataFromSet) {
+  AggregateData data;
+  data.set_count(10);
+  AggregateData merged_data;
+
+  std::unique_ptr<CountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 10);
+}
+
+TEST_F(CountAggregationProcedureTest, MergeAggregateDataToSet) {
+  AggregateData data;
+  AggregateData merged_data;
+  merged_data.set_count(20);
+
+  std::unique_ptr<CountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), 20);
+}
+
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex;
@@ -72,7 +128,7 @@ TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 56789ULL;
+  const uint64_t system_profile_hash = uint64_t{56789};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     AddOccurrenceEventsForHour(kNumEventCodes, hour_id, system_profile_hash, procedure.get(),
                                &aggregate);
@@ -109,7 +165,7 @@ TEST_F(CountAggregationProcedureTest, GenerateObservationWorksCountAsInt) {
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(), kNumEventCodes);
 
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 56789ULL;
+  const uint64_t system_profile_hash = uint64_t{56789};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     AddOccurrenceEventsForHour(kNumEventCodes, hour_id, system_profile_hash, procedure.get(),
                                &aggregate);

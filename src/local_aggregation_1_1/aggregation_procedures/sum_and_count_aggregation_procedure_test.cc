@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "src/local_aggregation_1_1/aggregation_procedures/sum_and_count_aggregation_procedure.h"
+
 #include <gtest/gtest.h>
 
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
@@ -11,7 +13,14 @@
 
 namespace cobalt::local_aggregation {
 
-class SumAndCountAggregationProcedureTest : public testing::TestAggregationProcedure {};
+class SumAndCountAggregationProcedureTest : public testing::TestAggregationProcedure {
+ protected:
+  std::unique_ptr<SumAndCountAggregationProcedure> GetProcedure(uint32_t metric_id,
+                                                                int report_index) {
+    return std::make_unique<SumAndCountAggregationProcedure>(GetMetricDef(metric_id),
+                                                             GetReportDef(metric_id, report_index));
+  }
+};
 
 TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
   uint32_t metric_id = kIntegerMetricMetricId;
@@ -24,7 +33,7 @@ TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
 
   const int64_t kValue = 42;
   const uint32_t kHourId = 1;
-  const uint64_t system_profile_hash = 634354ULL;
+  const uint64_t system_profile_hash = uint64_t{634354};
   AddIntegerEvents(kNumEventCodes, kValue, kHourId, system_profile_hash, procedure.get(),
                    &aggregate);
 
@@ -41,6 +50,62 @@ TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
   }
 }
 
+TEST_F(SumAndCountAggregationProcedureTest, MergeAggregateDataBothSet) {
+  AggregateData data;
+  data.mutable_sum_and_count()->set_count(10);
+  data.mutable_sum_and_count()->set_sum(200);
+  AggregateData merged_data;
+  merged_data.mutable_sum_and_count()->set_count(20);
+  merged_data.mutable_sum_and_count()->set_sum(100);
+
+  std::unique_ptr<SumAndCountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.sum_and_count().count(), 30);
+  EXPECT_EQ(merged_data.sum_and_count().sum(), 300);
+}
+
+TEST_F(SumAndCountAggregationProcedureTest, MergeAggregateDataNeitherSet) {
+  AggregateData data;
+  AggregateData merged_data;
+
+  std::unique_ptr<SumAndCountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.sum_and_count().count(), 0);
+  EXPECT_EQ(merged_data.sum_and_count().sum(), 0);
+}
+
+TEST_F(SumAndCountAggregationProcedureTest, MergeAggregateDataFromSet) {
+  AggregateData data;
+  data.mutable_sum_and_count()->set_count(10);
+  data.mutable_sum_and_count()->set_sum(200);
+  AggregateData merged_data;
+
+  std::unique_ptr<SumAndCountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.sum_and_count().count(), 10);
+  EXPECT_EQ(merged_data.sum_and_count().sum(), 200);
+}
+
+TEST_F(SumAndCountAggregationProcedureTest, MergeAggregateDataToSet) {
+  AggregateData data;
+  AggregateData merged_data;
+  merged_data.mutable_sum_and_count()->set_count(20);
+  merged_data.mutable_sum_and_count()->set_sum(100);
+
+  std::unique_ptr<SumAndCountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(&merged_data, data);
+
+  EXPECT_EQ(merged_data.sum_and_count().count(), 20);
+  EXPECT_EQ(merged_data.sum_and_count().sum(), 100);
+}
+
 TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kIntegerMetricMetricId;
   int report_index = kIntegerMetricFleetwideMeansReportReportIndex;
@@ -52,7 +117,7 @@ TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
 
   const int64_t kValue = 42;
   const uint32_t kEndHourId = 11;
-  const uint64_t system_profile_hash = 634354ULL;
+  const uint64_t system_profile_hash = uint64_t{634354};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     AddIntegerEvents(kNumEventCodes, kValue, hour_id, system_profile_hash, procedure.get(),
                      &aggregate);

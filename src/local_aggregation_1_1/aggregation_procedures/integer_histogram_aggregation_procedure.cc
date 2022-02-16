@@ -53,6 +53,13 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
   }
 }
 
+void IntegerHistogramAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                              const AggregateData &aggregate_data) {
+  for (const auto &[index, count] : aggregate_data.integer_histogram().histogram()) {
+    (*merged_aggregate_data->mutable_integer_histogram()->mutable_histogram())[index] += count;
+  }
+}
+
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 IntegerHistogramAggregationProcedure::GenerateHourlyObservation(
     const AggregateDataToGenerate &bucket) {

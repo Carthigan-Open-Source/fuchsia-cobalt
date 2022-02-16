@@ -22,6 +22,11 @@ void SelectMostCommonAggregationProcedure::UpdateAggregateData(
                             event_record.event()->occurrence_event().count());
 }
 
+void SelectMostCommonAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+                                                              const AggregateData &aggregate_data) {
+  merged_aggregate_data->set_count(merged_aggregate_data->count() + aggregate_data.count());
+}
+
 std::string SelectMostCommonAggregationProcedure::DebugString() const {
   return "SELECT_MOST_COMMON";
 }

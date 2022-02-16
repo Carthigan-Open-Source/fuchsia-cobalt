@@ -22,6 +22,13 @@ void SumAndCountAggregationProcedure::UpdateAggregateData(const logger::EventRec
   sum_and_count->set_sum(sum_and_count->sum() + event_record.event()->integer_event().value());
 }
 
+void SumAndCountAggregationProcedure::MergeAggregateData(AggregateData* merged_aggregate_data,
+                                                         const AggregateData& aggregate_data) {
+  SumAndCount* sum_and_count = merged_aggregate_data->mutable_sum_and_count();
+  sum_and_count->set_sum(sum_and_count->sum() + aggregate_data.sum_and_count().sum());
+  sum_and_count->set_count(sum_and_count->count() + aggregate_data.sum_and_count().count());
+}
+
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
 SumAndCountAggregationProcedure::GenerateHourlyObservation(const AggregateDataToGenerate& bucket) {
   std::vector<std::tuple<std::vector<uint32_t>, int64_t, uint32_t>> data;
