@@ -51,6 +51,8 @@ func main() {
 		fail("parse registry", err)
 	}
 
+	config_parser.ExpandDefaults(configs)
+
 	// Unless otherwise specified, validate the registry.
 	if !*skipValidation {
 		if err = config_validator.ValidateProjectConfigs(configs); err != nil {

@@ -478,14 +478,14 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectFirst) {
                       kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportIndex);
 
   uint32_t event_vector_buffer_max = GetEventVectorBufferMax();
-  ASSERT_GE(event_vector_buffer_max, 0u);
+  ASSERT_EQ(event_vector_buffer_max, 1u);
 
   uint32_t kFinalDayIndex = 10000;
   uint32_t kFirstDayIndex = 10000 - 6;
   ReportAggregate aggregate;
 
   uint64_t first_system_profile_hash = uint64_t{213};
-  uint32_t kFirstDayNumEvents = event_vector_buffer_max - 1;
+  uint32_t kFirstDayNumEvents = event_vector_buffer_max;
   AddOccurrenceEventsForDay(kFirstDayNumEvents, kFirstDayIndex, first_system_profile_hash,
                             select_first_aggregation_procedure.get(), &aggregate);
 

@@ -913,6 +913,17 @@ func TestValidateLocalAggregationProcedure(t *testing.T) {
 		t.Errorf("Rejected report with valid local_aggregation_procedure: %v", err)
 	}
 
+	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_FIRST
+	r.EventVectorBufferMax = 1
+	if err := validateLocalAggregationProcedure(m, r); err != nil {
+		t.Errorf("Rejected report with valid event_vector_buffer_max config: %v", err)
+	}
+
+	r.EventVectorBufferMax = 100
+	if err := validateLocalAggregationProcedure(m, r); err == nil {
+		t.Errorf("Accepted report with invalid event_vector_buffer_max config")
+	}
+
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
 	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
 	if err := validateLocalAggregationProcedure(m, r); err == nil {

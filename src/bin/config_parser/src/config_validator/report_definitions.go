@@ -335,6 +335,10 @@ func validateLocalAggregationProcedure(m config.MetricDefinition, r config.Repor
 			return fmt.Errorf("reports of type %v do not support local_aggregation_procedure", r.ReportType)
 		}
 	}
+	if r.LocalAggregationProcedure == config.ReportDefinition_SELECT_FIRST && r.EventVectorBufferMax > 1 {
+		return fmt.Errorf("reports with local_aggregation_procedure: SELECT_FIRST should not set event_vector_buffer_max to a value other than 1 (the default)")
+	}
+
 	return nil
 }
 
