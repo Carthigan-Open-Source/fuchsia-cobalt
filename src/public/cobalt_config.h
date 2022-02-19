@@ -130,8 +130,8 @@ struct StorageQuotas {
   int64_t total_capacity_bytes;
 };
 const StorageQuotas kDefaultStorageQuotas = {
-    .per_project_reserved_bytes = size_t{1024} * 1024,   // Default to 1KiB
-    .total_capacity_bytes = size_t{1024} * 1024 * 1024,  // Default to 1MiB
+    .per_project_reserved_bytes = size_t{1024},   // Default to 1KiB
+    .total_capacity_bytes = size_t{1024} * 1024,  // Default to 1MiB
 };
 
 // These four values are provided to the UploadScheduler of the shipping manager.
