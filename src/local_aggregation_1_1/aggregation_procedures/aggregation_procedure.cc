@@ -177,7 +177,23 @@ AggregateData *AggregationProcedure::GetAggregateData(
 
     return GetAggregateData(system_profile_aggregate, event_codes);
   }
-  // TODO(fxbug.dev/85440): add support for finding or adding the system profile for REPORT_ALL.
+
+  if (system_profile_selection_policy_ == REPORT_ALL) {
+    SystemProfileAggregate *system_profile_aggregate = nullptr;
+    for (SystemProfileAggregate &aggregate : *(bucket->mutable_system_profile_aggregates())) {
+      if (aggregate.system_profile_hash() == system_profile_hash) {
+        system_profile_aggregate = &aggregate;
+      }
+    }
+    if (system_profile_aggregate == nullptr) {
+      system_profile_aggregate = bucket->add_system_profile_aggregates();
+      system_profile_aggregate->set_system_profile_hash(system_profile_hash);
+      system_profile_aggregate->set_first_seen_timestamp(system_timestamp);
+    }
+    system_profile_aggregate->set_last_seen_timestamp(system_timestamp);
+
+    return GetAggregateData(system_profile_aggregate, event_codes);
+  }
 
   return nullptr;
 }
@@ -185,6 +201,8 @@ AggregateData *AggregationProcedure::GetAggregateData(
 AggregateData *AggregationProcedure::GetAggregateData(
     SystemProfileAggregate *system_profile_aggregate,
     google::protobuf::RepeatedField<uint32_t> event_codes) const {
+  CHECK(system_profile_aggregate != nullptr)
+      << "Null SystemProfileAggregate passed to GetAggregateData";
   for (EventCodesAggregateData &aggregate_data :
        *system_profile_aggregate->mutable_by_event_code()) {
     // Find the event codes that match the event's.
@@ -275,42 +293,61 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
 
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
-    // TODO(fxbug.dev/85440): add multiple system profiles to data_to_generate for REPORT_ALL.
-    uint64_t system_profile_hash;
-    uint32_t last_seen_timestamp = 0;
-    uint32_t first_seen_timestamp = UINT32_MAX;
-    std::vector<AggregateDataToGenerate> data_to_generate_for_system_profile;
-    for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
-      if (!aggregate->daily().by_day_index().contains(i)) {
-        continue;
-      }
-      AggregationPeriodBucket *agg = &(*aggregate->mutable_daily()->mutable_by_day_index())[i];
-      AggregateDataToGenerate agg_to_generate = {.string_hashes = agg->string_hashes()};
-      for (SystemProfileAggregate &system_profile_aggregate :
-           *agg->mutable_system_profile_aggregates()) {
-        // For SELECT_FIRST and SELECT_LAST there should only be one SystemProfileAggregate, but
-        // for multi-day reports the correct system profile to use has to be determined from the
-        // multiple AggregationPeriodBuckets for the days in the aggregation window.
-        if ((system_profile_selection_policy_ == SELECT_LAST ||
-             system_profile_selection_policy_ == SELECT_DEFAULT) &&
-            system_profile_aggregate.last_seen_timestamp() >= last_seen_timestamp) {
-          system_profile_hash = system_profile_aggregate.system_profile_hash();
-          last_seen_timestamp = system_profile_aggregate.last_seen_timestamp();
-        } else if (system_profile_selection_policy_ == SELECT_FIRST &&
-                   system_profile_aggregate.first_seen_timestamp() < first_seen_timestamp) {
-          system_profile_hash = system_profile_aggregate.system_profile_hash();
-          first_seen_timestamp = system_profile_aggregate.first_seen_timestamp();
+    if (system_profile_selection_policy_ == SELECT_LAST ||
+        system_profile_selection_policy_ == SELECT_FIRST ||
+        system_profile_selection_policy_ == SELECT_DEFAULT) {
+      uint64_t system_profile_hash;
+      uint32_t last_seen_timestamp = 0;
+      uint32_t first_seen_timestamp = UINT32_MAX;
+      std::vector<AggregateDataToGenerate> data_to_generate_for_system_profile;
+      for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
+        if (!aggregate->daily().by_day_index().contains(i)) {
+          continue;
         }
-        for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
-          agg_to_generate.aggregate_data.push_back(&data);
+        AggregationPeriodBucket *agg = &(*aggregate->mutable_daily()->mutable_by_day_index())[i];
+        AggregateDataToGenerate agg_to_generate = {.string_hashes = agg->string_hashes()};
+        for (SystemProfileAggregate &system_profile_aggregate :
+             *agg->mutable_system_profile_aggregates()) {
+          // For SELECT_FIRST and SELECT_LAST there should only be one SystemProfileAggregate, but
+          // for multi-day reports the correct system profile to use has to be determined from the
+          // multiple AggregationPeriodBuckets for the days in the aggregation window.
+          if ((system_profile_selection_policy_ == SELECT_LAST ||
+               system_profile_selection_policy_ == SELECT_DEFAULT) &&
+              system_profile_aggregate.last_seen_timestamp() >= last_seen_timestamp) {
+            system_profile_hash = system_profile_aggregate.system_profile_hash();
+            last_seen_timestamp = system_profile_aggregate.last_seen_timestamp();
+          } else if (system_profile_selection_policy_ == SELECT_FIRST &&
+                     system_profile_aggregate.first_seen_timestamp() < first_seen_timestamp) {
+            system_profile_hash = system_profile_aggregate.system_profile_hash();
+            first_seen_timestamp = system_profile_aggregate.first_seen_timestamp();
+          }
+          for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
+            agg_to_generate.aggregate_data.push_back(&data);
+          }
+        }
+        if (!agg_to_generate.aggregate_data.empty()) {
+          data_to_generate_for_system_profile.emplace_back(std::move(agg_to_generate));
         }
       }
-      if (!agg_to_generate.aggregate_data.empty()) {
-        data_to_generate_for_system_profile.emplace_back(std::move(agg_to_generate));
+      if (!data_to_generate_for_system_profile.empty()) {
+        data_to_generate[system_profile_hash] = std::move(data_to_generate_for_system_profile);
       }
-    }
-    if (!data_to_generate_for_system_profile.empty()) {
-      data_to_generate[system_profile_hash] = std::move(data_to_generate_for_system_profile);
+    } else if (system_profile_selection_policy_ == REPORT_ALL) {
+      for (uint32_t i = time_info.day_index; i >= start_time_info.day_index; i--) {
+        if (!aggregate->daily().by_day_index().contains(i)) {
+          continue;
+        }
+        AggregationPeriodBucket *agg = &(*aggregate->mutable_daily()->mutable_by_day_index())[i];
+        for (SystemProfileAggregate &system_profile_aggregate :
+             *agg->mutable_system_profile_aggregates()) {
+          AggregateDataToGenerate agg_to_generate = {.string_hashes = agg->string_hashes()};
+          for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
+            agg_to_generate.aggregate_data.push_back(&data);
+          }
+          data_to_generate[system_profile_aggregate.system_profile_hash()].emplace_back(
+              std::move(agg_to_generate));
+        }
+      }
     }
   } else {
     if (aggregate->hourly().by_hour_id().contains(start_time_info.hour_id)) {

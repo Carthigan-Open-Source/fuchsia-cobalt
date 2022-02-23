@@ -13,4 +13,4 @@ metric_definitions:
         local_aggregation_period: WINDOW_1_DAY
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
-        system_profile_field: [CHANNEL]
+        system_profile_field: [SYSTEM_VERSION]

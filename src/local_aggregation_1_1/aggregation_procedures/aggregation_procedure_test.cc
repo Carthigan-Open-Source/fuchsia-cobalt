@@ -141,6 +141,61 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectFirstSystemProfile) 
   }
 }
 
+TEST_F(AggregationProcedureTest, UpdateHourlyAggregateReportAllSystemProfile) {
+  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportAllReportIndex);
+
+  uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
+  ASSERT_GT(event_vector_buffer_max, 0u);
+
+  uint32_t kHourId = 10000;
+  ReportAggregate aggregate;
+
+  int64_t first_event_time = util::HourIdToUnixSeconds(kHourId);
+  uint64_t first_system_profile_hash = uint64_t{213};
+  uint64_t num_events = event_vector_buffer_max + 1;
+  AddOccurrenceEventsForHour(num_events, kHourId, first_system_profile_hash,
+                             count_aggregation_procedure.get(), &aggregate,
+                             util::FromUnixSeconds(first_event_time));
+
+  int64_t second_event_time = first_event_time + 1000;
+  uint64_t second_system_profile_hash = uint64_t{324};
+  AddOccurrenceEventsForHour(num_events, kHourId, second_system_profile_hash,
+                             count_aggregation_procedure.get(), &aggregate,
+                             util::FromUnixSeconds(second_event_time));
+
+  ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 2u);
+
+  {
+    // Check aggregate 1 (first_system_profile_hash)
+    const SystemProfileAggregate& system_profile_agg =
+        aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+    EXPECT_EQ(system_profile_agg.system_profile_hash(), first_system_profile_hash);
+    EXPECT_EQ(system_profile_agg.first_seen_timestamp(), first_event_time);
+    EXPECT_EQ(system_profile_agg.last_seen_timestamp(), first_event_time);
+    ASSERT_EQ(system_profile_agg.by_event_code_size(), event_vector_buffer_max);
+    for (uint32_t i = 0; i < event_vector_buffer_max; ++i) {
+      EXPECT_EQ(system_profile_agg.by_event_code(i).event_codes(0), i + 1);
+      EXPECT_EQ(system_profile_agg.by_event_code(i).data().count(), i + 1);
+    }
+  }
+
+  {
+    // Check aggregate 2 (second_system_profile_hash)
+    const SystemProfileAggregate& system_profile_agg =
+        aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(1);
+    EXPECT_EQ(system_profile_agg.system_profile_hash(), second_system_profile_hash);
+    EXPECT_EQ(system_profile_agg.first_seen_timestamp(), second_event_time);
+    EXPECT_EQ(system_profile_agg.last_seen_timestamp(), second_event_time);
+    ASSERT_EQ(system_profile_agg.by_event_code_size(), event_vector_buffer_max);
+    for (uint32_t i = 0; i < event_vector_buffer_max; ++i) {
+      EXPECT_EQ(system_profile_agg.by_event_code(i).event_codes(0), i + 1);
+      EXPECT_EQ(system_profile_agg.by_event_code(i).data().count(), i + 1);
+    }
+  }
+}
+
 TEST_F(AggregationProcedureTest, UpdateDailyAggregate) {
   std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
       kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
@@ -242,10 +297,62 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectFirst) {
   EXPECT_TRUE(system_profile_agg.by_event_code(0).data().at_least_once().at_least_once());
 }
 
+TEST_F(AggregationProcedureTest, UpdateDailyAggregateReportAll) {
+  std::unique_ptr<AggregationProcedure> select_first_aggregation_procedure = GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex);
+
+  uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
+  ASSERT_GT(event_vector_buffer_max, 0u);
+
+  const uint32_t kDayIndex = 10000;
+  ReportAggregate aggregate;
+  uint32_t kNumEventCodes = 2;
+
+  int64_t first_event_time = util::DayIndexToUnixSeconds(kDayIndex) + 4800;
+  uint64_t first_system_profile_hash = uint64_t{213};
+  // Add events for 2 different event vectors: {1} and {2}.
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, first_system_profile_hash,
+                            select_first_aggregation_procedure.get(), &aggregate,
+                            util::FromUnixSeconds(first_event_time));
+
+  int64_t second_event_time = first_event_time + 7200;
+  uint64_t second_system_profile_hash = uint64_t{324};
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, second_system_profile_hash,
+                            select_first_aggregation_procedure.get(), &aggregate,
+                            util::FromUnixSeconds(second_event_time));
+
+  ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
+  ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(), 2u);
+
+  {
+    // Check aggregate 1 (first_system_profile_hash)
+    const SystemProfileAggregate& system_profile_agg =
+        aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates(0);
+    EXPECT_EQ(system_profile_agg.system_profile_hash(), first_system_profile_hash);
+    EXPECT_EQ(system_profile_agg.first_seen_timestamp(), first_event_time);
+    EXPECT_EQ(system_profile_agg.last_seen_timestamp(), first_event_time);
+    ASSERT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
+    ASSERT_EQ(system_profile_agg.by_event_code(0).event_codes(0), 1);
+    EXPECT_TRUE(system_profile_agg.by_event_code(0).data().at_least_once().at_least_once());
+  }
+
+  {
+    // Check aggregate 2 (second_system_profile_hash)
+    const SystemProfileAggregate& system_profile_agg =
+        aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates(1);
+    EXPECT_EQ(system_profile_agg.system_profile_hash(), second_system_profile_hash);
+    EXPECT_EQ(system_profile_agg.first_seen_timestamp(), second_event_time);
+    EXPECT_EQ(system_profile_agg.last_seen_timestamp(), second_event_time);
+    ASSERT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
+    ASSERT_EQ(system_profile_agg.by_event_code(0).event_codes(0), 1);
+    EXPECT_TRUE(system_profile_agg.by_event_code(0).data().at_least_once().at_least_once());
+  }
+}
+
 TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
   const MetricDefinition& metric = GetMetricDef(kOccurrenceMetricMetricId);
   ReportDefinition report =
-      metric.reports(kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
+      metric.reports(kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex);
 
   uint64_t event_vector_buffer_max = report.event_vector_buffer_max();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -253,34 +360,23 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
   const uint32_t kDayIndex = 10000;
   ReportAggregate aggregate;
 
-  // Manually create some events for the report as they would be with a REPORT_ALL policy.
-  // TODO(fxbug.dev/87403): use AddOccurrenceEventsForDay once REPORT_ALL is supported.
+  std::unique_ptr<AggregationProcedure> report_all_aggregation_procedure = GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex);
 
   int64_t first_event_time = util::DayIndexToUnixSeconds(kDayIndex) + 4800;
   uint64_t first_system_profile_hash = uint64_t{213};
-  AggregationPeriodBucket& bucket = (*aggregate.mutable_daily()->mutable_by_day_index())[kDayIndex];
-  SystemProfileAggregate* system_profile_aggregate = bucket.add_system_profile_aggregates();
-  system_profile_aggregate->set_system_profile_hash(first_system_profile_hash);
-  system_profile_aggregate->set_first_seen_timestamp(first_event_time);
-  system_profile_aggregate->set_last_seen_timestamp(first_event_time);
-  for (uint32_t i = 1; i <= event_vector_buffer_max / 2; i++) {
-    EventCodesAggregateData* data = system_profile_aggregate->add_by_event_code();
-    data->add_event_codes(i);
-    data->mutable_data()->mutable_at_least_once()->set_at_least_once(true);
-  }
+  AddOccurrenceEventsForDay(event_vector_buffer_max, kDayIndex, first_system_profile_hash,
+                            report_all_aggregation_procedure.get(), &aggregate,
+                            util::FromUnixSeconds(first_event_time));
+  AggregationPeriodBucket& bucket =
+      aggregate.mutable_daily()->mutable_by_day_index()->at(kDayIndex);
+  ASSERT_EQ(bucket.system_profile_aggregates(0).by_event_code_size(), event_vector_buffer_max);
 
   int64_t second_event_time = first_event_time + 7200;
   uint64_t second_system_profile_hash = uint64_t{324};
-  system_profile_aggregate = bucket.add_system_profile_aggregates();
-  system_profile_aggregate->set_system_profile_hash(second_system_profile_hash);
-  system_profile_aggregate->set_first_seen_timestamp(second_event_time);
-  system_profile_aggregate->set_last_seen_timestamp(second_event_time);
-  // Add more event_codes than can be supported in a single aggregate.
-  for (uint32_t i = event_vector_buffer_max / 2; i <= event_vector_buffer_max * 3 / 2; i++) {
-    EventCodesAggregateData* data = system_profile_aggregate->add_by_event_code();
-    data->add_event_codes(i);
-    data->mutable_data()->mutable_at_least_once()->set_at_least_once(true);
-  }
+  AddOccurrenceEventsForDay(event_vector_buffer_max, kDayIndex, second_system_profile_hash,
+                            report_all_aggregation_procedure.get(), &aggregate,
+                            util::FromUnixSeconds(second_event_time));
 
   // Merge the second system profile aggregates into the first one.
   std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
@@ -314,34 +410,25 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   uint32_t kHourId = 10000;
   ReportAggregate aggregate;
 
-  // Manually create some events for the report as they would be with a REPORT_ALL policy.
-  // TODO(fxbug.dev/87403): use AddOccurrenceEventsForHour once REPORT_ALL is supported.
+  std::unique_ptr<AggregationProcedure> report_all_aggregation_procedure = GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportAllReportIndex);
 
   int64_t first_event_time = util::HourIdToUnixSeconds(kHourId);
   uint64_t first_system_profile_hash = uint64_t{213};
-  AggregationPeriodBucket& bucket = (*aggregate.mutable_hourly()->mutable_by_hour_id())[kHourId];
-  SystemProfileAggregate* system_profile_aggregate = bucket.add_system_profile_aggregates();
-  system_profile_aggregate->set_system_profile_hash(first_system_profile_hash);
-  system_profile_aggregate->set_first_seen_timestamp(first_event_time);
-  system_profile_aggregate->set_last_seen_timestamp(first_event_time);
-  for (uint32_t i = 1; i <= event_vector_buffer_max / 2; i++) {
-    EventCodesAggregateData* data = system_profile_aggregate->add_by_event_code();
-    data->add_event_codes(i);
-    data->mutable_data()->set_count(i);
-  }
+  AddOccurrenceEventsForHour(event_vector_buffer_max, kHourId, first_system_profile_hash,
+                             report_all_aggregation_procedure.get(), &aggregate,
+                             util::FromUnixSeconds(first_event_time));
+  AggregationPeriodBucket& bucket = aggregate.mutable_hourly()->mutable_by_hour_id()->at(kHourId);
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1u);
+  ASSERT_EQ(bucket.system_profile_aggregates(0).by_event_code_size(), event_vector_buffer_max);
 
   int64_t second_event_time = first_event_time + 1000;
   uint64_t second_system_profile_hash = uint64_t{324};
-  system_profile_aggregate = bucket.add_system_profile_aggregates();
-  system_profile_aggregate->set_system_profile_hash(second_system_profile_hash);
-  system_profile_aggregate->set_first_seen_timestamp(second_event_time);
-  system_profile_aggregate->set_last_seen_timestamp(second_event_time);
-  // Add more event_codes than can be supported in a single aggregate.
-  for (uint32_t i = event_vector_buffer_max / 2; i <= event_vector_buffer_max * 3 / 2; i++) {
-    EventCodesAggregateData* data = system_profile_aggregate->add_by_event_code();
-    data->add_event_codes(i);
-    data->mutable_data()->set_count(i);
-  }
+  AddOccurrenceEventsForHour(event_vector_buffer_max, kHourId, second_system_profile_hash,
+                             report_all_aggregation_procedure.get(), &aggregate,
+                             util::FromUnixSeconds(second_event_time));
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 2u);
+  ASSERT_EQ(bucket.system_profile_aggregates(1).by_event_code_size(), event_vector_buffer_max);
 
   // Merge the second system profile aggregates into the first one.
   std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
@@ -361,8 +448,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   for (uint32_t i = 0; i < event_vector_buffer_max; ++i) {
     EXPECT_EQ(merged_system_profile_aggregate->by_event_code(i).event_codes(0), i + 1);
     // Middle event code is double due to merge from both system profiles.
-    EXPECT_EQ(merged_system_profile_aggregate->by_event_code(i).data().count(),
-              i + 1 == event_vector_buffer_max / 2 ? 2 * (i + 1) : i + 1);
+    EXPECT_EQ(merged_system_profile_aggregate->by_event_code(i).data().count(), 2 * (i + 1));
   }
 }
 

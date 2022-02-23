@@ -32,3 +32,17 @@ metrics_registry("report_all_test_registry_default_system_profile_selection") {
 
   generate_cc = true
 }
+
+metrics_registry("report_all_test_registry_with_report_all_set") {
+  customer_id = 123
+  project_id = 100
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
+  source = "report_all_test_registry/with_report_all_set.yaml"
+  namespace = "cobalt.report_all_test.with_report_all_set"
+  var_name = "registry_base64"
+
+  generate_cc = true
+}

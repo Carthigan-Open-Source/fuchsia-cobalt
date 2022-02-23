@@ -14,4 +14,4 @@ metric_definitions:
         system_profile_selection: REPORT_ALL
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
-        system_profile_field: [CHANNEL]
+        system_profile_field: [SYSTEM_VERSION]

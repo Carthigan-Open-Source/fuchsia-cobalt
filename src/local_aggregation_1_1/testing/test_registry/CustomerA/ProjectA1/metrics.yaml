@@ -49,6 +49,24 @@ metric_definitions:
         system_profile_field: [OS, SYSTEM_VERSION]
         system_profile_selection: SELECT_FIRST
       - id: 6
+        report_name: "unique_device_counts_report_all_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION, EXPERIMENT_TOKENS]
+        system_profile_selection: REPORT_ALL
+      - id: 7
+        report_name: "unique_device_counts_report_all_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
+      - id: 8
         report_name: "unique_device_counts_select_most_common_report_1_day"
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: SELECT_MOST_COMMON
@@ -57,7 +75,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
         system_profile_selection: SELECT_LAST
-      - id: 7
+      - id: 9
         report_name: "unique_device_counts_select_most_common_report_7_days"
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: SELECT_MOST_COMMON
@@ -66,7 +84,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
         system_profile_selection: SELECT_LAST
-      - id: 8
+      - id: 10
         report_name: "hourly_device_histograms"
         report_type: HOURLY_VALUE_HISTOGRAMS
         privacy_level: NO_ADDED_PRIVACY
@@ -78,6 +96,18 @@ metric_definitions:
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
         system_profile_selection: SELECT_FIRST
+      - id: 11
+        report_name: "hourly_device_histograms_report_all"
+        report_type: HOURLY_VALUE_HISTOGRAMS
+        privacy_level: NO_ADDED_PRIVACY
+        int_buckets:
+          linear:
+            floor: 1
+            num_buckets: 100
+            step_size: 1
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
   - id: 2
     metric_name: "integer_metric"
     metric_type: INTEGER
@@ -301,3 +331,23 @@ metric_definitions:
         expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         system_profile_field: [OS, SYSTEM_VERSION]
+      - id: 5
+        report_name: "report_all_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        expedited_sending: true
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
+      - id: 6
+        report_name: "report_all_7_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        expedited_sending: true
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL

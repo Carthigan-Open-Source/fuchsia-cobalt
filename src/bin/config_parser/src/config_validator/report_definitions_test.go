@@ -974,17 +974,3 @@ func TestValidateExpeditedSending(t *testing.T) {
 		t.Errorf("Rejected report with expedited_sending and valid report type: %v", err)
 	}
 }
-
-func TestValidateReportAll(t *testing.T) {
-	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
-	r := makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
-	r.SystemProfileSelection = config.SystemProfileSelectionPolicy_REPORT_ALL
-	if err := validateReportsAddedInCobalt11(m, r); err == nil {
-		t.Error("Accepted report with system_profile_selection policy REPORT_ALL")
-	}
-	r.SystemProfileSelection = config.SystemProfileSelectionPolicy_SELECT_LAST
-	if err := validateReportsAddedInCobalt11(m, r); err != nil {
-		t.Errorf("Rejected report with system_profile_selection policy SELECT_LAST: %v", err)
-	}
-}
