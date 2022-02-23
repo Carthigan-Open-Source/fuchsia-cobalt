@@ -190,9 +190,9 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
 
     if (!observations.empty()) {
       for (ObservationAndSystemProfile& observation : observations) {
-        CB_ASSIGN_OR_RETURN(const SystemProfile* system_profile,
-                            GetSystemProfile(observation.system_profile_hash, &system_profile_cache,
-                                             aggregate, report));
+        const SystemProfile* system_profile =
+            GetSystemProfile(observation.system_profile_hash, &system_profile_cache, aggregate,
+                             current_filtered_system_profile);
 
         CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> private_observations,
                             privacy_encoder_->MaybeMakePrivateObservations(
@@ -240,24 +240,29 @@ Status ObservationGenerator::WriteObservations(
   return Status::OkStatus();
 }
 
-lib::statusor::StatusOr<const SystemProfile*> ObservationGenerator::GetSystemProfile(
+const SystemProfile* ObservationGenerator::GetSystemProfile(
     uint64_t system_profile_hash, std::map<uint64_t, SystemProfile>* system_profile_cache,
-    const LocalAggregateStorage::MetricAggregateRef& aggregate, const ReportDefinition& report) {
+    const LocalAggregateStorage::MetricAggregateRef& aggregate,
+    const SystemProfile& current_filtered_system_profile) const {
   auto system_profile_cache_it = system_profile_cache->find(system_profile_hash);
   if (system_profile_cache_it != system_profile_cache->end()) {
     return &system_profile_cache_it->second;
   }
-  CB_ASSIGN_OR_RETURN(SystemProfile aggregate_profile,
-                      aggregate.RetrieveFilteredSystemProfile(system_profile_hash));
+  lib::statusor::StatusOr<SystemProfile> aggregate_profile =
+      aggregate.RetrieveFilteredSystemProfile(system_profile_hash);
+  if (!aggregate_profile.ok()) {
+    LOG(ERROR) << "Failed to retrieve system profile from local aggregation, falling back to using "
+                  "current system profile for metric: "
+               << aggregate.DebugString();
+  }
+  SystemProfile system_profile = aggregate_profile.ValueOr(current_filtered_system_profile);
   if (generate_observations_with_current_system_profile_) {
-    SystemProfile current_system_profile;
-    MetadataBuilder::FilteredSystemProfile(report, system_data_->system_profile(),
-                                           &current_system_profile);
-    MergeSystemProfiles(&current_system_profile, aggregate_profile);
+    SystemProfile current_system_profile = current_filtered_system_profile;
+    MergeSystemProfiles(&current_system_profile, system_profile);
 
     system_profile_cache->emplace(system_profile_hash, std::move(current_system_profile));
   } else {
-    system_profile_cache->emplace(system_profile_hash, std::move(aggregate_profile));
+    system_profile_cache->emplace(system_profile_hash, std::move(system_profile));
   }
   return &system_profile_cache->at(system_profile_hash);
 }

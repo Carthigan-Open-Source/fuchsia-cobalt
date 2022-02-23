@@ -88,9 +88,10 @@ class ObservationGenerator {
                            const SystemProfile& system_profile,
                            std::optional<uint64_t> commit_system_profile_hash);
 
-  lib::statusor::StatusOr<const SystemProfile*> GetSystemProfile(
-      uint64_t system_profile_hash, std::map<uint64_t, SystemProfile>* system_profile_cache,
-      const LocalAggregateStorage::MetricAggregateRef& aggregate, const ReportDefinition& report);
+  const SystemProfile* GetSystemProfile(uint64_t system_profile_hash,
+                                        std::map<uint64_t, SystemProfile>* system_profile_cache,
+                                        const LocalAggregateStorage::MetricAggregateRef& aggregate,
+                                        const SystemProfile& current_filtered_system_profile) const;
 
   // Merge any unset fields in |to| with the values in |from|.
   static void MergeSystemProfiles(SystemProfile* to, const SystemProfile& from);

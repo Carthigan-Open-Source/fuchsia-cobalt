@@ -85,6 +85,8 @@ class LocalAggregateStorage {
       return self_->SaveMetricAggregate(metric_);
     }
 
+    [[nodiscard]] std::string DebugString() const { return metric_.ToString(); }
+
    private:
     lib::MetricIdentifier metric_;
 

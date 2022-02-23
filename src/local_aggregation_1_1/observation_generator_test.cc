@@ -638,6 +638,71 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservationsForNoObservation) {
   }
 }
 
+TEST_F(ObservationGeneratorTest, GenerateObservationsFallbackToCurrentSystemProfile) {
+  const uint32_t kDayIndex = starting_time_info_.day_index + 1;
+  SystemProfile system_profile;
+  system_profile.set_os(SystemProfile::ANDROID);
+  system_profile.set_system_version("100");
+  uint64_t system_profile_hash = util::Farmhash64(system_profile.SerializeAsString());
+
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
+    // Use the report that has experiment tokens in the system profile.
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportId];
+    SystemProfileAggregate* system_profile_agg =
+        (*report->mutable_daily()->mutable_by_day_index())[kDayIndex]
+            .add_system_profile_aggregates();
+    system_profile_agg->set_system_profile_hash(system_profile_hash);
+    system_profile_agg->add_by_event_code()
+        ->mutable_data()
+        ->mutable_at_least_once()
+        ->set_at_least_once(true);
+    // Don't store the system_profile.
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::unique_ptr<ObservationMetadata> last_metadata;
+  std::unique_ptr<Observation> last_observation;
+  std::string last_contribution_id;
+  TestObservationStoreWriter test_writer(
+      [&last_metadata, &last_observation, &last_contribution_id](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() ==
+            kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportId) {
+          last_metadata = std::move(metadata);
+          if (observation->has_unencrypted()) {
+            last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
+            last_contribution_id = observation->contribution_id();
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  ConstructObservationGenerator(&observation_writer, std::make_unique<FakePrivacyEncoder>(false));
+
+  GenerateObservationsOnce(TimeInfo::FromDayIndex(kDayIndex), TimeInfo::FromDayIndex(kDayIndex));
+
+  EXPECT_EQ(last_contribution_id.size(), kRandomIdSize);
+  ASSERT_TRUE(last_metadata);
+  EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
+  EXPECT_EQ(last_metadata->day_index(), kDayIndex);
+  // System profile fields were set from the current system profile.
+  EXPECT_NE(last_metadata->system_profile().os(), system_profile.os());
+  EXPECT_NE(last_metadata->system_profile().system_version(), system_profile.system_version());
+  EXPECT_EQ(last_metadata->system_profile().os(), system_data_.system_profile().os());
+  EXPECT_EQ(last_metadata->system_profile().system_version(),
+            system_data_.system_profile().system_version());
+  EXPECT_EQ(last_metadata->system_profile().board_name(), "");
+  ASSERT_TRUE(last_observation);
+  EXPECT_EQ(last_observation->random_id().size(), kRandomIdSize);
+  ASSERT_TRUE(last_observation->has_integer());
+  ASSERT_EQ(last_observation->integer().values_size(), 1);
+  EXPECT_EQ(last_observation->integer().values(0).value(), 1);
+}
+
 TEST_F(ObservationGeneratorTest, GenerateObservationsWithCurrentSystemProfile) {
   const uint32_t kDayIndex = starting_time_info_.day_index + 1;
   SystemProfile system_profile;
