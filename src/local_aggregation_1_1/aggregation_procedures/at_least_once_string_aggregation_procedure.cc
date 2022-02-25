@@ -8,10 +8,10 @@
 #include <set>
 #include <tuple>
 
-#include "src/lib/statusor/status_macros.h"
 #include "src/lib/util/hash.h"
 #include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
+#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::local_aggregation {
 
