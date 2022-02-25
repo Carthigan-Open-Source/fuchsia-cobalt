@@ -33,11 +33,19 @@ TEST_F(AggregationProcedureTest, GetWorks) {
   EXPECT_TRUE(
       sum_and_count_aggregation_procedure->IsValidEventType(Event::TypeCase::kIntegerEvent));
 
-  auto at_least_aggregation_procedure = GetProcedureFor(
+  auto at_least_once_aggregation_procedure = GetProcedureFor(
       kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
-  ASSERT_NE(at_least_aggregation_procedure, nullptr);
-  EXPECT_EQ(at_least_aggregation_procedure->DebugString(), "AT_LEAST_ONCE");
-  EXPECT_TRUE(at_least_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
+  ASSERT_NE(at_least_once_aggregation_procedure, nullptr);
+  EXPECT_EQ(at_least_once_aggregation_procedure->DebugString(), "AT_LEAST_ONCE");
+  EXPECT_TRUE(
+      at_least_once_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
+
+  auto at_least_once_string_aggregation_procedure = GetProcedureFor(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+  ASSERT_NE(at_least_once_string_aggregation_procedure, nullptr);
+  EXPECT_EQ(at_least_once_string_aggregation_procedure->DebugString(), "AT_LEAST_ONCE_STRING");
+  EXPECT_TRUE(
+      at_least_once_string_aggregation_procedure->IsValidEventType(Event::TypeCase::kStringEvent));
 }
 
 TEST_F(AggregationProcedureTest, UpdateHourlyAggregate) {

@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_aggregation_procedure.h"
+#include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_string_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/count_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/integer_histogram_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/numeric_stat_aggregation_procedure.h"
@@ -78,6 +79,8 @@ lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProced
       return {std::make_unique<SumAndCountAggregationProcedure>(metric, report)};
     case ReportDefinition::STRING_COUNTS:
       return {std::make_unique<StringHistogramAggregationProcedure>(metric, report)};
+    case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS:
+      return {std::make_unique<AtLeastOnceStringAggregationProcedure>(metric, report)};
     default:
       // This is a non cobalt 1.1 report type, should be silently ignored.
       return {nullptr};

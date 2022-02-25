@@ -10,6 +10,8 @@ source_set("aggregation_procedures") {
     "aggregation_procedure.h",
     "at_least_once_aggregation_procedure.cc",
     "at_least_once_aggregation_procedure.h",
+    "at_least_once_string_aggregation_procedure.cc",
+    "at_least_once_string_aggregation_procedure.h",
     "count_aggregation_procedure.cc",
     "count_aggregation_procedure.h",
     "hourly_aggregation_procedure.cc",
@@ -51,6 +53,7 @@ source_set("aggregation_procedure_test") {
   sources = [
     "aggregation_procedure_test.cc",
     "at_least_once_aggregation_procedure_test.cc",
+    "at_least_once_string_aggregation_procedure_test.cc",
     "count_aggregation_procedure_test.cc",
     "integer_histogram_aggregation_procedure_test.cc",
     "numeric_stat_aggregation_procedure_test.cc",

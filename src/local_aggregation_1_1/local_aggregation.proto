@@ -158,6 +158,8 @@ message AggregateData {
     IntegerHistogram integer_histogram = 6;
     // Used by STRING_HISTOGRAM
     StringHistogram string_histogram = 7;
+    // Used by AT_LEAST_ONCE_STRING
+    UniqueStrings unique_strings = 9;
   }
 }
 
@@ -203,4 +205,17 @@ message StringHistogram {
   // string_hashes field. The values are how many times a string with that hash
   // occurred in the period.
   map<uint32, sint64> histogram = 2;
+}
+
+// Aggregates all of the unique strings that occurred in the period.
+message UniqueStrings {
+  // A map of the string (identified by its index into the string_hashes field)
+  // to the information about if/when that string has been sent.
+  map<uint32, UniqueString> unique_strings = 1;
+}
+
+message UniqueString {
+  // The last TimeInfo that the string was sent. In practice, always a day
+  // index as only daily report types support expedited sending.
+  uint32 last_day_index = 1;
 }
