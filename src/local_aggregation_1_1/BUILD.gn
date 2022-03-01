@@ -51,8 +51,8 @@ source_set("tests") {
     "aggregation_procedures:tests",
     "local_aggregate_storage",
     "local_aggregate_storage:tests",
-    "testing:report_all_test_registry_default_system_profile_selection",
     "testing:report_all_test_registry_with_report_all_set",
+    "testing:report_all_test_registry_with_select_last_set",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]

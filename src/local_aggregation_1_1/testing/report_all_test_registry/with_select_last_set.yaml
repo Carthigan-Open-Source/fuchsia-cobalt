@@ -11,6 +11,7 @@ metric_definitions:
         report_name: unique_device_counts_1_day_report_all
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
         local_aggregation_period: WINDOW_1_DAY
+        system_profile_selection: SELECT_LAST
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [SYSTEM_VERSION]

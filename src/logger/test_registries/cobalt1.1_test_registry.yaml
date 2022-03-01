@@ -43,9 +43,11 @@ metric_definitions:
     - report_name: "StreamingTime_Aggregation"
       id: 1
       report_type: FLEETWIDE_MEANS
+      system_profile_selection: SELECT_LAST
     - report_name: "StreamingTime_Aggregation_Two"
       id: 2
       report_type: FLEETWIDE_MEANS
+      system_profile_selection: SELECT_LAST
 
 - id: 3
   metric_name: "FileSystemWriteTimes"
@@ -63,6 +65,7 @@ metric_definitions:
     - report_name: "FileSystemWriteTimes_Histogram"
       id: 1
       report_type: FLEETWIDE_HISTOGRAMS
+      system_profile_selection: SELECT_LAST
       int_buckets:
         linear:
           floor: 0
@@ -71,6 +74,7 @@ metric_definitions:
     - report_name: "FileSystemWriteTimes_Histogram_Two"
       id: 2
       report_type: FLEETWIDE_HISTOGRAMS
+      system_profile_selection: SELECT_LAST
       int_buckets:
         linear:
           floor: 0
@@ -88,6 +92,8 @@ metric_definitions:
     - report_name: "Component_Histogram"
       id: 1
       report_type: STRING_COUNTS
+      system_profile_selection: SELECT_LAST
     - report_name: "Component_Histogram_Two"
       id: 2
       report_type: STRING_COUNTS
+      system_profile_selection: SELECT_LAST
