@@ -35,7 +35,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 30
+// Next ID: 32
 message ReportDefinition {
   reserved 5, 6, 7, 12;
   reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
@@ -634,6 +634,21 @@ message ReportDefinition {
   // other privacy-related fields and an estimate of the user population size.
   // It should not be set manually in the Cobalt registry.
   double prob_bit_flip = 21;
+
+  // The mean number of observations added per index point when performing the
+  // Poisson mechanism encoding for Cobalt reports.
+  //
+  // The value of this field is computed by the registry parser as a function of
+  // other privacy-related fields and an estimate of the user population size.
+  // It should not be set manually in the Cobalt registry.
+  double poisson_mean = 30;
+
+  // This field is used to specify that the Poisson mechanism should be used
+  // instead of RAPPOR for privacy for Cobalt reports.
+  //
+  // This field is temporary as we switch to the Poisson mechanism as the
+  // default privacy scheme in Cobalt.
+  bool use_poisson_mechanism_for_privacy = 31;
 
   // When reporting numerical values with privacy, the values are mapped to
   // indices from 0 to num_index_points-1 with a randomized rounding method.
