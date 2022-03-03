@@ -8,7 +8,19 @@
 
 #include <gtest/gtest.h>
 
+#include "src/lib/util/clock.h"
+
 namespace cobalt::util {
+
+namespace {
+
+MetricDefinition MetricWithTimeZonePolicy(MetricDefinition::TimeZonePolicy policy) {
+  MetricDefinition metric;
+  metric.set_time_zone_policy(policy);
+  return metric;
+}
+
+}  // namespace
 
 // This is an alternate definition of CalendarDateToDayIndex from the one
 // in datetime_util.cc. It appears to be simpler than the one we chose. The
@@ -388,6 +400,158 @@ TEST(DatetimeUtilTest, TimeToHourIdTest) {
   }
 }
 
+TEST(DatetimeUtilTest, TimePointToHourIdWithUtcConverter) {
+  UtcTimeConverter converter = UtcTimeConverter();
+  MetricDefinition utc_metric = MetricWithTimeZonePolicy(MetricDefinition::UTC);
+  MetricDefinition local_metric = MetricWithTimeZonePolicy(MetricDefinition::LOCAL);
+  MetricDefinition other_tz_metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
+
+  std::tm kSummerExactHourTime = {
+      .tm_sec = 0,
+      .tm_min = 0,
+      .tm_hour = 0,
+      .tm_mday = 6,    // 6th
+      .tm_mon = 7,     // August
+      .tm_year = 119,  // 2019
+  };
+  // This Unix time point corresponds to:
+  // UTC:  00:00:00 on August 6, 2019
+  // PDT:  00:00:00 on August 5, 2019
+  const std::chrono::time_point<std::chrono::system_clock> kSummerExactHourTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kSummerExactHourTime));
+  static const uint32_t kUtcSummerExactHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + 1 /* Not DST */;
+  static const uint32_t kPacificSummerExactHourId =
+      (18113 /* Days */ * kHourIdsPerDay) + (17 * 2) /* DST */;
+
+  std::tm kSummerOffHourTime = {
+      .tm_sec = 7,
+      .tm_min = 42,
+      .tm_hour = 13,
+      .tm_mday = 6,    // 6th
+      .tm_mon = 7,     // August
+      .tm_year = 119,  // 2019
+  };
+  // This Unix time point corresponds to:
+  // UTC:  13:42:07 on August 6, 2019
+  // PDT:  06:42:07 on August 6, 2019
+  const std::chrono::time_point<std::chrono::system_clock> kSummerOffHourTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kSummerOffHourTime));
+  static const uint32_t kUtcSummerOffHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + (13 * 2) + 1 /* Not DST */;
+  static const uint32_t kPacificSummerOffHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + (6 * 2) /* DST */;
+
+  std::tm kWinterTime = {
+      .tm_sec = 0,
+      .tm_min = 0,
+      .tm_hour = 0,
+      .tm_mday = 6,    // 6th
+      .tm_mon = 0,     // January
+      .tm_year = 119,  // 2019
+  };
+  // This Unix time point corresponds to:
+  // UTC:  00:00:00 on January 6, 2019
+  // PST:  16:00:00 on January 5, 2019
+  const std::chrono::time_point<std::chrono::system_clock> kWinterTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kWinterTime));
+  static const uint32_t kUtcWinterHourId = (17902 /* Days */ * kHourIdsPerDay) + 1 /* Not DST */;
+  static const uint32_t kPacificWinterHourId =
+      (17901 /* Days */ * kHourIdsPerDay) + (16 * 2) + 1 /* Not DST*/;
+
+  EXPECT_EQ(kUtcSummerExactHourId,
+            TimePointToHourId(kSummerExactHourTimePoint, converter, utc_metric));
+  EXPECT_EQ(kUtcSummerOffHourId, TimePointToHourId(kSummerOffHourTimePoint, converter, utc_metric));
+  EXPECT_EQ(kUtcWinterHourId, TimePointToHourId(kWinterTimePoint, converter, utc_metric));
+
+  // Only perform the following check when running this test in the Pacific
+  // timezone. Note that |timezone| is a global variable defined in <ctime>
+  // that stores difference between UTC and the latest local standard time, in
+  // seconds west of UTC. This value is not adjusted for daylight saving.
+  // See https://www.gnu.org/software/libc/manual/html_node/ \
+  //                              Time-Zone-Functions.html#Time-Zone-Functions
+  if (timezone / 3600 == 8) {
+    EXPECT_EQ(kPacificSummerExactHourId,
+              TimePointToHourId(kSummerExactHourTimePoint, converter, local_metric));
+    EXPECT_EQ(kPacificSummerOffHourId,
+              TimePointToHourId(kSummerOffHourTimePoint, converter, local_metric));
+    EXPECT_EQ(kPacificWinterHourId, TimePointToHourId(kWinterTimePoint, converter, local_metric));
+  }
+
+  // Since |converter| converts time points to time structs with respect to UTC, the hour IDs for
+  // |other_tz_metric| should agree with those for |utc_metric|.
+  EXPECT_EQ(kUtcSummerExactHourId,
+            TimePointToHourId(kSummerExactHourTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kUtcSummerOffHourId,
+            TimePointToHourId(kSummerOffHourTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kUtcWinterHourId, TimePointToHourId(kWinterTimePoint, converter, other_tz_metric));
+}
+
+TEST(DatetimeUtilTest, TimePointToHourIdWithOffsetConverter) {
+  // A CivilTimeConverterInterface that mimics conversion of a time_point to a time struct with
+  // respect to Pacific Daylight Time.
+  FakeCivilTimeConverter summer_converter = FakeCivilTimeConverter(-7, true);
+  // A CivilTimeConverterInterface that mimics conversion of a time_point to a time struct with
+  // respect to Pacific Standard Time.
+  FakeCivilTimeConverter winter_converter = FakeCivilTimeConverter(-8, false);
+  MetricDefinition other_tz_metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
+
+  std::tm kSummerExactHourTime = {
+      .tm_sec = 0,
+      .tm_min = 0,
+      .tm_hour = 0,
+      .tm_mday = 6,    // 6th
+      .tm_mon = 7,     // August
+      .tm_year = 119,  // 2019
+  };
+  // This Unix time point corresponds to:
+  // UTC:  00:00:00 on August 6, 2019
+  // PDT:  00:00:00 on August 5, 2019
+  const std::chrono::time_point<std::chrono::system_clock> kSummerExactHourTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kSummerExactHourTime));
+  static const uint32_t kPacificSummerExactHourId =
+      (18113 /* Days */ * kHourIdsPerDay) + (17 * 2) /* DST */;
+
+  std::tm kSummerOffHourTime = {
+      .tm_sec = 7,
+      .tm_min = 42,
+      .tm_hour = 13,
+      .tm_mday = 6,    // 6th
+      .tm_mon = 7,     // August
+      .tm_year = 119,  // 2019
+  };
+  // This Unix time point corresponds to:
+  // UTC:  13:42:07 on August 6, 2019
+  // PDT:  06:42:07 on August 6, 2019
+  const std::chrono::time_point<std::chrono::system_clock> kSummerOffHourTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kSummerOffHourTime));
+  static const uint32_t kPacificSummerOffHourId =
+      (18114 /* Days */ * kHourIdsPerDay) + (6 * 2) /* DST */;
+
+  std::tm kWinterTime = {
+      .tm_sec = 0,
+      .tm_min = 0,
+      .tm_hour = 0,
+      .tm_mday = 6,    // 6th
+      .tm_mon = 0,     // January
+      .tm_year = 119,  // 2019
+  };
+  // This Unix time point corresponds to:
+  // UTC:  00:00:00 on January 6, 2019
+  // PST:  16:00:00 on January 5, 2019
+  const std::chrono::time_point<std::chrono::system_clock> kWinterTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kWinterTime));
+  static const uint32_t kPacificWinterHourId =
+      (17901 /* Days */ * kHourIdsPerDay) + (16 * 2) + 1 /* Not DST*/;
+
+  EXPECT_EQ(kPacificSummerExactHourId,
+            TimePointToHourId(kSummerExactHourTimePoint, summer_converter, other_tz_metric));
+  EXPECT_EQ(kPacificSummerOffHourId,
+            TimePointToHourId(kSummerOffHourTimePoint, summer_converter, other_tz_metric));
+  EXPECT_EQ(kPacificWinterHourId,
+            TimePointToHourId(kWinterTimePoint, winter_converter, other_tz_metric));
+}
+
 TEST(DatetimeUtilTest, HourIdToDayIndexTest) {
   static const uint32_t kDayIndex = 18114;
   static const uint32_t kHourIdMidnight = kDayIndex * kHourIdsPerDay;
@@ -419,11 +583,133 @@ TEST(DatetimeUtilTest, TimeToDayIndexTest) {
   }
 }
 
-TEST(DatetimeUtilTest, TimeInfoFromPrevious) {
-  auto time = util::FromUnixSeconds(1000000);
+TEST(DatetimeUtilTest, TimePointToDayIndexWithUtcConverterTest) {
+  UtcTimeConverter converter = UtcTimeConverter();
+  MetricDefinition utc_metric = MetricWithTimeZonePolicy(MetricDefinition::UTC);
+  MetricDefinition local_metric = MetricWithTimeZonePolicy(MetricDefinition::LOCAL);
+  MetricDefinition other_tz_metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
 
-  auto time_info_now = util::TimeInfo::FromTimePoint(time, MetricDefinition::UTC);
-  auto time_info_previous = util::TimeInfo::FromTimePointPrevious(time, MetricDefinition::UTC);
+  std::tm kTimeStruct = {
+      .tm_sec = 0,
+      .tm_min = 0,
+      .tm_hour = 0,
+      .tm_mday = 2,    // 2nd
+      .tm_mon = 11,    // December
+      .tm_year = 116,  // 2016
+  };
+  // This unix timestamp corresponds to Friday Dec 2, 2016 in UTC
+  // and Thursday Dec 1, 2016 in Pacific time.
+  const std::chrono::time_point<std::chrono::system_clock> kTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kTimeStruct));
+
+  // This is the day index for Friday Dec 2, 2016
+  static const uint32_t kUtcDayIndex = 17137;
+
+  // This is the day index for Thurs Dec 1, 2016
+  static const uint32_t kPacificDayIndex = 17136;
+
+  EXPECT_EQ(kUtcDayIndex, TimePointToDayIndex(kTimePoint, converter, utc_metric));
+  // Only perform the following check when running this test in the Pacific
+  // timezone. Note that |timezone| is a global variable defined in <ctime>
+  // that stores difference between UTC and the latest local standard time, in
+  // seconds west of UTC. This value is not adjusted for daylight saving.
+  // See https://www.gnu.org/software/libc/manual/html_node/ \
+  //                              Time-Zone-Functions.html#Time-Zone-Functions
+  if (timezone / 3600 == 8) {
+    EXPECT_EQ(kPacificDayIndex, TimePointToDayIndex(kTimePoint, converter, local_metric));
+  }
+
+  // Since |converter| converts time points to time structs with respect to UTC, the day index for
+  // |other_tz_metric| should agree with that for |utc_metric|.
+  EXPECT_EQ(kUtcDayIndex, TimePointToDayIndex(kTimePoint, converter, other_tz_metric));
+}
+
+TEST(DatetimeUtilTest, TimePointToDayIndexWithOffsetConverterTest) {
+  // A CivilTimeConverterInterface that mimics conversion of a time_point to a time struct with
+  // respect to Pacific Standard Time.
+  FakeCivilTimeConverter converter = FakeCivilTimeConverter(-8, false);
+  MetricDefinition other_tz_metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
+
+  std::tm kTimeStruct = {
+      .tm_sec = 0,
+      .tm_min = 0,
+      .tm_hour = 0,
+      .tm_mday = 2,    // 2nd
+      .tm_mon = 11,    // December
+      .tm_year = 116,  // 2016
+  };
+  // This unix timestamp corresponds to Friday Dec 2, 2016 in UTC
+  // and Thursday Dec 1, 2016 in Pacific time.
+  const std::chrono::time_point<std::chrono::system_clock> kTimePoint =
+      std::chrono::system_clock::from_time_t(timegm(&kTimeStruct));
+
+  // This is the day index for Thurs Dec 1, 2016.
+  static const uint32_t kPacificDayIndex = 17136;
+
+  EXPECT_EQ(kPacificDayIndex, TimePointToDayIndex(kTimePoint, converter, other_tz_metric));
+}
+
+TEST(DatetimeUtilTest, TimeInfoFromTimePointUtcConverter) {
+  UtcTimeConverter converter = UtcTimeConverter();
+  MetricDefinition metric = MetricWithTimeZonePolicy(MetricDefinition::UTC);
+
+  std::chrono::system_clock::time_point time =
+      std::chrono::system_clock::time_point(std::chrono::hours(kNumHoursPerDay * 100));
+  TimeInfo time_info_now = TimeInfo::FromTimePoint(time, converter, metric);
+
+  ASSERT_EQ(time_info_now.day_index, 100u);
+  ASSERT_EQ(time_info_now.hour_id, kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
+}
+
+TEST(DatetimeUtilTest, TimeInfoFromTimePointFakeCivilTimeConverter) {
+  MetricDefinition metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
+  std::chrono::system_clock::time_point start =
+      std::chrono::system_clock::time_point(std::chrono::hours(kNumHoursPerDay * 100));
+
+  FakeCivilTimeConverter converter = FakeCivilTimeConverter(
+      /*start_utc_offset=*/-8, /*start_isdst=*/false, /*end_utc_offset=*/-7, /*end_isdst=*/true,
+      /*threshold=*/start + std::chrono::hours(1));
+
+  TimeInfo start_time_info = TimeInfo::FromTimePoint(start, converter, metric);
+
+  ASSERT_EQ(start_time_info.day_index, 99u);
+  ASSERT_EQ(start_time_info.hour_id, kHourIdsPerHour * (kNumHoursPerDay * 100u - 8u) + 1);
+
+  TimeInfo end_time_info =
+      TimeInfo::FromTimePoint(start + std::chrono::hours(1), converter, metric);
+
+  ASSERT_EQ(end_time_info.day_index, 99u);
+  ASSERT_EQ(end_time_info.hour_id, kHourIdsPerHour * (kNumHoursPerDay * 100u - 6u));
+}
+
+TEST(DatetimeUtilTest, FailingCivilTimeConverter) {
+  MetricDefinition metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
+  std::chrono::system_clock::time_point time =
+      std::chrono::system_clock::time_point(std::chrono::hours(kNumHoursPerDay * 100));
+
+  // A CivilTimeConverterInterface that always returns an error status.
+  class FailingCivilTimeConverter : public util::CivilTimeConverterInterface {
+    [[nodiscard]] lib::statusor::StatusOr<std::tm> civil_time(
+        std::chrono::system_clock::time_point /*time*/,
+        const std::string& /*time_zone*/) const override {
+      return Status(StatusCode::INVALID_ARGUMENT, "failed to convert time");
+    }
+  };
+
+  FailingCivilTimeConverter converter;
+  TimeInfo time_info = TimeInfo::FromTimePoint(time, converter, metric);
+  EXPECT_EQ(time_info.day_index, UINT32_MAX);
+  EXPECT_EQ(time_info.hour_id, UINT32_MAX);
+
+  EXPECT_EQ(TimePointToDayIndex(time, converter, metric), UINT32_MAX);
+  EXPECT_EQ(TimePointToHourId(time, converter, metric), UINT32_MAX);
+}
+
+TEST(DatetimeUtilTest, TimeInfoFromTimePointDeprecated) {
+  auto time = FromUnixSeconds(1000000);
+
+  auto time_info_now = TimeInfo::FromTimePoint(time, MetricDefinition::UTC);
+  auto time_info_previous = TimeInfo::FromTimePointPrevious(time, MetricDefinition::UTC);
 
   ASSERT_EQ(time_info_now.day_index - 1, time_info_previous.day_index);
   ASSERT_EQ(time_info_now.hour_id - 2, time_info_previous.hour_id);

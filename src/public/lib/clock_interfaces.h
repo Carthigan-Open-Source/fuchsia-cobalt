@@ -12,6 +12,8 @@
 #include <sstream>
 #include <string>
 
+#include "src/public/lib/statusor/statusor.h"
+
 namespace cobalt::util {
 
 // Allows us to mock out a clock for tests.
@@ -38,6 +40,19 @@ class ValidatedClockInterface {
 
   // Returns the current time if an accurate clock is avaliable or nullopt otherwise.
   virtual std::optional<std::chrono::system_clock::time_point> now() = 0;
+};
+
+// An abstract interface to a class that has access to a time zone database, and that converts
+// time points to civil time in a specified time zone.
+class CivilTimeConverterInterface {
+ public:
+  virtual ~CivilTimeConverterInterface() = default;
+
+  // Returns the time struct corresponding to a system time `time` in the time zone identified by
+  // `time_zone`, which must be a valid IANA time zone identifier. May return an error status; for
+  // example, returns an error if `time_zone` is not a valid time zone identifier.
+  [[nodiscard]] virtual lib::statusor::StatusOr<std::tm> civil_time(
+      std::chrono::system_clock::time_point time, const std::string& time_zone) const = 0;
 };
 
 }  // namespace cobalt::util

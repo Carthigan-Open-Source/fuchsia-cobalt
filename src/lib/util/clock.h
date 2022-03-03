@@ -13,6 +13,7 @@
 #include <string>
 
 #include "src/public/lib/clock_interfaces.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
 
@@ -199,6 +200,61 @@ class FakeValidatedClock : public util::ValidatedClockInterface {
  private:
   SystemClockInterface* incrementing_clock_;
   std::deque<bool> accurate_sequence_{false};
+};
+
+// A CivilTimeConverterInterface that converts a time point to a time struct with respect to
+// UTC, regardless of the time zone identifier that is passed to `civil_time()`.
+//
+// This is the fallback converter that is used to compute civil times for metrics with the
+// OTHER_TIME_ZONE policy in the case where no CivilTimeConverterInterface was provided to the
+// CobaltService.
+class UtcTimeConverter : public util::CivilTimeConverterInterface {
+ public:
+  [[nodiscard]] lib::statusor::StatusOr<std::tm> civil_time(
+      std::chrono::system_clock::time_point time, const std::string& /*time_zone*/) const override {
+    std::time_t time_t = std::chrono::system_clock::to_time_t(time);
+    std::tm time_struct;
+    gmtime_r(&time_t, &time_struct);
+    return time_struct;
+  }
+};
+
+// An implementation of CivilTimeConverterInterface for use in tests.
+//
+// The converter applies a specific UTC offset and DST flag. If a threshold time point and a second
+// pair (UTC offset, DST flag) are provided, then the converter applies the first set of time zone
+// parameters before the threshold time, and the second pair afterwards. This can be used to test
+// the behavior of civil time consumers during time zone transitions, including DST transitions.
+class FakeCivilTimeConverter : public util::CivilTimeConverterInterface {
+ public:
+  FakeCivilTimeConverter(int start_utc_offset, bool start_isdst, int end_utc_offset = 0,
+                         bool end_isdst = false,
+                         std::chrono::system_clock::time_point threshold =
+                             std::chrono::system_clock::time_point::max())
+      : start_utc_offset_(start_utc_offset),
+        start_isdst_(start_isdst),
+        end_utc_offset_(end_utc_offset),
+        end_isdst_(end_isdst),
+        threshold_(threshold) {}
+
+  [[nodiscard]] lib::statusor::StatusOr<std::tm> civil_time(
+      std::chrono::system_clock::time_point time, const std::string& /*time_zone*/) const override {
+    int utc_offset = (time < threshold_ ? start_utc_offset_ : end_utc_offset_);
+    bool isdst = (time < threshold_ ? start_isdst_ : end_isdst_);
+    std::time_t time_t =
+        std::chrono::system_clock::to_time_t(time + std::chrono::hours(utc_offset));
+    std::tm time_struct;
+    gmtime_r(&time_t, &time_struct);
+    time_struct.tm_isdst = isdst;
+    return time_struct;
+  }
+
+ private:
+  int start_utc_offset_;
+  bool start_isdst_;
+  int end_utc_offset_;
+  bool end_isdst_;
+  std::chrono::system_clock::time_point threshold_;
 };
 
 }  // namespace cobalt::util

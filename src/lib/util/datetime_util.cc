@@ -7,6 +7,8 @@
 #include <ctime>
 #include <iostream>
 
+#include "src/logging.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::util {
@@ -54,7 +56,57 @@ CalendarDate TimeStructToCalendarDate(const TimeStruct& time_struct) {
   return calendar_date;
 }
 
+lib::statusor::StatusOr<std::tm> TimePointToTimeStruct(
+    std::chrono::system_clock::time_point time_point,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric) {
+  if (metric.time_zone_policy() == MetricDefinition::OTHER_TIME_ZONE) {
+    return civil_time_converter.civil_time(time_point, metric.other_time_zone());
+  }
+  std::tm time_struct;
+  std::time_t time = std::chrono::system_clock::to_time_t(time_point);
+  switch (metric.time_zone_policy()) {
+    case MetricDefinition::LOCAL:
+      localtime_r(&time, &time_struct);
+      break;
+    case MetricDefinition::UTC:
+      gmtime_r(&time, &time_struct);
+      break;
+    default:
+      return Status(StatusCode::INVALID_ARGUMENT, "invalid time_zone_policy");
+  }
+  return time_struct;
+}
+
 }  // namespace
+
+uint32_t TimePointToHourId(std::chrono::system_clock::time_point time_point,
+                           const util::CivilTimeConverterInterface& civil_time_converter,
+                           const MetricDefinition& metric) {
+  TimeInfo time_info = TimeInfo::FromTimePoint(time_point, civil_time_converter, metric);
+  return time_info.hour_id;
+}
+
+uint32_t TimePointToDayIndex(std::chrono::system_clock::time_point time_point,
+                             const util::CivilTimeConverterInterface& civil_time_converter,
+                             const MetricDefinition& metric) {
+  TimeInfo time_info = TimeInfo::FromTimePoint(time_point, civil_time_converter, metric);
+  return time_info.day_index;
+}
+
+uint32_t TimePointToDayIndexUtc(std::chrono::system_clock::time_point time_point) {
+  std::time_t time = std::chrono::system_clock::to_time_t(time_point);
+  std::tm time_struct;
+  gmtime_r(&time, &time_struct);
+  return CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+}
+
+uint32_t TimePointToHourIdUtc(std::chrono::system_clock::time_point time_point) {
+  std::time_t time = std::chrono::system_clock::to_time_t(time_point);
+  std::tm time_struct;
+  gmtime_r(&time, &time_struct);
+  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct))) +
+         static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
+}
 
 template <typename T>
 inline uint32_t TimeToHourId(time_t time, typename T::TimeZonePolicy time_zone) {
@@ -236,6 +288,27 @@ TimeInfo TimeInfo::FromDayIndex(uint32_t day_index) {
   TimeInfo data;
   data.day_index = day_index;
   data.hour_id = util::DayIndexToHourId(data.day_index);
+  return data;
+}
+
+TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
+                                 const util::CivilTimeConverterInterface& civil_time_converter,
+                                 const MetricDefinition& metric) {
+  TimeInfo data;
+  lib::statusor::StatusOr<std::tm> tm_or =
+      TimePointToTimeStruct(time, civil_time_converter, metric);
+  if (tm_or.ok()) {
+    std::tm time_struct = tm_or.ConsumeValueOrDie();
+    data.day_index = CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+    data.hour_id = (kHourIdsPerDay * data.day_index) +
+                   static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
+  } else {
+    // TODO(fxbug.dev/92131): change the return type of this method to StatusOr<TimeInfo> and return
+    // the error status from `tm_or` here instead.
+    LOG(ERROR) << "Failed to convert time point to civil time: " << tm_or.status();
+    data.day_index = UINT32_MAX;
+    data.hour_id = UINT32_MAX;
+  }
   return data;
 }
 
