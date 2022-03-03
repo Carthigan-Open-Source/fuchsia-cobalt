@@ -30,7 +30,7 @@ option go_package = "src/registry;config";
 //
 // A MetricDefinition is used to define a Metric.
 //
-// Next ID: 25
+// Next ID: 26
 message MetricDefinition {
   reserved 6, 7, 9, 17;
   reserved "event_codes", "max_event_code", "parts", "event_code_buffer_max";
@@ -391,18 +391,26 @@ message MetricDefinition {
 
   /////////// The rest of the fields are used with all Metric types ///////////
 
-  // A TimeZonePolicy specifies how the day_index of an Event should
-  // be computed based on the actual time of logging.
+  // A TimeZonePolicy specifies how the day index of an Event should be computed
+  // based on the system time when the Event is logged.
   enum TimeZonePolicy {
-    // Use the date in UTC at logging time to compute the day_index.
+    // Use the date in UTC at logging time to compute the day index.
     UTC = 0;
 
-    // Use the local date at logging time to compute the day_index.
+    // Use the device-local date at logging time to compute the day index.
     LOCAL = 1;
+
+    // Use the time zone specified in the `other_time_zone` field to compute the
+    // day index.
+    OTHER_TIME_ZONE = 2;
   }
 
   // The TimeZonePolicy for this Metric (Optional. Defaults to UTC)
   TimeZonePolicy time_zone_policy = 10;
+
+  // An IANA time zone identifier (https://iana.org/time-zones). Should be set if
+  // and only if the metric's `time_zone_policy` is OTHER_TIME_ZONE.
+  string other_time_zone = 25;
 
   message Metadata {
     // The date after which this metric is no longer valid. If this field is not

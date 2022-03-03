@@ -100,6 +100,10 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 		validationErrors.addError("metric_units", err)
 	}
 
+	if err := validateMetricTimeZone(m); err != nil {
+		validationErrors.addError("time_zone_policy", err)
+	}
+
 	if m.IntBuckets != nil && m.MetricType != config.MetricDefinition_INT_HISTOGRAM && m.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
 		validationErrors.addError("int_buckets", fmt.Errorf("int_buckets can only be set for metrics for metric type INT_HISTOGRAM and INTEGER_HISTOGRAM"))
 	}
@@ -336,6 +340,23 @@ func validateMetricUnits(m config.MetricDefinition) error {
 
 	if hasMetricUnits == hasMetricUnitsOther {
 		return fmt.Errorf("metrics of type INTEGER and INTEGER_HISTOGRAM must have exactly one of metric_units or metric_units_other specified")
+	}
+	return nil
+}
+
+func validateMetricTimeZone(m config.MetricDefinition) error {
+	if m.TimeZonePolicy == config.MetricDefinition_OTHER_TIME_ZONE {
+		if m.OtherTimeZone == "" {
+			return fmt.Errorf("metrics with TimeZonePolicy OTHER_TIME_ZONE must specify other_time_zone")
+		}
+		_, err := time.LoadLocation(m.OtherTimeZone)
+		if err != nil {
+			return fmt.Errorf("other_time_zone is not a valid IANA time zone identifier (see https://iana.org/time-zones)")
+		}
+	} else {
+		if m.OtherTimeZone != "" {
+			return fmt.Errorf("only metrics with TimeZonePolicy OTHER_TIME_ZONE should specify other_time_zone")
+		}
 	}
 	return nil
 }

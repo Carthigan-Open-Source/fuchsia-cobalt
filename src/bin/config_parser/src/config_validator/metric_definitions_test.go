@@ -418,6 +418,50 @@ func TestMetricUnitsForIntegerHistograms(t *testing.T) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Tests concerning metric time zone policy.
+////////////////////////////////////////////////////////////////////////////////
+
+func TestValidateTimeZonePolicyOtherTimeZoneNotRequired(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	m.TimeZonePolicy = config.MetricDefinition_UTC
+	if err := validateMetricDefinition(m); err != nil {
+		t.Error("Rejected metric with valid UTC TimeZonePolicy")
+	}
+	m.OtherTimeZone = "America/Los_Angeles"
+	if err := validateMetricDefinition(m); err == nil {
+		t.Error("Accepted metric with UTC TimeZonePolicy and with other_time_zone set")
+	}
+
+	m.TimeZonePolicy = config.MetricDefinition_LOCAL
+	m.OtherTimeZone = ""
+	if err := validateMetricDefinition(m); err != nil {
+		t.Error("Rejected metric with valid LOCAL TimeZonePolicy")
+	}
+	m.OtherTimeZone = "America/Los_Angeles"
+	if err := validateMetricDefinition(m); err == nil {
+		t.Error("Accepted metric with LOCAL TimeZonePolicy and with other_time_zone set")
+	}
+}
+
+func TestValidateTimeZonePolicyOtherTimeZoneRequired(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	m.TimeZonePolicy = config.MetricDefinition_OTHER_TIME_ZONE
+	if err := validateMetricDefinition(m); err == nil {
+		t.Error("Accepted metric with OTHER_TIME_ZONE TimeZonePolicy but no other_time_zone set")
+	}
+
+	m.OtherTimeZone = "PST"
+	if err := validateMetricDefinition(m); err == nil {
+		t.Error("Accepted metric with OTHER_TIME_ZONE TimeZone and invalid time zone identifier as other_time_zone")
+	}
+
+	m.OtherTimeZone = "America/Los_Angeles"
+	if err := validateMetricDefinition(m); err != nil {
+		t.Error("Rejected metric with OTHER_TIME_ZONE TimeZonePolicy and valid other_time_zone time zone identifier")
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Tests concerning INT_HISTOGRAM, INTEGER and INTEGER_HISTOGRAM metrics.
 ////////////////////////////////////////////////////////////////////////////////
 
