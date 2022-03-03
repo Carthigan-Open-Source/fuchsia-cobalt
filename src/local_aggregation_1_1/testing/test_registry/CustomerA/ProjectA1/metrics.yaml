@@ -13,6 +13,10 @@ metric_definitions:
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        # TODO(fxbug.dev/85440): This is an invalid configuration.
+        # system_profile_selection should not be set for
+        # FLEETWIDE_OCCURRENCE_COUNTS metrics, and requires setting
+        # skip_validation = true in BUILD.gn
         system_profile_selection: SELECT_LAST
       - id: 2
         report_name: "unique_device_counts_report_1_day"
@@ -320,6 +324,7 @@ metric_definitions:
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
       - id: 2
         report_name: "at_least_once_7_day"
         report_type: UNIQUE_DEVICE_COUNTS
@@ -329,6 +334,7 @@ metric_definitions:
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
       - id: 3
         report_name: "select_first_1_day"
         report_type: UNIQUE_DEVICE_COUNTS
@@ -337,6 +343,7 @@ metric_definitions:
         expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
       - id: 4
         report_name: "select_first_7_day"
         report_type: UNIQUE_DEVICE_COUNTS
@@ -345,6 +352,7 @@ metric_definitions:
         expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
       - id: 5
         report_name: "report_all_1_day"
         report_type: UNIQUE_DEVICE_COUNTS

@@ -88,6 +88,26 @@ func reportTypeDeprecatedInCobalt11(r config.ReportDefinition_ReportType) bool {
 	}
 }
 
+// For reports that must specify a policy, this is the suggestion we will give.
+var SuggestedSystemProfileSelectionPolicy = map[config.ReportDefinition_ReportType]config.SystemProfileSelectionPolicy{
+	config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:     config.SystemProfileSelectionPolicy_SELECT_LAST,
+	config.ReportDefinition_UNIQUE_DEVICE_COUNTS:        config.SystemProfileSelectionPolicy_SELECT_LAST,
+	config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:    config.SystemProfileSelectionPolicy_SELECT_LAST,
+	config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS: config.SystemProfileSelectionPolicy_SELECT_LAST,
+}
+
+// These report types must not set 'system_profile_selection' in the registry.
+// The 'system_profile_selection' field must always be set to REPORT_ALL.
+// See: //src/bin/config_parser/src/config_parser/expand_defaults.go
+var ReportAllOnlyReports = map[config.ReportDefinition_ReportType]bool{
+	config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS: true,
+	config.ReportDefinition_FLEETWIDE_HISTOGRAMS:        true,
+	config.ReportDefinition_FLEETWIDE_MEANS:             true,
+	config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS: true,
+	config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:  true,
+	config.ReportDefinition_STRING_COUNTS:               true,
+}
+
 func validateReportDefinitions(m config.MetricDefinition) error {
 	reportErrors := newValidationErrors("report")
 
@@ -109,6 +129,19 @@ func validateReportDefinitions(m config.MetricDefinition) error {
 		if err := validateReportDefinitionForMetric(m, *r); err != nil {
 			reportErrors.addError(r.ReportName, err)
 			continue
+		}
+
+		if suggestion, ok := SuggestedSystemProfileSelectionPolicy[r.ReportType]; ok {
+			if r.SystemProfileSelection == config.SystemProfileSelectionPolicy_SELECT_DEFAULT {
+				reportErrors.addError(r.ReportName, fmt.Errorf("you must manually specify the system_profile_selection for this report (%v may be a good choice)", suggestion))
+			}
+		}
+
+		if _, ok := ReportAllOnlyReports[r.ReportType]; ok {
+			// N.B.: config_parser/expand_defaults.go is run before validation, so SELECT_DEFAULT will get expanded to REPORT_ALL for appropriate metrics.
+			if r.SystemProfileSelection != config.SystemProfileSelectionPolicy_REPORT_ALL {
+				reportErrors.addError(r.ReportName, fmt.Errorf("reports of type %v should not manually specify system_profile_selection. The default value is REPORT_ALL", r.ReportType))
+			}
 		}
 	}
 
