@@ -119,6 +119,8 @@ Status ConsistentProtoStore::Read(MessageLite *proto) {
 Status ConsistentProtoStore::WriteToTmp(const std::string &tmp_filename, const MessageLite &proto) {
   CB_ASSIGN_OR_RETURN(auto outstream, fs_->NewProtoOutputStream(tmp_filename));
   if (!proto.SerializeToZeroCopyStream(outstream.get())) {
+    // Delete tmp file when write fails to relieve FS pressure.
+    fs_->Delete(tmp_filename);
     return Status(StatusCode::DATA_LOSS, "Unable to serialize proto to the output stream.");
   }
   return Status::OK;
@@ -127,6 +129,8 @@ Status ConsistentProtoStore::WriteToTmp(const std::string &tmp_filename, const M
 Status ConsistentProtoStore::MoveTmpToOverride(const std::string &tmp_filename,
                                                const std::string &override_filename) {
   if (!fs_->Rename(tmp_filename, override_filename)) {
+    // Delete tmp files when rename fails to relieve FS pressure.
+    fs_->Delete(tmp_filename);
     return Status(StatusCode::DATA_LOSS,
                   "Unable to rename `" + tmp_filename + "` => `" + override_filename + "`.",
                   strerror(errno));
