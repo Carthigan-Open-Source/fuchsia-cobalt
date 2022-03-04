@@ -32,15 +32,18 @@ source_set("tests") {
   sources = [
     "delayed_local_aggregate_storage_test.cc",
     "immediate_local_aggregate_storage_test.cc",
+    "local_aggregate_storage_test.cc",
   ]
   deps = [
     ":local_aggregate_storage",
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation_1_1:proto",
     "$cobalt_root/src/local_aggregation_1_1/testing:test_registry",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/registry:cobalt_registry_proto",
+    "$cobalt_root/src/system_data:fake_system_data",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]

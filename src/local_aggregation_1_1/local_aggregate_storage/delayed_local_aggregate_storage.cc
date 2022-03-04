@@ -26,12 +26,14 @@ constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::string base_directory, util::FileSystem *fs,
     const logger::ProjectContextFactory *global_project_context_factory,
-    std::chrono::milliseconds writeback_frequency)
-    : proto_store_(std::move(base_directory), fs),
+    int64_t per_project_reserved_bytes, std::chrono::milliseconds writeback_frequency)
+    : LocalAggregateStorage(per_project_reserved_bytes),
+      proto_store_(std::move(base_directory), fs),
       global_project_context_factory_(global_project_context_factory),
       writeback_frequency_(writeback_frequency) {
   ReadPersistentStore();
   DeleteOutdatedMetrics();
+  InitializePersistentStore();
 
   std::thread t([this] { this->Run(); });
   writeback_thread_ = std::move(t);
@@ -106,6 +108,17 @@ void DelayedLocalAggregateStorage::DeleteOutdatedMetrics() {
         ->at(project_id)
         .mutable_by_metric_id()
         ->erase(metric_id);
+  }
+}
+
+void DelayedLocalAggregateStorage::InitializePersistentStore() {
+  for (auto [customer_id, customer] : aggregates_.by_customer_id()) {
+    for (auto [project_id, project] : customer.by_project_id()) {
+      for (auto [unused, metric] : project.by_metric_id()) {
+        UpdateProjectSizeBy(std::make_tuple(customer_id, project_id),
+                            static_cast<int64_t>(metric.ByteSizeLong()));
+      }
+    }
   }
 }
 

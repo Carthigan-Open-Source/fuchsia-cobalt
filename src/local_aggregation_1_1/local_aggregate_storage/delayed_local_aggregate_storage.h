@@ -48,6 +48,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   DelayedLocalAggregateStorage(
       std::string base_directory, util::FileSystem *fs,
       const logger::ProjectContextFactory *global_project_context_factory,
+      int64_t per_project_reserved_bytes,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
   ~DelayedLocalAggregateStorage() override;
@@ -84,6 +85,10 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // TODO(fxbug.dev/51390): Customers that are not present in the registry should be deleted
   // too.
   void DeleteOutdatedMetrics();
+
+  // InitializePersistentStore iterates through the GlobalAggregates and updates the project size
+  // for each of them.
+  void InitializePersistentStore();
 
   // InitializePersistentStore iterates through the registry and creates the customer/project
   // directories for all of the metrics in the registry (if they don't already exist). Additionally,

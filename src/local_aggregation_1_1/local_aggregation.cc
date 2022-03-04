@@ -24,17 +24,52 @@ LocalAggregation::LocalAggregation(
     const CobaltConfig &cfg, const logger::ProjectContextFactory *global_project_context_factory,
     MetadataBuilder *metadata_builder, util::FileSystem *fs,
     const logger::ObservationWriter *observation_writer)
-    : aggregate_storage_(LocalAggregateStorage::New(cfg.local_aggregate_store_strategy,
-                                                    cfg.local_aggregate_store_dir, fs,
-                                                    global_project_context_factory)),
+    : global_project_context_factory_(global_project_context_factory),
+      aggregate_storage_(LocalAggregateStorage::New(
+          cfg.local_aggregate_store_strategy, cfg.local_aggregate_store_dir, fs,
+          global_project_context_factory, cfg.storage_quotas.per_project_reserved_bytes)),
       metadata_builder_(metadata_builder),
       observation_generator_(aggregate_storage_.get(), global_project_context_factory,
                              metadata_builder_, observation_writer,
-                             logger::PrivacyEncoder::MakeSecurePrivacyEncoder()) {}
+                             logger::PrivacyEncoder::MakeSecurePrivacyEncoder()),
+      storage_quotas_(cfg.storage_quotas) {
+  CHECK(SlushSize() > 0)
+      << "There is no space in slush! The number of cobalt customers * per_project_reserved_bytes "
+         "is greater than total_capacity_bytes. Please reduce per_project_reserved_bytes or "
+         "increase total_capacity_bytes.";
+}
+
+int64_t LocalAggregation::SlushUsed() const { return aggregate_storage_->SlushUsed(); }
+
+int64_t LocalAggregation::SlushSize() const {
+  return storage_quotas_.total_capacity_bytes -
+         (storage_quotas_.per_project_reserved_bytes *
+          static_cast<int64_t>(global_project_context_factory_->ListProjects().size()));
+}
+
+bool LocalAggregation::CanStore(std::tuple<uint32_t, uint32_t> project) const {
+  size_t project_used = aggregate_storage_->AmountStored(project);
+  if (project_used < storage_quotas_.per_project_reserved_bytes) {
+    return true;
+  }
+  return SlushUsed() < SlushSize();
+}
 
 util::Status LocalAggregation::AddEvent(const logger::EventRecord &event_record) {
   if (IsDisabled()) {
     return util::Status::OK;
+  }
+
+  auto proj = std::make_tuple(event_record.project_context()->project().customer_id(),
+                              event_record.project_context()->project().project_id());
+  if (!CanStore(proj)) {
+    return util::StatusBuilder(util::StatusCode::RESOURCE_EXHAUSTED,
+                               "There is not enough space to add event.")
+        .WithContext("project_bytes", aggregate_storage_->AmountStored(proj))
+        .WithContext("per_project_reserved_bytes", storage_quotas_.per_project_reserved_bytes)
+        .WithContext("SlushUsed", SlushUsed())
+        .WithContext("SlushSize", SlushSize())
+        .Build();
   }
 
   CB_ASSIGN_OR_RETURN(

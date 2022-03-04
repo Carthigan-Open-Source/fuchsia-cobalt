@@ -53,11 +53,12 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
   }
 
  public:
-  void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
+  void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry(),
+                       size_t per_project_reserved_bytes = 0) {
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_folder(), fs(), global_project_context_factory_.get());
+        test_folder(), fs(), global_project_context_factory_.get(), per_project_reserved_bytes);
   }
 
  protected:
@@ -155,6 +156,64 @@ TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
   ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Not(Contains("123")));
 }
 
+TEST_F(ImmediateLocalAggregateStorageTest, UsageTrackingWorks) {
+  // Set per-project-reserved-bytes to 2
+  ReplaceRegistry(GetRegistry(), 2);
+
+  auto proj = std::make_tuple(123, 100);
+  ASSERT_EQ(storage_->AmountStored(), 0);
+  ASSERT_EQ(storage_->AmountStored(proj), 0);
+
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = std::move(agg_or.ValueOrDie());
+    agg.aggregate()->set_version(100);  // Aggregate should now take up 2 bytes
+    agg.Save();
+  }
+
+  ASSERT_EQ(storage_->SlushUsed(), 0);
+  ASSERT_EQ(storage_->AmountStored(), 2);
+  ASSERT_EQ(storage_->AmountStored(proj), 2);
+
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 1);
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = std::move(agg_or.ValueOrDie());
+    agg.aggregate()->set_version(1000000);  // Aggregate should now take up 4 bytes.
+    agg.Save();
+  }
+
+  ASSERT_EQ(storage_->SlushUsed(), 2);
+  ASSERT_EQ(storage_->AmountStored(), 4);
+  ASSERT_EQ(storage_->AmountStored(proj), 4);
+
+  // Add another 4 bytes. All should be counted by slush.
+  {
+    StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(123, 100, 2);
+    ASSERT_TRUE(agg_or.ok());
+    MetricAggregateRef agg = std::move(agg_or.ValueOrDie());
+    agg.aggregate()->set_version(1000000);  // Aggregate should now take up 4 bytes.
+    agg.Save();
+  }
+
+  ASSERT_EQ(storage_->SlushUsed(), 6);
+  ASSERT_EQ(storage_->AmountStored(), 8);
+  ASSERT_EQ(storage_->AmountStored(proj), 8);
+
+  // Reloading the store from disk, the usage counts should remain the same.
+  ReplaceRegistry(GetRegistry(), 2);
+  ASSERT_EQ(storage_->SlushUsed(), 6);
+  ASSERT_EQ(storage_->AmountStored(), 8);
+  ASSERT_EQ(storage_->AmountStored(proj), 8);
+
+  // Reloading with different slush size should only update SlushUsed.
+  ReplaceRegistry(GetRegistry(), 4);
+  ASSERT_EQ(storage_->SlushUsed(), 4);
+  ASSERT_EQ(storage_->AmountStored(), 8);
+  ASSERT_EQ(storage_->AmountStored(proj), 8);
+}
+
 class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing::TestWithFiles {
  private:
   void SetUp() override {
@@ -167,7 +226,7 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_subfolder(), fs(), global_project_context_factory_.get());
+        test_subfolder(), fs(), global_project_context_factory_.get(), 0);
   }
 
  protected:

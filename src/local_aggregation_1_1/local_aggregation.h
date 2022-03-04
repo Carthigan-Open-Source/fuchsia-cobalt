@@ -74,12 +74,26 @@ class LocalAggregation {
     aggregate_storage_->ResetInternalMetrics(internal_metrics);
   }
 
+  // CanStore will return true if either:
+  // 1. The project is currently storing less than per_project_reserved_bytes
+  // 2. The project is over per_project_reserved_bytes, but there is room in the "Slush" storage.
+  bool CanStore(std::tuple<uint32_t, uint32_t> project) const;
+
+  // Returns the size of the "Slush" storage. This should be the total_capacity_bytes minus (number
+  // of projects * per_project_reserved_bytes).
+  int64_t SlushSize() const;
+
+  // Returns the amount of data used that exceeds each projects' per_project_reserved_bytes.
+  int64_t SlushUsed() const;
+
  private:
+  const logger::ProjectContextFactory *global_project_context_factory_;
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
   MetadataBuilder *metadata_builder_;
   ObservationGenerator observation_generator_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool is_disabled_ = false;
+  StorageQuotas storage_quotas_;
 };
 
 }  // namespace cobalt::local_aggregation

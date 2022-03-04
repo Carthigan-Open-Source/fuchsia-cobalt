@@ -46,7 +46,8 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   // |global_project_context_factory|: The current global registry.
   ImmediateLocalAggregateStorage(
       std::string base_directory, util::FileSystem *fs,
-      const logger::ProjectContextFactory *global_project_context_factory);
+      const logger::ProjectContextFactory *global_project_context_factory,
+      int64_t per_project_reserved_bytes);
 
   ~ImmediateLocalAggregateStorage() override = default;
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(uint32_t customer_id,
