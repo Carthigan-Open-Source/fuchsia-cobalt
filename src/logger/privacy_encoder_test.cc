@@ -174,6 +174,40 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsNullObservation) {
   ASSERT_TRUE(status_or.ok());
 }
 
+TEST_F(PrivacyEncoderTest, GetNumCountMinMethodsSucceed) {
+  std::vector<ReportDefinition::ReportType> report_types = {
+      ReportDefinition::STRING_COUNTS,
+      ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS,
+  };
+
+  ReportDefinition report_def;
+  for (const ReportDefinition::ReportType &report_type : report_types) {
+    report_def.set_report_type(report_type);
+    EXPECT_TRUE(PrivacyEncoder::GetNumCountMinCellsPerHash(report_def).status().ok());
+    EXPECT_TRUE(PrivacyEncoder::GetNumCountMinHashes(report_def).status().ok());
+  }
+}
+
+TEST_F(PrivacyEncoderTest, GetNumCountMinMethodsFail) {
+  std::vector<ReportDefinition::ReportType> report_types = {
+      ReportDefinition::UNIQUE_DEVICE_COUNTS,
+      ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS,
+      ReportDefinition::HOURLY_VALUE_NUMERIC_STATS,
+      ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS,
+      ReportDefinition::FLEETWIDE_MEANS,
+      ReportDefinition::HOURLY_VALUE_HISTOGRAMS,
+      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS,
+      ReportDefinition::FLEETWIDE_HISTOGRAMS,
+  };
+
+  ReportDefinition report_def;
+  for (const ReportDefinition::ReportType &report_type : report_types) {
+    report_def.set_report_type(report_type);
+    EXPECT_FALSE(PrivacyEncoder::GetNumCountMinCellsPerHash(report_def).status().ok());
+    EXPECT_FALSE(PrivacyEncoder::GetNumCountMinHashes(report_def).status().ok());
+  }
+}
+
 TEST_F(PrivacyEncoderTest, UniqueDeviceCount) {
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::OCCURRENCE);
@@ -667,6 +701,29 @@ TEST_F(PrivacyEncoderTest, ObservationsFromIndices) {
             Observation::kReportParticipation);
 }
 
+TEST_F(PrivacyEncoderTest, MaxIndexForReportImplemented) {
+  std::vector<ReportDefinition::ReportType> implemented_report_types = {
+      ReportDefinition::UNIQUE_DEVICE_COUNTS,
+      ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS,
+      ReportDefinition::HOURLY_VALUE_NUMERIC_STATS,
+      ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS,
+      ReportDefinition::FLEETWIDE_MEANS,
+      ReportDefinition::HOURLY_VALUE_HISTOGRAMS,
+      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS,
+      ReportDefinition::FLEETWIDE_HISTOGRAMS,
+      ReportDefinition::STRING_COUNTS,
+      ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS};
+
+  MetricDefinition metric_def;
+  ReportDefinition report_def;
+
+  for (const ReportDefinition::ReportType report_type : implemented_report_types) {
+    report_def.set_report_type(report_type);
+    EXPECT_NE(PrivacyEncoder::MaxIndexForReport(metric_def, report_def).status().error_code(),
+              StatusCode::UNIMPLEMENTED);
+  }
+}
+
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
   MetricDefinition metric_def;
   uint32_t max_event_code = 10;
@@ -875,12 +932,35 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportStringCounts) {
   uint64_t expected_max_index =
       (max_event_code + 1) * num_index_points * num_cells_per_hash * num_hashes - 1;
 
-  auto max_index = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
-  ASSERT_TRUE(max_index.ok()) << "Failed to get max index with status "
-                              << max_index.status().error_code() << ", "
-                              << max_index.status().error_message();
+  CB_ASSERT_OK_AND_ASSIGN(uint64_t max_index,
+                          PrivacyEncoder::MaxIndexForReport(metric_def, report_def));
+  EXPECT_EQ(expected_max_index, max_index);
+}
 
-  EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
+TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceStringCounts) {
+  uint64_t max_event_code = 9;
+
+  // |metric_def| has 10 valid event vectors.
+  MetricDefinition metric_def;
+  metric_def.set_metric_type(MetricDefinition::STRING);
+  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("dimension1");
+  dim->set_max_event_code(max_event_code);
+
+  ReportDefinition report_def;
+  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS);
+
+  CB_ASSERT_OK_AND_ASSIGN(size_t num_cells_per_hash,
+                          PrivacyEncoder::GetNumCountMinCellsPerHash(report_def));
+  CB_ASSERT_OK_AND_ASSIGN(size_t num_hashes, PrivacyEncoder::GetNumCountMinHashes(report_def));
+
+  // The expected max index is: (# of valid event vectors) * (size of count min sketch) - 1 = 10 *
+  // 50 - 1 = 499.
+  uint64_t expected_max_index = (max_event_code + 1) * num_cells_per_hash * num_hashes - 1;
+
+  CB_ASSERT_OK_AND_ASSIGN(uint64_t max_index,
+                          PrivacyEncoder::MaxIndexForReport(metric_def, report_def));
+  EXPECT_EQ(expected_max_index, max_index);
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {

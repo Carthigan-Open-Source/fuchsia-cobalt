@@ -129,6 +129,13 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
               report_def.num_index_points()) -
              1;
     }
+    case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
+      CB_ASSIGN_OR_RETURN(size_t num_cells_per_hash, GetNumCountMinCellsPerHash(report_def));
+      CB_ASSIGN_OR_RETURN(size_t num_hashes, GetNumCountMinHashes(report_def));
+      return (num_cells_per_hash * num_hashes *
+              GetNumEventVectors(metric_def.metric_dimensions())) -
+             1;
+    }
     default:
       return Status(StatusCode::UNIMPLEMENTED, "this is not yet implemented");
   }
@@ -136,18 +143,30 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
 
 lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinCellsPerHash(
     const ReportDefinition &report_def) {
-  if (report_def.report_type() != ReportDefinition::STRING_COUNTS) {
-    return Status(StatusCode::INVALID_ARGUMENT, "report must have type StringCounts");
+  switch (report_def.report_type()) {
+    case ReportDefinition::STRING_COUNTS:
+    case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
+      return kNumCountMinCellsPerHash;
+    }
+    default: {
+      return Status(StatusCode::INVALID_ARGUMENT,
+                    "report must have type StringCounts or UniqueDeviceStringCounts");
+    }
   }
-  return kNumCountMinCellsPerHash;
 }
 
 lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinHashes(
     const ReportDefinition &report_def) {
-  if (report_def.report_type() != ReportDefinition::STRING_COUNTS) {
-    return Status(StatusCode::INVALID_ARGUMENT, "report must have type StringCounts");
+  switch (report_def.report_type()) {
+    case ReportDefinition::STRING_COUNTS:
+    case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
+      return kNumCountMinHashes;
+    }
+    default: {
+      return Status(StatusCode::INVALID_ARGUMENT,
+                    "report must have type StringCounts or UniqueDeviceStringCounts");
+    }
   }
-  return kNumCountMinHashes;
 }
 
 lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVector(

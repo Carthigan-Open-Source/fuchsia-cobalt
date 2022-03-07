@@ -50,14 +50,15 @@ class PrivacyEncoder {
   static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
                                                              const ReportDefinition &report_def);
 
-  // The number of sketch cells per hash function in CountMin sketch for a StringCounts report
-  // |report_def|. Currently hard-coded to 10. Returns an error status if |report_def| is not of
-  // type StringCounts.
+  // The number of sketch cells per hash function in CountMin sketch for a StringCounts or a
+  // UniqueDeviceStringCounts report |report_def|. Currently hard-coded to 10. Returns an error
+  // status if |report_def| is not of type StringCounts or UniqueDeviceStringCounts.
   static lib::statusor::StatusOr<size_t> GetNumCountMinCellsPerHash(
       const ReportDefinition &report_def);
 
-  // The number of hash functions in a CountMin sketch for a StringCounts report |report_def|.
-  // Currently hard-coded to 5. Returns an error status if |report_def| is not of type StringCounts.
+  // The number of hash functions in a CountMin sketch for a StringCounts or a
+  // UniqueDeviceStringCounts report |report_def|. Currently hard-coded to 5. Returns an error
+  // status if |report_def| is not of type StringCounts or UniqueDeviceStringCounts.
   static lib::statusor::StatusOr<size_t> GetNumCountMinHashes(const ReportDefinition &report_def);
 
  private:
