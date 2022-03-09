@@ -107,11 +107,13 @@ uint32_t TimePointToDayIndex(std::chrono::system_clock::time_point time_point,
                              const util::CivilTimeConverterInterface& civil_time_converter,
                              const MetricDefinition& metric);
 
-// Returns the day index for a time point, with respect to UTC.
-uint32_t TimePointToDayIndexUtc(std::chrono::system_clock::time_point time_point);
-
-// Returns the hour id for a time point, with respect to UTC.
+// Returns the hour id for a time point, with respect to UTC. Prefer
+// `TimeInfo::FromTimePointUtc()` when both the day index and hour ID are needed.
 uint32_t TimePointToHourIdUtc(std::chrono::system_clock::time_point time_point);
+
+// Returns the day index for a time point, with respect to UTC. Prefer
+// `TimeInfo::FromTimePointUtc()` when both the day index and hour ID are needed.
+uint32_t TimePointToDayIndexUtc(std::chrono::system_clock::time_point time_point);
 
 // DEPRECATED: to be replaced by `TimePointToHourId`.
 // Returns the hour identifier. The hour identifier is calculated as follows:
@@ -211,19 +213,16 @@ struct TimeInfo {
                                 const util::CivilTimeConverterInterface& civil_time_converter,
                                 const MetricDefinition& metric);
 
+  // Create a TimeInfo corresponding to the given time with respect to UTC. Both the day_index and
+  // the hour_id are set to correspond to the start of the given time's period.
+  static TimeInfo FromTimePointUtc(std::chrono::system_clock::time_point time);
+
   // DEPRECATED: to be replaced by the method taking a `CivilTimeConverterInterface`.
   // Create a TimeInfo corresponding to the given time. Both the day_index and the hour_id are set
   // to correspond to the start of the given time's period, for the specified time zone policy. Only
   // supports UTC and LOCAL time zone policies.
   static TimeInfo FromTimePoint(std::chrono::system_clock::time_point time,
                                 MetricDefinition::TimeZonePolicy time_zone);
-
-  // DEPRECATED: to be removed when all `TimeInfo`s are computed using a
-  // `CivilTimeConverterInterface`.
-  // Create a TimeInfo corresponding to the given time. The day_index is set to yesterday's
-  // day_index, and the hour_id is set to last hour's hour_id
-  static TimeInfo FromTimePointPrevious(std::chrono::system_clock::time_point time,
-                                        MetricDefinition::TimeZonePolicy time_zone);
 };
 
 // Stream operator useful for logging TimeInfo objects.

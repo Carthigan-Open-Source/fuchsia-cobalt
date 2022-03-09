@@ -25,8 +25,6 @@ namespace cobalt::logger::internal {
 
 using ::cobalt::local_aggregation::EventAggregator;
 using ::cobalt::rappor::RapporConfigHelper;
-using ::cobalt::util::TimeToDayIndex;
-using ::cobalt::util::TimeToHourId;
 using ::google::protobuf::RepeatedField;
 using ::google::protobuf::RepeatedPtrField;
 
@@ -36,51 +34,63 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder* encoder,
     EventAggregator* event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
     const ObservationWriter* observation_writer,
-    const system_data::SystemDataInterface* system_data) {
+    const system_data::SystemDataInterface* system_data,
+    util::CivilTimeConverterInterface* civil_time_converter) {
   switch (metric_type) {
     case MetricDefinition::EVENT_OCCURRED: {
       return std::make_unique<internal::EventOccurredEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::EVENT_COUNT: {
       return std::make_unique<internal::EventCountEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::ELAPSED_TIME: {
       return std::make_unique<internal::ElapsedTimeEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::FRAME_RATE: {
-      return std::make_unique<internal::FrameRateEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+      return std::make_unique<internal::FrameRateEventLogger>(encoder, event_aggregator,
+                                                              local_aggregation, observation_writer,
+                                                              system_data, civil_time_converter);
     }
     case MetricDefinition::MEMORY_USAGE: {
       return std::make_unique<internal::MemoryUsageEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::INT_HISTOGRAM: {
       return std::make_unique<internal::IntHistogramEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::OCCURRENCE: {
       return std::make_unique<internal::OccurrenceEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::INTEGER: {
-      return std::make_unique<internal::IntegerEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+      return std::make_unique<internal::IntegerEventLogger>(encoder, event_aggregator,
+                                                            local_aggregation, observation_writer,
+                                                            system_data, civil_time_converter);
     }
     case MetricDefinition::INTEGER_HISTOGRAM: {
       return std::make_unique<internal::IntegerHistogramEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
+          civil_time_converter);
     }
     case MetricDefinition::STRING: {
-      return std::make_unique<internal::StringEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+      return std::make_unique<internal::StringEventLogger>(encoder, event_aggregator,
+                                                           local_aggregation, observation_writer,
+                                                           system_data, civil_time_converter);
     }
     case MetricDefinition::CUSTOM: {
-      return std::make_unique<internal::CustomEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data);
+      return std::make_unique<internal::CustomEventLogger>(encoder, event_aggregator,
+                                                           local_aggregation, observation_writer,
+                                                           system_data, civil_time_converter);
     }
     default: {
       LOG(ERROR) << "Failed to process a metric type of " << metric_type;
@@ -335,11 +345,11 @@ Status EventLogger::PrepareAndValidateEvent(uint32_t metric_id,
 
 void EventLogger::FinalizeEvent(EventRecord* event_record,
                                 const std::chrono::system_clock::time_point& event_timestamp) {
-  // Compute the day_index and hour index.
-  auto now = std::chrono::system_clock::to_time_t(event_timestamp);
-  event_record->event()->set_day_index(
-      TimeToDayIndex(now, event_record->metric()->time_zone_policy()));
-  event_record->event()->set_hour_id(TimeToHourId(now, event_record->metric()->time_zone_policy()));
+  // Compute the day_index and hour ID in the appropriate time zone for the metric's TimeZonePolicy.
+  util::TimeInfo event_time = util::TimeInfo::FromTimePoint(event_timestamp, *civil_time_converter_,
+                                                            *event_record->metric());
+  event_record->event()->set_day_index(event_time.day_index);
+  event_record->event()->set_hour_id(event_time.hour_id);
 }
 
 Status EventLogger::ValidateEvent(const EventRecord& /*event_record*/) {

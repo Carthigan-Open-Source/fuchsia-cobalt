@@ -7,6 +7,7 @@
 
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
+#include "src/public/lib/clock_interfaces.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -15,21 +16,23 @@ namespace cobalt::local_aggregation {
 // observations were generated for a particular report.
 class BackfillManager {
  public:
-  // |total_backfill_window| The maximum number of days to generate daily/hourly observations for
-  // (including the day_index in |end_time_info|).
+  // |total_backfill_window| The maximum number of past days (with respect to UTC) to generate
+  // daily/hourly observations for. In addition, for hourly procedures, the BackfillManager may
+  // return TimeInfos for previous hours of the current day.
   explicit BackfillManager(uint32_t total_backfill_window);
 
   // CalculateBackfill returns a list of TimeInfos corresponding to aggregation periods for which
   // observations have not yet been generated.
   //
-  // |start_time| The oldest time to consider, if |start_time| is more than |backstop_days_| before
-  //              |end_time|, then the backstop will be used instead.
-  // |end_time|   The most recent time to consider (inclusive).
-  // |time_zone|  The time zone to use for calculating hour_ids.
-  // |is_daily|   If true, we should generate daily TimeInfos, otherwise generate hourly.
+  // |last_time_info|        The last `TimeInfo` for which an observation has been generated.
+  // |end_time|              The most recent time to consider (inclusive).
+  // |civil_time_converter|  Converts time points into civil times for a given time zone.
+  // |metric|                The metric definition associated with the observations.
+  // |is_daily|              If true, we should generate daily TimeInfos, otherwise generate hourly.
   [[nodiscard]] std::vector<util::TimeInfo> CalculateBackfill(
-      util::TimeInfo start_time, util::TimeInfo end_time,
-      MetricDefinition::TimeZonePolicy time_zone, bool is_daily) const;
+      util::TimeInfo last_time_info, std::chrono::system_clock::time_point end_time,
+      const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric,
+      bool is_daily) const;
 
  private:
   // The number of days in the past for which we should generate observations.

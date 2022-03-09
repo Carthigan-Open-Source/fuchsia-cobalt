@@ -92,11 +92,11 @@ source_set("backfill_manager") {
     "backfill_manager.cc",
     "backfill_manager.h",
   ]
-
   deps = [
     "$cobalt_root/src/lib/util:datetime_util",
     "aggregation_procedures",
   ]
+  public_deps = [ "$cobalt_root/src/public/lib:clock_interfaces" ]
 }
 
 source_set("observation_generator") {
@@ -117,5 +117,6 @@ source_set("observation_generator") {
   public_deps = [
     "$cobalt_root/src/logger:observation_writer",
     "$cobalt_root/src/logger:privacy_encoder",
+    "$cobalt_root/src/public/lib:clock_interfaces",
   ]
 }

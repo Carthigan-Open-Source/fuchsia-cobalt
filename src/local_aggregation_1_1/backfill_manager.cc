@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation_1_1/backfill_manager.h"
 
+#include <algorithm>
 #include <chrono>
 
 #include "src/lib/util/datetime_util.h"
@@ -13,38 +14,48 @@
 namespace cobalt::local_aggregation {
 
 using TimeInfo = util::TimeInfo;
+using time_point = std::chrono::system_clock::time_point;
 
 BackfillManager::BackfillManager(uint32_t total_backfill_window)
-    : backstop_days_(total_backfill_window > 0 ? total_backfill_window - 1 : 0) {}
+    : backstop_days_(total_backfill_window) {}
 
-std::vector<TimeInfo> BackfillManager::CalculateBackfill(TimeInfo start_time, TimeInfo end_time,
-                                                         MetricDefinition::TimeZonePolicy time_zone,
-                                                         bool is_daily) const {
-  uint32_t backstop_day = end_time.day_index - backstop_days_;
-  if (end_time.day_index < backstop_days_) {
-    backstop_day = 0;
-  }
-  uint32_t backstop_hour = util::DayIndexToHourId(backstop_day);
+std::vector<TimeInfo> BackfillManager::CalculateBackfill(
+    TimeInfo last_time_info, time_point end_time,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric,
+    bool is_daily) const {
+  // Calculate the backstop day index with respect to the current UTC time. It is not useful to send
+  // observations for earlier day indices, since the shuffler's lookback period is calculated with
+  // respect to UTC. Observations with smaller day indices will be dropped.
+  uint32_t backstop_day_index = util::TimePointToDayIndexUtc(end_time) - backstop_days_;
+
+  // Calculate the end day index and hour ID with respect to the time zone specified in `metric`.
+  TimeInfo end_info = TimeInfo::FromTimePoint(end_time, civil_time_converter, metric);
 
   std::vector<TimeInfo> backfill;
+  // If calculating backfill for a daily report, select every day index since the last one (or the
+  // backstop day index, whichever is larger), up to the day index of `end_time` in `metric`'s time
+  // zone.
+  //
+  // If calculating for an hourly report, we need to be more careful, since not all hour IDs are
+  // valid for a given time zone. For each hour within the backfill period, we need to compute the
+  // hour ID with respect to `metric`'s time zone as of the beginning of that hour. This accounts
+  // for the possibility that the UTC offset or DST status may change within the backfill period.
   if (is_daily) {
-    uint32_t start_day_index = std::max(start_time.day_index + 1, backstop_day);
-
-    for (uint32_t day_index = start_day_index; day_index <= end_time.day_index; day_index++) {
-      backfill.push_back(TimeInfo::FromDayIndex(day_index));
+    uint32_t start_day_index = std::max(last_time_info.day_index + 1, backstop_day_index);
+    for (uint32_t i = start_day_index; i < end_info.day_index; ++i) {
+      backfill.push_back(TimeInfo::FromDayIndex(i));
     }
   } else {
-    uint32_t start_hour_id = std::max(start_time.hour_id + 1, backstop_hour);
-    int64_t start_epoch = util::DayIndexToUnixSeconds(backstop_day);
-    int64_t end_epoch = util::DayIndexToUnixSeconds(end_time.day_index + 2);
-    for (int64_t epoch = start_epoch; epoch < end_epoch; epoch += util::kNumUnixSecondsPerHour) {
-      uint32_t current_hour_id = util::TimeToHourId(
-          std::chrono::system_clock::to_time_t(util::FromUnixSeconds(epoch)), time_zone);
-
-      if (current_hour_id >= start_hour_id && current_hour_id <= end_time.hour_id) {
-        backfill.push_back(TimeInfo::FromHourId(current_hour_id));
+    time_point time = end_time - util::kOneHour;
+    while (time >= time_point::min()) {
+      TimeInfo time_info = TimeInfo::FromTimePoint(time, civil_time_converter, metric);
+      if (time_info.hour_id <= last_time_info.hour_id || time_info.day_index < backstop_day_index) {
+        break;
       }
+      backfill.push_back(time_info);
+      time -= util::kOneHour;
     }
+    std::reverse(backfill.begin(), backfill.end());
   }
 
   return backfill;

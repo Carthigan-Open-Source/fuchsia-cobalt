@@ -49,15 +49,13 @@ class UndatedEventManager {
   // The non-optional parameters are needed to be able to construct EventLoggers.
   // See the EventLogger constructor for their use.
   //
-  // |max_saved_event_memory| The maximum amount of memory to use to save events. When this limit is
-  // reached, old events are dropped to make room for new events.
-  //
-  // |steady_clock| An optional steady clock to use to record the monotonic time of saved events.
-  // Primarily for testing.
+  // |max_saved_events| The maximum number of saved events. When this limit is reached, old events
+  // are dropped to make room for new events.
   UndatedEventManager(const Encoder* encoder, local_aggregation::EventAggregator* event_aggregator,
                       local_aggregation::LocalAggregation* local_aggregation,
                       ObservationWriter* observation_writer,
                       system_data::SystemDataInterface* system_data,
+                      util::CivilTimeConverterInterface* civil_time_converter,
                       int32_t max_saved_events = kDefaultMaxSavedEvents);
 
   // Saves the fact that an event has occurred.
@@ -91,6 +89,7 @@ class UndatedEventManager {
   local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
+  util::CivilTimeConverterInterface* civil_time_converter_;
 
   size_t max_saved_events_;
 

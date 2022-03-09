@@ -34,10 +34,12 @@ class LocalAggregation {
   // |metadata_builder|: Used to construct LocalAggregateStorage.
   // |fs|: An instance of util::FileSystem
   // |observation_writer|: An implementation of the ObservationWriter interface.
+  // |civil_time_converter|: Converts a `time_point` to a civil time for a given time zone.
   LocalAggregation(const CobaltConfig &cfg,
                    const logger::ProjectContextFactory *global_project_context_factory,
                    system_data::SystemDataInterface *system_data, MetadataBuilder *metadata_builder,
-                   util::FileSystem *fs, const logger::ObservationWriter *observation_writer);
+                   util::FileSystem *fs, const logger::ObservationWriter *observation_writer,
+                   util::CivilTimeConverterInterface *civil_time_converter);
 
   // Start should be called when the system is ready to start the background process for generating
   // observations based on the aggregated events.
@@ -50,14 +52,10 @@ class LocalAggregation {
   void ShutDown();
 
   // GenerateAggregatedObservations forces the observation generator to run a single observation
-  // generation pass. This should not be called if Start() has been called previously.
-  //
-  // |utc| A TimeInfo for UTC based metrics. Can be created from a day_index using
-  //       `TimeInfo::FromDayIndex(day_index)`
-  // |local| A TimeInfo for LOCAL based metrics. Can be created from a day_index using
-  //         `TimeInfo::FromDayIndex(day_index)`. (This may be set to the same value as utc in
-  //         testing)
-  Status GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local);
+  // generation pass. This should not be called if Start() has been called previously. The
+  // observation generator creates observations for aggregation periods which have ended by
+  // `system_time` and for which observations have not already been generated.
+  Status GenerateAggregatedObservations(std::chrono::system_clock::time_point system_time);
 
   // AddEvent adds an EventRecord to local aggregation. The |event_timestamp| is used as the
   // time the event occurred at.

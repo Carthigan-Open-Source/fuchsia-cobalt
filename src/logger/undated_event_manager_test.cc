@@ -73,6 +73,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     mock_steady_clock_ = new IncrementingSteadyClock();
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_system_clock_.get());
     validated_clock_->SetAccurate(true);
+    civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
 
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
@@ -95,16 +96,16 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
     event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(
         cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
-    local_aggregation_ = std::make_unique<LocalAggregation>(cfg, project_context_factory_.get(),
-                                                            &system_data_, metadata_builder_.get(),
-                                                            fs(), observation_writer_.get());
+    local_aggregation_ = std::make_unique<LocalAggregation>(
+        cfg, project_context_factory_.get(), &system_data_, metadata_builder_.get(), fs(),
+        observation_writer_.get(), civil_time_converter_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
         encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
-        observation_writer_.get(), &system_data_, kMaxSavedEvents);
+        observation_writer_.get(), &system_data_, civil_time_converter_.get(), kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }
 
@@ -124,6 +125,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
 
  private:
+  std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
   std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;

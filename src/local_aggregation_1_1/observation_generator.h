@@ -16,6 +16,7 @@
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
+#include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/status.h"
 #include "src/registry/report_definition.pb.h"
 #include "src/system_data/system_data.h"
@@ -41,6 +42,7 @@ class ObservationGenerator {
   // |system_data|: Used to retrieve global SystemProfile data.
   // |observation_writer|: Used for writing generated observations to observation storage.
   // |privacy_encoder|: Used for encoding generated observations using privacy algorithms.
+  // |civil_time_converter|: Converts a `time_point` to a civil time for a given time zone.
   // |generate_observations_with_current_system_profile|: If set, any missing system profile fields
   // should be taken from the current system profile.
   ObservationGenerator(LocalAggregateStorage* aggregate_storage,
@@ -48,6 +50,7 @@ class ObservationGenerator {
                        system_data::SystemDataInterface* system_data,
                        const logger::ObservationWriter* observation_writer,
                        std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
+                       util::CivilTimeConverterInterface* civil_time_converter,
                        bool generate_observations_with_current_system_profile,
                        uint32_t backfill_manager_days = kDefaultBackfillManagerDays);
 
@@ -62,9 +65,14 @@ class ObservationGenerator {
   // attempts to generate observations for them. Any generated observations will be written to the
   // |observation_writer_|.
   //
+  // |system_time|: The most recent time that should be considered for any report. In general,
+  //                GenerateObservationsOnce generates observations for time periods that have
+  //                ended before `system_time`. For expedited reports, observations are also
+  //                generated for the time period containing `system_time`.
+  //
   // This method is called automatically in the background thread by 'GenerateObservations()', but
   // can be called manually while testing to avoid having to wait.
-  Status GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local);
+  Status GenerateObservationsOnce(std::chrono::system_clock::time_point system_time);
 
  private:
   void Run(util::SystemClockInterface* clock);
@@ -78,8 +86,9 @@ class ObservationGenerator {
   // ReportAggregate, returning a Status::OK if all observations were generated.
   Status GenerateObservationsForReportAggregate(
       const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate* report_aggregate,
-      AggregationProcedure* procedure, util::TimeInfo end_time_info, const MetricDefinition* metric,
-      const logger::MetricRef& metric_ref, const ReportDefinition& report);
+      AggregationProcedure* procedure, std::chrono::system_clock::time_point end_time,
+      const MetricDefinition* metric, const logger::MetricRef& metric_ref,
+      const ReportDefinition& report);
 
   Status WriteObservations(ReportAggregate* report_aggregate, AggregationProcedure* procedure,
                            util::TimeInfo time_info, const logger::MetricRef& metric_ref,
@@ -105,6 +114,7 @@ class ObservationGenerator {
   std::chrono::seconds generate_obs_interval_;
   BackfillManager backfill_manager_;
   std::unique_ptr<logger::PrivacyEncoder> privacy_encoder_;
+  util::CivilTimeConverterInterface* civil_time_converter_;
   bool generate_observations_with_current_system_profile_;
 
   std::thread worker_thread_;

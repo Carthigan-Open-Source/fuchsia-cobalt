@@ -36,12 +36,14 @@ class EventLogger {
   EventLogger(const Encoder* encoder, local_aggregation::EventAggregator* event_aggregator,
               local_aggregation::LocalAggregation* local_aggregation,
               const ObservationWriter* observation_writer,
-              const system_data::SystemDataInterface* system_data)
+              const system_data::SystemDataInterface* system_data,
+              util::CivilTimeConverterInterface* civil_time_converter)
       : encoder_(encoder),
         event_aggregator_(event_aggregator),
         local_aggregation_(local_aggregation),
         observation_writer_(observation_writer),
-        system_data_(system_data) {}
+        system_data_(system_data),
+        civil_time_converter_(civil_time_converter) {}
 
   virtual ~EventLogger() = default;
 
@@ -50,12 +52,13 @@ class EventLogger {
   // |metric_type| is the type of metric to be logged with the created event logger.
   //
   // The remaining parameters are passed to the EventLogger constructor.
-  static std::unique_ptr<EventLogger> Create(MetricDefinition::MetricType metric_type,
-                                             const Encoder* encoder,
-                                             local_aggregation::EventAggregator* event_aggregator,
-                                             local_aggregation::LocalAggregation* local_aggregation,
-                                             const ObservationWriter* observation_writer,
-                                             const system_data::SystemDataInterface* system_data);
+  static std::unique_ptr<EventLogger> Create(
+      MetricDefinition::MetricType metric_type, const Encoder* encoder,
+      local_aggregation::EventAggregator* event_aggregator,
+      local_aggregation::LocalAggregation* local_aggregation,
+      const ObservationWriter* observation_writer,
+      const system_data::SystemDataInterface* system_data,
+      util::CivilTimeConverterInterface* civil_time_converter);
 
   // Finds the Metric with the given ID. Expects that this has type
   // |expected_metric_type|. If not logs an error and returns.
@@ -94,8 +97,8 @@ class EventLogger {
 
   // Finishes setting up the event using |event_timestamp| as the time the event occurred at,
   // and then performs any final validation of the |event_record|.
-  static void FinalizeEvent(EventRecord* event_record,
-                            const std::chrono::system_clock::time_point& event_timestamp);
+  void FinalizeEvent(EventRecord* event_record,
+                     const std::chrono::system_clock::time_point& event_timestamp);
 
   // Given an EventRecord and a ReportDefinition, determines whether or not
   // the Event should be used to update a local aggregation and if so passes
@@ -153,6 +156,7 @@ class EventLogger {
   local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
+  util::CivilTimeConverterInterface* civil_time_converter_;
 };
 
 // Implementation of EventLogger for metrics of type EVENT_OCCURRED.

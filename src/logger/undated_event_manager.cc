@@ -23,17 +23,20 @@ UndatedEventManager::UndatedEventManager(const Encoder* encoder, EventAggregator
                                          local_aggregation::LocalAggregation* local_aggregation,
                                          ObservationWriter* observation_writer,
                                          system_data::SystemDataInterface* system_data,
+                                         util::CivilTimeConverterInterface* civil_time_converter,
                                          int32_t max_saved_events)
     : encoder_(encoder),
       event_aggregator_(event_aggregator),
       local_aggregation_(local_aggregation),
       observation_writer_(observation_writer),
       system_data_(system_data),
+      civil_time_converter_(civil_time_converter),
       max_saved_events_(max_saved_events) {
   CHECK(encoder_);
   CHECK(event_aggregator_);
   CHECK(local_aggregation_);
   CHECK(observation_writer_);
+  CHECK(civil_time_converter_);
   steady_clock_ = std::make_unique<util::SteadyClock>();
 }
 
@@ -124,7 +127,7 @@ Status UndatedEventManager::FlushSavedRecord(
 
   auto event_logger = internal::EventLogger::Create(
       saved_record->event_record->metric()->metric_type(), encoder_, event_aggregator_,
-      local_aggregation_, observation_writer_, system_data_);
+      local_aggregation_, observation_writer_, system_data_, civil_time_converter_);
 
   if (event_logger == nullptr) {
     return Status(StatusCode::INVALID_ARGUMENT, "No event_logger found");

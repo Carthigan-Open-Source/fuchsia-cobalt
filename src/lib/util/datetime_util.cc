@@ -93,19 +93,14 @@ uint32_t TimePointToDayIndex(std::chrono::system_clock::time_point time_point,
   return time_info.day_index;
 }
 
-uint32_t TimePointToDayIndexUtc(std::chrono::system_clock::time_point time_point) {
-  std::time_t time = std::chrono::system_clock::to_time_t(time_point);
-  std::tm time_struct;
-  gmtime_r(&time, &time_struct);
-  return CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+uint32_t TimePointToHourIdUtc(std::chrono::system_clock::time_point time_point) {
+  TimeInfo time_info = TimeInfo::FromTimePointUtc(time_point);
+  return time_info.hour_id;
 }
 
-uint32_t TimePointToHourIdUtc(std::chrono::system_clock::time_point time_point) {
-  std::time_t time = std::chrono::system_clock::to_time_t(time_point);
-  std::tm time_struct;
-  gmtime_r(&time, &time_struct);
-  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct))) +
-         static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
+uint32_t TimePointToDayIndexUtc(std::chrono::system_clock::time_point time_point) {
+  TimeInfo time_info = TimeInfo::FromTimePointUtc(time_point);
+  return time_info.day_index;
 }
 
 template <typename T>
@@ -312,24 +307,23 @@ TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
   return data;
 }
 
+TimeInfo TimeInfo::FromTimePointUtc(std::chrono::system_clock::time_point time) {
+  TimeInfo data;
+  std::time_t as_time_t = std::chrono::system_clock::to_time_t(time);
+  std::tm time_struct;
+  gmtime_r(&as_time_t, &time_struct);
+  data.day_index = CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+  data.hour_id = (kHourIdsPerDay * data.day_index) +
+                 static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
+  return data;
+}
+
 TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
                                  MetricDefinition::TimeZonePolicy time_zone) {
   time_t current_time_t = std::chrono::system_clock::to_time_t(time);
   TimeInfo data;
   data.day_index = TimeToDayIndex(current_time_t, time_zone);
   data.hour_id = TimeToHourId(current_time_t, time_zone);
-  return data;
-}
-
-TimeInfo TimeInfo::FromTimePointPrevious(std::chrono::system_clock::time_point time,
-                                         MetricDefinition::TimeZonePolicy time_zone) {
-  time_t current_time_t = std::chrono::system_clock::to_time_t(time);
-  TimeInfo data;
-  data.day_index = TimeToDayIndex(current_time_t, time_zone) - 1;
-
-  time_t last_hour_time_t = std::chrono::system_clock::to_time_t(time - std::chrono::hours(1));
-  data.hour_id = util::TimeToHourId(last_hour_time_t, time_zone);
-
   return data;
 }
 

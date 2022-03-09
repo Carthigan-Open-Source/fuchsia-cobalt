@@ -657,8 +657,10 @@ TEST(DatetimeUtilTest, TimeInfoFromTimePointUtcConverter) {
       std::chrono::system_clock::time_point(std::chrono::hours(kNumHoursPerDay * 100));
   TimeInfo time_info_now = TimeInfo::FromTimePoint(time, converter, metric);
 
-  ASSERT_EQ(time_info_now.day_index, 100u);
-  ASSERT_EQ(time_info_now.hour_id, kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
+  EXPECT_EQ(time_info_now.day_index, 100u);
+  EXPECT_EQ(time_info_now.hour_id, kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
+  EXPECT_EQ(TimePointToDayIndexUtc(time), 100u);
+  EXPECT_EQ(TimePointToHourIdUtc(time), kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
 }
 
 TEST(DatetimeUtilTest, TimeInfoFromTimePointFakeCivilTimeConverter) {
@@ -706,13 +708,15 @@ TEST(DatetimeUtilTest, FailingCivilTimeConverter) {
 }
 
 TEST(DatetimeUtilTest, TimeInfoFromTimePointDeprecated) {
-  auto time = FromUnixSeconds(1000000);
+  const uint32_t day_index = 100;
+  auto time = FromUnixSeconds(static_cast<int64_t>(day_index) * util::kNumUnixSecondsPerDay);
 
   auto time_info_now = TimeInfo::FromTimePoint(time, MetricDefinition::UTC);
-  auto time_info_previous = TimeInfo::FromTimePointPrevious(time, MetricDefinition::UTC);
 
-  ASSERT_EQ(time_info_now.day_index - 1, time_info_previous.day_index);
-  ASSERT_EQ(time_info_now.hour_id - 2, time_info_previous.hour_id);
+  ASSERT_EQ(time_info_now.day_index, day_index);
+  // Hour ID is 1 more than day_index * util::kHourIdsPerDay since UTC does
+  // not have daylight savings time.
+  ASSERT_EQ(time_info_now.hour_id, day_index * util::kHourIdsPerDay + 1);
 }
 
 }  // namespace cobalt::util

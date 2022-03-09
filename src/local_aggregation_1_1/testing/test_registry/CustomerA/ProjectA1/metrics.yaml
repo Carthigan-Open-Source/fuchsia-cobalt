@@ -3,6 +3,7 @@ metric_definitions:
     metric_name: "occurrence_metric"
     metric_type: OCCURRENCE
     metric_semantics: [NETWORK_COMMUNICATION]
+    time_zone_policy: UTC
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
@@ -400,3 +401,39 @@ metric_definitions:
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+
+  - id: 7
+    metric_name: "occurrence_other_tz_metric"
+    metric_type: OCCURRENCE
+    metric_semantics: [NETWORK_COMMUNICATION]
+    time_zone_policy: OTHER_TIME_ZONE
+    other_time_zone: "Africa/Cairo"
+    meta_data:
+      expiration_date: "2023/02/10"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_occurrence_counts_report"
+        report_type: FLEETWIDE_OCCURRENCE_COUNTS
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 2
+        report_name: "unique_device_counts_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 3
+        report_name: "unique_device_counts_select_first_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_level: NO_ADDED_PRIVACY
+        event_vector_buffer_max: 1
+        system_profile_field: [OS, SYSTEM_VERSION, EXPERIMENT_TOKENS]
+        system_profile_selection: SELECT_FIRST

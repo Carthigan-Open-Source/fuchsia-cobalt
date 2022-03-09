@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation_1_1/observation_generator.h"
 
+#include <chrono>
 #include <map>
 #include <optional>
 #include <thread>
@@ -33,6 +34,7 @@ ObservationGenerator::ObservationGenerator(
     system_data::SystemDataInterface* system_data,
     const logger::ObservationWriter* observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
+    util::CivilTimeConverterInterface* civil_time_converter,
     bool generate_observations_with_current_system_profile, uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
@@ -42,6 +44,7 @@ ObservationGenerator::ObservationGenerator(
       generate_obs_interval_(kDefaultGenerateObsInterval),
       backfill_manager_(backfill_manager_days),
       privacy_encoder_(std::move(privacy_encoder)),
+      civil_time_converter_(civil_time_converter),
       generate_observations_with_current_system_profile_(
           generate_observations_with_current_system_profile) {
   CHECK(aggregate_storage_);
@@ -94,20 +97,24 @@ Status ObservationGenerator::GenerateObservations(
     std::chrono::system_clock::time_point system_time,
     std::chrono::steady_clock::time_point steady_time) {
   VLOG(5) << "ObservationGenerator::GenerateObservations";
-  util::TimeInfo utc = util::TimeInfo::FromTimePointPrevious(system_time, MetricDefinition::UTC);
-  util::TimeInfo local =
-      util::TimeInfo::FromTimePointPrevious(system_time, MetricDefinition::LOCAL);
 
   if (steady_time >= next_generate_obs_) {
     next_generate_obs_ += generate_obs_interval_;
-    return GenerateObservationsOnce(utc, local);
+    return GenerateObservationsOnce(system_time);
   }
 
   return Status::OkStatus();
 }
 
-Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::TimeInfo local) {
-  LOG(INFO) << "Generating aggregated observations for time, utc:" << utc << " local:" << local;
+// TODO(fxbug.dev/92131): Cache `TimeInfo`s corresponding to `system_time` in the time zones
+// used by each metric, and consider precomputing and caching `TimeInfo`s for at least one hour
+// in the past.
+Status ObservationGenerator::GenerateObservationsOnce(
+    std::chrono::system_clock::time_point system_time) {
+  util::TimeInfo utc_time_info = util::TimeInfo::FromTimePointUtc(system_time);
+  LOG(INFO) << "Generating aggregated observations for periods ending before system time: "
+            << std::chrono::system_clock::to_time_t(system_time) << " (day index "
+            << utc_time_info.day_index << ", hour ID " << utc_time_info.hour_id << " in UTC)";
   std::vector<Status> generation_errors;
   for (lib::ProjectIdentifier project_identifier :
        global_project_context_factory_->ListProjects()) {
@@ -125,11 +132,6 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
       LocalAggregateStorage::MetricAggregateRef aggregate = std::move(aggregate_or.ValueOrDie());
       logger::MetricRef metric_ref = project->RefMetric(metric);
 
-      util::TimeInfo end_time_info = utc;
-      if (metric->time_zone_policy() == MetricDefinition::LOCAL) {
-        end_time_info = local;
-      }
-
       for (const ReportDefinition& report : metric->reports()) {
         CB_ASSIGN_OR_RETURN(std::unique_ptr<AggregationProcedure> procedure,
                             AggregationProcedure::Get(*metric, report));
@@ -141,7 +143,8 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
 
             Status status =
                 GenerateObservationsForReportAggregate(aggregate, report_aggregate, procedure.get(),
-                                                       end_time_info, metric, metric_ref, report);
+                                                       system_time, metric, metric_ref, report);
+
             if (!status.ok()) {
               generation_errors.push_back(status);
             }
@@ -172,19 +175,28 @@ Status ObservationGenerator::GenerateObservationsOnce(util::TimeInfo utc, util::
 
 Status ObservationGenerator::GenerateObservationsForReportAggregate(
     const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate* report_aggregate,
-    AggregationProcedure* procedure, util::TimeInfo end_time_info, const MetricDefinition* metric,
-    const logger::MetricRef& metric_ref, const ReportDefinition& report) {
-  if (procedure->IsDaily() && procedure->IsExpedited()) {
-    // Also try to generate expedited observations for the current day.
-    end_time_info.day_index++;
-  }
+    AggregationProcedure* procedure, std::chrono::system_clock::time_point end_time,
+    const MetricDefinition* metric, const logger::MetricRef& metric_ref,
+    const ReportDefinition& report) {
   SystemProfile current_filtered_system_profile;
   MetadataBuilder::FilteredSystemProfile(report, system_data_->system_profile(),
                                          &current_filtered_system_profile);
   std::map<uint64_t, SystemProfile> system_profile_cache;
-  for (util::TimeInfo time_info : backfill_manager_.CalculateBackfill(
-           procedure->GetLastTimeInfo(*report_aggregate), end_time_info, metric->time_zone_policy(),
-           procedure->IsDaily())) {
+
+  std::vector<util::TimeInfo> to_generate =
+      backfill_manager_.CalculateBackfill(procedure->GetLastTimeInfo(*report_aggregate), end_time,
+                                          *civil_time_converter_, *metric, procedure->IsDaily());
+
+  // In general, don't generate observations for the hour ID (if hourly) or the day index (if daily)
+  // corresponding to the current time. However, if `report` is a daily expedited report, then do
+  // generate observations for the current day.
+  //
+  // TODO(fxbug.dev/92131): Move this conditional into BackfillManager.
+  if (procedure->IsDaily() && procedure->IsExpedited()) {
+    to_generate.push_back(util::TimeInfo::FromTimePoint(end_time, *civil_time_converter_, *metric));
+  }
+
+  for (util::TimeInfo time_info : to_generate) {
     CB_ASSIGN_OR_RETURN(std::vector<ObservationAndSystemProfile> observations,
                         procedure->GenerateObservations(time_info, report_aggregate));
 

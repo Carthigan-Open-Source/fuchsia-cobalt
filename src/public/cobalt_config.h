@@ -278,6 +278,15 @@ struct CobaltConfig {
   // has a clock that we can rely on.
   util::ValidatedClockInterface* validated_clock;
 
+  // |civil_time_converter|: Converts an absolute time to a civil time for a given time zone.
+  // For now, if null, Cobalt defaults to UTC for all metrics with the {OTHER_TIME_ZONE}
+  // TimeZonePolicy. In the future, `civil_time_converter` will be required to create a
+  // CobaltService.
+  //
+  // TODO(fxbug.dev/92131): Update this comment and CHECK in the CobaltService constructor
+  // when all client implementations provide a civil time converter.
+  std::unique_ptr<util::CivilTimeConverterInterface> civil_time_converter;
+
   // |activity_listener|: The interface to receive information on the current device state.
   std::unique_ptr<ActivityListenerInterface> activity_listener;
 
@@ -285,7 +294,7 @@ struct CobaltConfig {
   // Cobalt Core library.
   std::unique_ptr<DiagnosticsInterface> diagnostics;
 
-  // |enable_replacement_metrics|: Determines wether or not replacement_metric_id should be honored
+  // |enable_replacement_metrics|: Determines whether or not replacement_metric_id should be honored
   bool enable_replacement_metrics = false;
 
   // |start_worker_threads|: Determines whether or not to start the worker threads.

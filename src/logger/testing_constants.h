@@ -295,6 +295,8 @@ constexpr MetricReportId kFileSystemWriteTimesMetricReportId = MetricReportId(
     kFileSystemWriteTimesMetricId, kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId);
 constexpr MetricReportId kComponentMetricReportId =
     MetricReportId(kComponentMetricId, kComponentComponentHistogramReportId);
+constexpr MetricReportId kFleetwideOccurrenceCountsOtherTzMetricReportId =
+    MetricReportId(kOccurrenceOtherTzMetricId, kOccurrenceOtherTzFleetwideOccurrenceCountsReportId);
 
 }  // namespace cobalt_new
 

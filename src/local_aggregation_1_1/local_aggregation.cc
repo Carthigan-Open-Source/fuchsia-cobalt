@@ -26,7 +26,8 @@ namespace cobalt::local_aggregation {
 LocalAggregation::LocalAggregation(
     const CobaltConfig &cfg, const logger::ProjectContextFactory *global_project_context_factory,
     system_data::SystemDataInterface *system_data, MetadataBuilder *metadata_builder,
-    util::FileSystem *fs, const logger::ObservationWriter *observation_writer)
+    util::FileSystem *fs, const logger::ObservationWriter *observation_writer,
+    util::CivilTimeConverterInterface *civil_time_converter)
     : global_project_context_factory_(global_project_context_factory),
       aggregate_storage_(LocalAggregateStorage::New(
           cfg.local_aggregate_store_strategy, cfg.local_aggregate_store_dir, fs,
@@ -34,6 +35,7 @@ LocalAggregation::LocalAggregation(
           cfg.storage_quotas.per_project_reserved_bytes)),
       observation_generator_(aggregate_storage_.get(), global_project_context_factory, system_data,
                              observation_writer, logger::PrivacyEncoder::MakeSecurePrivacyEncoder(),
+                             civil_time_converter,
                              cfg.generate_observations_with_current_system_profile,
                              cfg.local_aggregation_backfill_days + 1),
       storage_quotas_(cfg.storage_quotas) {
@@ -120,8 +122,9 @@ void LocalAggregation::ShutDown() {
   aggregate_storage_->ShutDown();
 }
 
-Status LocalAggregation::GenerateAggregatedObservations(util::TimeInfo utc, util::TimeInfo local) {
-  return observation_generator_.GenerateObservationsOnce(utc, local);
+Status LocalAggregation::GenerateAggregatedObservations(
+    std::chrono::system_clock::time_point system_time) {
+  return observation_generator_.GenerateObservationsOnce(system_time);
 }
 
 void LocalAggregation::Disable(bool is_disabled) {
