@@ -34,6 +34,7 @@
 #include "src/pb/observation_batch.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/testing/testing.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -219,7 +220,8 @@ TEST_P(HourlyObservationGeneratorTest, GeneratesHourlyObservations) {
   ObservationGeneratorTestParams params = GetParam();
   std::unique_ptr<util::CivilTimeConverterInterface> converter = params.converter_fn();
   const MetricDefinition& metric = *project_context_->GetMetric(params.metric_id);
-  uint32_t start_hour_id = util::TimePointToHourId(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_hour_id,
+                          util::TimePointToHourId(starting_time_, *converter, metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::FUCHSIA);
@@ -271,9 +273,11 @@ TEST_P(HourlyObservationGeneratorTest, GeneratesHourlyObservations) {
         starting_time_ + std::chrono::hours(i / kHourIdsPerHour);
     GenerateObservationsOnce(end_time + std::chrono::hours(1));
 
+    CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index,
+                            util::TimePointToDayIndex(end_time, *converter, metric));
     EXPECT_EQ(last_contribution_id.size(), kRandomIdSize);
     EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
-    EXPECT_EQ(last_metadata->day_index(), util::TimePointToDayIndex(end_time, *converter, metric))
+    EXPECT_EQ(last_metadata->day_index(), day_index)
         << "Incorrect day index for hour ID offset i: " << i;
     EXPECT_EQ(last_metadata->system_profile().system_version(), system_profile.system_version());
     EXPECT_EQ(last_metadata->system_profile().board_name(), "");
@@ -318,7 +322,8 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
           /*end_utc_offset=*/-7, /*end_isdst=*/true,
           /*threshold=*/starting_time_ + std::chrono::hours(1));
   const MetricDefinition& metric = *project_context_->GetMetric(kOccurrenceOtherTzMetricMetricId);
-  uint32_t start_hour_id = util::TimePointToHourId(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_hour_id,
+                          util::TimePointToHourId(starting_time_, *converter, metric));
 
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
@@ -366,7 +371,8 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
   // Increment the clock by 1 hour, reaching the time zone transition threshold. The hour ID
   // increases by 3.
   system_clock_->increment_by(std::chrono::hours(1));
-  uint32_t next_hour_id = TimePointToHourId(system_clock_->now(), *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t next_hour_id,
+                          util::TimePointToHourId(system_clock_->now(), *converter, metric));
   ASSERT_EQ(next_hour_id, start_hour_id + 3);
   GenerateObservationsOnce(system_clock_->now());
 
@@ -401,7 +407,8 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
   // Increment the clock by 1 hour. The hour ID increases by 2 since `next_hour_id`, for a total of
   // `start_hour_id + 5`.
   system_clock_->increment_by(std::chrono::hours(1));
-  uint32_t final_hour_id = util::TimePointToHourId(system_clock_->now(), *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t final_hour_id,
+                          util::TimePointToHourId(system_clock_->now(), *converter, metric));
   ASSERT_EQ(final_hour_id, start_hour_id + 5);
   GenerateObservationsOnce(system_clock_->now());
 
@@ -427,7 +434,8 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstEnd) {
           /*end_utc_offset=*/-8, /*end_isdst=*/false,
           /*threshold=*/starting_time_ + std::chrono::hours(1));
   const MetricDefinition& metric = *project_context_->GetMetric(kOccurrenceOtherTzMetricMetricId);
-  uint32_t start_hour_id = util::TimePointToHourId(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_hour_id,
+                          util::TimePointToHourId(starting_time_, *converter, metric));
 
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
@@ -475,7 +483,8 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstEnd) {
   // Increment the clock by 1 hour, reaching the time zone transition threshold. The hour ID
   // increases by 1.
   system_clock_->increment_by(std::chrono::hours(1));
-  uint32_t next_hour_id = TimePointToHourId(system_clock_->now(), *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t next_hour_id,
+                          util::TimePointToHourId(system_clock_->now(), *converter, metric));
   ASSERT_EQ(next_hour_id, start_hour_id + 1);
   GenerateObservationsOnce(system_clock_->now());
 
@@ -510,7 +519,8 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstEnd) {
   // Increment the clock by 1 hour. The hour ID increases by 2 since `next_hour_id`, for a total of
   // `start_hour_id + 3`.
   system_clock_->increment_by(std::chrono::hours(1));
-  uint32_t final_hour_id = TimePointToHourId(system_clock_->now(), *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t final_hour_id,
+                          util::TimePointToHourId(system_clock_->now(), *converter, metric));
   ASSERT_EQ(final_hour_id, start_hour_id + 3);
   GenerateObservationsOnce(system_clock_->now());
 
@@ -533,7 +543,8 @@ TEST_P(DailyObservationGeneratorTest, GeneratesDailyObservations) {
   ObservationGeneratorTestParams params = GetParam();
   std::unique_ptr<util::CivilTimeConverterInterface> converter = params.converter_fn();
   const MetricDefinition& metric = *project_context_->GetMetric(params.metric_id);
-  uint32_t start_day_index = util::TimePointToDayIndex(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::FUCHSIA);
@@ -583,10 +594,12 @@ TEST_P(DailyObservationGeneratorTest, GeneratesDailyObservations) {
         starting_time_ + std::chrono::hours(i * util::kNumHoursPerDay);
     GenerateObservationsOnce(end_time + std::chrono::hours(util::kNumHoursPerDay));
 
+    CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index,
+                            util::TimePointToDayIndex(end_time, *converter, metric));
     EXPECT_EQ(last_contribution_id.size(), kRandomIdSize);
     ASSERT_TRUE(last_metadata);
     EXPECT_EQ(last_metadata->customer_id(), kCustomerId);
-    EXPECT_EQ(last_metadata->day_index(), util::TimePointToDayIndex(end_time, *converter, metric))
+    EXPECT_EQ(last_metadata->day_index(), day_index)
         << "Incorrect day index for day index offset i: " << i;
     EXPECT_EQ(last_metadata->system_profile().system_version(), system_profile.system_version());
     EXPECT_EQ(last_metadata->system_profile().board_name(), "");
@@ -626,7 +639,8 @@ TEST_F(ObservationGeneratorTest, GeneratesNoObservationsForNoAggregateData) {
   const uint32_t kNumDays = 5;
   const MetricDefinition* metric = project_context_->GetMetric(kOccurrenceMetricMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
-  TimeInfo starting_time_info = TimeInfo::FromTimePoint(starting_time_, *converter, *metric);
+  CB_ASSERT_OK_AND_ASSIGN(TimeInfo starting_time_info,
+                          TimeInfo::FromTimePoint(starting_time_, *converter, *metric));
 
   {
     MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
@@ -667,7 +681,8 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpectedDespiteFail
   const uint32_t kNumDays = 5;
   const MetricDefinition* metric = project_context_->GetMetric(kOccurrenceMetricMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
-  uint32_t start_day_index = util::TimePointToDayIndex(starting_time_, *converter, *metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::FUCHSIA);
@@ -762,7 +777,8 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsWithReportAllAsExpect
   const uint32_t kNumDays = 5;
   const MetricDefinition* metric = project_context_->GetMetric(kOccurrenceMetricMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
-  uint32_t start_day_index = util::TimePointToDayIndex(starting_time_, *converter, *metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::FUCHSIA);
@@ -828,7 +844,8 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
 
   const MetricDefinition* metric = project_context_->GetMetric(kOccurrenceMetricMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
-  TimeInfo starting_time_info = TimeInfo::FromTimePoint(starting_time_, *converter, *metric);
+  CB_ASSERT_OK_AND_ASSIGN(TimeInfo starting_time_info,
+                          TimeInfo::FromTimePoint(starting_time_, *converter, *metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::FUCHSIA);
@@ -897,7 +914,8 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservationsForNoObservation) {
   int kNumPrivateObs = 2;
   const MetricDefinition* metric = project_context_->GetMetric(kOccurrenceMetricMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
-  TimeInfo starting_time_info = TimeInfo::FromTimePoint(starting_time_, *converter, *metric);
+  CB_ASSERT_OK_AND_ASSIGN(TimeInfo starting_time_info,
+                          TimeInfo::FromTimePoint(starting_time_, *converter, *metric));
 
   {
     MetricAggregateRef aggregate = GetMetricAggregate(kOccurrenceMetricMetricId);
@@ -954,7 +972,8 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsFallbackToCurr
   ObservationGeneratorTestParams params = GetParam();
   std::unique_ptr<util::CivilTimeConverterInterface> converter = params.converter_fn();
   const MetricDefinition& metric = *project_context_->GetMetric(params.metric_id);
-  uint32_t start_day_index = util::TimePointToDayIndex(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::ANDROID);
@@ -1021,7 +1040,8 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsWithCurrentSys
   ObservationGeneratorTestParams params = GetParam();
   std::unique_ptr<util::CivilTimeConverterInterface> converter = params.converter_fn();
   const MetricDefinition& metric = *project_context_->GetMetric(params.metric_id);
-  uint32_t start_day_index = util::TimePointToDayIndex(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, metric));
 
   SystemProfile system_profile;
   // No system profile fields except OS.
@@ -1092,7 +1112,8 @@ TEST_P(SystemProfileObservationGeneratorTest,
   ObservationGeneratorTestParams params = GetParam();
   std::unique_ptr<util::CivilTimeConverterInterface> converter = params.converter_fn();
   const MetricDefinition& metric = *project_context_->GetMetric(params.metric_id);
-  uint32_t start_day_index = util::TimePointToDayIndex(starting_time_, *converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, metric));
 
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::ANDROID);
@@ -1215,7 +1236,8 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
 
   const MetricDefinition* metric = project_context_->GetMetric(kOccurrenceMetricMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
-  TimeInfo starting_time_info = TimeInfo::FromTimePoint(starting_time_, *converter, *metric);
+  CB_ASSERT_OK_AND_ASSIGN(TimeInfo starting_time_info,
+                          TimeInfo::FromTimePoint(starting_time_, *converter, *metric));
 
   const uint32_t kMaxHourOffset = 101;
   SystemProfile system_profile;

@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/clock.h"
+#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::util {
 
@@ -459,10 +460,17 @@ TEST(DatetimeUtilTest, TimePointToHourIdWithUtcConverter) {
   static const uint32_t kPacificWinterHourId =
       (17901 /* Days */ * kHourIdsPerDay) + (16 * 2) + 1 /* Not DST*/;
 
-  EXPECT_EQ(kUtcSummerExactHourId,
-            TimePointToHourId(kSummerExactHourTimePoint, converter, utc_metric));
-  EXPECT_EQ(kUtcSummerOffHourId, TimePointToHourId(kSummerOffHourTimePoint, converter, utc_metric));
-  EXPECT_EQ(kUtcWinterHourId, TimePointToHourId(kWinterTimePoint, converter, utc_metric));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t summer_exact_hour,
+                          TimePointToHourId(kSummerExactHourTimePoint, converter, utc_metric));
+  EXPECT_EQ(kUtcSummerExactHourId, summer_exact_hour);
+
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t summer_off_hour,
+                          TimePointToHourId(kSummerOffHourTimePoint, converter, utc_metric));
+  EXPECT_EQ(kUtcSummerOffHourId, summer_off_hour);
+
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t winter,
+                          TimePointToHourId(kWinterTimePoint, converter, utc_metric));
+  EXPECT_EQ(kUtcWinterHourId, winter);
 
   // Only perform the following check when running this test in the Pacific
   // timezone. Note that |timezone| is a global variable defined in <ctime>
@@ -471,20 +479,32 @@ TEST(DatetimeUtilTest, TimePointToHourIdWithUtcConverter) {
   // See https://www.gnu.org/software/libc/manual/html_node/ \
   //                              Time-Zone-Functions.html#Time-Zone-Functions
   if (timezone / 3600 == 8) {
-    EXPECT_EQ(kPacificSummerExactHourId,
-              TimePointToHourId(kSummerExactHourTimePoint, converter, local_metric));
-    EXPECT_EQ(kPacificSummerOffHourId,
-              TimePointToHourId(kSummerOffHourTimePoint, converter, local_metric));
-    EXPECT_EQ(kPacificWinterHourId, TimePointToHourId(kWinterTimePoint, converter, local_metric));
+    CB_ASSERT_OK_AND_ASSIGN(uint32_t pacific_summer_exact_hour,
+                            TimePointToHourId(kSummerExactHourTimePoint, converter, local_metric));
+    EXPECT_EQ(kPacificSummerExactHourId, pacific_summer_exact_hour);
+
+    CB_ASSERT_OK_AND_ASSIGN(uint32_t pacific_summer_off_hour,
+                            TimePointToHourId(kSummerOffHourTimePoint, converter, local_metric));
+    EXPECT_EQ(kPacificSummerOffHourId, pacific_summer_off_hour);
+
+    CB_ASSERT_OK_AND_ASSIGN(uint32_t pacific_winter,
+                            TimePointToHourId(kWinterTimePoint, converter, local_metric));
+    EXPECT_EQ(kPacificWinterHourId, pacific_winter);
   }
 
   // Since |converter| converts time points to time structs with respect to UTC, the hour IDs for
   // |other_tz_metric| should agree with those for |utc_metric|.
-  EXPECT_EQ(kUtcSummerExactHourId,
-            TimePointToHourId(kSummerExactHourTimePoint, converter, other_tz_metric));
-  EXPECT_EQ(kUtcSummerOffHourId,
-            TimePointToHourId(kSummerOffHourTimePoint, converter, other_tz_metric));
-  EXPECT_EQ(kUtcWinterHourId, TimePointToHourId(kWinterTimePoint, converter, other_tz_metric));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t other_summer_exact_hour,
+                          TimePointToHourId(kSummerExactHourTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kUtcSummerExactHourId, other_summer_exact_hour);
+
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t other_summer_off_hour,
+                          TimePointToHourId(kSummerOffHourTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kUtcSummerOffHourId, other_summer_off_hour);
+
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t other_winter,
+                          TimePointToHourId(kWinterTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kUtcWinterHourId, other_winter);
 }
 
 TEST(DatetimeUtilTest, TimePointToHourIdWithOffsetConverter) {
@@ -544,12 +564,19 @@ TEST(DatetimeUtilTest, TimePointToHourIdWithOffsetConverter) {
   static const uint32_t kPacificWinterHourId =
       (17901 /* Days */ * kHourIdsPerDay) + (16 * 2) + 1 /* Not DST*/;
 
-  EXPECT_EQ(kPacificSummerExactHourId,
-            TimePointToHourId(kSummerExactHourTimePoint, summer_converter, other_tz_metric));
-  EXPECT_EQ(kPacificSummerOffHourId,
-            TimePointToHourId(kSummerOffHourTimePoint, summer_converter, other_tz_metric));
-  EXPECT_EQ(kPacificWinterHourId,
-            TimePointToHourId(kWinterTimePoint, winter_converter, other_tz_metric));
+  CB_ASSERT_OK_AND_ASSIGN(
+      uint32_t summer_exact_hour,
+      TimePointToHourId(kSummerExactHourTimePoint, summer_converter, other_tz_metric));
+  EXPECT_EQ(kPacificSummerExactHourId, summer_exact_hour);
+
+  CB_ASSERT_OK_AND_ASSIGN(
+      uint32_t summer_off_hour,
+      TimePointToHourId(kSummerOffHourTimePoint, summer_converter, other_tz_metric));
+  EXPECT_EQ(kPacificSummerOffHourId, summer_off_hour);
+
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t winter,
+                          TimePointToHourId(kWinterTimePoint, winter_converter, other_tz_metric));
+  EXPECT_EQ(kPacificWinterHourId, winter);
 }
 
 TEST(DatetimeUtilTest, HourIdToDayIndexTest) {
@@ -608,7 +635,10 @@ TEST(DatetimeUtilTest, TimePointToDayIndexWithUtcConverterTest) {
   // This is the day index for Thurs Dec 1, 2016
   static const uint32_t kPacificDayIndex = 17136;
 
-  EXPECT_EQ(kUtcDayIndex, TimePointToDayIndex(kTimePoint, converter, utc_metric));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t utc_day_index,
+                          TimePointToDayIndex(kTimePoint, converter, utc_metric));
+  EXPECT_EQ(kUtcDayIndex, utc_day_index);
+
   // Only perform the following check when running this test in the Pacific
   // timezone. Note that |timezone| is a global variable defined in <ctime>
   // that stores difference between UTC and the latest local standard time, in
@@ -616,12 +646,16 @@ TEST(DatetimeUtilTest, TimePointToDayIndexWithUtcConverterTest) {
   // See https://www.gnu.org/software/libc/manual/html_node/ \
   //                              Time-Zone-Functions.html#Time-Zone-Functions
   if (timezone / 3600 == 8) {
-    EXPECT_EQ(kPacificDayIndex, TimePointToDayIndex(kTimePoint, converter, local_metric));
+    CB_ASSERT_OK_AND_ASSIGN(uint32_t pacific_day_index,
+                            TimePointToDayIndex(kTimePoint, converter, local_metric));
+    EXPECT_EQ(kPacificDayIndex, pacific_day_index);
   }
 
   // Since |converter| converts time points to time structs with respect to UTC, the day index for
   // |other_tz_metric| should agree with that for |utc_metric|.
-  EXPECT_EQ(kUtcDayIndex, TimePointToDayIndex(kTimePoint, converter, other_tz_metric));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t other_tz_day_index,
+                          TimePointToDayIndex(kTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kUtcDayIndex, other_tz_day_index);
 }
 
 TEST(DatetimeUtilTest, TimePointToDayIndexWithOffsetConverterTest) {
@@ -646,7 +680,9 @@ TEST(DatetimeUtilTest, TimePointToDayIndexWithOffsetConverterTest) {
   // This is the day index for Thurs Dec 1, 2016.
   static const uint32_t kPacificDayIndex = 17136;
 
-  EXPECT_EQ(kPacificDayIndex, TimePointToDayIndex(kTimePoint, converter, other_tz_metric));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t pacific_day_index,
+                          TimePointToDayIndex(kTimePoint, converter, other_tz_metric));
+  EXPECT_EQ(kPacificDayIndex, pacific_day_index);
 }
 
 TEST(DatetimeUtilTest, TimeInfoFromTimePointUtcConverter) {
@@ -655,7 +691,7 @@ TEST(DatetimeUtilTest, TimeInfoFromTimePointUtcConverter) {
 
   std::chrono::system_clock::time_point time =
       std::chrono::system_clock::time_point(std::chrono::hours(kNumHoursPerDay * 100));
-  TimeInfo time_info_now = TimeInfo::FromTimePoint(time, converter, metric);
+  CB_ASSERT_OK_AND_ASSIGN(TimeInfo time_info_now, TimeInfo::FromTimePoint(time, converter, metric));
 
   EXPECT_EQ(time_info_now.day_index, 100u);
   EXPECT_EQ(time_info_now.hour_id, kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
@@ -672,14 +708,14 @@ TEST(DatetimeUtilTest, TimeInfoFromTimePointFakeCivilTimeConverter) {
       /*start_utc_offset=*/-8, /*start_isdst=*/false, /*end_utc_offset=*/-7, /*end_isdst=*/true,
       /*threshold=*/start + std::chrono::hours(1));
 
-  TimeInfo start_time_info = TimeInfo::FromTimePoint(start, converter, metric);
-
+  CB_ASSERT_OK_AND_ASSIGN(TimeInfo start_time_info,
+                          TimeInfo::FromTimePoint(start, converter, metric));
   ASSERT_EQ(start_time_info.day_index, 99u);
   ASSERT_EQ(start_time_info.hour_id, kHourIdsPerHour * (kNumHoursPerDay * 100u - 8u) + 1);
 
-  TimeInfo end_time_info =
-      TimeInfo::FromTimePoint(start + std::chrono::hours(1), converter, metric);
-
+  CB_ASSERT_OK_AND_ASSIGN(
+      TimeInfo end_time_info,
+      TimeInfo::FromTimePoint(start + std::chrono::hours(1), converter, metric));
   ASSERT_EQ(end_time_info.day_index, 99u);
   ASSERT_EQ(end_time_info.hour_id, kHourIdsPerHour * (kNumHoursPerDay * 100u - 6u));
 }
@@ -699,12 +735,7 @@ TEST(DatetimeUtilTest, FailingCivilTimeConverter) {
   };
 
   FailingCivilTimeConverter converter;
-  TimeInfo time_info = TimeInfo::FromTimePoint(time, converter, metric);
-  EXPECT_EQ(time_info.day_index, UINT32_MAX);
-  EXPECT_EQ(time_info.hour_id, UINT32_MAX);
-
-  EXPECT_EQ(TimePointToDayIndex(time, converter, metric), UINT32_MAX);
-  EXPECT_EQ(TimePointToHourId(time, converter, metric), UINT32_MAX);
+  ASSERT_FALSE(TimeInfo::FromTimePoint(time, converter, metric).ok());
 }
 
 TEST(DatetimeUtilTest, TimeInfoFromTimePointDeprecated) {

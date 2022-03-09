@@ -184,7 +184,7 @@ source_set("event_loggers") {
 
   deps = [
     "$cobalt_root/src/lib/util:status_builder",
-    "$cobalt_root/src/public/lib:status",
+    "$cobalt_root/src/public/lib/statusor",
   ]
 
   public_deps = [
@@ -195,6 +195,7 @@ source_set("event_loggers") {
     "$cobalt_root/src/local_aggregation:event_aggregator",
     "$cobalt_root/src/local_aggregation_1_1:local_aggregation",
     "$cobalt_root/src/local_aggregation_1_1:proto",
+    "$cobalt_root/src/public/lib:status",
   ]
 }
 

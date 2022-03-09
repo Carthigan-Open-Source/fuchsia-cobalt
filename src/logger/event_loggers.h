@@ -97,8 +97,8 @@ class EventLogger {
 
   // Finishes setting up the event using |event_timestamp| as the time the event occurred at,
   // and then performs any final validation of the |event_record|.
-  void FinalizeEvent(EventRecord* event_record,
-                     const std::chrono::system_clock::time_point& event_timestamp);
+  Status FinalizeEvent(EventRecord* event_record,
+                       const std::chrono::system_clock::time_point& event_timestamp);
 
   // Given an EventRecord and a ReportDefinition, determines whether or not
   // the Event should be used to update a local aggregation and if so passes

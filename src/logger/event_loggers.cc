@@ -17,6 +17,7 @@
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/status.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 #include "src/tracing.h"
@@ -255,7 +256,7 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
                         const std::chrono::system_clock::time_point& event_timestamp) {
   TRACE_DURATION("cobalt_core", "EventLogger::Log", "metric_id", event_record->metric()->id());
 
-  FinalizeEvent(event_record.get(), event_timestamp);
+  CB_RETURN_IF_ERROR(FinalizeEvent(event_record.get(), event_timestamp));
 
   if (system_data_) {
     if (system_data_->release_stage() > event_record->metric()->meta_data().max_release_stage()) {
@@ -343,13 +344,15 @@ Status EventLogger::PrepareAndValidateEvent(uint32_t metric_id,
   return ValidateEvent(*event_record);
 }
 
-void EventLogger::FinalizeEvent(EventRecord* event_record,
-                                const std::chrono::system_clock::time_point& event_timestamp) {
+Status EventLogger::FinalizeEvent(EventRecord* event_record,
+                                  const std::chrono::system_clock::time_point& event_timestamp) {
   // Compute the day_index and hour ID in the appropriate time zone for the metric's TimeZonePolicy.
-  util::TimeInfo event_time = util::TimeInfo::FromTimePoint(event_timestamp, *civil_time_converter_,
-                                                            *event_record->metric());
+  CB_ASSIGN_OR_RETURN(util::TimeInfo event_time,
+                      util::TimeInfo::FromTimePoint(event_timestamp, *civil_time_converter_,
+                                                    *event_record->metric()));
   event_record->event()->set_day_index(event_time.day_index);
   event_record->event()->set_hour_id(event_time.hour_id);
+  return Status::OkStatus();
 }
 
 Status EventLogger::ValidateEvent(const EventRecord& /*event_record*/) {

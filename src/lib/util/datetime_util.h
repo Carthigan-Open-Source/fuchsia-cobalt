@@ -50,6 +50,7 @@
 #include <cstdint>
 
 #include "src/public/lib/clock_interfaces.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
 
@@ -96,16 +97,16 @@ struct CalendarDate {
 
 // Returns the hour ID for a time point, with respect to the time zone specified by `metric`'s time
 // zone policy. Prefer `TimeInfo::FromTimePoint()` when both the day index and hour ID are needed.
-uint32_t TimePointToHourId(std::chrono::system_clock::time_point time_point,
-                           const util::CivilTimeConverterInterface& civil_time_converter,
-                           const MetricDefinition& metric);
+lib::statusor::StatusOr<uint32_t> TimePointToHourId(
+    std::chrono::system_clock::time_point time_point,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric);
 
 // Returns the day index for a time point, with respect to the time zone specified by `metric`'s
 // time zone policy. Prefer `TimeInfo::FromTimePoint()` when both the day index and hour ID are
 // needed.
-uint32_t TimePointToDayIndex(std::chrono::system_clock::time_point time_point,
-                             const util::CivilTimeConverterInterface& civil_time_converter,
-                             const MetricDefinition& metric);
+lib::statusor::StatusOr<uint32_t> TimePointToDayIndex(
+    std::chrono::system_clock::time_point time_point,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric);
 
 // Returns the hour id for a time point, with respect to UTC. Prefer
 // `TimeInfo::FromTimePointUtc()` when both the day index and hour ID are needed.
@@ -209,9 +210,10 @@ struct TimeInfo {
 
   // Create a TimeInfo corresponding to the given time. Both the day_index and the hour_id are set
   // to correspond to the start of the given time's period, in the time zone specified by |metric|.
-  static TimeInfo FromTimePoint(std::chrono::system_clock::time_point time,
-                                const util::CivilTimeConverterInterface& civil_time_converter,
-                                const MetricDefinition& metric);
+  static lib::statusor::StatusOr<TimeInfo> FromTimePoint(
+      std::chrono::system_clock::time_point time,
+      const util::CivilTimeConverterInterface& civil_time_converter,
+      const MetricDefinition& metric);
 
   // Create a TimeInfo corresponding to the given time with respect to UTC. Both the day_index and
   // the hour_id are set to correspond to the start of the given time's period.

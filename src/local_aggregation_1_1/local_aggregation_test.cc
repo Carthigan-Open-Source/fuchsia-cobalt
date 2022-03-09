@@ -23,6 +23,7 @@
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
 
@@ -222,11 +223,12 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
       logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).ValueOrDie();
   record->event()->mutable_occurrence_event()->set_count(1);
   std::chrono::system_clock::time_point now = mock_clock_->now();
-  uint32_t day_index =
-      cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index, cobalt::util::TimePointToDayIndex(
+                                                  now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t hour_id, cobalt::util::TimePointToHourId(
+                                                now, *civil_time_converter_, *record->metric()));
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   record->system_profile()->set_system_version("100");
   record->system_profile()->set_product_name("should-be-filtered");
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
@@ -262,8 +264,9 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   mock_clock_->increment_by(std::chrono::minutes(45));
   now = mock_clock_->now();
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(
+      hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   record->system_profile()->set_system_version("101");
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
@@ -342,8 +345,9 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   mock_clock_->increment_by(std::chrono::minutes(45));
   now = mock_clock_->now();
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(
+      hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   record->system_profile()->set_system_version("102");
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
@@ -481,11 +485,12 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
       logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).ValueOrDie();
   record->event()->mutable_occurrence_event()->set_count(1);
   std::chrono::system_clock::time_point now = mock_clock_->now();
-  uint32_t day_index =
-      cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index, cobalt::util::TimePointToDayIndex(
+                                                  now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t hour_id, cobalt::util::TimePointToHourId(
+                                                now, *civil_time_converter_, *record->metric()));
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   record->system_profile()->set_system_version("100");
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
@@ -524,8 +529,9 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   mock_clock_->increment_by(std::chrono::minutes(45));
   now = mock_clock_->now();
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(
+      hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
@@ -541,8 +547,9 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   mock_clock_->increment_by(std::chrono::minutes(30));
   now = mock_clock_->now();
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(
+      hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
 
   // 30 minutes later at 11:10PM, next aggregation run happens, but still fails.
@@ -638,11 +645,12 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   record->event()->mutable_occurrence_event()->add_event_code(
       ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45);
   std::chrono::system_clock::time_point now = mock_clock_->now();
-  uint32_t day_index =
-      cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index, cobalt::util::TimePointToDayIndex(
+                                                  now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t hour_id, cobalt::util::TimePointToHourId(
+                                                now, *civil_time_converter_, *record->metric()));
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   record->system_profile()->set_system_version("99");
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
@@ -695,8 +703,9 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
       0, ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46);
   now = system_time;
   record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(
+      hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_hour_id(hour_id);
   ASSERT_TRUE(aggregation->AddEvent(*record, mock_clock_->now()).ok());
   record->event()->mutable_occurrence_event()->set_event_code(
       0, ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code46);
@@ -896,6 +905,7 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
 
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation();
   uint32_t day_index;
+  uint32_t hour_id;
 
   {
     auto record = logger::EventRecord::MakeEventRecord(
@@ -904,10 +914,12 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
                       .ValueOrDie();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
-    day_index = cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
+    CB_ASSERT_OK_AND_ASSIGN(day_index, cobalt::util::TimePointToDayIndex(
+                                           now, *civil_time_converter_, *record->metric()));
+    CB_ASSERT_OK_AND_ASSIGN(
+        hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
     record->event()->set_day_index(day_index);
-    record->event()->set_hour_id(
-        cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+    record->event()->set_hour_id(hour_id);
 
     record->system_profile()->set_system_version("100");
     ASSERT_EQ(aggregation->AddEvent(*record, mock_clock_->now()).error_code(), StatusCode::OK);
@@ -925,10 +937,12 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
                       .ValueOrDie();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
-    day_index = cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
+    CB_ASSERT_OK_AND_ASSIGN(day_index, cobalt::util::TimePointToDayIndex(
+                                           now, *civil_time_converter_, *record->metric()));
+    CB_ASSERT_OK_AND_ASSIGN(
+        hour_id, cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
     record->event()->set_day_index(day_index);
-    record->event()->set_hour_id(
-        cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+    record->event()->set_hour_id(hour_id);
 
     record->system_profile()->set_system_version("100");
     ASSERT_EQ(aggregation->AddEvent(*record, mock_clock_->now()).error_code(), StatusCode::OK);
@@ -963,7 +977,7 @@ TEST_F(LocalAggregationTest, MigrateFromReportAll) {
   std::shared_ptr<const logger::ProjectContext> project_context = GetProjectContext();
 
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation();
-  uint32_t day_index;
+  util::TimeInfo time_info;
 
   {
     auto record = logger::EventRecord::MakeEventRecord(
@@ -972,10 +986,10 @@ TEST_F(LocalAggregationTest, MigrateFromReportAll) {
                       .ValueOrDie();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
-    day_index = cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
-    record->event()->set_day_index(day_index);
-    record->event()->set_hour_id(
-        cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+    CB_ASSERT_OK_AND_ASSIGN(
+        time_info, util::TimeInfo::FromTimePoint(now, *civil_time_converter_, *record->metric()));
+    record->event()->set_day_index(time_info.day_index);
+    record->event()->set_hour_id(time_info.hour_id);
 
     record->system_profile()->set_system_version("100");
     ASSERT_EQ(aggregation->AddEvent(*record, mock_clock_->now()).error_code(), StatusCode::OK);
@@ -993,10 +1007,10 @@ TEST_F(LocalAggregationTest, MigrateFromReportAll) {
                       .ValueOrDie();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
-    day_index = cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
-    record->event()->set_day_index(day_index);
-    record->event()->set_hour_id(
-        cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+    CB_ASSERT_OK_AND_ASSIGN(
+        time_info, util::TimeInfo::FromTimePoint(now, *civil_time_converter_, *record->metric()));
+    record->event()->set_day_index(time_info.day_index);
+    record->event()->set_hour_id(time_info.hour_id);
 
     record->system_profile()->set_system_version("100");
     ASSERT_EQ(aggregation->AddEvent(*record, mock_clock_->now()).error_code(), StatusCode::OK);
@@ -1017,7 +1031,7 @@ TEST_F(LocalAggregationTest, MigrateFromReportAll) {
       0,
       metric_id.ForReport(report_all_test::with_select_last_set::
                               kOccurrenceMetricReportAllUniqueDeviceCounts1DayReportAllReportId),
-      day_index, "101", {4});
+      time_info.day_index, "101", {4});
 }
 
 TEST_F(LocalAggregationTest, ReportAllWorks) {
@@ -1033,11 +1047,11 @@ TEST_F(LocalAggregationTest, ReportAllWorks) {
           .ValueOrDie();
   record->event()->mutable_occurrence_event()->set_count(1);
   std::chrono::system_clock::time_point now = mock_clock_->now();
-  uint32_t day_index =
-      cobalt::util::TimePointToDayIndex(now, *civil_time_converter_, *record->metric());
-  record->event()->set_day_index(day_index);
-  record->event()->set_hour_id(
-      cobalt::util::TimePointToHourId(now, *civil_time_converter_, *record->metric()));
+  CB_ASSERT_OK_AND_ASSIGN(
+      util::TimeInfo time_info,
+      util::TimeInfo::FromTimePoint(now, *civil_time_converter_, *record->metric()));
+  record->event()->set_day_index(time_info.day_index);
+  record->event()->set_hour_id(time_info.hour_id);
   for (int32_t i = 1; i <= kNumPartitions; i++) {
     for (int32_t j = i; j <= kNumPartitions; j++) {
       record->system_profile()->set_system_version(absl::StrCat("Version ", j));

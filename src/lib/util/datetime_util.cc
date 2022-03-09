@@ -8,6 +8,7 @@
 #include <iostream>
 
 #include "src/logging.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
@@ -79,17 +80,19 @@ lib::statusor::StatusOr<std::tm> TimePointToTimeStruct(
 
 }  // namespace
 
-uint32_t TimePointToHourId(std::chrono::system_clock::time_point time_point,
-                           const util::CivilTimeConverterInterface& civil_time_converter,
-                           const MetricDefinition& metric) {
-  TimeInfo time_info = TimeInfo::FromTimePoint(time_point, civil_time_converter, metric);
+lib::statusor::StatusOr<uint32_t> TimePointToHourId(
+    std::chrono::system_clock::time_point time_point,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric) {
+  CB_ASSIGN_OR_RETURN(TimeInfo time_info,
+                      TimeInfo::FromTimePoint(time_point, civil_time_converter, metric));
   return time_info.hour_id;
 }
 
-uint32_t TimePointToDayIndex(std::chrono::system_clock::time_point time_point,
-                             const util::CivilTimeConverterInterface& civil_time_converter,
-                             const MetricDefinition& metric) {
-  TimeInfo time_info = TimeInfo::FromTimePoint(time_point, civil_time_converter, metric);
+lib::statusor::StatusOr<uint32_t> TimePointToDayIndex(
+    std::chrono::system_clock::time_point time_point,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric) {
+  CB_ASSIGN_OR_RETURN(TimeInfo time_info,
+                      TimeInfo::FromTimePoint(time_point, civil_time_converter, metric));
   return time_info.day_index;
 }
 
@@ -286,24 +289,16 @@ TimeInfo TimeInfo::FromDayIndex(uint32_t day_index) {
   return data;
 }
 
-TimeInfo TimeInfo::FromTimePoint(std::chrono::system_clock::time_point time,
-                                 const util::CivilTimeConverterInterface& civil_time_converter,
-                                 const MetricDefinition& metric) {
+lib::statusor::StatusOr<TimeInfo> TimeInfo::FromTimePoint(
+    std::chrono::system_clock::time_point time,
+    const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric) {
   TimeInfo data;
-  lib::statusor::StatusOr<std::tm> tm_or =
-      TimePointToTimeStruct(time, civil_time_converter, metric);
-  if (tm_or.ok()) {
-    std::tm time_struct = tm_or.ConsumeValueOrDie();
-    data.day_index = CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
-    data.hour_id = (kHourIdsPerDay * data.day_index) +
-                   static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
-  } else {
-    // TODO(fxbug.dev/92131): change the return type of this method to StatusOr<TimeInfo> and return
-    // the error status from `tm_or` here instead.
-    LOG(ERROR) << "Failed to convert time point to civil time: " << tm_or.status();
-    data.day_index = UINT32_MAX;
-    data.hour_id = UINT32_MAX;
-  }
+  CB_ASSIGN_OR_RETURN(std::tm time_struct,
+                      TimePointToTimeStruct(time, civil_time_converter, metric));
+
+  data.day_index = CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+  data.hour_id = (kHourIdsPerDay * data.day_index) +
+                 static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
   return data;
 }
 

@@ -99,6 +99,7 @@ static_library("datetime_util") {
   public_deps = [
     "$cobalt_root/src:logging",
     "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]
   visibility += [ "//src/cobalt/bin/testapp:cobalt_testapp" ]
@@ -111,6 +112,7 @@ source_set("datetime_util_test") {
   deps = [
     ":clock",
     ":datetime_util",
+    "$cobalt_root/src/public/lib/statusor",
     "//third_party/googletest:gtest",
   ]
 }

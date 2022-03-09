@@ -44,6 +44,7 @@ source_set("tests") {
     "$cobalt_root/src/logger:logger_test_utils",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/public/lib:registry_identifiers",
+    "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry/testing",
     "$cobalt_root/src/system_data:client_secret",
     "$cobalt_root/src/system_data:fake_system_data",
@@ -96,7 +97,10 @@ source_set("backfill_manager") {
     "$cobalt_root/src/lib/util:datetime_util",
     "aggregation_procedures",
   ]
-  public_deps = [ "$cobalt_root/src/public/lib:clock_interfaces" ]
+  public_deps = [
+    "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/public/lib/statusor",
+  ]
 }
 
 source_set("observation_generator") {

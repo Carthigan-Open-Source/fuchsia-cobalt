@@ -8,6 +8,7 @@
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/public/lib/clock_interfaces.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::local_aggregation {
@@ -29,7 +30,7 @@ class BackfillManager {
   // |civil_time_converter|  Converts time points into civil times for a given time zone.
   // |metric|                The metric definition associated with the observations.
   // |is_daily|              If true, we should generate daily TimeInfos, otherwise generate hourly.
-  [[nodiscard]] std::vector<util::TimeInfo> CalculateBackfill(
+  [[nodiscard]] lib::statusor::StatusOr<std::vector<util::TimeInfo>> CalculateBackfill(
       util::TimeInfo last_time_info, std::chrono::system_clock::time_point end_time,
       const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric,
       bool is_daily) const;
