@@ -273,13 +273,11 @@ Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_ut
     return status;
   }
 
-  util::TimeInfo time_info;
-  time_info.day_index = final_day_index_utc;
-  // For hourly aggregations, use the latest hour in the requested day to generate aggregations for.
-  // This will cover all the hours of the day index's day due to backfill.
-  time_info.hour_id = util::DayIndexToHourId(final_day_index_utc + 1) - 1;
-  status = local_aggregation_.GenerateAggregatedObservations(
-      util::FromUnixSeconds(util::HourIdToUnixSeconds(time_info.hour_id)));
+  // In order to generate observations for day indices less than or equal to `final_day_index_utc`,
+  // the time passed to `GenerateAggregatedObservations` must belong to the following day. Use the
+  // first hour of the day after `final_day_index_utc` to generate observations.
+  status = local_aggregation_.GenerateAggregatedObservations(util::FromUnixSeconds(
+      util::HourIdToUnixSeconds(util::DayIndexToHourId(final_day_index_utc + 1))));
 
   if (!status.ok()) {
     LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: " << status;
