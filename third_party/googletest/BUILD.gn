@@ -101,8 +101,9 @@ static_library("gtest_main") {
     ":*",
     "//src/developer/forensics/feedback/tests:feedback_integration_test_exe",
     "//third_party/protobuf:*",
-    "$cobalt_root/*",  # TODO(fxbug.dev/90808): DO NOT DELETE, added manually
-                       # for cobalt repo
+    "$cobalt_root/*",  # TODO(fxbug.dev/95381): DO NOT DELETE, added manually
+                       # for cobalt repo, and must be re-added upon running
+                       # `sync_with_fuchsia`.
   ]
   testonly = true
   sources = [ "src/googletest/src/gtest_main.cc" ]
