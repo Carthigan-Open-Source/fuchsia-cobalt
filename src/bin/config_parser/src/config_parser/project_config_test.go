@@ -13,8 +13,8 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// Basic test for parseProjectConfig with a 1.0 project.
-func TestParseProjectConfig(t *testing.T) {
+// Basic test for parseProjectConfigData with a 1.0 project.
+func TestParseProjectConfigData(t *testing.T) {
 	y := `
 metric_definitions:
 - metric_name: the_metric_name
@@ -35,7 +35,7 @@ metric_definitions:
     id: 10
     report_type: NUMERIC_AGGREGATION
 `
-	c := ProjectConfig{
+	c := ProjectConfigData{
 		CustomerId:    1,
 		ProjectId:     10,
 		CustomerName:  "customer_name",
@@ -43,7 +43,7 @@ metric_definitions:
 		CobaltVersion: CobaltVersion1,
 	}
 
-	if err := parseProjectConfig(y, &c); err != nil {
+	if err := parseProjectConfigData(y, &c); err != nil {
 		t.Error(err)
 	}
 
@@ -89,14 +89,14 @@ metric_definitions:
 		},
 	}
 
-	if !proto.Equal(&e, c.ProjectConfig) {
-		t.Errorf("%v\n!=\n%v", prototext.Format(&e), prototext.Format(c.ProjectConfig))
+	if !proto.Equal(&e, c.ProjectConfigFile) {
+		t.Errorf("%v\n!=\n%v", prototext.Format(&e), prototext.Format(c.ProjectConfigFile))
 	}
 
 }
 
 // Tests that we catch non-unique encoding ids.
-func TestParseProjectConfigUniqueEncodingIds(t *testing.T) {
+func TestParseProjectConfigDataUniqueEncodingIds(t *testing.T) {
 	y := `
 metric_configs:
 - id: 1
@@ -117,12 +117,12 @@ report_configs:
 - id: 2
 `
 
-	c := ProjectConfig{
+	c := ProjectConfigData{
 		CustomerId: 1,
 		ProjectId:  10,
 	}
 
-	if err := parseProjectConfig(y, &c); err == nil {
+	if err := parseProjectConfigData(y, &c); err == nil {
 		t.Error("Accepted non-unique encoding id.")
 	}
 }

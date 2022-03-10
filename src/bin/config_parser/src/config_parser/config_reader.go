@@ -21,7 +21,7 @@ import (
 // It is assumed that <rootDir>/projects.yaml contains the customers and projects list. (see project_list.go)
 // It is assumed that <rootDir>/<customerName>/<projectName>/config.yaml
 // contains the configuration for a project. (see project_config.go)
-func ReadConfigFromDir(rootDir string) (c []ProjectConfig, err error) {
+func ReadConfigFromDir(rootDir string) (c []ProjectConfigData, err error) {
 	r, err := newConfigReaderForDir(rootDir)
 	if err != nil {
 		return c, err
@@ -34,13 +34,13 @@ func ReadConfigFromDir(rootDir string) (c []ProjectConfig, err error) {
 	return c, nil
 }
 
-func ReadProjectConfigFromDir(rootDir string, customerId uint32, projectId uint32) (c ProjectConfig, err error) {
+func ReadProjectConfigDataFromDir(rootDir string, customerId uint32, projectId uint32) (c ProjectConfigData, err error) {
 	r, err := newConfigReaderForDir(rootDir)
 	if err != nil {
 		return c, err
 	}
 
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 	if err = readProjectsList(r, &l); err != nil {
 		return c, err
 	}
@@ -48,7 +48,7 @@ func ReadProjectConfigFromDir(rootDir string, customerId uint32, projectId uint3
 	for i := range l {
 		config := &l[i]
 		if config.CustomerId == customerId && config.ProjectId == projectId {
-			if err = ReadProjectConfig(r, config); err != nil {
+			if err = ReadProjectConfigData(r, config); err != nil {
 				return c, fmt.Errorf("Error reading config for %v %v: %v", config.CustomerName, config.ProjectName, err)
 			}
 			return *config, nil
@@ -60,7 +60,7 @@ func ReadProjectConfigFromDir(rootDir string, customerId uint32, projectId uint3
 
 // ReadConfigFromYaml reads the configuration for a single project from a single yaml file.
 // See project_config.go for the format.
-func ReadConfigFromYaml(yamlConfigPath string, customerId uint32, projectId uint32, version CobaltVersion) (c ProjectConfig, err error) {
+func ReadConfigFromYaml(yamlConfigPath string, customerId uint32, projectId uint32, version CobaltVersion) (c ProjectConfigData, err error) {
 	r, err := newConfigReaderForFile(yamlConfigPath)
 	if err != nil {
 		return c, err
@@ -69,7 +69,7 @@ func ReadConfigFromYaml(yamlConfigPath string, customerId uint32, projectId uint
 	c.CustomerId = customerId
 	c.ProjectId = projectId
 	c.CobaltVersion = version
-	if err := ReadProjectConfig(r, &c); err != nil {
+	if err := ReadProjectConfigData(r, &c); err != nil {
 		return c, err
 	}
 
@@ -86,7 +86,7 @@ func GetConfigFilesListFromConfigDir(rootDir string) (files []string, err error)
 		return files, err
 	}
 
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 	if err := readProjectsList(r, &l); err != nil {
 		return files, err
 	}
@@ -158,11 +158,11 @@ func (r *configDirReader) projectFilePath(customerName string, projectName strin
 }
 
 func (r *configDirReader) Project(customerName string, projectName string) (string, error) {
-	projectConfig, err := ioutil.ReadFile(r.projectFilePath(customerName, projectName))
+	projectConfigFile, err := ioutil.ReadFile(r.projectFilePath(customerName, projectName))
 	if err != nil {
 		return "", err
 	}
-	return string(projectConfig), nil
+	return string(projectConfigFile), nil
 }
 
 // configFileReader is an implementation of configReader where the configuration
@@ -201,15 +201,15 @@ func (r *configFileReader) CustomersFilePath() string {
 }
 
 func (r *configFileReader) Project(_ string, _ string) (string, error) {
-	projectConfig, err := ioutil.ReadFile(r.configFile)
+	projectConfigFile, err := ioutil.ReadFile(r.configFile)
 	if err != nil {
 		return "", err
 	}
 
-	return string(projectConfig), nil
+	return string(projectConfigFile), nil
 }
 
-func readProjectsList(r configReader, l *[]ProjectConfig) (err error) {
+func readProjectsList(r configReader, l *[]ProjectConfigData) (err error) {
 	// First, we get and parse the customer list.
 	customerListYaml, err := r.Customers()
 	if err != nil {
@@ -224,7 +224,7 @@ func readProjectsList(r configReader, l *[]ProjectConfig) (err error) {
 }
 
 // ReadConfig reads and parses the configuration for all projects from a configReader.
-func ReadConfig(r configReader, l *[]ProjectConfig) (err error) {
+func ReadConfig(r configReader, l *[]ProjectConfigData) (err error) {
 	if err = readProjectsList(r, l); err != nil {
 		return err
 	}
@@ -232,7 +232,7 @@ func ReadConfig(r configReader, l *[]ProjectConfig) (err error) {
 	// Then, based on the customer list, we read and parse all the project configs.
 	for i := range *l {
 		c := &((*l)[i])
-		if err = ReadProjectConfig(r, c); err != nil {
+		if err = ReadProjectConfigData(r, c); err != nil {
 			return fmt.Errorf("Error reading config for %v %v: %v", c.CustomerName, c.ProjectName, err)
 		}
 	}
@@ -240,13 +240,13 @@ func ReadConfig(r configReader, l *[]ProjectConfig) (err error) {
 	return nil
 }
 
-// ReadProjectConfig reads the configuration of a particular project.
-func ReadProjectConfig(r configReader, c *ProjectConfig) (err error) {
+// ReadProjectConfigData reads the configuration of a particular project.
+func ReadProjectConfigData(r configReader, c *ProjectConfigData) (err error) {
 	configYaml, err := r.Project(c.CustomerName, c.ProjectName)
 	if err != nil {
 		return err
 	}
-	return parseProjectConfig(configYaml, c)
+	return parseProjectConfigData(configYaml, c)
 }
 
 // cmpConfigEntry takes two protobuf pointers that must have the fields
@@ -277,10 +277,11 @@ func cmpConfigEntry(i, j interface{}) bool {
 	return false
 }
 
-// MergeConfigs accepts a list of ProjectConfigFile protos each of which contains the
-// encoding, metric and report configs for a particular project and aggregates
-// all those into a single ProjectConfigFile proto.
-func MergeConfigs(l []ProjectConfig) (s config.CobaltRegistry) {
+// MergeConfigs accepts a list of ProjectConfigDatas containing
+// ProjectConfigFile protos each of which contains the encoding, metric and
+// report configs for a particular project and aggregates all those into a
+// single CobaltRegistry proto.
+func MergeConfigs(l []ProjectConfigData) (s config.CobaltRegistry) {
 	customers := map[uint32]int{}
 
 	for _, c := range l {
@@ -304,7 +305,7 @@ func MergeConfigs(l []ProjectConfig) (s config.CobaltRegistry) {
 		}
 		cidx := customers[c.CustomerId]
 
-		s.Customers[cidx].Projects = append(s.Customers[cidx].Projects, v1ProjectConfig(c))
+		s.Customers[cidx].Projects = append(s.Customers[cidx].Projects, toProjectConfigProto(c))
 	}
 
 	sort.SliceStable(s.Customers, func(i, j int) bool {
@@ -320,14 +321,15 @@ func MergeConfigs(l []ProjectConfig) (s config.CobaltRegistry) {
 	return s
 }
 
-// v1Projectconfig converts an internal representation of a ProjectConfig into the ProjectConfig proto.
-func v1ProjectConfig(c ProjectConfig) *config.ProjectConfig {
+// toProjectConfigProto converts an internal representation of a project config,
+// a ProjectConfigData, into the ProjectConfig proto.
+func toProjectConfigProto(c ProjectConfigData) *config.ProjectConfig {
 	p := config.ProjectConfig{}
 	p.ProjectName = c.ProjectName
 	p.ProjectId = c.ProjectId
 	p.ProjectContact = c.Contact
-	if c.ProjectConfig != nil {
-		p.Metrics = c.ProjectConfig.MetricDefinitions
+	if c.ProjectConfigFile != nil {
+		p.Metrics = c.ProjectConfigFile.MetricDefinitions
 	}
 
 	p.ExperimentsNamespaces = make([]string, len(c.ProjectExperimentsNamespaces))

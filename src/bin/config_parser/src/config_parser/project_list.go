@@ -19,9 +19,9 @@ import (
 
 var validNameRegexp = regexp.MustCompile("^[a-zA-Z][_a-zA-Z0-9]{1,81}$")
 
-// Parse a list of customers appending all their projects to the ProjectConfig
+// Parse a list of customers appending all their projects to the ProjectConfigData
 // list that was passed in.
-func parseCustomerList(content string, l *[]ProjectConfig) (err error) {
+func parseCustomerList(content string, l *[]ProjectConfigData) (err error) {
 	var y []map[string]interface{}
 	if err := yaml.Unmarshal([]byte(content), &y); err != nil {
 		return fmt.Errorf("Error while parsing the yaml for a list of Cobalt customer definitions: %v", err)
@@ -87,7 +87,7 @@ func parseCustomerList(content string, l *[]ProjectConfig) (err error) {
 			fmt.Errorf("Project list for customer %v is invalid. It should be a yaml list.", customerName)
 		}
 
-		c := []ProjectConfig{}
+		c := []ProjectConfigData{}
 		if err := populateProjectList(projectsAsList, &c); err != nil {
 			return fmt.Errorf("Project list for customer %v is invalid: %v", customerName, err)
 		}
@@ -106,9 +106,9 @@ func parseCustomerList(content string, l *[]ProjectConfig) (err error) {
 
 // populateProjectList populates a list of cobalt projects given in the form of
 // a map as returned by a call to yaml.Unmarshal. For more details, see
-// populateProjectConfig. This function also validates that project names and
+// populateProjectConfigData. This function also validates that project names and
 // ids are unique.
-func populateProjectList(y []interface{}, l *[]ProjectConfig) (err error) {
+func populateProjectList(y []interface{}, l *[]ProjectConfigData) (err error) {
 	projectNames := map[string]bool{}
 	projectIds := map[uint32]bool{}
 	for i, v := range y {
@@ -120,8 +120,8 @@ func populateProjectList(y []interface{}, l *[]ProjectConfig) (err error) {
 		if err != nil {
 			return fmt.Errorf("Entry %v in project list is not valid: %v", i, err)
 		}
-		c := ProjectConfig{}
-		if err := populateProjectConfig(p, &c); err != nil {
+		c := ProjectConfigData{}
+		if err := populateProjectConfigData(p, &c); err != nil {
 			return fmt.Errorf("Error in entry %v in project list: %v", i, err)
 		}
 
@@ -140,12 +140,12 @@ func populateProjectList(y []interface{}, l *[]ProjectConfig) (err error) {
 	return
 }
 
-// populateProjectConfig populates a cobalt project given in the form of a map
+// populateProjectConfigData populates a cobalt project given in the form of a map
 // as returned by a call to yaml.Unmarshal. It populates the name, projectId and
-// contact fields of the ProjectConfig it returns. It also validates those
+// contact fields of the ProjectConfigData it returns. It also validates those
 // values. The project id must be a positive integer. The project must have
 // name, id and contact fields.
-func populateProjectConfig(p map[string]interface{}, c *ProjectConfig) (err error) {
+func populateProjectConfigData(p map[string]interface{}, c *ProjectConfigData) (err error) {
 	v, ok := p["project_name"]
 	if !ok {
 		return fmt.Errorf("Missing name in project list.")

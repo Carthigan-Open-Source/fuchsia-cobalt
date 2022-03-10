@@ -59,7 +59,7 @@ func checkFlags() error {
 
 // appendNewCustomers adds the new project configs to the list, verifying that
 // none of their customers overlap with existing customers.
-func appendNewCustomers(existingCustomers map[uint32]string, configs []ProjectConfig, newConfigs ...ProjectConfig) (map[uint32]string, []ProjectConfig, error) {
+func appendNewCustomers(existingCustomers map[uint32]string, configs []ProjectConfigData, newConfigs ...ProjectConfigData) (map[uint32]string, []ProjectConfigData, error) {
 	for _, config := range newConfigs {
 		if customerName, ok := existingCustomers[config.CustomerId]; ok {
 			return nil, nil, fmt.Errorf("Duplicate customer ID %v for customers %s and %s", config.CustomerId, customerName, config.CustomerName)
@@ -72,20 +72,20 @@ func appendNewCustomers(existingCustomers map[uint32]string, configs []ProjectCo
 	return existingCustomers, configs, nil
 }
 
-// ParseConfigFromFlags uses the specified flags to find the specified registry,
-// read and parse it.
-func ParseConfigFromFlags() ([]ProjectConfig, error) {
+// ParseProjectConfigDataFromFlags uses the specified flags to find the
+// specified registry, read and parse it.
+func ParseProjectConfigDataFromFlags() ([]ProjectConfigData, error) {
 	if err := checkFlags(); err != nil {
 		return nil, err
 	}
 
 	existingCustomers := make(map[uint32]string)
-	configs := []ProjectConfig{}
-	var pc ProjectConfig
+	configs := []ProjectConfigData{}
+	var pc ProjectConfigData
 	var err error
 	if len(repoUrls) != 0 {
 		gitTimeout := time.Duration(*gitTimeoutSec) * time.Second
-		var repoConfigs []ProjectConfig
+		var repoConfigs []ProjectConfigData
 		for _, repoUrl := range repoUrls {
 			if repoConfigs, err = ReadConfigFromRepo(repoUrl, gitTimeout); err != nil {
 				return nil, err
@@ -104,7 +104,7 @@ func ParseConfigFromFlags() ([]ProjectConfig, error) {
 		}
 	} else if *customerId >= 0 && *projectId >= 0 {
 		for _, configDir := range configDirs {
-			if pc, err = ReadProjectConfigFromDir(configDir, uint32(*customerId), uint32(*projectId)); err != nil {
+			if pc, err = ReadProjectConfigDataFromDir(configDir, uint32(*customerId), uint32(*projectId)); err != nil {
 				return nil, err
 			}
 			if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, pc); err != nil {
@@ -112,7 +112,7 @@ func ParseConfigFromFlags() ([]ProjectConfig, error) {
 			}
 		}
 	} else {
-		var dirConfigs []ProjectConfig
+		var dirConfigs []ProjectConfigData
 		for _, configDir := range configDirs {
 			if dirConfigs, err = ReadConfigFromDir(configDir); err != nil {
 				return nil, err

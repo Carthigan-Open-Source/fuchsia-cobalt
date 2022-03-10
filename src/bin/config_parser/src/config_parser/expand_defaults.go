@@ -4,14 +4,14 @@ import (
 	"config"
 )
 
-func ExpandDefaults(configs []ProjectConfig) {
+func ExpandDefaults(configs []ProjectConfigData) {
 	for _, c := range configs {
 		expandDefaultsForConfig(&c)
 	}
 }
 
-func expandDefaultsForConfig(c *ProjectConfig) {
-	for _, metric := range c.ProjectConfig.MetricDefinitions {
+func expandDefaultsForConfig(c *ProjectConfigData) {
+	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
 		if !Cobalt11MetricTypesSet[metric.MetricType] {
 			continue
 		}

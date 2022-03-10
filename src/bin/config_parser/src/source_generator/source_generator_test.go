@@ -157,7 +157,7 @@ func readGoldenFile(filename string) (string, error) {
 func getConfigFrom(config string, cobalt_version config_parser.CobaltVersion) config.CobaltRegistry {
 	r := memConfigReader{}
 	r.SetProject("the_customer", "the_project", config)
-	con := config_parser.ProjectConfig{
+	con := config_parser.ProjectConfigData{
 		CustomerName:  "the_customer",
 		CustomerId:    10,
 		ProjectName:   "the_project",
@@ -165,8 +165,8 @@ func getConfigFrom(config string, cobalt_version config_parser.CobaltVersion) co
 		CobaltVersion: cobalt_version,
 	}
 
-	_ = config_parser.ReadProjectConfig(r, &con)
-	return config_parser.MergeConfigs([]config_parser.ProjectConfig{con})
+	_ = config_parser.ReadProjectConfigData(r, &con)
+	return config_parser.MergeConfigs([]config_parser.ProjectConfigData{con})
 }
 
 var cfgTests = []struct {

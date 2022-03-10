@@ -46,28 +46,28 @@ func main() {
 	}
 
 	// First, we parse the configuration from the specified location.
-	configs, err := config_parser.ParseConfigFromFlags()
+	config_datas, err := config_parser.ParseProjectConfigDataFromFlags()
 	if err != nil {
 		fail("parse registry", err)
 	}
 
-	config_parser.ExpandDefaults(configs)
+	config_parser.ExpandDefaults(config_datas)
 
 	// Unless otherwise specified, validate the registry.
 	if !*skipValidation {
-		if err = config_validator.ValidateProjectConfigs(configs); err != nil {
+		if err = config_validator.ValidateProjectConfigDatas(config_datas); err != nil {
 			fail("validate registry", err)
 		}
 	}
 
 	// Compute and write the |prob_bit_flip| and |num_index_points| fields for each Cobalt 1.1 ReportDefinition
-	// in |configs|.
-	if err := config_parser.PopulatePrivacyParams(configs); err != nil {
+	// in |config_datas|.
+	if err := config_parser.PopulatePrivacyParams(config_datas); err != nil {
 		fail("populate privacy parameters", err)
 	}
 
 	// Merge the list of project configs in a single config.CobaltRegistry.
-	c := config_parser.MergeConfigs(configs)
+	c := config_parser.MergeConfigs(config_datas)
 	filtered := proto.Clone(&c).(*config.CobaltRegistry)
 
 	// Filter the fields that are not needed on the client.

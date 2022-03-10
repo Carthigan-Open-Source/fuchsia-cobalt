@@ -25,7 +25,7 @@ const (
 )
 
 // Represents the configuration of a single project.
-type ProjectConfig struct {
+type ProjectConfigData struct {
 	CustomerName                  string
 	CustomerId                    uint32
 	ProjectName                   string
@@ -34,18 +34,18 @@ type ProjectConfig struct {
 	CobaltVersion                 CobaltVersion
 	CustomerExperimentsNamespaces []interface{}
 	ProjectExperimentsNamespaces  []interface{}
-	ProjectConfig                 *config.ProjectConfigFile
+	ProjectConfigFile             *config.ProjectConfigFile
 }
 
 // Parse the configuration for one project from the yaml string provided into
-// the config field in ProjectConfig.
-func parseProjectConfig(y string, c *ProjectConfig) (err error) {
-	c.ProjectConfig = &config.ProjectConfigFile{}
-	if err := yamlpb.UnmarshalString(y, c.ProjectConfig); err != nil {
+// the ProjectConfigFile field in ProjectConfigData.
+func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
+	c.ProjectConfigFile = &config.ProjectConfigFile{}
+	if err := yamlpb.UnmarshalString(y, c.ProjectConfigFile); err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
 
-	for _, e := range c.ProjectConfig.MetricDefinitions {
+	for _, e := range c.ProjectConfigFile.MetricDefinitions {
 		e.CustomerId = c.CustomerId
 		e.ProjectId = c.ProjectId
 		e.CustomerName = c.CustomerName

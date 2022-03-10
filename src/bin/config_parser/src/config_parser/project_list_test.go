@@ -42,7 +42,7 @@ func TestParseCustomerList(t *testing.T) {
     project_contact: maria
 `
 
-	e := []ProjectConfig{
+	e := []ProjectConfigData{
 		{
 			CustomerName:                  "fuchsia",
 			CustomerId:                    20,
@@ -85,7 +85,7 @@ func TestParseCustomerList(t *testing.T) {
 		},
 	}
 
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 	if err := parseCustomerList(y, &l); err != nil {
 		t.Error(err)
 	}
@@ -98,7 +98,7 @@ func TestParseCustomerList(t *testing.T) {
 // Tests that duplicated customer project_names and ids result in errors.
 func TestParseCustomerListDuplicateValues(t *testing.T) {
 	var y string
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 
 	// Checks that an error is returned if a duplicate customer project_name is used.
 	y = `
@@ -140,7 +140,7 @@ func TestParseCustomerListDuplicateValues(t *testing.T) {
 // Tests the customer project_name validation logic.
 func TestParseCustomerListNameValidation(t *testing.T) {
 	var y string
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 
 	// Checks that an error is returned if no customer project_name is specified.
 	y = `
@@ -184,7 +184,7 @@ func TestParseCustomerListNameValidation(t *testing.T) {
 // Tests the customer id validation logic.
 func TestParseCustomerListIdValidation(t *testing.T) {
 	var y string
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 
 	// Checks that an error is returned if no customer id is specified.
 	y = `
@@ -226,7 +226,7 @@ func TestParseCustomerListIdValidation(t *testing.T) {
 }
 
 // Allows tests to specify input data in yaml when testing populateProjectList.
-func parseProjectListForTest(content string, l *[]ProjectConfig) (err error) {
+func parseProjectListForTest(content string, l *[]ProjectConfigData) (err error) {
 	var y []interface{}
 	if err := yaml.Unmarshal([]byte(content), &y); err != nil {
 		panic(err)
@@ -246,12 +246,12 @@ func TestPopulateProjectList(t *testing.T) {
   project_contact: yvonne
 `
 
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 	if err := parseProjectListForTest(y, &l); err != nil {
 		t.Error(err)
 	}
 
-	e := []ProjectConfig{
+	e := []ProjectConfigData{
 		{
 			ProjectName:                  "ledger",
 			ProjectId:                    10,
@@ -275,7 +275,7 @@ func TestPopulateProjectList(t *testing.T) {
 // Test duplicate project project_name or id validation logic.
 func TestDuplicateProjectValuesValidation(t *testing.T) {
 	var y string
-	var l []ProjectConfig
+	var l []ProjectConfigData
 	// Checks that an error is returned if a project_name is duplicated.
 	y = `
 - project_name: ledger
@@ -284,33 +284,33 @@ func TestDuplicateProjectValuesValidation(t *testing.T) {
   project_contact: yvonne
 `
 
-	l = []ProjectConfig{}
+	l = []ProjectConfigData{}
 	if err := parseProjectListForTest(y, &l); err == nil {
 		t.Errorf("Accepted list with duplicate project project_name.")
 	}
 }
 
-// Allows tests to specify inputs in yaml when testing populateProjectConfig.
-func parseProjectConfigForTest(content string, c *ProjectConfig) (err error) {
+// Allows tests to specify inputs in yaml when testing populateProjectConfigData.
+func parseProjectConfigDataForTest(content string, c *ProjectConfigData) (err error) {
 	var y map[string]interface{}
 	if err := yaml.Unmarshal([]byte(content), &y); err != nil {
 		panic(err)
 	}
 
-	return populateProjectConfig(y, c)
+	return populateProjectConfigData(y, c)
 }
 
 // Checks validation for the project_name field.
 func TestPopulateProjectListNameValidation(t *testing.T) {
 	var y string
-	var c ProjectConfig
+	var c ProjectConfigData
 	// Checks that an error is returned if a project_name is the wrong type.
 	y = `
 project_name: 10
 project_contact: ben
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project with numeric project_name.")
 	}
 
@@ -319,8 +319,8 @@ project_contact: ben
 project_name: hello world
 project_contact: ben
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project with invalid project_name.")
 	}
 
@@ -328,8 +328,8 @@ project_contact: ben
 	y = `
 project_contact: ben
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project without project_name.")
 	}
 }
@@ -337,7 +337,7 @@ project_contact: ben
 // Checks validation for the cobalt_version field.
 func TestPopulateProjectListVersionValidation(t *testing.T) {
 	var y string
-	var c ProjectConfig
+	var c ProjectConfigData
 
 	y = `
 project_name: ledger
@@ -345,8 +345,8 @@ project_id: 1
 project_contact: ben
 cobalt_version: 0
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted a project with Cobalt version 0: %v", err)
 	}
 
@@ -354,8 +354,8 @@ cobalt_version: 0
 project_name: ledger
 project_contact: ben
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted a project without an ID")
 	}
 
@@ -365,8 +365,8 @@ project_name: ledger
 project_contact: ben
 cobalt_version: 10
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project with invalid Cobalt version.")
 	}
 }
@@ -374,7 +374,7 @@ cobalt_version: 10
 // Checks validation for the id field.
 func TestPopulateProjectListIdValidation(t *testing.T) {
 	var y string
-	var c ProjectConfig
+	var c ProjectConfigData
 
 	// Checks that an error is returned if the id missing.
 	y = `
@@ -382,8 +382,8 @@ project_name: ledger
 project_contact: ben
 cobalt_version: 0
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project without id.")
 	}
 
@@ -392,8 +392,8 @@ cobalt_version: 0
 project_name: ledger
 project_contact: ben
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted a project without an ID")
 	}
 
@@ -404,8 +404,8 @@ project_id: ledger
 project_contact: ben
 cobalt_version: 0
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project with non-integer id.")
 	}
 
@@ -416,8 +416,8 @@ project_id: -10
 project_contact: ben
 cobalt_version: 0
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project with negative id.")
 	}
 }
@@ -425,7 +425,7 @@ cobalt_version: 0
 // Checks validation for the project_contact field.
 func TestPopulateProjectListContactValidation(t *testing.T) {
 	var y string
-	var c ProjectConfig
+	var c ProjectConfigData
 
 	// Checks that an error is returned if a project_contact is the wrong type.
 	y = `
@@ -433,8 +433,8 @@ project_name: ledger
 project_id: 1
 project_contact: 10
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project with numeric project_contact.")
 	}
 
@@ -443,8 +443,8 @@ project_contact: 10
 project_name: ledger
 project_id: 10
 `
-	c = ProjectConfig{}
-	if err := parseProjectConfigForTest(y, &c); err == nil {
+	c = ProjectConfigData{}
+	if err := parseProjectConfigDataForTest(y, &c); err == nil {
 		t.Errorf("Accepted project without project_contact.")
 	}
 }

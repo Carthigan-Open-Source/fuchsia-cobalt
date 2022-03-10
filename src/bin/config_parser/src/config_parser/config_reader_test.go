@@ -85,17 +85,17 @@ metric_definitions:
     metric_name: "MetricB1a"
 `
 
-// Tests the ReadProjectConfig function's basic functionality.
-func TestReadProjectConfig(t *testing.T) {
+// Tests the ReadProjectConfigData function's basic functionality.
+func TestReadProjectConfigData(t *testing.T) {
 	r := memConfigReader{}
 	r.SetProject("customer", "project", projectConfigYaml)
-	c := ProjectConfig{
+	c := ProjectConfigData{
 		CustomerName: "customer",
 		CustomerId:   10,
 		ProjectName:  "project",
 		ProjectId:    5,
 	}
-	if err := ReadProjectConfig(r, &c); err != nil {
+	if err := ReadProjectConfigData(r, &c); err != nil {
 		t.Errorf("Error reading project config: %v", err)
 	}
 }
@@ -107,7 +107,7 @@ func TestReadConfig(t *testing.T) {
 	r.SetProject("fuchsia", "ledger", projectConfigYaml)
 	r.SetProject("fuchsia", "module_usage_tracking", projectConfigYaml)
 	r.SetProject("test_customer", "test_project", projectConfigYaml)
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 	if err := ReadConfig(r, &l); err != nil {
 		t.Errorf("Error reading project config: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestReadInvalidConfig(t *testing.T) {
 	r.SetProject("fuchsia", "ledger", projectConfigYaml)
 	r.SetProject("fuchsia", "module_usage_tracking", projectConfigYaml)
 	r.SetProject("test_customer", "test_project", projectConfigYaml)
-	l := []ProjectConfig{}
+	l := []ProjectConfigData{}
 	if err := ReadConfig(r, &l); err != nil {
 		if !strings.Contains(err.Error(), "fake/customers.yaml") {
 			t.Errorf("Error message did not contain the expected fake/customers.yaml: %v", err)
@@ -135,7 +135,7 @@ func TestReadInvalidConfig(t *testing.T) {
 }
 
 func TestMergeConfigs(t *testing.T) {
-	l := []ProjectConfig{
+	l := []ProjectConfigData{
 		{
 			CustomerName:  "customer5",
 			CustomerId:    5,

@@ -360,8 +360,8 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		Reports:    []*config.ReportDefinition{&cobalt11Report},
 	}
 
-	c := ProjectConfig{}
-	c.ProjectConfig = &config.ProjectConfigFile{MetricDefinitions: []*config.MetricDefinition{&cobalt10Metric, &cobalt11Metric}}
+	c := ProjectConfigData{}
+	c.ProjectConfigFile = &config.ProjectConfigFile{MetricDefinitions: []*config.MetricDefinition{&cobalt10Metric, &cobalt11Metric}}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {

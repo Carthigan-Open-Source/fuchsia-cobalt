@@ -9,7 +9,7 @@ import (
 
 var privacyEncodingParamsFile = flag.String("privacy_encoding_params_file", "", "File containing precomputed privacy encoding parameters.")
 
-func PopulatePrivacyParams(configs []ProjectConfig) error {
+func PopulatePrivacyParams(configs []ProjectConfigData) error {
 	if *privacyEncodingParamsFile == "" {
 		return fmt.Errorf("Missing required flag --privacy_encoding_params_file.")
 	}
@@ -28,8 +28,8 @@ func PopulatePrivacyParams(configs []ProjectConfig) error {
 	return nil
 }
 
-func populateParamsForConfig(calc *privacy.PrivacyEncodingParamsCalculator, c *ProjectConfig) error {
-	for _, metric := range c.ProjectConfig.MetricDefinitions {
+func populateParamsForConfig(calc *privacy.PrivacyEncodingParamsCalculator, c *ProjectConfigData) error {
+	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
 		if !Cobalt11MetricTypesSet[metric.MetricType] {
 			continue
 		}
