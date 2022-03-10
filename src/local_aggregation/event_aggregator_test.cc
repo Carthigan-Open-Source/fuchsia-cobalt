@@ -44,7 +44,6 @@ using logger::testing::GetTestProject;
 using logger::testing::MakeAggregationConfig;
 using logger::testing::MakeAggregationKey;
 using logger::testing::TestUpdateRecipient;
-using system_data::ClientSecret;
 using util::EncryptedMessageMaker;
 using util::IncrementingSteadyClock;
 using util::IncrementingSystemClock;

@@ -219,7 +219,7 @@ class InternalMetricsPtr {
 class InternalMetricsPauseWrapper : public InternalMetrics {
  public:
   explicit InternalMetricsPauseWrapper(InternalMetrics* internal_metrics)
-      : wrapped_internal_metrics_(internal_metrics), paused_(false) {}
+      : wrapped_internal_metrics_(internal_metrics) {}
 
   void LoggerCalled(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod method,
                     const Project& project) override {
@@ -300,7 +300,7 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
 
  private:
   InternalMetricsPtr wrapped_internal_metrics_;
-  bool paused_;
+  bool paused_ = false;
 };
 
 }  // namespace cobalt::logger

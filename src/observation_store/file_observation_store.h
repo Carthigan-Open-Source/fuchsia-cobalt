@@ -61,8 +61,7 @@ class FileObservationStore : public ObservationStore {
         : fs_(fs),
           store_(store),
           root_directory_(std::move(root_directory)),
-          file_names_({file_name}),
-          envelope_read_(false) {
+          file_names_({file_name}) {
       CHECK(store_);
     }
 
@@ -85,7 +84,7 @@ class FileObservationStore : public ObservationStore {
     // These files should all be read into |envelope| when GetEnvelope is
     // called.
     std::set<std::string> file_names_;
-    bool envelope_read_;
+    bool envelope_read_ = false;
     Envelope envelope_;
     size_t cached_file_size_ = 0;
   };

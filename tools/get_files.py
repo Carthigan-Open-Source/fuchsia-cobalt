@@ -29,6 +29,7 @@ SKIP_LINT_DIRS = [
     os.path.join(SRC_ROOT_DIR, 'sysroot'),
     os.path.join(SRC_ROOT_DIR, 'third_party'),
     os.path.join(SRC_ROOT_DIR, 'build'),
+    os.path.join(SRC_ROOT_DIR, 'cmake-build-debug'),
     os.path.join(SRC_ROOT_DIR, 'src', 'bin', 'config_parser', 'src',
                  'source_generator', 'source_generator_test_files'),
 ]

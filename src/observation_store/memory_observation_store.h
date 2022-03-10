@@ -53,7 +53,7 @@ class MemoryObservationStore : public ObservationStore {
   mutable std::mutex envelope_mutex_;
   std::unique_ptr<EnvelopeMaker> current_envelope_;
   std::deque<std::unique_ptr<EnvelopeHolder>> finalized_envelopes_;
-  size_t finalized_envelopes_size_;
+  size_t finalized_envelopes_size_ = 0;
   logger::InternalMetricsPtr internal_metrics_;
 };
 

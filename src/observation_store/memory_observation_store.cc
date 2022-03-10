@@ -25,8 +25,7 @@ MemoryObservationStore::MemoryObservationStore(size_t max_bytes_per_observation,
     : ObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total),
       envelope_send_threshold_size_(
           std::lround(kSendThresholdPercent * static_cast<float>(max_bytes_per_envelope_))),
-      current_envelope_(new EnvelopeMaker(max_bytes_per_observation, max_bytes_per_envelope)),
-      finalized_envelopes_size_(0) {
+      current_envelope_(new EnvelopeMaker(max_bytes_per_observation, max_bytes_per_envelope)) {
   ResetInternalMetrics(internal_metrics);
 }
 

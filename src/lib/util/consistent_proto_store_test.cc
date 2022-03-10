@@ -31,11 +31,7 @@ std::string GetTestDirName(const std::string &base) {
 class TestConsistentProtoStore : public ConsistentProtoStore {
  public:
   explicit TestConsistentProtoStore(const std::string &filename)
-      : ConsistentProtoStore(filename, &fs_),
-        fail_write_tmp_(false),
-        fail_move_tmp_(false),
-        fail_delete_primary_(false),
-        fail_move_override_to_primary_(false) {}
+      : ConsistentProtoStore(filename, &fs_) {}
 
   ~TestConsistentProtoStore() override = default;
 
@@ -81,10 +77,10 @@ class TestConsistentProtoStore : public ConsistentProtoStore {
   }
 
   PosixFileSystem fs_;
-  bool fail_write_tmp_;
-  bool fail_move_tmp_;
-  bool fail_delete_primary_;
-  bool fail_move_override_to_primary_;
+  bool fail_write_tmp_ = false;
+  bool fail_move_tmp_ = false;
+  bool fail_delete_primary_ = false;
+  bool fail_move_override_to_primary_ = false;
 };
 
 class ConsistentProtoStoreTest : public ::testing::Test {

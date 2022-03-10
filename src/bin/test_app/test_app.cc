@@ -41,7 +41,6 @@ using logger::HistogramPtr;
 using logger::LoggerInterface;
 using logger::ProjectContext;
 using logger::ProjectContextFactory;
-using system_data::ClientSecret;
 using util::FakeValidatedClock;
 using util::IncrementingSystemClock;
 using util::PosixFileSystem;

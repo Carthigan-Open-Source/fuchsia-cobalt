@@ -95,12 +95,17 @@ TEST(KeysTests, TestAnalyzerCobaltEncryptionProdKey) {
 
 int main(int argc, char* argv[]) {
   // Compute the path where keys are stored in the output directory.
-  std::string path(argv[0]);
-  auto slash = path.find_last_of('/');
-  CHECK(slash != std::string::npos);
-  path = path.substr(0, slash) + "/keys/";
-  kKeysDir = path.c_str();
+  try {
+    std::string path(argv[0]);
+    auto slash = path.find_last_of('/');
+    CHECK(slash != std::string::npos);
+    path = path.substr(0, slash) + "/keys/";
+    kKeysDir = path.c_str();
 
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+  } catch (...) {
+    LOG(FATAL) << "Exception caught.";
+    return 1;
+  }
 }

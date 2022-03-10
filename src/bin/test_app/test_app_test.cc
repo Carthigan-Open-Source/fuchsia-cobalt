@@ -69,13 +69,12 @@ class TestLoggerFactory : public LoggerFactory {
  private:
   const ProjectContext* project_context_;
   std::unique_ptr<FakeObservationStore> observation_store_;
-  uint32_t last_obs_generation_;
+  uint32_t last_obs_generation_ = 0;
 };
 
 TestLoggerFactory::TestLoggerFactory(const ProjectContext* project_context)
     : project_context_(project_context),
-      observation_store_(new FakeObservationStore),
-      last_obs_generation_(0) {}
+      observation_store_(new FakeObservationStore) {}
 
 std::unique_ptr<LoggerInterface> TestLoggerFactory::NewLogger(uint32_t /*day_index*/) {
   return nullptr;
