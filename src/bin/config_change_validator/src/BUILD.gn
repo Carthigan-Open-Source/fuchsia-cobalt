@@ -22,6 +22,7 @@ go_library("validator") {
 
   # Test files
   sources += [
+    "customers_test.go",
     "escape_hatch_test.go",
     "metrics_test.go",
     "projects_test.go",

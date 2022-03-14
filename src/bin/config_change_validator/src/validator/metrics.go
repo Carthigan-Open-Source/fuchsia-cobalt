@@ -46,15 +46,21 @@ func CompareMetrics(oldMetric, newMetric *config.MetricDefinition, ignoreCompatC
 		}
 	}
 
-	oldReports := map[string]*config.ReportDefinition{}
 	newReports := map[string]*config.ReportDefinition{}
-
-	for _, report := range oldMetric.Reports {
-		oldReports[report.ReportName] = report
-	}
-
+	newReportIds := map[uint32]bool{}
 	for _, report := range newMetric.Reports {
 		newReports[report.ReportName] = report
+		newReportIds[report.Id] = true
+	}
+
+	oldReports := map[string]*config.ReportDefinition{}
+	newlyDeletedReportIds := map[uint32]string{}
+	for _, report := range oldMetric.Reports {
+		oldReports[report.ReportName] = report
+		_, ok := newReportIds[report.Id]
+		if !ok {
+			newlyDeletedReportIds[report.Id] = report.ReportName
+		}
 	}
 
 	for name, oldReport := range oldReports {
@@ -64,6 +70,19 @@ func CompareMetrics(oldMetric, newMetric *config.MetricDefinition, ignoreCompatC
 			if err != nil {
 				return fmt.Errorf("for report named '%s': %v", name, err)
 			}
+		}
+	}
+
+	for newlyDeletedReportId, newlyDeletedReportName := range newlyDeletedReportIds {
+		found := false
+		for _, deletedReportId := range newMetric.DeletedReportIds {
+			if deletedReportId == newlyDeletedReportId {
+				found = true
+				break
+			}
+		}
+		if !found && !ignoreCompatChecks {
+			return fmt.Errorf("for report named '%s': the deleted report's ID %v must be added to the deleted_reports for the metric", newlyDeletedReportName, newlyDeletedReportId)
 		}
 	}
 

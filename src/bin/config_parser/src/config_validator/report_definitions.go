@@ -150,6 +150,12 @@ func validateReportDefinitions(m config.MetricDefinition) error {
 
 // Validate a single instance of a ReportDefinition with its associated metric.
 func validateReportDefinitionForMetric(m config.MetricDefinition, r config.ReportDefinition) error {
+	for _, deletedReportId := range m.DeletedReportIds {
+		if r.Id == deletedReportId {
+			return fmt.Errorf("IDs from previously deleted reports are being reused, choose a new report ID for %v", r.Id)
+		}
+	}
+
 	if err := validateReportType(m.MetricType, r.ReportType); err != nil {
 		return err
 	}

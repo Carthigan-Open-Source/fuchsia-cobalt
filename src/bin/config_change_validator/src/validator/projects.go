@@ -10,17 +10,24 @@ import (
 )
 
 func CompareProjects(oldCfg, newCfg *config.ProjectConfig, ignoreCompatChecks bool) error {
-	oldMetrics := map[string]*config.MetricDefinition{}
 	newMetrics := map[string]*config.MetricDefinition{}
-
-	for _, metric := range oldCfg.Metrics {
-		oldMetrics[metric.MetricName] = metric
-	}
-
+	newMetricIds := map[uint32]bool{}
 	for _, metric := range newCfg.Metrics {
 		newMetrics[metric.MetricName] = metric
+		newMetricIds[metric.Id] = true
 	}
 
+	oldMetrics := map[string]*config.MetricDefinition{}
+	newlyDeletedMetricIds := map[uint32]string{}
+	for _, metric := range oldCfg.Metrics {
+		oldMetrics[metric.MetricName] = metric
+		_, ok := newMetricIds[metric.Id]
+		if !ok {
+			newlyDeletedMetricIds[metric.Id] = metric.MetricName
+		}
+	}
+
+	// Validation for all metrics.
 	for name, oldMetric := range oldMetrics {
 		newMetric, ok := newMetrics[name]
 		if ok {
@@ -31,10 +38,22 @@ func CompareProjects(oldCfg, newCfg *config.ProjectConfig, ignoreCompatChecks bo
 		}
 	}
 
-	// Validation for all metrics.
 	for _, newMetric := range newMetrics {
 		if newMetric.MetaData.AlsoLogLocally {
 			return fmt.Errorf("The parameter also_log_locally is intended only for use on a development machine. This change may not be committed to the central Cobalt metrics registry. Metric `%s.", newMetric.MetricName)
+		}
+	}
+
+	for newlyDeletedMetricId, newlyDeletedMetricName := range newlyDeletedMetricIds {
+		found := false
+		for _, deletedMetricId := range newCfg.DeletedMetricIds {
+			if deletedMetricId == newlyDeletedMetricId {
+				found = true
+				break
+			}
+		}
+		if !found && !ignoreCompatChecks {
+			return fmt.Errorf("for metric named '%s': the deleted metric's ID %v must be added to the deleted_metrics for the project", newlyDeletedMetricName, newlyDeletedMetricId)
 		}
 	}
 

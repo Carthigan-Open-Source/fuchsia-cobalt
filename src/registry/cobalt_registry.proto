@@ -17,6 +17,10 @@ message ProjectConfigFile {
 
   // Cobalt 1.0 registration.
   repeated MetricDefinition metric_definitions = 4;
+
+  // Metric IDs that have been previously used and deleted from this project.
+  // These IDs must not be reused in new metrics.
+  repeated uint32 deleted_metric_ids = 5;
 }
 
 // Configuration for the Cobalt 1.0 projects of a customer.
@@ -28,6 +32,10 @@ message CustomerConfig {
   // If no experiments_namespaces are specified for individual projects, the
   // customer's experiments namespaces are used as default.
   repeated string experiments_namespaces = 4;
+
+  // Project IDs that have been previously used and deleted from this customer.
+  // These IDs must not be reused in new projects.
+  repeated uint32 deleted_project_ids = 5;
 }
 
 // Configuration for a Cobalt 1.0 project.
@@ -39,6 +47,10 @@ message ProjectConfig {
 
   // Experiment namespaces supported for experiment ids in this project.
   repeated string experiments_namespaces = 5;
+
+  // Metric IDs that have been previously used and deleted from this project.
+  // These IDs must not be reused in new metrics.
+  repeated uint32 deleted_metric_ids = 6;
 }
 
 // CobaltRegistry holds a set of metrics and reports registered with Cobalt.

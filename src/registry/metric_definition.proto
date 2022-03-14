@@ -30,7 +30,7 @@ option go_package = "src/registry;config";
 //
 // A MetricDefinition is used to define a Metric.
 //
-// Next ID: 26
+// Next ID: 27
 message MetricDefinition {
   reserved 6, 7, 9, 17;
   reserved "event_codes", "max_event_code", "parts", "event_code_buffer_max";
@@ -437,6 +437,10 @@ message MetricDefinition {
 
   // The Reports to run for this Metric.
   repeated ReportDefinition reports = 12;
+
+  // Report IDs that have been previously used and deleted from this metric.
+  // These IDs must not be reused in new reports.
+  repeated uint32 deleted_report_ids = 26;
 }
 
 // Stages in the release cycle of a component. Each Cobalt project declares

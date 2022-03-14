@@ -30,6 +30,7 @@ func parseCustomerList(content string, l *[]ProjectConfigData) (err error) {
 	customerNames := map[string]bool{}
 	customerIds := map[int]bool{}
 	experimentsNamespaces := []interface{}{}
+	deletedProjectIds := []interface{}{}
 
 	for i, customer := range y {
 		v, ok := customer["customer_name"]
@@ -72,7 +73,16 @@ func parseCustomerList(content string, l *[]ProjectConfigData) (err error) {
 		if ok {
 			experimentsNamespaces, ok = v.([]interface{})
 			if !ok {
-				return fmt.Errorf("CustomerExperimentsNamespaces '%v' for customer %v is not a []interface{}].", v, customerName)
+				return fmt.Errorf("Customer's experiments_namespaces '%v' for customer %v is not a []interface{}.", v, customerName)
+			}
+		}
+
+		v, ok = customer["deleted_project_ids"]
+		deletedProjectIds = []interface{}{}
+		if ok {
+			deletedProjectIds, ok = v.([]interface{})
+			if !ok {
+				return fmt.Errorf("Customer's deleted_project_ids '%v' for customer %v is not a []interface{}.", v, customerName)
 			}
 		}
 
@@ -96,6 +106,9 @@ func parseCustomerList(content string, l *[]ProjectConfigData) (err error) {
 			c[i].CustomerId = uint32(customerId)
 			c[i].CustomerName = customerName
 			c[i].CustomerExperimentsNamespaces = experimentsNamespaces
+			for _, deletedProjectId := range deletedProjectIds {
+				c[i].DeletedProjectIds = append(c[i].DeletedProjectIds, uint32(deletedProjectId.(int)))
+			}
 		}
 		*l = append(*l, c...)
 	}

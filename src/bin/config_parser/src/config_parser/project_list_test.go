@@ -29,6 +29,7 @@ func TestParseCustomerList(t *testing.T) {
   - project_name: ledger
     project_id: 10
     project_contact: ben
+  deleted_project_ids: [11, 1]
 - customer_name: test_project2
   customer_id: 26
   experiments_namespaces: ["white.green.yellow"]
@@ -40,6 +41,7 @@ func TestParseCustomerList(t *testing.T) {
   - project_name: ledger3
     project_id: 12
     project_contact: maria
+  deleted_project_ids: [10]
 `
 
 	e := []ProjectConfigData{
@@ -62,6 +64,7 @@ func TestParseCustomerList(t *testing.T) {
 			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"black.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{},
+			DeletedProjectIds:             []uint32{11, 1},
 		},
 		{
 			CustomerName:                  "test_project2",
@@ -72,6 +75,7 @@ func TestParseCustomerList(t *testing.T) {
 			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
+			DeletedProjectIds:             []uint32{10},
 		},
 		{
 			CustomerName:                  "test_project2",
@@ -82,6 +86,7 @@ func TestParseCustomerList(t *testing.T) {
 			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{},
+			DeletedProjectIds:             []uint32{10},
 		},
 	}
 

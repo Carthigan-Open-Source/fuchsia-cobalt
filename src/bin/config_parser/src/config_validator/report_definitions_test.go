@@ -974,3 +974,24 @@ func TestValidateExpeditedSending(t *testing.T) {
 		t.Errorf("Rejected report with expedited_sending and valid report type: %v", err)
 	}
 }
+
+// Test that deleted report IDs are not reused.
+func TestDeletedReportIds(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	m.DeletedReportIds = append(m.DeletedReportIds, r.Id+10)
+
+	// Test that using a new report ID returns no error.
+	if err := validateReportDefinitionForMetric(m, r); err != nil {
+		t.Errorf("Rejected report with new report ID: %v", err)
+	}
+
+	// Test that reusing a previously deleted report ID returns an error.
+	m.DeletedReportIds = append(m.DeletedReportIds, r.Id)
+	if err := validateReportDefinitionForMetric(m, r); err == nil {
+		t.Errorf("Accepted invalid report with reused deleted report ID")
+	}
+}

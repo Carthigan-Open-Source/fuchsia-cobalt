@@ -135,6 +135,46 @@ var metricstests = []struct {
 		},
 		false,
 	},
+	{
+		"DeletingReportWithRecordedId",
+		&config.MetricDefinition{
+			MetaData: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			MetricType: config.MetricDefinition_OCCURRENCE,
+			Reports: []*config.ReportDefinition{{
+				Id: 123,
+			}},
+		},
+		&config.MetricDefinition{
+			MetaData: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			MetricType:       config.MetricDefinition_OCCURRENCE,
+			DeletedReportIds: []uint32{123, 456},
+		},
+		true,
+	},
+	{
+		"DeletingReportWithoutRecordingId",
+		&config.MetricDefinition{
+			MetaData: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			MetricType: config.MetricDefinition_OCCURRENCE,
+			Reports: []*config.ReportDefinition{{
+				Id: 123,
+			}},
+		},
+		&config.MetricDefinition{
+			MetaData: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			MetricType:       config.MetricDefinition_OCCURRENCE,
+			DeletedReportIds: []uint32{456},
+		},
+		false,
+	},
 }
 
 func TestCompareMetrics(t *testing.T) {

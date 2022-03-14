@@ -36,3 +36,31 @@ func TestAlsoLogLocally(t *testing.T) {
 		t.Errorf("even DEBUG metrics cannot have also_log_locally set")
 	}
 }
+
+func TestDeletedMetricIds(t *testing.T) {
+	oldCfg := &config.ProjectConfig{
+		Metrics: []*config.MetricDefinition{
+			{
+				Id: 123,
+				MetaData: &config.MetricDefinition_Metadata{
+					MaxReleaseStage: config.ReleaseStage_GA,
+				},
+			},
+		},
+	}
+	newCfg := &config.ProjectConfig{}
+
+	err := CompareProjects(oldCfg, newCfg, false)
+	if err == nil {
+		t.Errorf("expected invalid change, but was accepted")
+	}
+
+	if err = CompareProjects(oldCfg, newCfg, true); err != nil {
+		t.Errorf("rejected change when ignoreCompatChecks=true, got %v", err)
+	}
+
+	newCfg.DeletedMetricIds = append(newCfg.DeletedMetricIds, 123)
+	if err = CompareProjects(oldCfg, newCfg, false); err != nil {
+		t.Errorf("rejected change when deleted metric IDs were added, got %v", err)
+	}
+}

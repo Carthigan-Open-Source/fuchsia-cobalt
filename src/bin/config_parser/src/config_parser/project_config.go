@@ -34,6 +34,7 @@ type ProjectConfigData struct {
 	CobaltVersion                 CobaltVersion
 	CustomerExperimentsNamespaces []interface{}
 	ProjectExperimentsNamespaces  []interface{}
+	DeletedProjectIds             []uint32
 	ProjectConfigFile             *config.ProjectConfigFile
 }
 

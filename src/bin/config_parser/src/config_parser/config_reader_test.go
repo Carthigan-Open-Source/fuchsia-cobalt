@@ -137,28 +137,31 @@ func TestReadInvalidConfig(t *testing.T) {
 func TestMergeConfigs(t *testing.T) {
 	l := []ProjectConfigData{
 		{
-			CustomerName:  "customer5",
-			CustomerId:    5,
-			ProjectName:   "project3",
-			ProjectId:     3,
-			Contact:       "project3@customer5.com",
-			CobaltVersion: CobaltVersion1,
+			CustomerName:      "customer5",
+			CustomerId:        5,
+			ProjectName:       "project3",
+			ProjectId:         3,
+			Contact:           "project3@customer5.com",
+			CobaltVersion:     CobaltVersion1,
+			DeletedProjectIds: []uint32{4, 5},
 		},
 		{
-			CustomerName:  "customer2",
-			CustomerId:    2,
-			ProjectName:   "project1",
-			ProjectId:     1,
-			Contact:       "project1@customer2.com",
-			CobaltVersion: CobaltVersion1,
+			CustomerName:      "customer2",
+			CustomerId:        2,
+			ProjectName:       "project1",
+			ProjectId:         1,
+			Contact:           "project1@customer2.com",
+			CobaltVersion:     CobaltVersion1,
+			DeletedProjectIds: []uint32{2},
 		},
 		{
-			CustomerName:  "customer5",
-			CustomerId:    5,
-			ProjectName:   "project2",
-			ProjectId:     2,
-			Contact:       "project2@customer5.com",
-			CobaltVersion: CobaltVersion1,
+			CustomerName:      "customer5",
+			CustomerId:        5,
+			ProjectName:       "project2",
+			ProjectId:         2,
+			Contact:           "project2@customer5.com",
+			CobaltVersion:     CobaltVersion1,
+			DeletedProjectIds: []uint32{4, 5},
 		},
 	}
 
@@ -167,8 +170,9 @@ func TestMergeConfigs(t *testing.T) {
 	expected := config.CobaltRegistry{
 		Customers: []*config.CustomerConfig{
 			{
-				CustomerName: "customer2",
-				CustomerId:   2,
+				CustomerName:      "customer2",
+				CustomerId:        2,
+				DeletedProjectIds: []uint32{2},
 				Projects: []*config.ProjectConfig{
 					{
 						ProjectName:    "project1",
@@ -178,8 +182,9 @@ func TestMergeConfigs(t *testing.T) {
 				},
 			},
 			{
-				CustomerName: "customer5",
-				CustomerId:   5,
+				CustomerName:      "customer5",
+				CustomerId:        5,
+				DeletedProjectIds: []uint32{4, 5},
 				Projects: []*config.ProjectConfig{
 					{
 						ProjectName:    "project2",

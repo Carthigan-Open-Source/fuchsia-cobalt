@@ -294,6 +294,7 @@ func MergeConfigs(l []ProjectConfigData) (s config.CobaltRegistry) {
 				CustomerName:          c.CustomerName,
 				CustomerId:            c.CustomerId,
 				ExperimentsNamespaces: make([]string, len(c.CustomerExperimentsNamespaces)),
+				DeletedProjectIds:     c.DeletedProjectIds,
 			}
 
 			for i, n := range c.CustomerExperimentsNamespaces {
@@ -330,6 +331,10 @@ func toProjectConfigProto(c ProjectConfigData) *config.ProjectConfig {
 	p.ProjectContact = c.Contact
 	if c.ProjectConfigFile != nil {
 		p.Metrics = c.ProjectConfigFile.MetricDefinitions
+
+		if len(c.ProjectConfigFile.DeletedMetricIds) > 0 {
+			p.DeletedMetricIds = c.ProjectConfigFile.DeletedMetricIds
+		}
 	}
 
 	p.ExperimentsNamespaces = make([]string, len(c.ProjectExperimentsNamespaces))
