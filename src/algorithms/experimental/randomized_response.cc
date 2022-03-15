@@ -16,7 +16,7 @@ ResponseRandomizer::ResponseRandomizer(BitGeneratorInterface<uint32_t>* gen, uin
 
 uint32_t ResponseRandomizer::Encode(uint32_t index) {
   uint32_t response = std::min(max_index_, index);
-  uint32_t random_response = uniform_dist_.Sample();
+  uint32_t random_response = static_cast<uint32_t>(uniform_dist_.Sample());
   if (bernoulli_dist_.Sample()) {
     response = random_response;
   }

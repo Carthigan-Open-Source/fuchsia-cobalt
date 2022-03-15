@@ -47,15 +47,15 @@ class BinomialDistribution : public DiscreteDistribution<uint64_t> {
 
 // Provides samples from the uniform distribution over the integers from |min| to |max|, inclusive.
 // Entropy is obtained from a uniform random bit generator |gen|.
-class DiscreteUniformDistribution : public DiscreteDistribution<uint32_t> {
+class DiscreteUniformDistribution : public DiscreteDistribution<uint64_t> {
  public:
-  DiscreteUniformDistribution(BitGeneratorInterface<uint32_t>* gen, uint32_t min, uint32_t max);
+  DiscreteUniformDistribution(BitGeneratorInterface<uint32_t>* gen, uint64_t min, uint64_t max);
   DiscreteUniformDistribution() = default;
-  uint32_t Sample() override;
+  uint64_t Sample() override;
 
  private:
   BitGeneratorInterface<uint32_t>* gen_;
-  std::uniform_int_distribution<uint32_t> dist_;
+  std::uniform_int_distribution<uint64_t> dist_;
 };
 
 // Provides samples from the geometric distribution with parameter |p|. Entropy is
@@ -74,14 +74,13 @@ class GeometricDistribution : public DiscreteDistribution<uint64_t> {
 // Entropy is obtained from a uniform random bit generator |gen|.
 class PoissonDistribution : public DiscreteDistribution<int> {
  public:
-  PoissonDistribution(BitGeneratorInterface<uint32_t>* gen, int mean);
+  PoissonDistribution(BitGeneratorInterface<uint32_t>* gen, PoissonParameter mean);
   int Sample() override;
 
  private:
   BitGeneratorInterface<uint32_t>* gen_;
-  std::poisson_distribution<int> dist_;
+  std::poisson_distribution<> dist_;
 };
-
 }  // namespace cobalt
 
 #endif  // COBALT_SRC_ALGORITHMS_RANDOM_DISTRIBUTIONS_H_

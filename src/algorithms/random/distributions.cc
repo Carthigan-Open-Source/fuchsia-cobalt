@@ -22,12 +22,12 @@ BinomialDistribution::BinomialDistribution(BitGeneratorInterface<uint32_t>* gen,
 uint64_t BinomialDistribution::Sample() { return dist_(*gen_); }
 
 DiscreteUniformDistribution::DiscreteUniformDistribution(BitGeneratorInterface<uint32_t>* gen,
-                                                         uint32_t min, uint32_t max)
+                                                         uint64_t min, uint64_t max)
     : gen_(gen) {
-  dist_ = std::uniform_int_distribution<uint32_t>(min, max);
+  dist_ = std::uniform_int_distribution<uint64_t>(min, max);
 }
 
-uint32_t DiscreteUniformDistribution::Sample() { return dist_(*gen_); }
+uint64_t DiscreteUniformDistribution::Sample() { return dist_(*gen_); }
 
 GeometricDistribution::GeometricDistribution(BitGeneratorInterface<uint32_t>* gen, Probability p)
     : gen_(gen) {
@@ -36,9 +36,10 @@ GeometricDistribution::GeometricDistribution(BitGeneratorInterface<uint32_t>* ge
 
 uint64_t GeometricDistribution::Sample() { return dist_(*gen_); }
 
-PoissonDistribution::PoissonDistribution(BitGeneratorInterface<uint32_t>* gen, int mean)
+PoissonDistribution::PoissonDistribution(BitGeneratorInterface<uint32_t>* gen,
+                                         PoissonParameter mean)
     : gen_(gen) {
-  dist_ = std::poisson_distribution<int>(mean);
+  dist_ = std::poisson_distribution<>(mean.get());
 }
 
 int PoissonDistribution::Sample() { return dist_(*gen_); }

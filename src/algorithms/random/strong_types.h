@@ -12,6 +12,9 @@ namespace cobalt {
 // A probability value used in various algorithms.
 using Probability = util::NamedType<double, struct ProbabilityTag>;
 
+// The mean of a Poisson distribution.
+using PoissonParameter = util::NamedType<double, struct PoissonParameterTag>;
+
 }  // namespace cobalt
 
 #endif  // COBALT_SRC_ALGORITHMS_RANDOM_STRONG_TYPES_H_

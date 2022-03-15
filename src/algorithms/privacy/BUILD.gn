@@ -11,6 +11,7 @@ group("tests") {
     ":count_min_test",
     ":hash_test",
     ":numeric_encoding_test",
+    ":poisson_test",
     ":rappor_test",
   ]
 }
@@ -36,6 +37,33 @@ source_set("rappor_test") {
 
   deps = [
     ":rappor",
+    "$cobalt_root/src/algorithms/random:test_secure_random",
+    "//third_party/googletest:gmock",
+    "//third_party/googletest:gtest",
+  ]
+}
+
+source_set("poisson") {
+  sources = [
+    "poisson.cc",
+    "poisson.h",
+  ]
+
+  deps = [
+    "$cobalt_root/src/algorithms/random:distributions",
+    "$cobalt_root/src/algorithms/random:random",
+    "$cobalt_root/src/algorithms/random:strong_types",
+  ]
+
+  public_configs = [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("poisson_test") {
+  testonly = true
+  sources = [ "poisson_test.cc" ]
+
+  deps = [
+    ":poisson",
     "$cobalt_root/src/algorithms/random:test_secure_random",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
