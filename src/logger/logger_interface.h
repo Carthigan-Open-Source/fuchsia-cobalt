@@ -227,11 +227,12 @@ class LoggerInterface {
   virtual Status LogSerializedCustomEvent(uint32_t metric_id,
                                           std::unique_ptr<std::string> serialized_proto) = 0;
 
-  // LoggerCalled (cobalt_internal::metrics::logger_calls_made) and
-  // (cobalt_internal::metrics::per_project_logger_calls_made) are logged for
-  // every call to Logger along with which method was called and the project
+  // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) and
+  // (cobalt_internal::metrics::per_project_logger_calls_made_migrated) are logged
+  // for every call to Logger along with which method was called and the project
   // that called it.
-  virtual void RecordLoggerCall(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod method) = 0;
+  virtual void RecordLoggerCall(
+      PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method) = 0;
 
   // Pauses Cobalt's internal metrics collection.
   virtual void PauseInternalLogging() = 0;

@@ -163,6 +163,7 @@ source_set("internal_metrics") {
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/util:protected_fields",
     "$cobalt_root/src/public:diagnostics_interface",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "//third_party/abseil-cpp",
   ]
 }
@@ -440,6 +441,7 @@ source_set("internal_metrics_test") {
     ":internal_metrics",
     ":logger_test_utils",
     "$cobalt_root/src/local_aggregation:cobalt_local_aggregation_proto",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "//third_party/abseil-cpp",
     "//third_party/googletest:gtest",
     "//third_party/tink/cc/util:status",

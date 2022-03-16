@@ -65,7 +65,8 @@ class FakeLogger : public LoggerInterface {
   Status LogSerializedCustomEvent(uint32_t metric_id,
                                   std::unique_ptr<std::string> serialized_proto) override;
 
-  void RecordLoggerCall(PerProjectLoggerCallsMadeMetricDimensionLoggerMethod method) override {
+  void RecordLoggerCall(
+      PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method) override {
     if (!internal_logging_paused_) {
       internal_logger_calls_[method]++;
     }
@@ -82,7 +83,8 @@ class FakeLogger : public LoggerInterface {
   uint32_t call_count() const { return call_count_; }
   Event last_event_logged() const { return last_event_logged_; }
   Event nth_event_logged(int64_t n) const { return events_logged_[n]; }
-  std::map<PerProjectLoggerCallsMadeMetricDimensionLoggerMethod, uint32_t> internal_logger_calls() {
+  std::map<PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod, uint32_t>
+  internal_logger_calls() {
     return internal_logger_calls_;
   }
 
@@ -90,7 +92,8 @@ class FakeLogger : public LoggerInterface {
   Event last_event_logged_;
   std::vector<Event> events_logged_;
   uint32_t call_count_ = 0;
-  std::map<PerProjectLoggerCallsMadeMetricDimensionLoggerMethod, uint32_t> internal_logger_calls_;
+  std::map<PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod, uint32_t>
+      internal_logger_calls_;
   bool internal_logging_paused_ = false;
 };
 

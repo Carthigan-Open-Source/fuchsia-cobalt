@@ -19,6 +19,7 @@ source_set("shipping_manager") {
     "$cobalt_root/src/public:activity_listener_interface",
     "$cobalt_root/src/public:cobalt_config",
     "$cobalt_root/src/public:diagnostics_interface",
+    "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/system_data",
     "$cobalt_root/src/system_data:configuration_data",
   ]

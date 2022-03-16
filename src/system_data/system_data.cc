@@ -129,8 +129,8 @@ void SystemData::SetRealm(const std::string& realm) {
 }
 
 void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
-  using EventCode = logger::SetSoftwareDistributionInfoCalledMetricDimensionPreviousChannel;
-  logger::SetSoftwareDistributionInfoCalledEventCodes event_codes;
+  using EventCode = logger::SetSoftwareDistributionInfoCalledMigratedMetricDimensionPreviousChannel;
+  logger::SetSoftwareDistributionInfoCalledMigratedEventCodes event_codes;
 
   if (system_profile_.channel() == "<unset>") {
     event_codes.previous_channel = EventCode::Unset;

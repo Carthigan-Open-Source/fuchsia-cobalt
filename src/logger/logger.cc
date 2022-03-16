@@ -19,7 +19,7 @@ namespace cobalt::logger {
 
 using local_aggregation::EventAggregator;
 
-using LoggerMethod = PerProjectLoggerCallsMadeMetricDimensionLoggerMethod;
+using LoggerMethod = PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod;
 
 namespace {
 template <class EventType>

@@ -28,7 +28,7 @@ namespace cobalt::uploader {
 
 using cobalt::clearcut_extensions::LogEventExtension;
 using lib::statusor::StatusOr;
-using logger::PerProjectBytesUploadedMetricDimensionStatus::Succeeded;
+using logger::PerProjectBytesUploadedMigratedMetricDimensionStatus::Succeeded;
 using logger::testing::FakeLogger;
 using observation_store::MemoryObservationStore;
 using util::EncryptedMessageMaker;
@@ -291,16 +291,15 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
 
   metrics->Flush();
   // Attempt and Succeed in the Shipping Manager for a project (2), Attempt and Succeed in Clearcut
-  // Uploader with both 1.0 and 1.1 metrics (4), and a IdleObservationUpload when the envelopes are
-  // sent (1).
-  EXPECT_EQ(7, logger.call_count());
+  // Uploader with 1.1 metrics (2), and a IdleObservationUpload when the envelopes are sent (1).
+  EXPECT_EQ(5, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
-  EXPECT_TRUE(event.has_event_count_event());
-  EXPECT_EQ(1, event.event_count_event().event_code_size());
-  EXPECT_EQ(Succeeded, event.event_count_event().event_code(0));
-  EXPECT_EQ(absl::StrCat(kCustomerId, "/", kProjectId), event.event_count_event().component());
-  EXPECT_LE(40, event.event_count_event().count());  // This is an estimate.
+  EXPECT_TRUE(event.has_integer_event());
+  EXPECT_EQ(event.integer_event().event_code_size(), 2);
+  EXPECT_EQ(event.integer_event().event_code(0), 0);
+  EXPECT_EQ(event.integer_event().event_code(1), Succeeded);
+  EXPECT_GE(event.integer_event().value(), 40);  // This is an estimate.
 }
 
 // We add two Observations, confirm that they are not immediately sent,
@@ -353,16 +352,16 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
 
   metrics->Flush();
   // Attempt and Succeed in the Shipping Manager (2), Attempt and Succeed in Clearcut Uploader for
-  // the envelope with both 1.0 and 1.1 metrics (4), and an IdleObservationUpload when the envelopes
-  // are sent (1).
-  EXPECT_EQ(7, logger.call_count());
+  // the envelope with 1.1 metrics (2), and an IdleObservationUpload when the envelopes are
+  // sent (1).
+  EXPECT_EQ(5, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
-  EXPECT_TRUE(event.has_event_count_event());
-  EXPECT_EQ(1, event.event_count_event().event_code_size());
-  EXPECT_EQ(Succeeded, event.event_count_event().event_code(0));
-  EXPECT_EQ(absl::StrCat(kCustomerId, "/", kProjectId), event.event_count_event().component());
-  EXPECT_LE(2 * 40, event.event_count_event().count());  // This is an estimate.
+  EXPECT_TRUE(event.has_integer_event());
+  EXPECT_EQ(event.integer_event().event_code_size(), 2);
+  EXPECT_EQ(event.integer_event().event_code(0), 0);
+  EXPECT_EQ(event.integer_event().event_code(1), Succeeded);
+  EXPECT_GE(event.integer_event().value(), 2 * 40);  // This is an estimate.
 }
 
 // Tries to add an Observation that is too big. Tests that kObservationTooBig

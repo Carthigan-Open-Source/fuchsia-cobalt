@@ -169,8 +169,8 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   // One internal metric call for the number of cached events.
   internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
-  EXPECT_EQ(kInaccurateClockEventsCachedMetricId,
-            internal_logger_->last_event_logged().metric_id());
+  EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
+            kInaccurateClockEventsCachedMigratedMetricId);
 }
 
 TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
@@ -202,8 +202,8 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   // One internal metric call for the number of cached events.
   internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
-  EXPECT_EQ(kInaccurateClockEventsCachedMetricId,
-            internal_logger_->last_event_logged().metric_id());
+  EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
+            kInaccurateClockEventsCachedMigratedMetricId);
 }
 
 TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
@@ -237,8 +237,8 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   // One internal metric call for the number of cached events.
   internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
-  EXPECT_EQ(kInaccurateClockEventsCachedMetricId,
-            internal_logger_->last_event_logged().metric_id());
+  EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
+            kInaccurateClockEventsCachedMigratedMetricId);
 }
 
 TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
@@ -306,8 +306,8 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   internal_metrics_->Flush();
   // Two internal metric calls for the number of cached and dropped events.
   EXPECT_EQ(2, internal_logger_->call_count());
-  EXPECT_EQ(kInaccurateClockEventsDroppedMetricId,
-            internal_logger_->last_event_logged().metric_id());
+  EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
+            kInaccurateClockEventsDroppedMigratedMetricId);
 }
 
 TEST_F(UndatedEventManagerTest, SaveAfterFlush) {

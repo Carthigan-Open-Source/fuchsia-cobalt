@@ -12,6 +12,7 @@
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
 #include "src/pb/clearcut_extensions.pb.h"
+#include "src/public/lib/registry_identifiers.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {
@@ -294,17 +295,17 @@ void ShippingManager::SendAllEnvelopes() {
     return;
   }
 
-  auto state = logger::IdleObservationUploadMetricDimensionDeviceState::Unreported;
+  auto state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Unreported;
   if (activity_listener_ != nullptr) {
     switch (activity_listener_->state()) {
       case ActivityState::ACTIVE:
-        state = logger::IdleObservationUploadMetricDimensionDeviceState::Active;
+        state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Active;
         break;
       case ActivityState::UNKNOWN:
-        state = logger::IdleObservationUploadMetricDimensionDeviceState::Unknown;
+        state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Unknown;
         break;
       case ActivityState::IDLE:
-        state = logger::IdleObservationUploadMetricDimensionDeviceState::Idle;
+        state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Idle;
         break;
     }
   }
@@ -411,8 +412,10 @@ Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelo
   for (const auto& observation_batch : envelope.batch()) {
     const auto& metadata = observation_batch.meta_data();
     internal_metrics_->BytesUploaded(
-        logger::PerProjectBytesUploadedMetricDimensionStatus::Attempted,
-        observation_batch.ByteSizeLong(), metadata.customer_id(), metadata.project_id());
+        logger::PerProjectBytesUploadedMigratedMetricDimensionStatus::Attempted,
+        observation_batch.ByteSizeLong(),
+        lib::ProjectIdentifier(lib::CustomerIdentifier(metadata.customer_id()),
+                               metadata.project_id()));
   }
 
   VLOG(5) << name() << " worker: Sending Envelope of size " << envelope_size
@@ -441,8 +444,10 @@ Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelo
     for (const auto& observation_batch : envelope.batch()) {
       const auto& metadata = observation_batch.meta_data();
       internal_metrics_->BytesUploaded(
-          logger::PerProjectBytesUploadedMetricDimensionStatus::Succeeded,
-          observation_batch.GetCachedSize(), metadata.customer_id(), metadata.project_id());
+          logger::PerProjectBytesUploadedMigratedMetricDimensionStatus::Succeeded,
+          observation_batch.GetCachedSize(),
+          lib::ProjectIdentifier(lib::CustomerIdentifier(metadata.customer_id()),
+                                 metadata.project_id()));
     }
   }
   return status;

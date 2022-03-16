@@ -99,15 +99,13 @@ Status UndatedEventManager::Flush(util::SystemClockInterface* system_clock,
 
   // Record that we saved records due to clock inaccuracy.
   for (auto cached_events : lock->num_events_cached_) {
-    auto id = cached_events.first;
-    internal_metrics->InaccurateClockEventsCached(cached_events.second, id.first, id.second);
+    internal_metrics->InaccurateClockEventsCached(cached_events.second);
   }
   lock->num_events_cached_.clear();
 
   // Record that we dropped events due to memory constraints.
   for (auto dropped_events : lock->num_events_dropped_) {
-    auto id = dropped_events.first;
-    internal_metrics->InaccurateClockEventsDropped(dropped_events.second, id.first, id.second);
+    internal_metrics->InaccurateClockEventsDropped(dropped_events.second);
   }
   lock->num_events_dropped_.clear();
 

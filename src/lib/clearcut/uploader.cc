@@ -104,7 +104,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
 
     escaped_request_body = absl::CEscape(request.body);
     request_body_size = request.body.size();
-    internal_metrics_->BytesUploaded(logger::PerDeviceBytesUploadedMetricDimensionStatus::Attempted,
+    internal_metrics_->BytesUploaded(logger::BytesUploadedMetricDimensionStatus::Attempted,
                                      request_body_size);
 
     VLOG(5) << "ClearcutUploader: Sending POST request to " << url_ << ".";
@@ -165,7 +165,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
     }
   }
 
-  internal_metrics_->BytesUploaded(logger::PerDeviceBytesUploadedMetricDimensionStatus::Succeeded,
+  internal_metrics_->BytesUploaded(logger::BytesUploadedMetricDimensionStatus::Succeeded,
                                    request_body_size);
 
   LogResponse log_response;

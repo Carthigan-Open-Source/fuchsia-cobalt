@@ -47,7 +47,7 @@ class DiagnosticsInterface {
 
   // Logged for every call to Logger along with which method was called and the project
   // that called it.
-  virtual void LoggerCalled(int perProjectLoggerCallsMadeMetricDimensionLoggerMethod,
+  virtual void LoggerCalled(int PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod,
                             const std::string& project) = 0;
 
   // Used to track how much data is stored per-class on disk.
