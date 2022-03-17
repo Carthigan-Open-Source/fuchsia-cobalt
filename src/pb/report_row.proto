@@ -223,7 +223,8 @@ message NumericStatsReportRow {
 }
 
 // A row of output for reports that utilize the STRING_HISTOGRAMS global
-// aggregation procedure, namely the STRING_COUNTS report type.
+// aggregation procedure, for the STRING_COUNTS and UNIQUE_DEVICE_STRING_COUNTS
+// report types.
 //
 // This row gives one string and its associated count of occurrences for the
 // string associated with a date, a system_profile and an event_vector.
