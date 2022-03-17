@@ -90,7 +90,9 @@ void InternalMetricsImpl::LoggerCalled(
     }
 
     if (diagnostics_ != nullptr) {
-      diagnostics_->LoggerCalled(method, component.str());
+      std::ostringstream diagnostics_component;
+      diagnostics_component << project.customer_name() << '/' << project.project_name();
+      diagnostics_->LoggerCalled(method, diagnostics_component.str());
     }
   });
 }
