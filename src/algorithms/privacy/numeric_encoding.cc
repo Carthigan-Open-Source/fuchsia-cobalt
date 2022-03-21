@@ -59,6 +59,11 @@ uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_p
                                                 static_cast<int64_t>(max_count), num_index_points));
 }
 
+double CountAsDoubleFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points) {
+  return DoubleFromIndex(index - num_index_points, 0, static_cast<double>(max_count),
+                         num_index_points);
+}
+
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
                                       uint32_t* bucket_index, uint64_t* bucket_count) {
@@ -66,6 +71,16 @@ void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64
   uint64_t numeric_index = index - (*bucket_index * num_index_points);
   *bucket_count = static_cast<uint64_t>(
       IntegerFromIndex(numeric_index, 0, static_cast<int64_t>(max_count), num_index_points));
+}
+
+// TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+void HistogramBucketAndCountAsDoubleFromIndex(uint64_t index, uint64_t max_count,
+                                              uint64_t num_index_points, uint32_t* bucket_index,
+                                              double* bucket_count) {
+  *bucket_index = static_cast<uint32_t>(index / num_index_points);
+  uint64_t numeric_index = index - (*bucket_index * num_index_points);
+  *bucket_count =
+      DoubleFromIndex(numeric_index, 0, static_cast<double>(max_count), num_index_points);
 }
 
 uint64_t ValueAndEventVectorIndicesToIndex(uint64_t value_index, uint64_t event_vector_index,

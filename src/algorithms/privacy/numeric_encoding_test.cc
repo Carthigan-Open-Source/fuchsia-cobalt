@@ -100,6 +100,7 @@ TEST(NumericEncodingTest, HistogramBucketAndCountToIndex) {
 }
 
 TEST(NumericEncodingTest, DoubleFromIndex) {
+  // The approximate numeric values are all integers.
   double min_value = -4.0;
   double max_value = 6.0;
   uint64_t num_index_points = 6u;
@@ -108,6 +109,14 @@ TEST(NumericEncodingTest, DoubleFromIndex) {
   for (uint64_t index = 0u; index <= num_index_points; index++) {
     EXPECT_THAT(DoubleFromIndex(index, min_value, max_value, num_index_points), DoubleEq(expected));
     expected += 2.0;
+  }
+
+  // The approximate numeric values are not all integers.
+  num_index_points = 5u;
+  expected = min_value;
+  for (uint64_t index = 0u; index <= num_index_points; index++) {
+    EXPECT_THAT(DoubleFromIndex(index, min_value, max_value, num_index_points), DoubleEq(expected));
+    expected += 2.5;
   }
 }
 
@@ -135,6 +144,27 @@ TEST(NumericEncodingTest, CountFromIndex) {
   }
 }
 
+TEST(NumericEncodingTest, CountAsDoubleFromIndex) {
+  // The approximate counts are all integers.
+  uint64_t max_count = 10u;
+  uint64_t num_index_points = 6u;
+  double expected = 0.0;
+
+  for (uint64_t index = num_index_points; index < 2 * num_index_points; index++) {
+    EXPECT_THAT(CountAsDoubleFromIndex(index, max_count, num_index_points), DoubleEq(expected));
+    expected += 2.0;
+  }
+
+  // The approximate counts are not all integers.
+  num_index_points = 5u;
+  expected = 0.0;
+
+  for (uint64_t index = num_index_points; index < 2 * num_index_points; index++) {
+    EXPECT_THAT(CountAsDoubleFromIndex(index, max_count, num_index_points), DoubleEq(expected));
+    expected += 2.5;
+  }
+}
+
 TEST(NumericEncodingTest, HistogramBucketAndCountFromIndex) {
   uint64_t max_count = 10u;
   uint64_t num_index_points = 6u;
@@ -155,6 +185,53 @@ TEST(NumericEncodingTest, HistogramBucketAndCountFromIndex) {
     expected_bucket_count += 2;
     if (expected_bucket_count > max_count) {
       expected_bucket_count = 0;
+      ++expected_bucket_index;
+    }
+  }
+}
+
+TEST(NumericEncodingTest, HistogramBucketAndCountAsDoubleFromIndex) {
+  // The approximate counts are all integers.
+  uint64_t max_count = 10u;
+  uint64_t num_index_points = 6u;
+  uint64_t num_buckets = 10u;
+
+  double expected_bucket_count = 0.0;
+  uint64_t expected_bucket_index = 0u;
+
+  for (uint64_t index = 0u; index < num_index_points * num_buckets; ++index) {
+    double bucket_count;
+    uint32_t bucket_index;
+
+    HistogramBucketAndCountAsDoubleFromIndex(index, max_count, num_index_points, &bucket_index,
+                                             &bucket_count);
+    EXPECT_EQ(bucket_index, expected_bucket_index);
+    EXPECT_THAT(bucket_count, DoubleEq(expected_bucket_count));
+
+    expected_bucket_count += 2.0;
+    if (expected_bucket_count > static_cast<double>(max_count)) {
+      expected_bucket_count = 0.0;
+      ++expected_bucket_index;
+    }
+  }
+
+  // The approximate counts are not all integers.
+  num_index_points = 5u;
+  expected_bucket_count = 0.0;
+  expected_bucket_index = 0u;
+
+  for (uint64_t index = 0u; index < num_index_points * num_buckets; ++index) {
+    double bucket_count;
+    uint32_t bucket_index;
+
+    HistogramBucketAndCountAsDoubleFromIndex(index, max_count, num_index_points, &bucket_index,
+                                             &bucket_count);
+    EXPECT_EQ(bucket_index, expected_bucket_index);
+    EXPECT_THAT(bucket_count, DoubleEq(expected_bucket_count));
+
+    expected_bucket_count += 2.5;
+    if (expected_bucket_count > static_cast<double>(max_count)) {
+      expected_bucket_count = 0.0;
       ++expected_bucket_index;
     }
   }

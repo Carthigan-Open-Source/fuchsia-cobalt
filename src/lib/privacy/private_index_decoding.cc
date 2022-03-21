@@ -122,6 +122,42 @@ cobalt::Status DecodePrivateIndexAsSumOrCount(
   return Status::OkStatus();
 }
 
+cobalt::Status DecodePrivateIndexAsSumOrCountDouble(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, SumOrCountDouble* sum_or_count) {
+  uint64_t event_vector_index = 0;
+  uint64_t value_index = 0;
+  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
+                                      &value_index, &event_vector_index);
+  if (Status decode_event_vector_index =
+          DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
+      !decode_event_vector_index.ok()) {
+    return decode_event_vector_index;
+  }
+
+  if (IsCountIndex(value_index, num_index_points)) {
+    if (Status validate_value_index = ValidateIndexAsCount(value_index, num_index_points);
+        !validate_value_index.ok()) {
+      return validate_value_index;
+    }
+    (*sum_or_count).type = SumOrCountDouble::COUNT;
+    (*sum_or_count).count = CountAsDoubleFromIndex(value_index, max_count, num_index_points);
+    return Status::OkStatus();
+  }
+
+  if (Status validate_value_index = ValidateIndexAsNumericValue(value_index, num_index_points);
+      !validate_value_index.ok()) {
+    return validate_value_index;
+  }
+  (*sum_or_count).type = SumOrCountDouble::SUM;
+  (*sum_or_count).sum = DoubleFromIndex(value_index, static_cast<double>(min_value),
+                                        static_cast<double>(max_value), num_index_points);
+  return Status::OkStatus();
+}
+
 Status DecodePrivateIndexAsHistogramBucketIndex(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
@@ -164,6 +200,33 @@ Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
 
   HistogramBucketAndCountFromIndex(value_index, max_count, num_index_points, bucket_index,
                                    bucket_count);
+  if (Status validate_bucket_index =
+          ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
+      !validate_bucket_index.ok()) {
+    return validate_bucket_index;
+  }
+
+  return Status::OkStatus();
+}
+
+Status DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, uint32_t* bucket_index, double* bucket_count) {
+  uint64_t event_vector_index = 0;
+  uint64_t value_index = 0;
+  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
+                                      &value_index, &event_vector_index);
+  if (Status decode_event_vector_index =
+          DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
+      !decode_event_vector_index.ok()) {
+    return decode_event_vector_index;
+  }
+
+  HistogramBucketAndCountAsDoubleFromIndex(value_index, max_count, num_index_points, bucket_index,
+                                           bucket_count);
   if (Status validate_bucket_index =
           ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
       !validate_bucket_index.ok()) {

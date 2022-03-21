@@ -48,9 +48,19 @@ int64_t IntegerFromIndex(uint64_t index, int64_t min_value, int64_t max_value,
 // Decodes an |index| that was encoded with CountToIndex.
 uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
 
+// Decodes an |index| that was encoded with CountToIndex, as a double representing an approximate
+// count.
+double CountAsDoubleFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
+
 // Decodes an |index| that was encoded with HistogramBucketAndCountToIndex.
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
                                       uint32_t* bucket_index, uint64_t* bucket_count);
+
+// Decodes an |index| that was encoded with HistogramBucketAndCountToIndex, decoding the count value
+// as a double.
+void HistogramBucketAndCountAsDoubleFromIndex(uint64_t index, uint64_t max_count,
+                                              uint64_t num_index_points, uint32_t* bucket_index,
+                                              double* bucket_count);
 
 // ValueAndEventVectorIndicesToIndex uniquely maps a |value_index|, |event_vector_index| pair to a
 // single index.

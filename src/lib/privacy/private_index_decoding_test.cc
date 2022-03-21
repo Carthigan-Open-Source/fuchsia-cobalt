@@ -5,6 +5,8 @@
 
 #include "src/logger/event_vector_index.h"
 
+using ::testing::DoubleEq;
+
 namespace cobalt {
 namespace {
 
@@ -120,7 +122,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleValid) {
                                              kNumIndexPoints, &event_vector, &double_value);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
-  EXPECT_EQ(double_value, static_cast<double>(kMinValue));
+  EXPECT_THAT(double_value, DoubleEq(static_cast<double>(kMinValue)));
 
   // Check that an intermediate private index is decoded correctly.
   // The private index (MaxEventVectorIndex() + 1) should be the first index whose |double_value| is
@@ -130,16 +132,15 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleValid) {
                                       kMaxValue, kNumIndexPoints, &event_vector, &double_value);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
-  EXPECT_THAT(double_value,
-              testing::DoubleEq(kMinValue + static_cast<double>(kMaxValue - kMinValue) /
-                                                (kNumIndexPoints - 1)));
+  EXPECT_THAT(double_value, DoubleEq(kMinValue + static_cast<double>(kMaxValue - kMinValue) /
+                                                     (kNumIndexPoints - 1)));
 
   // Check that the maximum private index is decoded correctly.
   status = DecodePrivateIndexAsDouble(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,
                                       kMaxValue, kNumIndexPoints, &event_vector, &double_value);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
-  EXPECT_EQ(double_value, static_cast<double>(kMaxValue));
+  EXPECT_THAT(double_value, DoubleEq(static_cast<double>(kMaxValue)));
 }
 
 TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleInvalid) {
@@ -205,6 +206,60 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountInvalid) {
   EXPECT_FALSE(status.ok());
 }
 
+TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleValidSum) {
+  std::vector<uint32_t> event_vector;
+  SumOrCountDouble sum_or_count;
+  // Check that the minimum private index that corresponds to a sum is decoded correctly.
+  Status status =
+      DecodePrivateIndexAsSumOrCountDouble(0, metric_dimensions_, kMinValue, kMaxValue, kMaxCount,
+                                           kNumIndexPoints, &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(sum_or_count.type, SumOrCountDouble::SUM);
+  EXPECT_THAT(sum_or_count.sum, DoubleEq(static_cast<double>(kMinValue)));
+
+  // Check that the maximum private index that corresponds to a sum is decoded correctly.
+  status = DecodePrivateIndexAsSumOrCountDouble(MaxIndexForNumericValue(), metric_dimensions_,
+                                                kMinValue, kMaxValue, kMaxCount, kNumIndexPoints,
+                                                &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(sum_or_count.type, SumOrCountDouble::SUM);
+  EXPECT_THAT(sum_or_count.sum, DoubleEq(static_cast<double>(kMaxValue)));
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleValidCount) {
+  std::vector<uint32_t> event_vector;
+  SumOrCountDouble sum_or_count;
+  // Check that the minimum private index that corresponds to a count is decoded correctly.
+  Status status = DecodePrivateIndexAsSumOrCountDouble(
+      MinIndexForCount(), metric_dimensions_, kMinValue, kMaxValue, kMaxCount, kNumIndexPoints,
+      &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(sum_or_count.type, SumOrCountDouble::COUNT);
+  EXPECT_THAT(sum_or_count.count, DoubleEq(0.0));
+
+  // Check that the maximum private index that corresponds to a count is decoded correctly.
+  status = DecodePrivateIndexAsSumOrCountDouble(MaxIndexForCount(), metric_dimensions_, kMinValue,
+                                                kMaxValue, kMaxCount, kNumIndexPoints,
+                                                &event_vector, &sum_or_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(sum_or_count.type, SumOrCountDouble::COUNT);
+  EXPECT_THAT(sum_or_count.count, DoubleEq(static_cast<double>(kMaxCount)));
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleInvalid) {
+  std::vector<uint32_t> event_vector;
+  SumOrCountDouble sum_or_count;
+
+  Status status = DecodePrivateIndexAsSumOrCountDouble(
+      MaxIndexForCount() + 1, metric_dimensions_, kMinValue, kMaxValue, kMaxCount, kNumIndexPoints,
+      &event_vector, &sum_or_count);
+  EXPECT_FALSE(status.ok());
+}
+
 TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexValid) {
   std::vector<uint32_t> event_vector;
   uint32_t bucket_index;
@@ -263,6 +318,40 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountInvalid) {
   uint64_t bucket_count;
 
   Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
+      MaxIndexForHistogramBucketAndCount() + 1, metric_dimensions_, kMaxBucketIndex, kMaxCount,
+      kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
+  ASSERT_FALSE(status.ok());
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountDoubleValid) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+  double bucket_count;
+  // Check that the minimum private index is decoded correctly.
+  Status status = DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
+      0, metric_dimensions_, kMaxBucketIndex, kMaxCount, kNumIndexPoints, &event_vector,
+      &bucket_index, &bucket_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+  EXPECT_EQ(bucket_index, 0u);
+  EXPECT_THAT(bucket_count, DoubleEq(0.0));
+
+  // Check that the maximum private index is decoded correctly.
+  status = DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
+      MaxIndexForHistogramBucketAndCount(), metric_dimensions_, kMaxBucketIndex, kMaxCount,
+      kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
+  ASSERT_TRUE(status.ok());
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
+  EXPECT_EQ(bucket_index, kMaxBucketIndex);
+  EXPECT_THAT(bucket_count, DoubleEq(static_cast<double>(kMaxCount)));
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountDoubleInvalid) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+  double bucket_count;
+
+  Status status = DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
       MaxIndexForHistogramBucketAndCount() + 1, metric_dimensions_, kMaxBucketIndex, kMaxCount,
       kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
   ASSERT_FALSE(status.ok());

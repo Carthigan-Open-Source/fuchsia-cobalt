@@ -12,14 +12,23 @@
 
 namespace cobalt {
 
-// A value which represents either a sum or a count. Used when decoding observations for
-// FleetwideMeans reports.
+// A value which represents either a sum or a count, as an integer. Used when decoding observations
+// for FleetwideMeans reports.
 struct SumOrCount {
   enum SumOrCountType { SUM, COUNT };
   SumOrCountType type;
 
   int64_t sum = 0;
   uint64_t count = 0;
+};
+// A value which represents either a sum or a count, as a double. Used when decoding observations
+// for FleetwideMeans reports.
+struct SumOrCountDouble {
+  enum SumOrCountType { SUM, COUNT };
+  SumOrCountType type;
+
+  double sum = 0.0;
+  double count = 0.0;
 };
 
 // Populates |event_vector| with the event vector which corresponds to |index| according to the
@@ -65,6 +74,21 @@ Status DecodePrivateIndexAsSumOrCount(
     int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count);
 
+// Populates |event_vector| and |sum_or_count| with the event vector and SumAndCount which
+// correspond to |index| according to |metric_dimensions|, |min_value|, |max_value|, |max_count| and
+// |num_index_points|, or returns an error status if |index| does not represent a valid
+// (event_vector, sum)  or (event_vector, count) pair.
+//
+// After a successful call, |sum_or_count| will be a SumOrCountDouble struct whose |type| field is
+// set to either SUM or COUNT. If the |type| is SUM, then the |sum| field is populated with a double
+// representing a sum; if the |type| is COUNT, then the |count| field is populated with an double
+// representing a count.
+Status DecodePrivateIndexAsSumOrCountDouble(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, SumOrCountDouble* sum_or_count);
+
 // Populates |event_vector| and |bucket_index| with the event vector and histogram bucket index
 // which correspond to |index| according to |metric_dimensions| and |max_bucket_index|, or returns
 // an error status if |index| does not represent a valid (event_vector, bucket_index) pair.
@@ -82,6 +106,17 @@ Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
     uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, uint32_t* bucket_index, uint64_t* bucket_count);
+
+// Populates |event_vector|, |bucket_index|, and |bucket_count| with the event vector, histogram
+// bucket index, and bucket count which correspond to |index| according to |metric_dimensions|,
+// |max_bucket_index|, |max_count|, and |num_index_points|, or else returns an error status if
+// |index| does not represent a valid (event_vector, bucket_index, bucket_count) tuple.
+// The bucket count is decoded as a double, without rounding.
+Status DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
+    uint64_t index,
+    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
+    uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
+    std::vector<uint32_t>* event_vector, uint32_t* bucket_index, double* bucket_count);
 
 }  // namespace cobalt
 
