@@ -455,6 +455,14 @@ func TestValidateTimeZonePolicyOtherTimeZoneRequired(t *testing.T) {
 		t.Error("Accepted metric with OTHER_TIME_ZONE TimeZone and invalid time zone identifier as other_time_zone")
 	}
 
+	// "Local" is accepted by `time.LoadLocation` but is not an IANA time zone identifier
+	// and may not be accepted by all consumers of the `other_time_zone` field, so the config
+	// validator should reject it.
+	m.OtherTimeZone = "Local"
+	if err := validateMetricDefinition(m); err == nil {
+		t.Error("Accepted metric with OTHER_TIME_ZONE TimeZone and invalid time zone identifier `Local` as other_time_zone")
+	}
+
 	m.OtherTimeZone = "America/Los_Angeles"
 	if err := validateMetricDefinition(m); err != nil {
 		t.Error("Rejected metric with OTHER_TIME_ZONE TimeZonePolicy and valid other_time_zone time zone identifier")

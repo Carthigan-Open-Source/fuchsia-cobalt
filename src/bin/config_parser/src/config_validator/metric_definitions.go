@@ -349,8 +349,10 @@ func validateMetricTimeZone(m config.MetricDefinition) error {
 		if m.OtherTimeZone == "" {
 			return fmt.Errorf("metrics with TimeZonePolicy OTHER_TIME_ZONE must specify other_time_zone")
 		}
+		// `time.LoadLocation` accepts "Local" as a time zone identifier, but that is not an IANA identifier and may not
+		// be accepted by all consumers of the `other_time_zone` field.
 		_, err := time.LoadLocation(m.OtherTimeZone)
-		if err != nil {
+		if err != nil || m.OtherTimeZone == "Local" {
 			return fmt.Errorf("other_time_zone is not a valid IANA time zone identifier (see https://iana.org/time-zones)")
 		}
 	} else {
