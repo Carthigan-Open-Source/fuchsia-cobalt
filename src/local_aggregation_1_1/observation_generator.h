@@ -45,7 +45,7 @@ class ObservationGenerator {
   // |civil_time_converter|: Converts a `time_point` to a civil time for a given time zone.
   // |generate_observations_with_current_system_profile|: If set, any missing system profile fields
   // should be taken from the current system profile.
-  ObservationGenerator(LocalAggregateStorage* aggregate_storage,
+  ObservationGenerator(LocalAggregateStorage& aggregate_storage,
                        const logger::ProjectContextFactory* global_project_context_factory,
                        system_data::SystemDataInterface* system_data,
                        const logger::ObservationWriter* observation_writer,
@@ -105,7 +105,7 @@ class ObservationGenerator {
   // Merge any unset fields in |to| with the values in |from|.
   static void MergeSystemProfiles(SystemProfile* to, const SystemProfile& from);
 
-  LocalAggregateStorage* aggregate_storage_;
+  LocalAggregateStorage& aggregate_storage_;
   const logger::ProjectContextFactory* global_project_context_factory_;
   system_data::SystemDataInterface* system_data_;
   const logger::ObservationWriter* observation_writer_;

@@ -55,6 +55,10 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
       const logger::ProjectContextFactory *global_project_context_factory,
       MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes);
 
+  // Disable copy and assignment
+  ImmediateLocalAggregateStorage(ImmediateLocalAggregateStorage const &) = delete;
+  ImmediateLocalAggregateStorage &operator=(ImmediateLocalAggregateStorage const &) = delete;
+
   ~ImmediateLocalAggregateStorage() override = default;
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
       lib::MetricIdentifier metric) override;

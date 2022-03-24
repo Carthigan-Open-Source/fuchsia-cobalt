@@ -146,7 +146,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
       util::CivilTimeConverterInterface* civil_time_converter,
       bool generate_observations_with_current_system_profile = false) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
-        aggregate_storage_.get(), project_context_factory_.get(), &system_data_, observation_writer,
+        *aggregate_storage_, project_context_factory_.get(), &system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
         generate_observations_with_current_system_profile);
   }

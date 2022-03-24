@@ -54,6 +54,10 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
       MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
+  // Disable copy and assignment
+  DelayedLocalAggregateStorage(DelayedLocalAggregateStorage const &) = delete;
+  DelayedLocalAggregateStorage &operator=(DelayedLocalAggregateStorage const &) = delete;
+
   ~DelayedLocalAggregateStorage() override;
   bool HasMetricAggregate(lib::MetricIdentifier metric);
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(

@@ -99,6 +99,10 @@ class LocalAggregateStorage {
   explicit LocalAggregateStorage(int64_t per_project_reserved_bytes)
       : per_project_reserved_bytes_(per_project_reserved_bytes) {}
 
+  // Disable copy and assignment
+  LocalAggregateStorage(LocalAggregateStorage const &) = delete;
+  LocalAggregateStorage &operator=(LocalAggregateStorage const &) = delete;
+
   // New is the expected way to construct LocalAggregateStorage objects. Depending on which
   // StorageStrategy is supplied, a different implementation of LocalAggregateStorage will be
   // used.
