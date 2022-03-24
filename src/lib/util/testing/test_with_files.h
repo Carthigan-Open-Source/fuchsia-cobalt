@@ -62,7 +62,7 @@ class TestWithFiles : public ::testing::Test {
   }
 
   // Returns the instance of TestPosixFileSystem to be used by tests.
-  TestPosixFileSystem* fs() { return &fs_; }
+  TestPosixFileSystem& fs() { return fs_; }
 
   // Returns an absolute path to the current test_folder.
   //

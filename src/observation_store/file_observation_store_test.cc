@@ -54,7 +54,7 @@ class FileObservationStoreTest : public ::testing::Test {
 
   void MakeStore() {
     store_ = std::make_unique<FileObservationStore>(kMaxBytesPerObservation, kMaxBytesPerEnvelope,
-                                                    kMaxBytesTotal, &fs_, nullptr, test_dir_name_);
+                                                    kMaxBytesTotal, fs_, nullptr, test_dir_name_);
   }
 
   void TearDown() override {

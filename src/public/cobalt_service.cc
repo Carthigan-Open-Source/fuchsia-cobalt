@@ -26,7 +26,7 @@ namespace cobalt {
 namespace {
 
 std::unique_ptr<observation_store::ObservationStore> NewObservationStore(
-    const CobaltConfig &cfg, util::FileSystem *fs, DiagnosticsInterface *diagnostics) {
+    const CobaltConfig &cfg, util::FileSystem &fs, DiagnosticsInterface *diagnostics) {
   if (cfg.use_memory_observation_store) {
     return std::make_unique<observation_store::MemoryObservationStore>(
         cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total);
@@ -65,7 +65,7 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
 }
 
 std::unique_ptr<uploader::ShippingManager> NewShippingManager(
-    CobaltConfig *cfg, util::FileSystem *fs, observation_store::ObservationStore *observation_store,
+    CobaltConfig *cfg, util::FileSystem &fs, observation_store::ObservationStore *observation_store,
     DiagnosticsInterface *diagnostics, util::EncryptedMessageMaker *encrypt_to_analyzer,
     const std::unique_ptr<util::EncryptedMessageMaker> &encrypt_to_shuffler) {
   if (cfg->target_pipeline->environment() == system_data::Environment::LOCAL) {
@@ -102,23 +102,21 @@ CobaltService::CobaltService(CobaltConfig cfg)
               ? std::make_unique<logger::ProjectContextFactory>(std::move(cfg.global_registry))
               : nullptr),
       diagnostics_(std::move(cfg.diagnostics)),
-      observation_store_(NewObservationStore(cfg, fs_.get(), diagnostics_.get())),
+      observation_store_(NewObservationStore(cfg, *fs_, diagnostics_.get())),
       encrypt_to_analyzer_(GetEncryptToAnalyzer(&cfg)),
       encrypt_to_shuffler_(GetEncryptToShuffler(cfg.target_pipeline.get())),
-      shipping_manager_(NewShippingManager(&cfg, fs_.get(), observation_store_.get(),
-                                           diagnostics_.get(), encrypt_to_analyzer_.get(),
-                                           encrypt_to_shuffler_)),
-      metadata_builder_(&system_data_, cfg.validated_clock, cfg.system_data_cache_path, fs_.get()),
+      shipping_manager_(NewShippingManager(&cfg, *fs_, observation_store_.get(), diagnostics_.get(),
+                                           encrypt_to_analyzer_.get(), encrypt_to_shuffler_)),
+      metadata_builder_(&system_data_, cfg.validated_clock, cfg.system_data_cache_path, *fs_),
       logger_encoder_(cfg.client_secret, &metadata_builder_),
       observation_writer_(observation_store_.get(), shipping_manager_.get(),
                           encrypt_to_analyzer_.get()),
       civil_time_converter_(cfg.civil_time_converter ? std::move(cfg.civil_time_converter)
                                                      : std::make_unique<util::UtcTimeConverter>()),
-      event_aggregator_manager_(cfg, fs_.get(), &logger_encoder_, &observation_writer_,
+      event_aggregator_manager_(cfg, *fs_, &logger_encoder_, &observation_writer_,
                                 &metadata_builder_),
       local_aggregation_(cfg, global_project_context_factory_.get(), &system_data_,
-                         &metadata_builder_, fs_.get(), &observation_writer_,
-                         civil_time_converter()),
+                         &metadata_builder_, *fs_, &observation_writer_, civil_time_converter()),
       undated_event_manager_(new logger::UndatedEventManager(
           &logger_encoder_, event_aggregator_manager_.GetEventAggregator(), &local_aggregation_,
           &observation_writer_, &system_data_, civil_time_converter())),

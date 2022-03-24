@@ -132,7 +132,7 @@ class TestUpdateRecipient : public ::cobalt::observation_store::ObservationStore
 class MockConsistentProtoStore : public ::cobalt::util::ConsistentProtoStore {
  public:
   explicit MockConsistentProtoStore(std::string filename)
-      : ::cobalt::util::ConsistentProtoStore(std::move(filename), &fs_) {
+      : ::cobalt::util::ConsistentProtoStore(std::move(filename), fs_) {
     read_count_ = 0;
     write_count_ = 0;
   }

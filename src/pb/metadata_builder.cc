@@ -25,7 +25,7 @@ namespace cobalt {
 
 MetadataBuilder::MetadataBuilder(system_data::SystemDataInterface* system_data,
                                  util::ValidatedClockInterface* validated_clock,
-                                 std::string system_profile_cache_dir, util::FileSystem* fs)
+                                 std::string system_profile_cache_dir, util::FileSystem& fs)
     : system_data_(system_data), validated_clock_(validated_clock) {
   CHECK(system_data_) << "SystemDataInterface must be non-null";
   system_data_->OnChange([this]() { SnapshotSystemData(); });

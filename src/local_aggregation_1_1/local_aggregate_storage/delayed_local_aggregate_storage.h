@@ -49,7 +49,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // |fs|: An instance of the FileSystem interface. Used for reading/writing files.
   // |global_project_context_factory|: The current global registry.
   DelayedLocalAggregateStorage(
-      std::string filename, util::FileSystem *fs,
+      std::string filename, util::FileSystem &fs,
       const logger::ProjectContextFactory *global_project_context_factory,
       MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);

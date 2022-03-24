@@ -61,7 +61,7 @@ class EventAggregatorManager {
   // encoder: The singleton instance of an Encoder on the system.
   //
   // observation_writer: The interface EventAggregator can use to write aggregated observations.
-  EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem* fs,
+  EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem& fs,
                          const logger::Encoder* encoder,
                          const logger::ObservationWriter* observation_writer,
                          MetadataBuilder* metadata_builder);

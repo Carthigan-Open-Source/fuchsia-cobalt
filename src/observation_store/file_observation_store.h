@@ -55,7 +55,7 @@ class FileObservationStore : public ObservationStore {
     //
     // |file_name|. The file name for the file containing the observations.
     FileEnvelopeHolder(
-        util::FileSystem *fs, FileObservationStore *store,
+        util::FileSystem &fs, FileObservationStore *store,
         // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
         std::string root_directory, const std::string &file_name)
         : fs_(fs),
@@ -76,7 +76,7 @@ class FileObservationStore : public ObservationStore {
    private:
     std::string FullPath(const std::string &filename) const;
 
-    util::FileSystem *fs_;
+    util::FileSystem &fs_;
     FileObservationStore *store_;
     const std::string root_directory_;
 
@@ -121,7 +121,7 @@ class FileObservationStore : public ObservationStore {
   // |name| is used in log messages to distinguish this instance of
   // FileObservationStore.
   FileObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
-                       size_t max_bytes_total, util::FileSystem *fs,
+                       size_t max_bytes_total, util::FileSystem &fs,
                        DiagnosticsInterface *diagnostics, std::string root_directory,
                        std::string name = "FileObservationStore",
                        logger::InternalMetrics *internal_metrics = nullptr);
@@ -188,7 +188,7 @@ class FileObservationStore : public ObservationStore {
   google::protobuf::io::ZeroCopyOutputStream *GetActiveFile(
       util::ProtectedFields<Fields>::LockedFieldsPtr *fields);
 
-  util::FileSystem *fs_;
+  util::FileSystem &fs_;
   DiagnosticsInterface *diagnostics_;
   const std::string root_directory_;
   const std::string active_file_name_;

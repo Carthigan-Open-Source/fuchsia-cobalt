@@ -13,6 +13,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/posix_file_system.h"
+#include "src/lib/util/testing/test_posix_file_system.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
@@ -70,7 +71,8 @@ TEST(MetadataBuilder, CanBeConstructedWithEmptySystemDataCachePath) {
   test_clock->SetAccurate(true);
   std::unique_ptr<system_data::FakeSystemData> system_data =
       std::make_unique<system_data::FakeSystemData>();
-  MetadataBuilder builder(system_data.get(), test_clock.get(), "", nullptr);
+  util::PosixFileSystem fs;
+  MetadataBuilder builder(system_data.get(), test_clock.get(), "", fs);
 }
 
 TEST_F(MetadataBuilderTest, FiltersAsExpected) {

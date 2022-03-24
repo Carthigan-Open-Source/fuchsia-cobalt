@@ -117,6 +117,11 @@ class FileSystem {
       const std::string &file, bool append, int block_size) = 0;
 
   virtual ~FileSystem() = default;
+
+  // Disable copy and assignment
+  FileSystem(FileSystem const &) = delete;
+  FileSystem &operator=(FileSystem const &) = delete;
+  explicit FileSystem() = default;
 };
 
 }  // namespace cobalt::util

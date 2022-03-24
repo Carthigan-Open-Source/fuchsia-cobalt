@@ -51,7 +51,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   // |fs|: An instance of the FileSystem interface. Used for reading/writing files.
   // |global_project_context_factory|: The current global registry.
   ImmediateLocalAggregateStorage(
-      std::string base_directory, util::FileSystem *fs,
+      std::string base_directory, util::FileSystem &fs,
       const logger::ProjectContextFactory *global_project_context_factory,
       MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes);
 
@@ -99,7 +99,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   void InitializePersistentStore();
 
   const std::string base_directory_;
-  util::FileSystem *fs_;
+  util::FileSystem &fs_;
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
   MetadataBuilder *metadata_builder_;

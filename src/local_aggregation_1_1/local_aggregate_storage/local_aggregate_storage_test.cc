@@ -133,7 +133,7 @@ TEST_F(LocalAggregateStorageTest, MigrateDailyReportAllToSelectLast) {
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
                   .ConsumeValueOrDie(),
               Contains("1"));
 
@@ -208,7 +208,7 @@ TEST_F(LocalAggregateStorageTest, MigrateHourlyReportAllToSelectFirst) {
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
                   .ConsumeValueOrDie(),
               Contains("1"));
 

@@ -25,7 +25,7 @@ const std::chrono::seconds EventAggregatorManager::kDefaultGenerateObsInterval =
     std::chrono::hours(1);
 const std::chrono::seconds EventAggregatorManager::kDefaultGCInterval = std::chrono::hours(24);
 
-EventAggregatorManager::EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem* fs,
+EventAggregatorManager::EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem& fs,
                                                const logger::Encoder* encoder,
                                                const logger::ObservationWriter* observation_writer,
                                                MetadataBuilder* metadata_builder)

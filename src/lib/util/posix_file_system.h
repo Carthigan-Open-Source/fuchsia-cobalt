@@ -16,6 +16,11 @@ namespace cobalt::util {
 // PosixFileSystem implements FileSystem for posix compliant systems.
 class PosixFileSystem : public FileSystem {
  public:
+  // Disable copy and assignment
+  explicit PosixFileSystem() = default;
+  PosixFileSystem(PosixFileSystem const &) = delete;
+  PosixFileSystem &operator=(PosixFileSystem const &) = delete;
+
   bool MakeDirectory(const std::string &directory) override;
   lib::statusor::StatusOr<std::vector<std::string>> ListFiles(
       const std::string &directory) override;

@@ -37,7 +37,7 @@ constexpr uint64_t kMaxRandomNumber = 9999999999;
 
 FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
                                            size_t max_bytes_per_envelope, size_t max_bytes_total,
-                                           FileSystem *fs, DiagnosticsInterface *diagnostics,
+                                           FileSystem &fs, DiagnosticsInterface *diagnostics,
                                            std::string root_directory, std::string name,
                                            logger::InternalMetrics *internal_metrics)
     : ObservationStore(max_bytes_per_observation, max_bytes_per_envelope, max_bytes_total),
@@ -47,14 +47,13 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
       active_file_name_(FullPath(kActiveFileName)),
       name_(std::move(name)) {
   ResetInternalMetrics(internal_metrics);
-  CHECK(fs_);
 
   // Check if root_directory_ already exists.
-  if (!fs_->ListFiles(root_directory_).ok()) {
+  if (!fs_.ListFiles(root_directory_).ok()) {
     // If it doesn't exist, create it here.
     // TODO(fxbug.dev/3752): If MakeDirectory doesn't work, we should fail over to
     // MemoryObservationStore.
-    CHECK(fs_->MakeDirectory(root_directory_));
+    CHECK(fs_.MakeDirectory(root_directory_));
   }
 
   {
@@ -62,7 +61,7 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
     fields->finalized_bytes = 0;
 
     for (const auto &file : ListFinalizedFiles()) {
-      fields->finalized_bytes += fs_->FileSize(FullPath(file)).ConsumeValueOr(0);
+      fields->finalized_bytes += fs_.FileSize(FullPath(file)).ConsumeValueOr(0);
     }
 
     // If there exists an active file, it likely means that the process
@@ -198,11 +197,11 @@ bool FileObservationStore::FinalizeActiveFile(
   f->active_file = nullptr;
   f->metadata_written = false;
 
-  auto filesize = fs_->FileSize(active_file_name_);
+  auto filesize = fs_.FileSize(active_file_name_);
   if (filesize.ok()) {
     if (filesize.ConsumeValueOrDie() == 0) {
       // File exists, but is empty. Let's just delete it instead of renaming.
-      fs_->Delete(active_file_name_);
+      fs_.Delete(active_file_name_);
       return false;
     }
   } else {
@@ -211,11 +210,11 @@ bool FileObservationStore::FinalizeActiveFile(
   }
 
   auto new_name = FullPath(filename_generator_.GenerateFilename());
-  if (!fs_->Rename(active_file_name_, new_name)) {
+  if (!fs_.Rename(active_file_name_, new_name)) {
     return false;
   }
 
-  f->finalized_bytes += fs_->FileSize(new_name).ConsumeValueOr(0);
+  f->finalized_bytes += fs_.FileSize(new_name).ConsumeValueOr(0);
   return true;
 }
 
@@ -250,7 +249,7 @@ google::protobuf::io::ZeroCopyOutputStream *FileObservationStore::GetActiveFile(
   auto &f = *fields;
 
   if (f->active_file == nullptr) {
-    auto stream_or = fs_->NewProtoOutputStream(active_file_name_);
+    auto stream_or = fs_.NewProtoOutputStream(active_file_name_);
     if (!stream_or.ok()) {
       LOG_FIRST_N(ERROR, 10) << "Failed to open file. (Perhaps the disk is full): "
                              << stream_or.status().error_message();
@@ -262,7 +261,7 @@ google::protobuf::io::ZeroCopyOutputStream *FileObservationStore::GetActiveFile(
 }
 
 std::vector<std::string> FileObservationStore::ListFinalizedFiles() const {
-  auto files = fs_->ListFiles(root_directory_).ConsumeValueOr({});
+  auto files = fs_.ListFiles(root_directory_).ConsumeValueOr({});
   std::vector<std::string> retval;
   for (const auto &file : files) {
     if (std::regex_match(file, kFinalizedFileRegex)) {
@@ -355,8 +354,8 @@ bool FileObservationStore::Empty() const { return Size() == 0; }
 FileObservationStore::FileEnvelopeHolder::~FileEnvelopeHolder() {
   auto fields = store_->protected_fields_.lock();
   for (const auto &file_name : file_names_) {
-    fields->finalized_bytes -= fs_->FileSize(FullPath(file_name)).ConsumeValueOr(0);
-    fs_->Delete(FullPath(file_name));
+    fields->finalized_bytes -= fs_.FileSize(FullPath(file_name)).ConsumeValueOr(0);
+    fs_.Delete(FullPath(file_name));
   }
 }
 
@@ -387,7 +386,7 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
   FileObservationStoreRecord stored;
 
   for (const auto &file_name : file_names_) {
-    auto iis_or = fs_->NewProtoInputStream(FullPath(file_name));
+    auto iis_or = fs_.NewProtoInputStream(FullPath(file_name));
     if (!iis_or.ok()) {
       LOG(ERROR) << "WARNING: Trying to open `" << FullPath(file_name)
                  << "` failed with error: " << iis_or.status().error_message();
@@ -444,7 +443,7 @@ size_t FileObservationStore::FileEnvelopeHolder::Size() {
 
   cached_file_size_ = 0;
   for (const auto &file_name : file_names_) {
-    cached_file_size_ += fs_->FileSize(FullPath(file_name)).ConsumeValueOr(0);
+    cached_file_size_ += fs_.FileSize(FullPath(file_name)).ConsumeValueOr(0);
   }
   return cached_file_size_;
 }
@@ -462,9 +461,9 @@ void FileObservationStore::DeleteData() {
   fields->files_taken = {};
   fields->finalized_bytes = 0;
 
-  auto files = fs_->ListFiles(root_directory_).ConsumeValueOr({});
+  auto files = fs_.ListFiles(root_directory_).ConsumeValueOr({});
   for (const auto &file : files) {
-    fs_->Delete(FullPath(file));
+    fs_.Delete(FullPath(file));
   }
 }
 

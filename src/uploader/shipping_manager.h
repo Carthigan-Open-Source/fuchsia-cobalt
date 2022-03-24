@@ -336,19 +336,19 @@ class ClearcutV1ShippingManager : public ShippingManager {
 class LocalShippingManager : public ShippingManager {
  public:
   explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
-                                std::string output_file_path, util::FileSystem* fs);
+                                std::string output_file_path, util::FileSystem& fs);
 
   // DEPRECATED: Use non-owned FileSystem
   explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
                                 std::string output_file_path,
                                 std::unique_ptr<util::FileSystem> owned_fs)
-      : LocalShippingManager(observation_store, std::move(output_file_path), owned_fs.get()) {
+      : LocalShippingManager(observation_store, std::move(output_file_path), *owned_fs) {
     owned_fs_ = std::move(owned_fs);
   }
 
   explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
                                 util::EncryptedMessageMaker* encrypt_to_analyzer,
-                                std::string output_file_path, util::FileSystem* fs);
+                                std::string output_file_path, util::FileSystem& fs);
 
   // DEPRECATED: Use non-owned FileSystem
   explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
@@ -356,7 +356,7 @@ class LocalShippingManager : public ShippingManager {
                                 std::string output_file_path,
                                 std::unique_ptr<util::FileSystem> owned_fs)
       : LocalShippingManager(observation_store, encrypt_to_analyzer, std::move(output_file_path),
-                             owned_fs.get()) {
+                             *owned_fs) {
     owned_fs_ = std::move(owned_fs);
   }
 
@@ -376,7 +376,7 @@ class LocalShippingManager : public ShippingManager {
 
   std::string output_file_path_;
   std::unique_ptr<util::FileSystem> owned_fs_;
-  util::FileSystem* fs_;
+  util::FileSystem& fs_;
 };
 
 }  // namespace cobalt::uploader

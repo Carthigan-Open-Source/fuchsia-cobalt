@@ -18,7 +18,7 @@
 namespace cobalt::local_aggregation {
 
 ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
-    std::string base_directory, util::FileSystem *fs,
+    std::string base_directory, util::FileSystem &fs,
     const logger::ProjectContextFactory *global_project_context_factory,
     MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes)
     : LocalAggregateStorage(per_project_reserved_bytes),
@@ -32,7 +32,7 @@ ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
 
   std::string filtered_system_profiles_file =
       absl::StrCat(base_directory_, "/", kFilteredSystemProfilesFile);
-  if (fs_->FileExists(filtered_system_profiles_file)) {
+  if (fs_.FileExists(filtered_system_profiles_file)) {
     auto status = proto_store_.Read(filtered_system_profiles_file, &filtered_system_profiles_);
     if (!status.ok()) {
       // TODO(fxbug.dev/94349): record metric for tracking file system read errors.
@@ -51,11 +51,11 @@ void ImmediateLocalAggregateStorage::DeleteData() {
   // Lock the class so no new calls to GetMetricAggregate will return until the deletion has
   // completed.
   std::scoped_lock<std::mutex> data_lock(mutex_);
-  for (const auto &customer_folder : fs_->ListFiles(base_directory_).ConsumeValueOr({})) {
+  for (const auto &customer_folder : fs_.ListFiles(base_directory_).ConsumeValueOr({})) {
     if (customer_folder == kFilteredSystemProfilesFile) {
-      fs_->Delete(absl::StrCat(base_directory_, "/", customer_folder));
+      fs_.Delete(absl::StrCat(base_directory_, "/", customer_folder));
     } else {
-      fs_->DeleteRecursive(absl::StrCat(base_directory_, "/", customer_folder));
+      fs_.DeleteRecursive(absl::StrCat(base_directory_, "/", customer_folder));
     }
   }
   aggregates_.clear();
@@ -63,7 +63,7 @@ void ImmediateLocalAggregateStorage::DeleteData() {
 }
 
 void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
-  for (const auto &customer_folder : fs_->ListFiles(base_directory_).ConsumeValueOr({})) {
+  for (const auto &customer_folder : fs_.ListFiles(base_directory_).ConsumeValueOr({})) {
     if (customer_folder == kFilteredSystemProfilesFile) {
       continue;  // Skip the filtered system profiles file.
     }
@@ -75,7 +75,7 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
       continue;
     }
 
-    for (const auto &project_folder : fs_->ListFiles(customer_dir).ConsumeValueOr({})) {
+    for (const auto &project_folder : fs_.ListFiles(customer_dir).ConsumeValueOr({})) {
       auto project_dir = absl::StrCat(customer_dir, "/", project_folder);
 
       uint32_t project_id;
@@ -89,13 +89,13 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
       if (!project_context) {
         LOG(WARNING) << "Found customer/project that is not present in the registry: ("
                      << customer_id << ", " << project_id << "): Deleting it.";
-        if (!fs_->DeleteRecursive(project_dir)) {
+        if (!fs_.DeleteRecursive(project_dir)) {
           LOG(ERROR) << "Unable to delete project folder";
         }
         continue;
       }
 
-      for (const auto &metric_file : fs_->ListFiles(project_dir).ConsumeValueOr({})) {
+      for (const auto &metric_file : fs_.ListFiles(project_dir).ConsumeValueOr({})) {
         auto metric_filename = absl::StrCat(project_dir, "/", metric_file);
 
         uint32_t metric_id;
@@ -107,7 +107,7 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
         if (!project_context->GetMetric(metric_id)) {
           LOG(WARNING) << "Found metric that is not present in the registry: (" << customer_id
                        << ", " << project_id << ", " << metric_id << "): Deleting it.";
-          if (!fs_->Delete(metric_filename)) {
+          if (!fs_.Delete(metric_filename)) {
             LOG(ERROR) << "Unable to delete metric file";
           }
         }
@@ -119,18 +119,18 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
 void ImmediateLocalAggregateStorage::MigrateStoredData() {
   for (const auto &project : global_project_context_factory_->ListProjects()) {
     std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
-    if (!fs_->FileExists(customer_dir)) {
+    if (!fs_.FileExists(customer_dir)) {
       continue;
     }
     std::string project_dir = absl::StrCat(customer_dir, "/", project.project_id());
-    if (!fs_->FileExists(project_dir)) {
+    if (!fs_.FileExists(project_dir)) {
       continue;
     }
     std::unique_ptr<logger::ProjectContext> ctx =
         global_project_context_factory_->NewProjectContext(project);
     for (lib::MetricIdentifier metric : ctx->ListMetrics()) {
       std::string metric_file = absl::StrCat(project_dir, "/", metric.metric_id());
-      if (!fs_->FileExists(metric_file)) {
+      if (!fs_.FileExists(metric_file)) {
         continue;
       }
       MetricAggregate metric_aggregate;
@@ -171,30 +171,30 @@ void ImmediateLocalAggregateStorage::MigrateStoredData() {
 }
 
 void ImmediateLocalAggregateStorage::InitializePersistentStore() {
-  if (!fs_->FileExists(base_directory_)) {
-    fs_->MakeDirectory(base_directory_);
+  if (!fs_.FileExists(base_directory_)) {
+    fs_.MakeDirectory(base_directory_);
   }
   for (const auto &project : global_project_context_factory_->ListProjects()) {
     std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
-    if (!fs_->FileExists(customer_dir)) {
-      fs_->MakeDirectory(customer_dir);
+    if (!fs_.FileExists(customer_dir)) {
+      fs_.MakeDirectory(customer_dir);
     }
 
     std::string project_dir = absl::StrCat(customer_dir, "/", project.project_id());
-    if (!fs_->FileExists(project_dir)) {
-      fs_->MakeDirectory(project_dir);
+    if (!fs_.FileExists(project_dir)) {
+      fs_.MakeDirectory(project_dir);
     }
 
     std::unique_ptr<logger::ProjectContext> ctx =
         global_project_context_factory_->NewProjectContext(project);
     for (lib::MetricIdentifier metric_identifier : ctx->ListMetrics()) {
       std::string metric_file = absl::StrCat(project_dir, "/", metric_identifier.metric_id());
-      if (!fs_->FileExists(metric_file)) {
+      if (!fs_.FileExists(metric_file)) {
         aggregates_[metric_identifier] = MetricAggregate();
         UpdateProjectSizeBy(metric_identifier.project(), 0);
       } else {
         UpdateProjectSizeBy(metric_identifier.project(),
-                            static_cast<int64_t>(fs_->FileSize(metric_file).ValueOrDie()));
+                            static_cast<int64_t>(fs_.FileSize(metric_file).ValueOrDie()));
       }
     }
   }
@@ -296,11 +296,11 @@ Status ImmediateLocalAggregateStorage::GarbageCollection() {
   // Find the hashes of all the system_profiles that are currently in use in the aggregate data.
   for (const auto &project : global_project_context_factory_->ListProjects()) {
     std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
-    if (!fs_->FileExists(customer_dir)) {
+    if (!fs_.FileExists(customer_dir)) {
       continue;
     }
     std::string project_dir = absl::StrCat(customer_dir, "/", project.project_id());
-    if (!fs_->FileExists(project_dir)) {
+    if (!fs_.FileExists(project_dir)) {
       continue;
     }
     std::unique_ptr<logger::ProjectContext> ctx =

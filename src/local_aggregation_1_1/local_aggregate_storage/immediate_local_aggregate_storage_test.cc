@@ -86,14 +86,14 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
 
 TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
   // Root directory should contain expected customer_id: 123
-  ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
+  ASSERT_THAT(fs().ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
 
   // Customer 123 directory should contain expected project: 100
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
               Contains("100"));
 
   // Customer 123 Project 100 directory should *not* contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
   {
@@ -105,10 +105,10 @@ TEST_F(ImmediateLocalAggregateStorageTest, MakesExpectedFiles) {
     agg.Save();
   }
 
-  EXPECT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(),
+  EXPECT_THAT(fs().ListFiles(test_folder()).ConsumeValueOrDie(),
               Contains(kFilteredSystemProfilesFile));
   // Customer 123 Project 100 directory should contain the metric file: 1
-  EXPECT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  EXPECT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 }
 
@@ -163,7 +163,7 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldReports) {
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   auto registry = GetRegistry();
@@ -191,7 +191,7 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   auto registry = GetRegistry();
@@ -200,7 +200,7 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
   metrics->erase(metrics->begin() + kOccurrenceMetricMetricIndex);
   ReplaceRegistry(std::move(registry));
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 }
 
@@ -210,16 +210,16 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
   ASSERT_TRUE(agg_or.ok());
   agg_or.ConsumeValueOrDie().Save();
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
               Contains("100"));
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   auto registry = GetRegistry();
   registry->mutable_customers(0)->mutable_projects()->RemoveLast();
   ReplaceRegistry(std::move(registry));
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
               Not(Contains("100")));
 }
 
@@ -237,15 +237,15 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateDailyToSystemProfileAggregates
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
                   .ConsumeValueOrDie(),
               Contains("1"));
 
   // Load the written metric aggregate file.
   MetricAggregate metric_agg;
-  Status status = fs()->Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
-                                          kOccurrenceMetricMetricId),
-                             &metric_agg);
+  Status status = fs().Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                         kOccurrenceMetricMetricId),
+                            &metric_agg);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the deprecated_by_event_code field.
@@ -260,9 +260,9 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateDailyToSystemProfileAggregates
   data->mutable_data()->mutable_at_least_once()->set_at_least_once(true);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
-                                    kOccurrenceMetricMetricId),
-                       metric_agg);
+  status = fs().Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                   kOccurrenceMetricMetricId),
+                      metric_agg);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   ReplaceRegistry();
 
@@ -307,15 +307,15 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateHourlyToSystemProfileAggregate
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
                   .ConsumeValueOrDie(),
               Contains("1"));
 
   // Load the written metric aggregate file.
   MetricAggregate metric_agg;
-  Status status = fs()->Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
-                                          kOccurrenceMetricMetricId),
-                             &metric_agg);
+  Status status = fs().Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                         kOccurrenceMetricMetricId),
+                            &metric_agg);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the deprecated_by_event_code field.
@@ -331,9 +331,9 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateHourlyToSystemProfileAggregate
   data->mutable_data()->set_count(10);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
-                                    kOccurrenceMetricMetricId),
-                       metric_agg);
+  status = fs().Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                   kOccurrenceMetricMetricId),
+                      metric_agg);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   ReplaceRegistry();
 
@@ -377,15 +377,15 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateAtLeastOnce) {
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
                   .ConsumeValueOrDie(),
               Contains("1"));
 
   // Load the written metric aggregate file.
   MetricAggregate metric_agg;
-  Status status = fs()->Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
-                                          kOccurrenceMetricMetricId),
-                             &metric_agg);
+  Status status = fs().Read(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                         kOccurrenceMetricMetricId),
+                            &metric_agg);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the deprecated_at_least_once type.
@@ -400,9 +400,9 @@ TEST_F(ImmediateLocalAggregateStorageTest, MigrateAtLeastOnce) {
   data->mutable_data()->set_deprecated_at_least_once(true);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
-                                    kOccurrenceMetricMetricId),
-                       metric_agg);
+  status = fs().Write(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId, "/",
+                                   kOccurrenceMetricMetricId),
+                      metric_agg);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   ReplaceRegistry();
 
@@ -434,19 +434,19 @@ TEST_F(ImmediateLocalAggregateStorageTest, DeleteDataWorks) {
     agg.Save();
   }
 
-  EXPECT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(),
+  EXPECT_THAT(fs().ListFiles(test_folder()).ConsumeValueOrDie(),
               Contains(kFilteredSystemProfilesFile));
-  ASSERT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(test_folder()).ConsumeValueOrDie(), Contains("123"));
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123")).ConsumeValueOrDie(),
               Contains("100"));
-  EXPECT_THAT(fs()->ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
+  EXPECT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 
   storage_->DeleteData();
 
-  EXPECT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(),
+  EXPECT_THAT(fs().ListFiles(test_folder()).ConsumeValueOrDie(),
               Not(Contains(kFilteredSystemProfilesFile)));
-  EXPECT_THAT(fs()->ListFiles(test_folder()).ConsumeValueOrDie(), Not(Contains("123")));
+  EXPECT_THAT(fs().ListFiles(test_folder()).ConsumeValueOrDie(), Not(Contains("123")));
 }
 
 TEST_F(ImmediateLocalAggregateStorageTest, StoreAndSave) {
@@ -719,14 +719,14 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
 
 TEST_F(ImmediateLocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryExists) {
   // Root directory should contain expected customer_id: 123
-  ASSERT_THAT(fs()->ListFiles(test_subfolder()).ConsumeValueOrDie(), Contains("123"));
+  ASSERT_THAT(fs().ListFiles(test_subfolder()).ConsumeValueOrDie(), Contains("123"));
 
   // Customer 123 directory should contain expected project: 100
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_subfolder(), "/123")).ConsumeValueOrDie(),
               Contains("100"));
 
   // Customer 123 Project 100 directory should *not* contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
               Not(Contains("1")));
 
   StatusOr<MetricAggregateRef> agg_or =
@@ -735,7 +735,7 @@ TEST_F(ImmediateLocalAggregateStorageMissingDirectoryTest, DontAssumeDirectoryEx
   agg_or.ConsumeValueOrDie().Save();
 
   // Customer 123 Project 100 directory should contain the metric file: 1
-  ASSERT_THAT(fs()->ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
+  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_subfolder(), "/123/100")).ConsumeValueOrDie(),
               Contains("1"));
 }
 

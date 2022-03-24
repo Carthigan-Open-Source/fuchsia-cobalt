@@ -20,10 +20,10 @@ using google::protobuf::MessageLite;
 constexpr char kTmpSuffix[] = ".tmp";
 constexpr char kOverrideSuffix[] = ".override";
 
-ConsistentProtoStore::ConsistentProtoStore(std::string filename, FileSystem *fs)
+ConsistentProtoStore::ConsistentProtoStore(std::string filename, FileSystem &fs)
     : primary_filename_(std::move(filename)), fs_(fs) {}
 
-ConsistentProtoStore::ConsistentProtoStore(FileSystem *fs) : fs_(fs) {}
+ConsistentProtoStore::ConsistentProtoStore(FileSystem &fs) : fs_(fs) {}
 
 // Write uses a series of operations to write new data. The goal of each of
 // these operations is that if the operation is interrupted or fails, the
@@ -63,7 +63,7 @@ Status ConsistentProtoStore::Write(const std::string &primary_filename, const Me
 
   // Check if override_file_ exists
   {
-    if (fs_->FileExists(override_filename)) {
+    if (fs_.FileExists(override_filename)) {
       DeletePrimary(primary_filename);  // Ignore errors since primary_file_ might not exist
       auto status = MoveOverrideToPrimary(override_filename, primary_filename);
       if (!status.ok()) {
@@ -93,7 +93,7 @@ Status ConsistentProtoStore::Read(const std::string &primary_filename, MessageLi
   auto override_filename = absl::StrCat(primary_filename, kOverrideSuffix);
 
   {
-    auto istream_or = fs_->NewProtoInputStream(override_filename);
+    auto istream_or = fs_.NewProtoInputStream(override_filename);
     if (istream_or.ok()) {
       auto istream = istream_or.ConsumeValueOrDie();
       if (proto->ParseFromZeroCopyStream(istream.get())) {
@@ -102,7 +102,7 @@ Status ConsistentProtoStore::Read(const std::string &primary_filename, MessageLi
     }
   }
 
-  CB_ASSIGN_OR_RETURN(auto istream, fs_->NewProtoInputStream(primary_filename));
+  CB_ASSIGN_OR_RETURN(auto istream, fs_.NewProtoInputStream(primary_filename));
   if (!proto->ParseFromZeroCopyStream(istream.get())) {
     return Status(StatusCode::INVALID_ARGUMENT,
                   "Unable to parse the protobuf from the store. Data is corrupt.");
@@ -117,10 +117,10 @@ Status ConsistentProtoStore::Read(MessageLite *proto) {
 }
 
 Status ConsistentProtoStore::WriteToTmp(const std::string &tmp_filename, const MessageLite &proto) {
-  CB_ASSIGN_OR_RETURN(auto outstream, fs_->NewProtoOutputStream(tmp_filename));
+  CB_ASSIGN_OR_RETURN(auto outstream, fs_.NewProtoOutputStream(tmp_filename));
   if (!proto.SerializeToZeroCopyStream(outstream.get())) {
     // Delete tmp file when write fails to relieve FS pressure.
-    fs_->Delete(tmp_filename);
+    fs_.Delete(tmp_filename);
     return Status(StatusCode::DATA_LOSS, "Unable to serialize proto to the output stream.");
   }
   return Status::OkStatus();
@@ -128,9 +128,9 @@ Status ConsistentProtoStore::WriteToTmp(const std::string &tmp_filename, const M
 
 Status ConsistentProtoStore::MoveTmpToOverride(const std::string &tmp_filename,
                                                const std::string &override_filename) {
-  if (!fs_->Rename(tmp_filename, override_filename)) {
+  if (!fs_.Rename(tmp_filename, override_filename)) {
     // Delete tmp files when rename fails to relieve FS pressure.
-    fs_->Delete(tmp_filename);
+    fs_.Delete(tmp_filename);
     return Status(StatusCode::DATA_LOSS,
                   "Unable to rename `" + tmp_filename + "` => `" + override_filename + "`.",
                   strerror(errno));
@@ -141,11 +141,11 @@ Status ConsistentProtoStore::MoveTmpToOverride(const std::string &tmp_filename,
 
 Status ConsistentProtoStore::DeletePrimary(const std::string &primary_filename) {
   // If the primary file doesn't exist. We don't care.
-  if (!fs_->FileExists(primary_filename)) {
+  if (!fs_.FileExists(primary_filename)) {
     return Status::OkStatus();
   }
 
-  if (!fs_->Delete(primary_filename)) {
+  if (!fs_.Delete(primary_filename)) {
     return Status(StatusCode::ABORTED, "Unable to remove old file `" + primary_filename + "`.",
                   strerror(errno));
   }
@@ -155,7 +155,7 @@ Status ConsistentProtoStore::DeletePrimary(const std::string &primary_filename) 
 
 Status ConsistentProtoStore::MoveOverrideToPrimary(const std::string &override_filename,
                                                    const std::string &primary_filename) {
-  if (!fs_->Rename(override_filename, primary_filename)) {
+  if (!fs_.Rename(override_filename, primary_filename)) {
     return Status(StatusCode::ABORTED,
                   "Unable to rename `" + override_filename + "` => `" + primary_filename + "`.",
                   strerror(errno));

@@ -12,7 +12,7 @@ namespace cobalt::local_aggregation {
 // Class to be used in testing to access the internal state of the tested objects.
 class TestEventAggregatorManager : public EventAggregatorManager {
  public:
-  TestEventAggregatorManager(const CobaltConfig& cfg, util::FileSystem* fs,
+  TestEventAggregatorManager(const CobaltConfig& cfg, util::FileSystem& fs,
                              const logger::Encoder* encoder,
                              const logger::ObservationWriter* observation_writer,
                              MetadataBuilder* metadata_builder)

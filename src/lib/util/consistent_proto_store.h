@@ -23,7 +23,7 @@ class ConsistentProtoStore {
   //
   // |filename| the fully qualified path of the file to store data in.
   // |fs| is used for detecting the presence of, renaming, and deleting files.
-  explicit ConsistentProtoStore(std::string filename, FileSystem *fs);
+  ConsistentProtoStore(std::string filename, FileSystem &fs);
 
   // Alternate constructor, does not take a filename.
   //
@@ -31,7 +31,7 @@ class ConsistentProtoStore {
   // when calling 'Write' or 'Read'.
   //
   // |fs| is used for detecting the presence of, renaming, and deleting files.
-  explicit ConsistentProtoStore(FileSystem *fs);
+  explicit ConsistentProtoStore(FileSystem &fs);
 
   virtual ~ConsistentProtoStore() = default;
 
@@ -63,7 +63,7 @@ class ConsistentProtoStore {
   // Primary filename is the base filename used for all operations. It is the
   // filename that is passed into the constructor.
   const std::string primary_filename_;
-  FileSystem *fs_;
+  FileSystem &fs_;
 };
 
 }  // namespace cobalt::util

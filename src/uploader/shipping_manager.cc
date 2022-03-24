@@ -482,18 +482,16 @@ void ShippingManager::WaitUntilWorkerWaitingIdleDevice(std::chrono::seconds max_
 }
 
 LocalShippingManager::LocalShippingManager(observation_store::ObservationStore* observation_store,
-                                           std::string output_file_path, util::FileSystem* fs)
+                                           std::string output_file_path, util::FileSystem& fs)
     : LocalShippingManager(observation_store, nullptr, std::move(output_file_path), fs) {}
 
 LocalShippingManager::LocalShippingManager(observation_store::ObservationStore* observation_store,
                                            util::EncryptedMessageMaker* encrypt_to_analyzer,
-                                           std::string output_file_path, util::FileSystem* fs)
+                                           std::string output_file_path, util::FileSystem& fs)
     : ShippingManager({std::chrono::seconds::zero(), std::chrono::seconds::zero()},
                       observation_store, encrypt_to_analyzer),
       output_file_path_(std::move(output_file_path)),
-      fs_(fs) {
-  CHECK(fs_);
-}
+      fs_(fs) {}
 
 std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
     std::unique_ptr<EnvelopeHolder> envelope_to_send) {
@@ -504,7 +502,7 @@ std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
 
   Status status = Status::OkStatus();
 
-  auto ofs = fs_->NewProtoOutputStream(output_file_path_, /*append=*/true);
+  auto ofs = fs_.NewProtoOutputStream(output_file_path_, /*append=*/true);
   if (ofs.ok()) {
     auto proto_output_stream = std::move(ofs.ValueOrDie());
     if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(envelope,

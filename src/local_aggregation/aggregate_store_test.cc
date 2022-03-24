@@ -1053,8 +1053,8 @@ class AggregateStoreWorkerTest : public AggregateStoreTest {
 // Tests that the Read() method of each ConsistentProtoStore is called once
 // during construction of the EventAggregator.
 TEST_F(AggregateStoreTest, ReadProtosFromFiles) {
-  EXPECT_EQ(1, fs()->TimesRead(aggregate_store_path()));
-  EXPECT_EQ(1, fs()->TimesRead(obs_history_path()));
+  EXPECT_EQ(1, fs().TimesRead(aggregate_store_path()));
+  EXPECT_EQ(1, fs().TimesRead(obs_history_path()));
 }
 
 // Tests that the BackUp*() methods return a positive status, and checks that
@@ -1063,8 +1063,8 @@ TEST_F(AggregateStoreTest, ReadProtosFromFiles) {
 TEST_F(AggregateStoreTest, BackUpProtos) {
   EXPECT_EQ(StatusCode::OK, BackUpLocalAggregateStore().error_code());
   EXPECT_EQ(StatusCode::OK, BackUpObservationHistory().error_code());
-  EXPECT_EQ(1, fs()->TimesWritten(aggregate_store_path()));
-  EXPECT_EQ(1, fs()->TimesWritten(obs_history_path()));
+  EXPECT_EQ(1, fs().TimesWritten(aggregate_store_path()));
+  EXPECT_EQ(1, fs().TimesWritten(obs_history_path()));
 }
 
 // MaybeUpgradeLocalAggregateStore should return an OK status if the version is current. The store
@@ -1399,7 +1399,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsTwice) {
 TEST_F(AggregateStoreTest, GenerateObservationsFromBadStore) {
   auto bad_store = std::make_unique<LocalAggregateStore>();
   (*bad_store->mutable_by_report_key())["some_key"] = ReportAggregates();
-  auto stream = fs()->NewProtoOutputStream(aggregate_store_path()).ConsumeValueOrDie();
+  auto stream = fs().NewProtoOutputStream(aggregate_store_path()).ConsumeValueOrDie();
   EXPECT_TRUE(bad_store->SerializeToZeroCopyStream(stream.get()));
   // Read the bad store in to the EventAggregator.
   ResetEventAggregator();
@@ -1413,7 +1413,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsFromBadStore) {
 TEST_F(AggregateStoreTest, GenerateObservationsFromBadStoreMultiReport) {
   auto bad_store = std::make_unique<LocalAggregateStore>();
   (*bad_store->mutable_by_report_key())["some_key"] = ReportAggregates();
-  auto stream = fs()->NewProtoOutputStream(aggregate_store_path()).ConsumeValueOrDie();
+  auto stream = fs().NewProtoOutputStream(aggregate_store_path()).ConsumeValueOrDie();
   EXPECT_TRUE(bad_store->SerializeToZeroCopyStream(stream.get()));
   // Read the bad store in to the EventAggregator.
   ResetEventAggregator();
@@ -1434,7 +1434,7 @@ TEST_F(AggregateStoreTest, GenerateObservationsFromBadStoreMultiReport) {
 TEST_F(AggregateStoreTest, GarbageCollectBadStore) {
   auto bad_store = std::make_unique<LocalAggregateStore>();
   (*bad_store->mutable_by_report_key())["some_key"] = ReportAggregates();
-  auto stream = fs()->NewProtoOutputStream(aggregate_store_path()).ConsumeValueOrDie();
+  auto stream = fs().NewProtoOutputStream(aggregate_store_path()).ConsumeValueOrDie();
   EXPECT_TRUE(bad_store->SerializeToZeroCopyStream(stream.get()));
   // Read the bad store in to the EventAggregator.
   ResetEventAggregator();

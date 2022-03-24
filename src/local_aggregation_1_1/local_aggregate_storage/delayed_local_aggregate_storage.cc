@@ -27,7 +27,7 @@ constexpr std::chrono::milliseconds DelayedLocalAggregateStorage::kDefaultWriteb
 constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
-    std::string filename, util::FileSystem* fs,
+    std::string filename, util::FileSystem& fs,
     const logger::ProjectContextFactory* global_project_context_factory,
     MetadataBuilder* metadata_builder, int64_t per_project_reserved_bytes,
     std::chrono::milliseconds writeback_frequency)

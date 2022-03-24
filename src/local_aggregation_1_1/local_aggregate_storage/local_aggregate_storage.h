@@ -103,7 +103,7 @@ class LocalAggregateStorage {
   // StorageStrategy is supplied, a different implementation of LocalAggregateStorage will be
   // used.
   static std::unique_ptr<LocalAggregateStorage> New(
-      StorageStrategy strategy, std::string base_directory, util::FileSystem *fs,
+      StorageStrategy strategy, std::string base_directory, util::FileSystem &fs,
       const logger::ProjectContextFactory *global_project_context_factory,
       MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes);
 

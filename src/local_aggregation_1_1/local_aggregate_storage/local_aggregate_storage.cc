@@ -18,7 +18,7 @@
 namespace cobalt::local_aggregation {
 
 std::unique_ptr<LocalAggregateStorage> LocalAggregateStorage::New(
-    StorageStrategy strategy, std::string base_directory, util::FileSystem* fs,
+    StorageStrategy strategy, std::string base_directory, util::FileSystem& fs,
     const logger::ProjectContextFactory* global_project_context_factory,
     MetadataBuilder* metadata_builder, int64_t per_project_reserved_bytes) {
   switch (strategy) {

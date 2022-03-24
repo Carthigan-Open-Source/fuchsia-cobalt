@@ -213,7 +213,7 @@ TEST_F(DelayedLocalAggregateStorageTest, ClearBySystemProfiles) {
 
   // Load the written global aggregate file.
   GlobalAggregates aggregates;
-  Status status = fs()->Read(local_aggregation_store_path(), &aggregates);
+  Status status = fs().Read(local_aggregation_store_path(), &aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the DEPRECATED_by_system_profile field.
@@ -227,7 +227,7 @@ TEST_F(DelayedLocalAggregateStorageTest, ClearBySystemProfiles) {
   EXPECT_EQ(metric_agg.deprecated_by_system_profile_size(), 1);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(local_aggregation_store_path(), aggregates);
+  status = fs().Write(local_aggregation_store_path(), aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   InitStorage();
 
@@ -256,7 +256,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateDailyToSystemProfileAggregates) 
 
   // Load the written global aggregate file.
   GlobalAggregates aggregates;
-  Status status = fs()->Read(local_aggregation_store_path(), &aggregates);
+  Status status = fs().Read(local_aggregation_store_path(), &aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the deprecated_by_event_code field.
@@ -277,7 +277,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateDailyToSystemProfileAggregates) 
   data->mutable_data()->mutable_at_least_once()->set_at_least_once(true);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(local_aggregation_store_path(), aggregates);
+  status = fs().Write(local_aggregation_store_path(), aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   InitStorage();
 
@@ -325,7 +325,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateHourlyToSystemProfileAggregates)
 
   // Load the written global aggregate file.
   GlobalAggregates aggregates;
-  Status status = fs()->Read(local_aggregation_store_path(), &aggregates);
+  Status status = fs().Read(local_aggregation_store_path(), &aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the deprecated_by_event_code field.
@@ -347,7 +347,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateHourlyToSystemProfileAggregates)
   data->mutable_data()->set_count(10);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(local_aggregation_store_path(), aggregates);
+  status = fs().Write(local_aggregation_store_path(), aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   InitStorage();
 
@@ -394,7 +394,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateAtLeastOnce) {
 
   // Load the written global aggregate file.
   GlobalAggregates aggregates;
-  Status status = fs()->Read(local_aggregation_store_path(), &aggregates);
+  Status status = fs().Read(local_aggregation_store_path(), &aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
 
   // Update the stored local aggregate data to use the deprecated_at_least_once type.
@@ -415,7 +415,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateAtLeastOnce) {
   data->mutable_data()->set_deprecated_at_least_once(true);
 
   // Write the updated local aggregate storage file and recreate the storage so it reads the file.
-  status = fs()->Write(local_aggregation_store_path(), aggregates);
+  status = fs().Write(local_aggregation_store_path(), aggregates);
   ASSERT_EQ(status.error_code(), StatusCode::OK);
   InitStorage();
 

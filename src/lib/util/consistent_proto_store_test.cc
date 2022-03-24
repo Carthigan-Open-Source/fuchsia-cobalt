@@ -31,7 +31,7 @@ std::string GetTestDirName(const std::string &base) {
 class TestConsistentProtoStore : public ConsistentProtoStore {
  public:
   explicit TestConsistentProtoStore(const std::string &filename)
-      : ConsistentProtoStore(filename, &fs_) {}
+      : ConsistentProtoStore(filename, fs_) {}
 
   ~TestConsistentProtoStore() override = default;
 

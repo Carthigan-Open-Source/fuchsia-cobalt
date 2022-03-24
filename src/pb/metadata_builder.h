@@ -21,12 +21,12 @@ namespace cobalt {
 class MetadataBuilder {
  public:
   MetadataBuilder(system_data::SystemDataInterface *system_data,
-                  std::string system_profile_cache_dir, util::FileSystem *fs)
+                  std::string system_profile_cache_dir, util::FileSystem &fs)
       : MetadataBuilder(system_data, nullptr, std::move(system_profile_cache_dir), fs) {}
 
   MetadataBuilder(system_data::SystemDataInterface *system_data,
                   util::ValidatedClockInterface *validated_clock,
-                  std::string system_profile_cache_dir, util::FileSystem *fs);
+                  std::string system_profile_cache_dir, util::FileSystem &fs);
 
   // GetSystemProfile retrieves the full SystemProfile from the time-based storage, as selected by
   // the SystemProfileSelectionPolicy.
