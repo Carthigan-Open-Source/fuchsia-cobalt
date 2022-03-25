@@ -211,8 +211,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     metadata_builder_->SnapshotSystemData();
     // Initialize it to 10 years after the beginning of time.
     test_clock_->set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
-    encoder_ =
-        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
+    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
 
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
@@ -221,7 +220,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     cfg.obs_history_proto_store_path = obs_history_path();
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
-        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
+        cfg, fs(), encoder_.get(), observation_writer_.get(), *metadata_builder_);
     day_store_created_ = CurrentDayIndex();
     test_steady_clock_ = new IncrementingSteadyClock(std::chrono::system_clock::duration(0));
     event_aggregator_mgr_->SetSteadyClock(test_steady_clock_);

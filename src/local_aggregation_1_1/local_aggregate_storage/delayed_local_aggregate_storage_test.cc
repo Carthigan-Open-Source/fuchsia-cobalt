@@ -74,7 +74,7 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<DelayedLocalAggregateStorage>(
         local_aggregation_store_path(), fs(), global_project_context_factory_.get(),
-        metadata_builder_.get(), per_project_reserved_bytes, writeback_delay);
+        *metadata_builder_, per_project_reserved_bytes, writeback_delay);
   }
 
  protected:
@@ -721,9 +721,19 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
   std::promise<bool> complete;
   // Run the test in a thread in case it hangs.
   auto thread = std::thread([this, &complete]() {
+    system_data::FakeSystemData system_data;
+    system_data.ResetChangeCallbacks();
+    system_data.SetVersion("100");
     logger::ProjectContextFactory global_project_context_factory(GetRegistry());
+    util::IncrementingSystemClock mock_clock(std::chrono::system_clock::duration(0));
+    mock_clock.increment_by(std::chrono::hours(24 * 100));
+    util::FakeValidatedClock validated_clock(&mock_clock);
+    validated_clock.SetAccurate(true);
+    MetadataBuilder metadata_builder(&system_data, &validated_clock, system_data_cache_path(),
+                                     fs());
+    metadata_builder.SnapshotSystemData();
     DelayedLocalAggregateStorage storage(local_aggregation_store_path(), fs(),
-                                         &global_project_context_factory, nullptr, 0,
+                                         &global_project_context_factory, metadata_builder, 0,
                                          std::chrono::milliseconds(100));
 
     StatusOr<MetricAggregateRef> agg_or =

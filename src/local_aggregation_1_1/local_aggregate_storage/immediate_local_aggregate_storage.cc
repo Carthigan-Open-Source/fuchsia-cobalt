@@ -20,7 +20,7 @@ namespace cobalt::local_aggregation {
 ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
     std::string base_directory, util::FileSystem &fs,
     const logger::ProjectContextFactory *global_project_context_factory,
-    MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes)
+    MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes)
     : LocalAggregateStorage(per_project_reserved_bytes),
       base_directory_(std::move(base_directory)),
       fs_(fs),

@@ -109,7 +109,7 @@ class LocalAggregateStorage {
   static std::unique_ptr<LocalAggregateStorage> New(
       StorageStrategy strategy, std::string base_directory, util::FileSystem &fs,
       const logger::ProjectContextFactory *global_project_context_factory,
-      MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes);
+      MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes);
 
   // MigrateStoredData updates the existing data in the metric to reflect changes that have
   // occurred. Changes that are migrated include:
@@ -117,7 +117,7 @@ class LocalAggregateStorage {
   // - data is migrated to reflect registry changes that change the way data is stored
   // Returns true if the data was changed.
   bool MigrateStoredData(MetricAggregate &metric, const MetricDefinition &metric_definition,
-                         const MetadataBuilder *metadata_builder);
+                         const MetadataBuilder &metadata_builder);
 
   // GetMetricAggregate returns a pointer to the live, mutable MetricAggregate that was requested.
   // If no such aggregate exists, nullptr will be returned.
@@ -197,7 +197,7 @@ class LocalAggregateStorage {
   void MigrateAggregationPeriodBucket(AggregationPeriodBucket &bucket, util::TimeInfo time_info,
                                       int64_t timestamp, const MetricDefinition &metric_definition,
                                       const ReportDefinition &report_def,
-                                      const MetadataBuilder *metadata_builder);
+                                      const MetadataBuilder &metadata_builder);
 
   static bool MigrateReportAllData(AggregationPeriodBucket &bucket,
                                    const MetricDefinition &metric_definition,

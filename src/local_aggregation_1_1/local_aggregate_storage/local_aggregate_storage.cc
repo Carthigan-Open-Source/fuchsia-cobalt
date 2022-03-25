@@ -20,7 +20,7 @@ namespace cobalt::local_aggregation {
 std::unique_ptr<LocalAggregateStorage> LocalAggregateStorage::New(
     StorageStrategy strategy, std::string base_directory, util::FileSystem& fs,
     const logger::ProjectContextFactory* global_project_context_factory,
-    MetadataBuilder* metadata_builder, int64_t per_project_reserved_bytes) {
+    MetadataBuilder& metadata_builder, int64_t per_project_reserved_bytes) {
   switch (strategy) {
     case StorageStrategy::Immediate:
       return std::make_unique<ImmediateLocalAggregateStorage>(
@@ -51,10 +51,10 @@ const ReportDefinition* FindReportDefinition(const MetricDefinition& metric_defi
 void LocalAggregateStorage::MigrateAggregationPeriodBucket(
     AggregationPeriodBucket& bucket, util::TimeInfo time_info, int64_t timestamp,
     const MetricDefinition& metric_definition, const ReportDefinition& report_def,
-    const MetadataBuilder* metadata_builder) {
+    const MetadataBuilder& metadata_builder) {
   // Get the system profile that was active at the time of the aggregated events.
   SystemProfile system_profile =
-      metadata_builder->GetSystemProfile(metric_definition, report_def, time_info);
+      metadata_builder.GetSystemProfile(metric_definition, report_def, time_info);
 
   // Build the filtered system profile for this report.
   SystemProfile filtered_system_profile;
@@ -114,7 +114,7 @@ bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket
 
 bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
                                               const MetricDefinition& metric_definition,
-                                              const MetadataBuilder* metadata_builder) {
+                                              const MetadataBuilder& metadata_builder) {
   bool changed = false;
 
   if (metric.deprecated_by_system_profile_size() > 0) {

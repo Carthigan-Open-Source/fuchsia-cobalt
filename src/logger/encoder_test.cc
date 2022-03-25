@@ -123,8 +123,7 @@ class EncoderTest : public util::testing::TestWithFiles {
     metadata_builder_ = std::make_unique<MetadataBuilder>(
         system_data_.get(), validated_clock_.get(), system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
-    encoder_ =
-        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
+    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
   }
 
   std::pair<const MetricDefinition*, const ReportDefinition*> GetMetricAndReport(

@@ -83,8 +83,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
-    encoder_ =
-        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
+    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
@@ -95,9 +94,9 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
         GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
 
     event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(
-        cfg, fs(), encoder_.get(), observation_writer_.get(), metadata_builder_.get());
+        cfg, fs(), encoder_.get(), observation_writer_.get(), *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), &system_data_, metadata_builder_.get(), fs(),
+        cfg, project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
         observation_writer_.get(), civil_time_converter_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();

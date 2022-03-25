@@ -51,7 +51,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   DelayedLocalAggregateStorage(
       std::string filename, util::FileSystem &fs,
       const logger::ProjectContextFactory *global_project_context_factory,
-      MetadataBuilder *metadata_builder, int64_t per_project_reserved_bytes,
+      MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
   // Disable copy and assignment
@@ -121,7 +121,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
 
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory *global_project_context_factory_;
-  MetadataBuilder *metadata_builder_;
+  MetadataBuilder &metadata_builder_;
   logger::InternalMetricsPtr internal_metrics_;
 
   // This mutex only guards aggregates_ and its lock is passed into the MetricAggregateRef returned

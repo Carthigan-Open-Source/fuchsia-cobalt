@@ -73,7 +73,7 @@ class Encoder {
   //
   // metadata_builder: Used to construct ObservationMetadata. The Encoder does not take ownership of
   //     metadata_builder.
-  Encoder(system_data::ClientSecret client_secret, MetadataBuilder* metadata_builder);
+  Encoder(system_data::ClientSecret client_secret, MetadataBuilder& metadata_builder);
 
   //////////////////////////////////////////////////////////////////////////////////////////////////
   //
@@ -376,7 +376,7 @@ class Encoder {
                                     uint32_t day_index) const;
 
   const system_data::ClientSecret client_secret_;
-  MetadataBuilder* metadata_builder_;
+  MetadataBuilder& metadata_builder_;
 };
 
 }  // namespace cobalt::logger

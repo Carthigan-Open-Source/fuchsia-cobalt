@@ -67,8 +67,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
-    encoder_ =
-        std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), metadata_builder_.get());
+    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
   }
 
   std::unique_ptr<IncrementingSystemClock> GetTestSystemClock() {
@@ -93,7 +92,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     cfg.obs_history_proto_store_path = obs_history_path();
 
     auto event_aggregator_mgr = std::make_unique<TestEventAggregatorManager>(
-        cfg, fs_, encoder_.get(), observation_writer_.get(), metadata_builder_.get());
+        cfg, fs_, encoder_.get(), observation_writer_.get(), *metadata_builder_);
     event_aggregator_mgr->SetSteadyClock(steady_clock);
     return event_aggregator_mgr;
   }

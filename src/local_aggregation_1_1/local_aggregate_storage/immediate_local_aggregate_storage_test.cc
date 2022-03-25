@@ -71,7 +71,7 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_folder(), fs(), global_project_context_factory_.get(), metadata_builder_.get(),
+        test_folder(), fs(), global_project_context_factory_.get(), *metadata_builder_,
         per_project_reserved_bytes);
   }
 
@@ -704,16 +704,30 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
 
  public:
   void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
+    system_data_.ResetChangeCallbacks();
+    system_data_.SetVersion("100");
     global_project_context_factory_ =
         std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    mock_clock_ =
+        std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    mock_clock_->increment_by(std::chrono::hours(24 * 100));
+    validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
+    validated_clock_->SetAccurate(true);
+    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+                                                          system_data_cache_path(), fs());
+    metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_subfolder(), fs(), global_project_context_factory_.get(), nullptr, 0);
+        test_subfolder(), fs(), global_project_context_factory_.get(), *metadata_builder_, 0);
   }
 
  protected:
   std::string test_subfolder() { return absl::StrCat(test_folder(), "/sub"); }
 
+  system_data::FakeSystemData system_data_;
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
+  std::unique_ptr<util::IncrementingSystemClock> mock_clock_;
+  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
+  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ImmediateLocalAggregateStorage> storage_;
 };
 

@@ -64,7 +64,7 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
     metadata_builder_->SnapshotSystemData();
     storage_ = LocalAggregateStorage::New(
         LocalAggregateStorage::StorageStrategy::Immediate, test_folder(), fs(),
-        global_project_context_factory_.get(), metadata_builder_.get(), per_project_reserved_bytes);
+        global_project_context_factory_.get(), *metadata_builder_, per_project_reserved_bytes);
   }
 
  protected:

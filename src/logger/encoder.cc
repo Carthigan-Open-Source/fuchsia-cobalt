@@ -50,7 +50,7 @@ Status EncoderError(util::StatusBuilder builder, MetricRef metric, const ReportD
 
 }  // namespace
 
-Encoder::Encoder(ClientSecret client_secret, MetadataBuilder* metadata_builder)
+Encoder::Encoder(ClientSecret client_secret, MetadataBuilder& metadata_builder)
     : client_secret_(std::move(client_secret)), metadata_builder_(metadata_builder) {}
 
 Encoder::Result Encoder::EncodeBasicRapporObservation(
@@ -334,7 +334,7 @@ Encoder::Result Encoder::NewObservationWithMetadata(MetricRef metric,
   result.status = Status::OK;
   result.observation = std::make_unique<Observation>();
   result.metadata =
-      metadata_builder_->Build(metric, *report, util::TimeInfo::FromDayIndex(day_index));
+      metadata_builder_.Build(metric, *report, util::TimeInfo::FromDayIndex(day_index));
 
   return result;
 }

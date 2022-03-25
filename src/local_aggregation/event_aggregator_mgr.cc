@@ -28,7 +28,7 @@ const std::chrono::seconds EventAggregatorManager::kDefaultGCInterval = std::chr
 EventAggregatorManager::EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem& fs,
                                                const logger::Encoder* encoder,
                                                const logger::ObservationWriter* observation_writer,
-                                               MetadataBuilder* metadata_builder)
+                                               MetadataBuilder& metadata_builder)
     : encoder_(encoder),
       observation_writer_(observation_writer),
       metadata_builder_(metadata_builder),
@@ -132,8 +132,8 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
         // We can guarantee that we will never need a metadata if it is older than:
         // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
         // We add an extra day just to be safe.
-        metadata_builder_->CleanupBefore(kOneDay * (backfill_days_ + 1) + kOneDay * WindowSize_MAX +
-                                         kOneDay);
+        metadata_builder_.CleanupBefore(kOneDay * (backfill_days_ + 1) + kOneDay * WindowSize_MAX +
+                                        kOneDay);
       } else {
         LOG(ERROR) << "GenerateObservations failed with status: " << obs_status.error_message();
       }
@@ -171,8 +171,8 @@ Status EventAggregatorManager::GenerateObservationsNoWorker(uint32_t final_day_i
   // We can guarantee that we will never need a metadata if it is older than:
   // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
   // We add an extra day just to be safe.
-  metadata_builder_->CleanupBefore(kOneDay * (backfill_days_ + 1) + kOneDay * WindowSize_MAX +
-                                   kOneDay);
+  metadata_builder_.CleanupBefore(kOneDay * (backfill_days_ + 1) + kOneDay * WindowSize_MAX +
+                                  kOneDay);
 
   return Status::OkStatus();
 }
