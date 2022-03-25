@@ -35,10 +35,9 @@ namespace {
 // We expect this to be a common case and in this case there is no point
 // in using 32 bytes to represent the empty string. Returns true on success
 // and false on failure (unexpected).
-bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash_out) {
-  CHECK(hash_out);
+bool HashComponentNameIfNotEmpty(const std::string& component, std::string& hash_out) {
   if (component.empty()) {
-    hash_out->resize(0);
+    hash_out.resize(0);
     return true;
   }
   return cobalt::crypto::hash::Hash(component, hash_out);
@@ -89,7 +88,7 @@ Encoder::Result Encoder::EncodeIntegerEventObservation(
   IntegerEventObservation* integer_event_observation = observation->mutable_numeric_event();
   integer_event_observation->set_event_code(config::PackEventCodes(event_codes));
   if (!HashComponentNameIfNotEmpty(component,
-                                   integer_event_observation->mutable_component_name_hash())) {
+                                   *integer_event_observation->mutable_component_name_hash())) {
     result.status =
         EncoderError(util::StatusBuilder(StatusCode::INTERNAL, "Hashing the component name failed"),
                      metric, report);
@@ -109,7 +108,7 @@ Encoder::Result Encoder::EncodeHistogramObservation(MetricRef metric,
   HistogramObservation* histogram_observation = observation->mutable_histogram();
   histogram_observation->set_event_code(config::PackEventCodes(event_codes));
   if (!HashComponentNameIfNotEmpty(component,
-                                   histogram_observation->mutable_component_name_hash())) {
+                                   *histogram_observation->mutable_component_name_hash())) {
     result.status =
         EncoderError(util::StatusBuilder(StatusCode::INTERNAL, "Hashing the component name failed"),
                      metric, report);
@@ -189,7 +188,7 @@ Encoder::Result Encoder::EncodePerDeviceHistogramObservation(
   HistogramObservation* histogram_observation = per_device_histogram_obs->mutable_histogram();
   histogram_observation->set_event_code(config::PackEventCodes(event_codes));
   if (!HashComponentNameIfNotEmpty(component,
-                                   histogram_observation->mutable_component_name_hash())) {
+                                   *histogram_observation->mutable_component_name_hash())) {
     result.status =
         EncoderError(util::StatusBuilder(StatusCode::INTERNAL, "Hashing the component name failed"),
                      metric, report);

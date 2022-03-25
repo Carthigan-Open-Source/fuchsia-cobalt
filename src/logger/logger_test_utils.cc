@@ -40,10 +40,9 @@ constexpr uint32_t kComponentNameHashSize = 32;
 // We expect this to be a common case and in this case there is no point
 // in using 32 bytes to represent the empty string. Returns true on success
 // and false on failure (unexpected).
-bool HashComponentNameIfNotEmpty(const std::string& component, std::string* hash_out) {
-  CHECK(hash_out);
+bool HashComponentNameIfNotEmpty(const std::string& component, std::string& hash_out) {
   if (component.empty()) {
-    hash_out->resize(0);
+    hash_out.resize(0);
     return true;
   }
   return cobalt::crypto::hash::Hash(component, hash_out);
@@ -466,7 +465,7 @@ bool CheckPerDeviceNumericObservations(
         expected_params.num_obs_per_report[id_pair.first.first]++;
         const std::string& component = std::get<0>(expected_obs);
         std::string component_hash;
-        HashComponentNameIfNotEmpty(component, &component_hash);
+        HashComponentNameIfNotEmpty(component, component_hash);
         component_hashes[component_hash] = component;
       }
     }

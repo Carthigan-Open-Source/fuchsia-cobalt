@@ -20,7 +20,7 @@ static const size_t DIGEST_SIZE = SHA256_DIGEST_LENGTH;  // SHA-256 outputs 32 b
 // will be automatically resized to |DIGEST_SIZE|.
 //
 // Returns true for success or false for failure.
-bool Hash(const std::string &data, std::string *out);
+bool Hash(const std::string &data, std::string &out);
 
 // Computes the SHA256 digest of |data| and writes the result to |out| which
 // must have length |DIGEST_SIZE|.

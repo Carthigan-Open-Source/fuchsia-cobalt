@@ -46,7 +46,7 @@ TEST(HashTest, TestHashWithStrings) {
       "notation consistent with that describing the inner workings of the "
       "SHA-2 family.[9]";
   std::string digest;
-  EXPECT_TRUE(Hash(data, &digest));
+  EXPECT_TRUE(Hash(data, digest));
   EXPECT_EQ(DIGEST_SIZE, digest.size());
 }
 

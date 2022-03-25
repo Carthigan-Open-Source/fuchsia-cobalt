@@ -10,9 +10,9 @@
 
 namespace cobalt::crypto::hash {
 
-bool Hash(const std::string &data, std::string *out) {
-  out->resize(SHA256_DIGEST_LENGTH);
-  return Hash(data, reinterpret_cast<byte *>(&out->front()));
+bool Hash(const std::string &data, std::string &out) {
+  out.resize(SHA256_DIGEST_LENGTH);
+  return Hash(data, reinterpret_cast<byte *>(&out.front()));
 }
 
 bool Hash(const std::string &data, byte out[SHA256_DIGEST_LENGTH]) {
