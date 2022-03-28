@@ -75,7 +75,7 @@ class Logger : public LoggerInterface {
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
-  Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
+  Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
          local_aggregation::EventAggregator* event_aggregator,
          local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
@@ -124,7 +124,7 @@ class Logger : public LoggerInterface {
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
-  Logger(std::unique_ptr<ProjectContext> project_context, const Encoder* encoder,
+  Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
          local_aggregation::EventAggregator* event_aggregator,
          local_aggregation::LocalAggregation* local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
@@ -201,7 +201,7 @@ class Logger : public LoggerInterface {
   // Logger class.
   const std::shared_ptr<const ProjectContext> project_context_;
 
-  const Encoder* encoder_;
+  const Encoder& encoder_;
   local_aggregation::EventAggregator* event_aggregator_;
   local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;

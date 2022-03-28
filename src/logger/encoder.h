@@ -75,6 +75,10 @@ class Encoder {
   //     metadata_builder.
   Encoder(system_data::ClientSecret client_secret, MetadataBuilder& metadata_builder);
 
+  // Encoder should be move-only.
+  Encoder(Encoder const&) = delete;
+  Encoder& operator=(Encoder const&) = delete;
+
   //////////////////////////////////////////////////////////////////////////////////////////////////
   //
   // Cobalt 1.0 Encoding methods.

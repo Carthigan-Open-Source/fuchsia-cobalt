@@ -68,7 +68,7 @@ class AggregateStore {
   // generates and sends Observations, in addition to a requested day index.
   // See the comment above GenerateObservations for more detail. The constructor CHECK-fails if a
   // value larger than |kMaxAllowedBackfillDays| is passed.
-  AggregateStore(const logger::Encoder* encoder,
+  AggregateStore(const logger::Encoder& encoder,
                  const logger::ObservationWriter* observation_writer,
                  util::ConsistentProtoStore* local_aggregate_proto_store,
                  util::ConsistentProtoStore* obs_history_proto_store, size_t backfill_days = 0);
@@ -339,7 +339,7 @@ class AggregateStore {
   size_t backfill_days_ = 0;
 
   // Objects used to generate observations.
-  const logger::Encoder* encoder_;                       // not owned
+  const logger::Encoder& encoder_;                       // not owned
   const logger::ObservationWriter* observation_writer_;  // not owned
 
   // Used for loading and backing up the proto stores to disk.

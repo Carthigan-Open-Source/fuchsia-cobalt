@@ -94,7 +94,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
         GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
 
     event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(
-        cfg, fs(), encoder_.get(), observation_writer_.get(), *metadata_builder_);
+        cfg, fs(), *encoder_, observation_writer_.get(), *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
         cfg, project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
         observation_writer_.get(), civil_time_converter_.get());
@@ -103,7 +103,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
-        encoder_.get(), event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        *encoder_, event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
         observation_writer_.get(), &system_data_, civil_time_converter_.get(), kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }

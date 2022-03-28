@@ -51,7 +51,7 @@ class UndatedEventManager {
   //
   // |max_saved_events| The maximum number of saved events. When this limit is reached, old events
   // are dropped to make room for new events.
-  UndatedEventManager(const Encoder* encoder, local_aggregation::EventAggregator* event_aggregator,
+  UndatedEventManager(const Encoder& encoder, local_aggregation::EventAggregator* event_aggregator,
                       local_aggregation::LocalAggregation* local_aggregation,
                       ObservationWriter* observation_writer,
                       system_data::SystemDataInterface* system_data,
@@ -84,7 +84,7 @@ class UndatedEventManager {
                           const std::chrono::steady_clock::time_point& reference_monotonic_time);
 
   // Used only to construct EventLogger instances.
-  const Encoder* encoder_;
+  const Encoder& encoder_;
   local_aggregation::EventAggregator* event_aggregator_;
   local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;

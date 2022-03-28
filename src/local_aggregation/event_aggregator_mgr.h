@@ -62,7 +62,7 @@ class EventAggregatorManager {
   //
   // observation_writer: The interface EventAggregator can use to write aggregated observations.
   EventAggregatorManager(const CobaltConfig& cfg, util::FileSystem& fs,
-                         const logger::Encoder* encoder,
+                         const logger::Encoder& encoder,
                          const logger::ObservationWriter* observation_writer,
                          MetadataBuilder& metadata_builder);
 
@@ -161,7 +161,7 @@ class EventAggregatorManager {
     std::condition_variable_any wakeup_notifier;
   };
 
-  const logger::Encoder* encoder_;
+  const logger::Encoder& encoder_;
   const logger::ObservationWriter* observation_writer_;
   MetadataBuilder& metadata_builder_;
   logger::InternalMetrics* internal_metrics_ = nullptr;

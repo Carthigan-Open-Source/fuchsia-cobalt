@@ -13,7 +13,7 @@ namespace cobalt::local_aggregation {
 class TestEventAggregatorManager : public EventAggregatorManager {
  public:
   TestEventAggregatorManager(const CobaltConfig& cfg, util::FileSystem& fs,
-                             const logger::Encoder* encoder,
+                             const logger::Encoder& encoder,
                              const logger::ObservationWriter* observation_writer,
                              MetadataBuilder& metadata_builder)
       : EventAggregatorManager(cfg, fs, encoder, observation_writer, metadata_builder) {}

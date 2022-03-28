@@ -167,7 +167,7 @@ Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
 }  // namespace
 
 AggregateStore::AggregateStore(
-    const Encoder* encoder, const ObservationWriter* observation_writer,
+    const Encoder& encoder, const ObservationWriter* observation_writer,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     ConsistentProtoStore* local_aggregate_proto_store,
     ConsistentProtoStore* obs_history_proto_store, const size_t backfill_days)
@@ -687,8 +687,8 @@ void AggregateStore::SetUniqueActivesLastGeneratedDayIndex(const std::string& re
 Status AggregateStore::GenerateSingleUniqueActivesObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     uint32_t event_code, const OnDeviceAggregationWindow& window, bool was_active) const {
-  auto encoder_result = encoder_->EncodeUniqueActivesObservation(metric_ref, report, obs_day_index,
-                                                                 event_code, was_active, window);
+  auto encoder_result = encoder_.EncodeUniqueActivesObservation(metric_ref, report, obs_day_index,
+                                                                event_code, was_active, window);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }
@@ -859,8 +859,8 @@ Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
   Encoder::Result encoder_result =
-      encoder_->EncodePerDeviceNumericObservation(metric_ref, report, obs_day_index, component,
-                                                  UnpackEventCodesProto(event_code), value, window);
+      encoder_.EncodePerDeviceNumericObservation(metric_ref, report, obs_day_index, component,
+                                                 UnpackEventCodesProto(event_code), value, window);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }
@@ -879,7 +879,7 @@ Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
-  Encoder::Result encoder_result = encoder_->EncodePerDeviceHistogramObservation(
+  Encoder::Result encoder_result = encoder_.EncodePerDeviceHistogramObservation(
       metric_ref, report, obs_day_index, component, UnpackEventCodesProto(event_code), value,
       window);
 
@@ -902,7 +902,7 @@ Status AggregateStore::GenerateSingleReportParticipationObservation(const Metric
                                                                     const ReportDefinition* report,
                                                                     uint32_t obs_day_index) const {
   auto encoder_result =
-      encoder_->EncodeReportParticipationObservation(metric_ref, report, obs_day_index);
+      encoder_.EncodeReportParticipationObservation(metric_ref, report, obs_day_index);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }

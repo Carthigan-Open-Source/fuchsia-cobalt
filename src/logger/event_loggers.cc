@@ -32,7 +32,7 @@ using ::google::protobuf::RepeatedPtrField;
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
 std::unique_ptr<EventLogger> EventLogger::Create(
-    MetricDefinition::MetricType metric_type, const Encoder* encoder,
+    MetricDefinition::MetricType metric_type, const Encoder& encoder,
     EventAggregator* event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
     const ObservationWriter* observation_writer,
     const system_data::SystemDataInterface* system_data,
@@ -543,7 +543,7 @@ Encoder::Result EventOccurredEventLogger::MaybeEncodeImmediateObservation(
     // Each report type has its own logic for generating immediate
     // observations.
     case ReportDefinition::SIMPLE_OCCURRENCE_COUNT: {
-      return encoder()->EncodeBasicRapporObservation(
+      return encoder().EncodeBasicRapporObservation(
           event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
           event_occurred_event.event_code(), RapporConfigHelper::BasicRapporNumCategories(metric));
     }
@@ -594,7 +594,7 @@ Encoder::Result EventCountEventLogger::MaybeEncodeImmediateObservation(
     case ReportDefinition::EVENT_COMPONENT_OCCURRENCE_COUNT:
     case ReportDefinition::INT_RANGE_HISTOGRAM:
     case ReportDefinition::NUMERIC_AGGREGATION: {
-      return encoder()->EncodeIntegerEventObservation(
+      return encoder().EncodeIntegerEventObservation(
           event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
           event_count_event->event_code(), event_count_event->component(),
           event_count_event->count());
@@ -639,7 +639,7 @@ Encoder::Result IntegerPerformanceEventLogger::MaybeEncodeImmediateObservation(
     // observations.
     case ReportDefinition::NUMERIC_AGGREGATION:
     case ReportDefinition::INT_RANGE_HISTOGRAM: {
-      return encoder()->EncodeIntegerEventObservation(
+      return encoder().EncodeIntegerEventObservation(
           event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
           EventCodes(event), Component(event), IntValue(event));
       break;
@@ -848,7 +848,7 @@ Encoder::Result IntHistogramEventLogger::MaybeEncodeImmediateObservation(
       } else {
         histogram->CopyFrom(int_histogram_event->buckets());
       }
-      return encoder()->EncodeHistogramObservation(
+      return encoder().EncodeHistogramObservation(
           event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
           int_histogram_event->event_code(), int_histogram_event->component(),
           std::move(histogram));
@@ -1028,7 +1028,7 @@ Encoder::Result CustomEventLogger::MaybeEncodeImmediateObservation(const ReportD
         } else {
           *serialized_proto = custom_event->serialized_proto();
         }
-        return encoder()->EncodeSerializedCustomObservation(
+        return encoder().EncodeSerializedCustomObservation(
             event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
             std::move(serialized_proto));
       }
@@ -1042,9 +1042,8 @@ Encoder::Result CustomEventLogger::MaybeEncodeImmediateObservation(const ReportD
         event_values = std::make_unique<google::protobuf::Map<std::string, CustomDimensionValue>>(
             custom_event->values());
       }
-      return encoder()->EncodeCustomObservation(event_record->project_context()->RefMetric(&metric),
-                                                &report, event.day_index(),
-                                                std::move(event_values));
+      return encoder().EncodeCustomObservation(event_record->project_context()->RefMetric(&metric),
+                                               &report, event.day_index(), std::move(event_values));
     }
 
     default:

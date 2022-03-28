@@ -112,7 +112,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     cfg.obs_history_proto_store_path = obs_history_path();
 
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
-        cfg, fs(), encoder_.get(), observation_writer_.get(), *metadata_builder_);
+        cfg, fs(), *encoder_, observation_writer_.get(), *metadata_builder_);
     // Pass this clock to the EventAggregator::Start method, if it is called.
     test_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     // Initilize it to 10 years after the beginning of time.
