@@ -136,12 +136,11 @@ Status ObservationGenerator::GenerateObservationsOnce(
 
         if (procedure) {
           if (aggregate.aggregate()->mutable_by_report_id()->count(report.id())) {
-            ReportAggregate* report_aggregate =
-                &aggregate.aggregate()->mutable_by_report_id()->at(report.id());
+            ReportAggregate& report_aggregate =
+                aggregate.aggregate()->mutable_by_report_id()->at(report.id());
 
-            Status status =
-                GenerateObservationsForReportAggregate(aggregate, report_aggregate, procedure.get(),
-                                                       system_time, metric, metric_ref, report);
+            Status status = GenerateObservationsForReportAggregate(
+                aggregate, report_aggregate, *procedure, system_time, *metric, metric_ref, report);
 
             if (!status.ok()) {
               generation_errors.push_back(status);
@@ -172,9 +171,9 @@ Status ObservationGenerator::GenerateObservationsOnce(
 }
 
 Status ObservationGenerator::GenerateObservationsForReportAggregate(
-    const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate* report_aggregate,
-    AggregationProcedure* procedure, std::chrono::system_clock::time_point end_time,
-    const MetricDefinition* metric, const logger::MetricRef& metric_ref,
+    const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate& report_aggregate,
+    AggregationProcedure& procedure, std::chrono::system_clock::time_point end_time,
+    const MetricDefinition& metric, const logger::MetricRef& metric_ref,
     const ReportDefinition& report) {
   SystemProfile current_filtered_system_profile;
   MetadataBuilder::FilteredSystemProfile(report, system_data_->system_profile(),
@@ -183,23 +182,23 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
 
   CB_ASSIGN_OR_RETURN(
       std::vector<util::TimeInfo> to_generate,
-      backfill_manager_.CalculateBackfill(procedure->GetLastTimeInfo(*report_aggregate), end_time,
-                                          *civil_time_converter_, *metric, procedure->IsDaily()));
+      backfill_manager_.CalculateBackfill(procedure.GetLastTimeInfo(report_aggregate), end_time,
+                                          *civil_time_converter_, metric, procedure.IsDaily()));
 
   // In general, don't generate observations for the hour ID (if hourly) or the day index (if daily)
   // corresponding to the current time. However, if `report` is a daily expedited report, then do
   // generate observations for the current day.
   //
   // TODO(fxbug.dev/92131): Move this conditional into BackfillManager.
-  if (procedure->IsDaily() && procedure->IsExpedited()) {
+  if (procedure.IsDaily() && procedure.IsExpedited()) {
     CB_ASSIGN_OR_RETURN(util::TimeInfo end_time_info,
-                        util::TimeInfo::FromTimePoint(end_time, *civil_time_converter_, *metric));
+                        util::TimeInfo::FromTimePoint(end_time, *civil_time_converter_, metric));
     to_generate.push_back(end_time_info);
   }
 
   for (util::TimeInfo time_info : to_generate) {
     CB_ASSIGN_OR_RETURN(std::vector<ObservationAndSystemProfile> observations,
-                        procedure->GenerateObservations(time_info, report_aggregate));
+                        procedure.GenerateObservations(time_info, report_aggregate));
 
     if (!observations.empty()) {
       for (ObservationAndSystemProfile& observation : observations) {
@@ -209,7 +208,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
 
         CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> private_observations,
                             privacy_encoder_->MaybeMakePrivateObservations(
-                                std::move(observation.observation), *metric, report));
+                                std::move(observation.observation), metric, report));
 
         CB_RETURN_IF_ERROR(WriteObservations(report_aggregate, procedure, time_info, metric_ref,
                                              report, private_observations, *system_profile,
@@ -218,7 +217,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
     } else {
       // Allow the privacy encoder a chance to create a fabricated observation.
       CB_ASSIGN_OR_RETURN(std::vector<std::unique_ptr<Observation>> private_observations,
-                          privacy_encoder_->MaybeMakePrivateObservations(nullptr, *metric, report));
+                          privacy_encoder_->MaybeMakePrivateObservations(nullptr, metric, report));
 
       // Use the current system profile if any fabricated private observations are created.
       // TODO(fxbug.dev/92955): choose plausible SystemProfiles for fabricated observations.
@@ -231,7 +230,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
   return Status::OkStatus();
 }
 Status ObservationGenerator::WriteObservations(
-    ReportAggregate* report_aggregate, AggregationProcedure* procedure, util::TimeInfo time_info,
+    ReportAggregate& report_aggregate, AggregationProcedure& procedure, util::TimeInfo time_info,
     const logger::MetricRef& metric_ref, const ReportDefinition& report,
     const std::vector<std::unique_ptr<Observation>>& private_observations,
     const SystemProfile& system_profile, std::optional<uint64_t> commit_system_profile_hash) {
@@ -248,7 +247,7 @@ Status ObservationGenerator::WriteObservations(
   }
 
   if (commit_system_profile_hash != std::nullopt) {
-    procedure->ObservationsCommitted(report_aggregate, time_info, *commit_system_profile_hash);
+    procedure.ObservationsCommitted(report_aggregate, time_info, *commit_system_profile_hash);
   }
   return Status::OkStatus();
 }

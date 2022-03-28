@@ -17,7 +17,7 @@ namespace cobalt::local_aggregation {
 class IntegerHistogramAggregationProcedureTest : public testing::TestAggregationProcedure {
  public:
   void LogIntegerEvents(uint32_t hour_id, uint32_t num_event_codes, uint64_t system_profile_hash,
-                        AggregationProcedure* procedure, ReportAggregate* aggregate) {
+                        AggregationProcedure& procedure, ReportAggregate& aggregate) {
     std::unique_ptr<logger::EventRecord> record =
         MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     IntegerEvent* event = record->event()->mutable_integer_event();
@@ -25,15 +25,15 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
     for (int i = 0; i < num_event_codes; i++) {
       event->set_event_code(0, i);
       event->set_value(i);
-      procedure->UpdateAggregate(*record, aggregate, system_profile_hash,
-                                 util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
+      procedure.UpdateAggregate(*record, aggregate, system_profile_hash,
+                                util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
     }
   }
 
   void LogIntegerHistogramEvents(uint32_t hour_id, uint32_t num_event_codes,
                                  const std::map<uint32_t, uint64_t>& histogram,
-                                 uint64_t system_profile_hash, AggregationProcedure* procedure,
-                                 ReportAggregate* aggregate) {
+                                 uint64_t system_profile_hash, AggregationProcedure& procedure,
+                                 ReportAggregate& aggregate) {
     std::unique_ptr<logger::EventRecord> record =
         MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     IntegerHistogramEvent* event = record->event()->mutable_integer_histogram_event();
@@ -45,8 +45,8 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
     event->add_event_code(0);
     for (int i = 0; i < num_event_codes; i++) {
       event->set_event_code(0, i);
-      procedure->UpdateAggregate(*record, aggregate, system_profile_hash,
-                                 util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
+      procedure.UpdateAggregate(*record, aggregate, system_profile_hash,
+                                util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
     }
   }
 
@@ -68,7 +68,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
 
   const uint32_t kHourId = 1;
   const uint64_t system_profile_hash = uint64_t{1867};
-  LogIntegerEvents(kHourId, kNumEventCodes, system_profile_hash, procedure.get(), &aggregate);
+  LogIntegerEvents(kHourId, kNumEventCodes, system_profile_hash, *procedure, aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
@@ -90,7 +90,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHist
   const uint32_t kHourId = 1;
   const uint64_t system_profile_hash = uint64_t{1867};
   LogIntegerHistogramEvents(kHourId, kNumEventCodes, {{1, 10}, {2, 100}, {3, 50}},
-                            system_profile_hash, procedure.get(), &aggregate);
+                            system_profile_hash, *procedure, aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
@@ -110,7 +110,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 3);
   ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(0));
@@ -127,7 +127,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataNeitherSet) {
 
   std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_FALSE(merged_data.has_integer_histogram());
   EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 0);
@@ -141,7 +141,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 2);
   ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(0));
@@ -158,7 +158,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<IntegerHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_histogram().histogram_size(), 2);
   ASSERT_TRUE(merged_data.integer_histogram().histogram().contains(1));
@@ -179,11 +179,11 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
   const uint32_t kEndHourId = 11;
   const uint64_t system_profile_hash = uint64_t{1867};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    LogIntegerEvents(hour_id, kNumEventCodes, system_profile_hash, procedure.get(), &aggregate);
+    LogIntegerEvents(hour_id, kNumEventCodes, system_profile_hash, *procedure, aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), &aggregate);
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -199,7 +199,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
     EXPECT_EQ(value.bucket_counts(0), 1);
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId),
+  procedure->ObservationsCommitted(aggregate, util::TimeInfo::FromHourId(kEndHourId),
                                    system_profile_hash);
   EXPECT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
@@ -218,11 +218,11 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
   const std::map<uint32_t, uint64_t> kLoggedHistogram = {{1, 10}, {2, 100}, {3, 50}};
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     LogIntegerHistogramEvents(hour_id, kNumEventCodes, kLoggedHistogram, system_profile_hash,
-                              procedure.get(), &aggregate);
+                              *procedure, aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), &aggregate);
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -240,7 +240,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
     }
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId),
+  procedure->ObservationsCommitted(aggregate, util::TimeInfo::FromHourId(kEndHourId),
                                    system_profile_hash);
   EXPECT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }

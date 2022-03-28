@@ -24,10 +24,10 @@ AtLeastOnceStringAggregationProcedure::AtLeastOnceStringAggregationProcedure(
       string_buffer_max_(metric.string_buffer_max()) {}
 
 void AtLeastOnceStringAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket *bucket) {
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket &bucket) {
   Map<uint32_t, UniqueString> *unique_strings =
-      aggregate_data->mutable_unique_strings()->mutable_unique_strings();
+      aggregate_data.mutable_unique_strings()->mutable_unique_strings();
 
   std::string bytes =
       util::FarmhashFingerprint(event_record.event()->string_event().string_value());
@@ -35,8 +35,8 @@ void AtLeastOnceStringAggregationProcedure::UpdateAggregateData(
   // Check if the current string event value's byte representation has appeared before in
   // the string hashes of the current period bucket, if so, then initialize a UniqueString message
   // if the index of the string hash doesn't exist in the current UniqueString mapping.
-  for (int i = 0; i < bucket->string_hashes_size(); i++) {
-    if (bucket->string_hashes(i) == bytes) {
+  for (int i = 0; i < bucket.string_hashes_size(); i++) {
+    if (bucket.string_hashes(i) == bytes) {
       if (!unique_strings->contains(i)) {
         (*unique_strings)[i] = UniqueString();
       }
@@ -44,31 +44,31 @@ void AtLeastOnceStringAggregationProcedure::UpdateAggregateData(
     }
   }
 
-  if (bucket->string_hashes_size() < string_buffer_max_) {
+  if (bucket.string_hashes_size() < string_buffer_max_) {
     // Add new entry
-    (*unique_strings)[bucket->string_hashes_size()] = UniqueString();
-    bucket->add_string_hashes(bytes);
+    (*unique_strings)[bucket.string_hashes_size()] = UniqueString();
+    bucket.add_string_hashes(bytes);
   }
 }
 
 void AtLeastOnceStringAggregationProcedure::MergeAggregateData(
-    AggregateData *merged_aggregate_data, const AggregateData &aggregate_data) {
+    AggregateData &merged_aggregate_data, const AggregateData &aggregate_data) {
   // Merge in the aggregate data's mapping of indexes to their count.
   // This only works correctly if the AggregateData objects are both part of the same
   // AggregationPeriodBucket, such that their string_index values both refer to the same repeated
   // string_hashes field in the bucket.
   for (const auto &[string_index, unique_string] :
        aggregate_data.unique_strings().unique_strings()) {
-    if (merged_aggregate_data->unique_strings().unique_strings().contains(string_index)) {
-      if (unique_string.last_day_index() > merged_aggregate_data->unique_strings()
+    if (merged_aggregate_data.unique_strings().unique_strings().contains(string_index)) {
+      if (unique_string.last_day_index() > merged_aggregate_data.unique_strings()
                                                .unique_strings()
                                                .at(string_index)
                                                .last_day_index()) {
-        (*merged_aggregate_data->mutable_unique_strings()->mutable_unique_strings())[string_index]
+        (*merged_aggregate_data.mutable_unique_strings()->mutable_unique_strings())[string_index]
             .set_last_day_index(unique_string.last_day_index());
       }
     } else {
-      (*merged_aggregate_data->mutable_unique_strings()->mutable_unique_strings())[string_index] =
+      (*merged_aggregate_data.mutable_unique_strings()->mutable_unique_strings())[string_index] =
           unique_string;
     }
   }
@@ -92,16 +92,16 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
   // of string hashes in the hashes vector above.
   std::map<std::string, uint32_t> seen_hashes;
   for (const AggregateDataToGenerate &bucket : buckets) {
-    for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
-      std::vector<uint32_t> event_vector(aggregate_data->event_codes().begin(),
-                                         aggregate_data->event_codes().end());
+    for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
+      std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
+                                         aggregate_data.event_codes().end());
       if (!(event_vectors.count(event_vector) > 0)) {
         continue;
       }
 
       // Create or add on to a unique event vector's string historgram indices.
       for (const auto &[index, unique_string] :
-           aggregate_data->data().unique_strings().unique_strings()) {
+           aggregate_data.data().unique_strings().unique_strings()) {
         if (unique_string.last_day_index() >= time_info.day_index) {
           continue;
         }
@@ -142,7 +142,7 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
 }
 
 void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(
-    ReportAggregate *aggregate, util::TimeInfo info, uint64_t system_profile_hash) const {
+    ReportAggregate &aggregate, util::TimeInfo info, uint64_t system_profile_hash) const {
   std::map<uint64_t, std::vector<AggregateDataToGenerate>> data_to_generate =
       GetAggregateDataToGenerate(info, aggregate);
   auto data_to_generate_it = data_to_generate.find(system_profile_hash);
@@ -158,15 +158,15 @@ void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(
     const std::set<std::vector<uint32_t>> &event_vectors =
         SelectEventVectorsForObservation(buckets);
     for (AggregateDataToGenerate &bucket : buckets) {
-      for (EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
-        std::vector<uint32_t> event_vector(aggregate_data->event_codes().begin(),
-                                           aggregate_data->event_codes().end());
+      for (EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
+        std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
+                                           aggregate_data.event_codes().end());
         if (!(event_vectors.count(event_vector) > 0)) {
           continue;
         }
 
         for (auto &[index, unique_string] :
-             *aggregate_data->mutable_data()->mutable_unique_strings()->mutable_unique_strings()) {
+             *aggregate_data.mutable_data()->mutable_unique_strings()->mutable_unique_strings()) {
           if (unique_string.last_day_index() >= info.day_index) {
             continue;
           }

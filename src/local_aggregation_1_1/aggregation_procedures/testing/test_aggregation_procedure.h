@@ -73,7 +73,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForDay(
       uint32_t num_events, uint32_t day_index, uint64_t system_profile_hash,
-      AggregationProcedure* procedure, ReportAggregate* aggregate,
+      AggregationProcedure& procedure, ReportAggregate& aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     AddOccurrenceEventsForDayWithCount(num_events, 1, day_index, system_profile_hash, procedure,
                                        aggregate, event_time);
@@ -81,7 +81,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForDayWithCount(
       uint32_t num_events, uint64_t count, uint32_t day_index, uint64_t system_profile_hash,
-      AggregationProcedure* procedure, ReportAggregate* aggregate,
+      AggregationProcedure& procedure, ReportAggregate& aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     auto record = MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
     OccurrenceEvent* event = record->event()->mutable_occurrence_event();
@@ -91,7 +91,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
       for (uint32_t j = 0; j < i; j++) {
-        procedure->UpdateAggregate(
+        procedure.UpdateAggregate(
             *record, aggregate, system_profile_hash,
             event_time.value_or(util::FromUnixSeconds(util::DayIndexToUnixSeconds(day_index))));
       }
@@ -100,7 +100,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForHour(
       uint32_t num_events, uint32_t hour_id, uint64_t system_profile_hash,
-      AggregationProcedure* procedure, ReportAggregate* aggregate,
+      AggregationProcedure& procedure, ReportAggregate& aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     AddOccurrenceEventsForHourWithCount(num_events, 1, hour_id, system_profile_hash, procedure,
                                         aggregate, event_time);
@@ -108,7 +108,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddOccurrenceEventsForHourWithCount(
       uint32_t num_events, uint64_t count, uint32_t hour_id, uint64_t system_profile_hash,
-      AggregationProcedure* procedure, ReportAggregate* aggregate,
+      AggregationProcedure& procedure, ReportAggregate& aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     OccurrenceEvent* event = record->event()->mutable_occurrence_event();
@@ -118,7 +118,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
       for (uint32_t j = 0; j < i; j++) {
-        procedure->UpdateAggregate(
+        procedure.UpdateAggregate(
             *record, aggregate, system_profile_hash,
             event_time.value_or(util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id))));
       }
@@ -127,7 +127,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
   void AddIntegerEvents(
       uint32_t num_events, int64_t value, uint32_t hour_id, uint64_t system_profile_hash,
-      AggregationProcedure* procedure, ReportAggregate* aggregate,
+      AggregationProcedure& procedure, ReportAggregate& aggregate,
       std::optional<std::chrono::system_clock::time_point> event_time = std::nullopt) {
     auto record = MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     IntegerEvent* event = record->event()->mutable_integer_event();
@@ -137,7 +137,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     for (uint32_t i = 1; i <= num_events; i++) {
       event->set_event_code(0, i);
       for (uint32_t j = 0; j < i; j++) {
-        procedure->UpdateAggregate(
+        procedure.UpdateAggregate(
             *record, aggregate, system_profile_hash,
             event_time.value_or(util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id))));
       }

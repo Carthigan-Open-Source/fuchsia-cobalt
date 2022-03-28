@@ -9,6 +9,7 @@
 
 #include <third_party/abseil-cpp/absl/strings/str_cat.h>
 
+#include "src/lib/util/datetime_util.h"
 #include "src/lib/util/status_builder.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
@@ -46,6 +47,13 @@ class EventRecord {
 
   // Get the Event that is to be logged.
   [[nodiscard]] Event* event() const { return event_.get(); }
+
+  [[nodiscard]] util::TimeInfo GetTimeInfo() const {
+    return {
+        .day_index = event_->day_index(),
+        .hour_id = event_->hour_id(),
+    };
+  }
 
   // Get the SystemProfile that is to be logged with the event. Only used for Cobalt 1.1 metrics.
   [[nodiscard]] SystemProfile* system_profile() const { return system_profile_.get(); }

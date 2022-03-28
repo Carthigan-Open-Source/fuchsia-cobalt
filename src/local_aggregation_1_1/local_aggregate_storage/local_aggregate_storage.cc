@@ -103,7 +103,7 @@ bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket
 
   ++system_profile_aggregates_it;
   while (system_profile_aggregates_it != system_profile_aggregates->end()) {
-    procedure->MergeSystemProfileAggregates(&merged_system_profile_aggregate,
+    procedure->MergeSystemProfileAggregates(merged_system_profile_aggregate,
                                             *system_profile_aggregates_it);
 
     // After merging, remove the old aggregate from the repeated field.

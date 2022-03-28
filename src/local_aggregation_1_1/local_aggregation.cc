@@ -101,7 +101,7 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
       // Calculate the hash of the final filtered system profile.
       uint64_t system_profile_hash = util::Farmhash64(filtered_system_profile.SerializeAsString());
 
-      procedure->UpdateAggregate(event_record, &report_aggregate, system_profile_hash,
+      procedure->UpdateAggregate(event_record, report_aggregate, system_profile_hash,
                                  event_timestamp);
 
       // Make sure the final filtered system profile is stored.

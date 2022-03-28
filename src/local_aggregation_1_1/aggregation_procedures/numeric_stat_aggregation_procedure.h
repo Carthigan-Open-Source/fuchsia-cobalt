@@ -33,7 +33,8 @@ class NumericStatAggregationProcedure : public AggregationProcedure {
       const util::TimeInfo & /*time_info*/) override;
 
  protected:
-  virtual int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) = 0;
+  virtual int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) = 0;
 };
 
 class SumNumericStatAggregationProcedure : public NumericStatAggregationProcedure {
@@ -42,16 +43,17 @@ class SumNumericStatAggregationProcedure : public NumericStatAggregationProcedur
                                               const ReportDefinition &report)
       : NumericStatAggregationProcedure(metric, report) {}
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket * /*bucket*/) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket & /*bucket*/) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   [[nodiscard]] std::string DebugString() const override { return "SUM_NUMERIC_STAT"; }
 
  private:
-  int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;
+  int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) override;
 };
 
 class MinNumericStatAggregationProcedure : public NumericStatAggregationProcedure {
@@ -60,16 +62,17 @@ class MinNumericStatAggregationProcedure : public NumericStatAggregationProcedur
                                               const ReportDefinition &report)
       : NumericStatAggregationProcedure(metric, report) {}
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket * /*bucket*/) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket & /*bucket*/) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   [[nodiscard]] std::string DebugString() const override { return "MIN_NUMERIC_STAT"; }
 
  private:
-  int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;
+  int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) override;
 };
 
 class MaxNumericStatAggregationProcedure : public NumericStatAggregationProcedure {
@@ -78,16 +81,17 @@ class MaxNumericStatAggregationProcedure : public NumericStatAggregationProcedur
                                               const ReportDefinition &report)
       : NumericStatAggregationProcedure(metric, report) {}
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket * /*bucket*/) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket & /*bucket*/) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   [[nodiscard]] std::string DebugString() const override { return "MAX_NUMERIC_STAT"; }
 
  private:
-  int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;
+  int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) override;
 };
 
 class MeanNumericStatAggregationProcedure : public NumericStatAggregationProcedure {
@@ -96,16 +100,17 @@ class MeanNumericStatAggregationProcedure : public NumericStatAggregationProcedu
                                                const ReportDefinition &report)
       : NumericStatAggregationProcedure(metric, report) {}
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket * /*bucket*/) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket & /*bucket*/) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   [[nodiscard]] std::string DebugString() const override { return "MEAN_NUMERIC_STAT"; }
 
  private:
-  int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;
+  int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) override;
 };
 
 class MedianNumericStatAggregationProcedure : public NumericStatAggregationProcedure {
@@ -114,16 +119,17 @@ class MedianNumericStatAggregationProcedure : public NumericStatAggregationProce
                                                  const ReportDefinition &report)
       : NumericStatAggregationProcedure(metric, report) {}
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket * /*bucket*/) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket & /*bucket*/) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   [[nodiscard]] std::string DebugString() const override { return "MEDIAN_NUMERIC_STAT"; }
 
  private:
-  int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;
+  int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) override;
 };
 
 class PercentileNNumericStatAggregationProcedure : public MedianNumericStatAggregationProcedure {
@@ -136,7 +142,8 @@ class PercentileNNumericStatAggregationProcedure : public MedianNumericStatAggre
   [[nodiscard]] std::string DebugString() const override { return "PERCENTILE_N_NUMERIC_STAT"; }
 
  private:
-  int64_t CollectValue(const std::vector<const AggregateData *> &aggregates) override;
+  int64_t CollectValue(
+      const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) override;
 
   uint32_t percentile_n_;
 };

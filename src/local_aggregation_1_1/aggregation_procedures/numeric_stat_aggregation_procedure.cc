@@ -62,16 +62,17 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>>
 NumericStatAggregationProcedure::GenerateSingleObservation(
     const std::vector<AggregateDataToGenerate> &buckets,
     const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo & /*time_info*/) {
-  std::map<std::vector<uint32_t>, std::vector<const AggregateData *>> aggregates_by_event_code;
+  std::map<std::vector<uint32_t>, std::vector<std::reference_wrapper<const AggregateData>>>
+      aggregates_by_event_code;
 
   for (const AggregateDataToGenerate &bucket : buckets) {
-    for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
-      std::vector<uint32_t> event_vector(aggregate_data->event_codes().begin(),
-                                         aggregate_data->event_codes().end());
+    for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
+      std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
+                                         aggregate_data.event_codes().end());
       if (!event_vectors.count(event_vector)) {
         continue;
       }
-      aggregates_by_event_code[event_vector].push_back(&aggregate_data->data());
+      aggregates_by_event_code[event_vector].push_back(aggregate_data.data());
     }
   }
 
@@ -89,135 +90,135 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
 }
 
 void SumNumericStatAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
-  aggregate_data->set_integer_value(aggregate_data->integer_value() +
-                                    event_record.event()->integer_event().value());
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
+  aggregate_data.set_integer_value(aggregate_data.integer_value() +
+                                   event_record.event()->integer_event().value());
 }
 
-void SumNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+void SumNumericStatAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                             const AggregateData &aggregate_data) {
-  merged_aggregate_data->set_integer_value(merged_aggregate_data->integer_value() +
-                                           aggregate_data.integer_value());
+  merged_aggregate_data.set_integer_value(merged_aggregate_data.integer_value() +
+                                          aggregate_data.integer_value());
 }
 
 int64_t SumNumericStatAggregationProcedure::CollectValue(
-    const std::vector<const AggregateData *> &aggregates) {
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   int64_t value = 0;
-  for (const auto *aggregate : aggregates) {
-    value += aggregate->integer_value();
+  for (const AggregateData &aggregate : aggregates) {
+    value += aggregate.integer_value();
   }
   return value;
 }
 
 void MinNumericStatAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
-  if (aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
-    aggregate_data->set_integer_value(
-        std::min(aggregate_data->integer_value(), event_record.event()->integer_event().value()));
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
+  if (aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
+    aggregate_data.set_integer_value(
+        std::min(aggregate_data.integer_value(), event_record.event()->integer_event().value()));
   } else {
-    aggregate_data->set_integer_value(event_record.event()->integer_event().value());
+    aggregate_data.set_integer_value(event_record.event()->integer_event().value());
   }
 }
 
-void MinNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+void MinNumericStatAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                             const AggregateData &aggregate_data) {
   if (aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
-    if (merged_aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
-      merged_aggregate_data->set_integer_value(
-          std::min(aggregate_data.integer_value(), merged_aggregate_data->integer_value()));
+    if (merged_aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
+      merged_aggregate_data.set_integer_value(
+          std::min(aggregate_data.integer_value(), merged_aggregate_data.integer_value()));
     } else {
-      merged_aggregate_data->set_integer_value(aggregate_data.integer_value());
+      merged_aggregate_data.set_integer_value(aggregate_data.integer_value());
     }
   }
 }
 
 int64_t MinNumericStatAggregationProcedure::CollectValue(
-    const std::vector<const AggregateData *> &aggregates) {
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   int64_t value = std::numeric_limits<int64_t>::max();
-  for (const auto *aggregate : aggregates) {
-    value = std::min(value, aggregate->integer_value());
+  for (const AggregateData &aggregate : aggregates) {
+    value = std::min(value, aggregate.integer_value());
   }
   return value;
 }
 
 void MaxNumericStatAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
-  if (aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
-    aggregate_data->set_integer_value(
-        std::max(aggregate_data->integer_value(), event_record.event()->integer_event().value()));
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
+  if (aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
+    aggregate_data.set_integer_value(
+        std::max(aggregate_data.integer_value(), event_record.event()->integer_event().value()));
   } else {
-    aggregate_data->set_integer_value(event_record.event()->integer_event().value());
+    aggregate_data.set_integer_value(event_record.event()->integer_event().value());
   }
 }
 
-void MaxNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+void MaxNumericStatAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                             const AggregateData &aggregate_data) {
   if (aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
-    if (merged_aggregate_data->aggregate_data_case() == AggregateData::kIntegerValue) {
-      merged_aggregate_data->set_integer_value(
-          std::max(aggregate_data.integer_value(), merged_aggregate_data->integer_value()));
+    if (merged_aggregate_data.aggregate_data_case() == AggregateData::kIntegerValue) {
+      merged_aggregate_data.set_integer_value(
+          std::max(aggregate_data.integer_value(), merged_aggregate_data.integer_value()));
     } else {
-      merged_aggregate_data->set_integer_value(aggregate_data.integer_value());
+      merged_aggregate_data.set_integer_value(aggregate_data.integer_value());
     }
   }
 }
 
 int64_t MaxNumericStatAggregationProcedure::CollectValue(
-    const std::vector<const AggregateData *> &aggregates) {
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   int64_t value = std::numeric_limits<int64_t>::min();
-  for (const auto *aggregate : aggregates) {
-    value = std::max(value, aggregate->integer_value());
+  for (const AggregateData &aggregate : aggregates) {
+    value = std::max(value, aggregate.integer_value());
   }
   return value;
 }
 
 void MeanNumericStatAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
-  SumAndCount *sum_and_count = aggregate_data->mutable_sum_and_count();
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
+  SumAndCount *sum_and_count = aggregate_data.mutable_sum_and_count();
   sum_and_count->set_sum(sum_and_count->sum() + event_record.event()->integer_event().value());
   sum_and_count->set_count(sum_and_count->count() + 1);
 }
 
-void MeanNumericStatAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+void MeanNumericStatAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                              const AggregateData &aggregate_data) {
-  SumAndCount *sum_and_count = merged_aggregate_data->mutable_sum_and_count();
+  SumAndCount *sum_and_count = merged_aggregate_data.mutable_sum_and_count();
   sum_and_count->set_sum(sum_and_count->sum() + aggregate_data.sum_and_count().sum());
   sum_and_count->set_count(sum_and_count->count() + aggregate_data.sum_and_count().count());
 }
 
 int64_t MeanNumericStatAggregationProcedure::CollectValue(
-    const std::vector<const AggregateData *> &aggregates) {
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   int64_t sum = 0;
   uint32_t count = 0;
-  for (const auto *aggregate : aggregates) {
-    sum += aggregate->sum_and_count().sum();
-    count += aggregate->sum_and_count().count();
+  for (const AggregateData &aggregate : aggregates) {
+    sum += aggregate.sum_and_count().sum();
+    count += aggregate.sum_and_count().count();
   }
   return sum / count;
 }
 
 void MedianNumericStatAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
-  aggregate_data->mutable_integer_values()->add_value(
-      event_record.event()->integer_event().value());
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
+  aggregate_data.mutable_integer_values()->add_value(event_record.event()->integer_event().value());
 }
 
 void MedianNumericStatAggregationProcedure::MergeAggregateData(
-    AggregateData *merged_aggregate_data, const AggregateData &aggregate_data) {
-  merged_aggregate_data->mutable_integer_values()->MergeFrom(aggregate_data.integer_values());
+    AggregateData &merged_aggregate_data, const AggregateData &aggregate_data) {
+  merged_aggregate_data.mutable_integer_values()->MergeFrom(aggregate_data.integer_values());
 }
 
 namespace {
-std::vector<int64_t> CollectValues(const std::vector<const AggregateData *> &aggregates) {
+std::vector<int64_t> CollectValues(
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   std::vector<int64_t> values;
-  for (const auto *aggregate : aggregates) {
-    values.insert(values.end(), aggregate->integer_values().value().begin(),
-                  aggregate->integer_values().value().end());
+  for (const AggregateData &aggregate : aggregates) {
+    values.insert(values.end(), aggregate.integer_values().value().begin(),
+                  aggregate.integer_values().value().end());
   }
 
   sort(values.begin(), values.end());
@@ -227,7 +228,7 @@ std::vector<int64_t> CollectValues(const std::vector<const AggregateData *> &agg
 }  // namespace
 
 int64_t MedianNumericStatAggregationProcedure::CollectValue(
-    const std::vector<const AggregateData *> &aggregates) {
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   std::vector<int64_t> values = CollectValues(aggregates);
 
   if (values.size() % 2 == 0) {
@@ -237,7 +238,7 @@ int64_t MedianNumericStatAggregationProcedure::CollectValue(
 }
 
 int64_t PercentileNNumericStatAggregationProcedure::CollectValue(
-    const std::vector<const AggregateData *> &aggregates) {
+    const std::vector<std::reference_wrapper<const AggregateData>> &aggregates) {
   std::vector<int64_t> values = CollectValues(aggregates);
 
   auto index = static_cast<uint32_t>((static_cast<double>(percentile_n_) / 100.0) *

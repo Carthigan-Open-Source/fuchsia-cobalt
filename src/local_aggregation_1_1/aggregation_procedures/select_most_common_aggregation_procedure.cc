@@ -15,16 +15,16 @@ SelectMostCommonAggregationProcedure::SelectMostCommonAggregationProcedure(
     : AggregationProcedure(metric, report) {}
 
 void SelectMostCommonAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
   // TODO(fxbug.dev/53775): Handle the case where event_record is malformed.
-  aggregate_data->set_count(aggregate_data->count() +
-                            event_record.event()->occurrence_event().count());
+  aggregate_data.set_count(aggregate_data.count() +
+                           event_record.event()->occurrence_event().count());
 }
 
-void SelectMostCommonAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+void SelectMostCommonAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                               const AggregateData &aggregate_data) {
-  merged_aggregate_data->set_count(merged_aggregate_data->count() + aggregate_data.count());
+  merged_aggregate_data.set_count(merged_aggregate_data.count() + aggregate_data.count());
 }
 
 std::string SelectMostCommonAggregationProcedure::DebugString() const {
@@ -48,10 +48,10 @@ SelectMostCommonAggregationProcedure::GenerateSingleObservation(
     uint32_t event_vector_count = 0;
 
     for (const AggregateDataToGenerate &bucket : buckets) {
-      for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
-        if (std::equal(aggregate_data->event_codes().begin(), aggregate_data->event_codes().end(),
+      for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
+        if (std::equal(aggregate_data.event_codes().begin(), aggregate_data.event_codes().end(),
                        event_vector.begin(), event_vector.end())) {
-          event_vector_count += aggregate_data->data().count();
+          event_vector_count += aggregate_data.data().count();
           continue;
         }
       }

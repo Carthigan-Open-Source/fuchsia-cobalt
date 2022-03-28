@@ -60,8 +60,8 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregate) {
   ReportAggregate aggregate;
 
   uint64_t num_events = event_vector_buffer_max + 1;
-  AddOccurrenceEventsForHour(num_events, kHourId, system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate);
+  AddOccurrenceEventsForHour(num_events, kHourId, system_profile_hash, *count_aggregation_procedure,
+                             aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
@@ -89,13 +89,13 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectLastSystemProfile) {
   uint64_t first_system_profile_hash = uint64_t{213};
   uint64_t num_events = event_vector_buffer_max + 1;
   AddOccurrenceEventsForHour(num_events, kHourId, first_system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate,
+                             *count_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(first_event_time));
 
   int64_t second_event_time = first_event_time + 1000;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForHour(num_events, kHourId, second_system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate,
+                             *count_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(second_event_time));
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
@@ -126,13 +126,13 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectFirstSystemProfile) 
   uint64_t first_system_profile_hash = uint64_t{213};
   uint64_t num_events = event_vector_buffer_max + 1;
   AddOccurrenceEventsForHour(num_events, kHourId, first_system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate,
+                             *count_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(first_event_time));
 
   int64_t second_event_time = first_event_time + 1000;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForHour(num_events, kHourId, second_system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate,
+                             *count_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(second_event_time));
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
@@ -163,13 +163,13 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateReportAllSystemProfile) {
   uint64_t first_system_profile_hash = uint64_t{213};
   uint64_t num_events = event_vector_buffer_max + 1;
   AddOccurrenceEventsForHour(num_events, kHourId, first_system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate,
+                             *count_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(first_event_time));
 
   int64_t second_event_time = first_event_time + 1000;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForHour(num_events, kHourId, second_system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate,
+                             *count_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(second_event_time));
 
   ASSERT_EQ(aggregate.hourly().by_hour_id().count(kHourId), 1u);
@@ -217,7 +217,7 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregate) {
 
   uint64_t num_events = event_vector_buffer_max + 1;
   AddOccurrenceEventsForDay(num_events, kDayIndex, system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate);
+                            *at_least_once_aggregation_procedure, aggregate);
 
   ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
   ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(), 1u);
@@ -245,13 +245,13 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectLast) {
   int64_t first_event_time = util::DayIndexToUnixSeconds(kDayIndex) + 4800;
   uint64_t first_system_profile_hash = uint64_t{213};
   AddOccurrenceEventsForDay(num_events, kDayIndex, first_system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate,
+                            *at_least_once_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(first_event_time));
 
   int64_t second_event_time = first_event_time + 7200;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForDay(num_events, kDayIndex, second_system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate,
+                            *at_least_once_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(second_event_time));
 
   ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
@@ -284,13 +284,13 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectFirst) {
   uint64_t first_system_profile_hash = uint64_t{213};
   // Add events for 2 different event vectors: {1} and {2}.
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, first_system_profile_hash,
-                            select_first_aggregation_procedure.get(), &aggregate,
+                            *select_first_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(first_event_time));
 
   int64_t second_event_time = first_event_time + 7200;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, second_system_profile_hash,
-                            select_first_aggregation_procedure.get(), &aggregate,
+                            *select_first_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(second_event_time));
 
   ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
@@ -320,13 +320,13 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregateReportAll) {
   uint64_t first_system_profile_hash = uint64_t{213};
   // Add events for 2 different event vectors: {1} and {2}.
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, first_system_profile_hash,
-                            select_first_aggregation_procedure.get(), &aggregate,
+                            *select_first_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(first_event_time));
 
   int64_t second_event_time = first_event_time + 7200;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, second_system_profile_hash,
-                            select_first_aggregation_procedure.get(), &aggregate,
+                            *select_first_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(second_event_time));
 
   ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
@@ -374,7 +374,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
   int64_t first_event_time = util::DayIndexToUnixSeconds(kDayIndex) + 4800;
   uint64_t first_system_profile_hash = uint64_t{213};
   AddOccurrenceEventsForDay(event_vector_buffer_max, kDayIndex, first_system_profile_hash,
-                            report_all_aggregation_procedure.get(), &aggregate,
+                            *report_all_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(first_event_time));
   AggregationPeriodBucket& bucket =
       aggregate.mutable_daily()->mutable_by_day_index()->at(kDayIndex);
@@ -383,7 +383,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
   int64_t second_event_time = first_event_time + 7200;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForDay(event_vector_buffer_max, kDayIndex, second_system_profile_hash,
-                            report_all_aggregation_procedure.get(), &aggregate,
+                            *report_all_aggregation_procedure, aggregate,
                             util::FromUnixSeconds(second_event_time));
 
   // Merge the second system profile aggregates into the first one.
@@ -395,7 +395,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
   SystemProfileAggregate* merged_system_profile_aggregate =
       bucket.mutable_system_profile_aggregates(0);
   at_least_once_aggregation_procedure->MergeSystemProfileAggregates(
-      merged_system_profile_aggregate, bucket.system_profile_aggregates(1));
+      *merged_system_profile_aggregate, bucket.system_profile_aggregates(1));
 
   EXPECT_EQ(merged_system_profile_aggregate->system_profile_hash(), second_system_profile_hash);
   EXPECT_EQ(merged_system_profile_aggregate->first_seen_timestamp(), first_event_time);
@@ -424,7 +424,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   int64_t first_event_time = util::HourIdToUnixSeconds(kHourId);
   uint64_t first_system_profile_hash = uint64_t{213};
   AddOccurrenceEventsForHour(event_vector_buffer_max, kHourId, first_system_profile_hash,
-                             report_all_aggregation_procedure.get(), &aggregate,
+                             *report_all_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(first_event_time));
   AggregationPeriodBucket& bucket = aggregate.mutable_hourly()->mutable_by_hour_id()->at(kHourId);
   ASSERT_EQ(bucket.system_profile_aggregates_size(), 1u);
@@ -433,7 +433,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   int64_t second_event_time = first_event_time + 1000;
   uint64_t second_system_profile_hash = uint64_t{324};
   AddOccurrenceEventsForHour(event_vector_buffer_max, kHourId, second_system_profile_hash,
-                             report_all_aggregation_procedure.get(), &aggregate,
+                             *report_all_aggregation_procedure, aggregate,
                              util::FromUnixSeconds(second_event_time));
   ASSERT_EQ(bucket.system_profile_aggregates_size(), 2u);
   ASSERT_EQ(bucket.system_profile_aggregates(1).by_event_code_size(), event_vector_buffer_max);
@@ -447,7 +447,7 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   SystemProfileAggregate* merged_system_profile_aggregate =
       bucket.mutable_system_profile_aggregates(0);
   at_least_once_aggregation_procedure->MergeSystemProfileAggregates(
-      merged_system_profile_aggregate, bucket.system_profile_aggregates(1));
+      *merged_system_profile_aggregate, bucket.system_profile_aggregates(1));
 
   EXPECT_EQ(merged_system_profile_aggregate->system_profile_hash(), first_system_profile_hash);
   EXPECT_EQ(merged_system_profile_aggregate->first_seen_timestamp(), first_event_time);
@@ -473,13 +473,13 @@ TEST_F(AggregationProcedureTest, GenerateHourlyObservation) {
 
   uint64_t num_events = event_vector_buffer_max + 1;
   AddOccurrenceEventsForHour(num_events, kHourId - 1, system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate);
-  AddOccurrenceEventsForHour(num_events, kHourId, system_profile_hash,
-                             count_aggregation_procedure.get(), &aggregate);
+                             *count_aggregation_procedure, aggregate);
+  AddOccurrenceEventsForHour(num_events, kHourId, system_profile_hash, *count_aggregation_procedure,
+                             aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       count_aggregation_procedure->GenerateObservations(util::TimeInfo::FromHourId(kHourId),
-                                                        &aggregate);
+                                                        aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
@@ -507,15 +507,15 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservation) {
 
   uint32_t kFirstDayNumEvents = event_vector_buffer_max - 1;
   AddOccurrenceEventsForDay(kFirstDayNumEvents, kFirstDayIndex, system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate);
+                            *at_least_once_aggregation_procedure, aggregate);
 
   uint32_t kSecondDayNumEvents = event_vector_buffer_max + 1;
   AddOccurrenceEventsForDay(kSecondDayNumEvents, kFirstDayIndex + 1, system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate);
+                            *at_least_once_aggregation_procedure, aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       at_least_once_aggregation_procedure->GenerateObservations(
-          util::TimeInfo::FromDayIndex(kFinalDayIndex), &aggregate);
+          util::TimeInfo::FromDayIndex(kFinalDayIndex), aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
@@ -543,16 +543,16 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectLast) {
   uint64_t first_system_profile_hash = uint64_t{213};
   uint32_t kFirstDayNumEvents = event_vector_buffer_max - 1;
   AddOccurrenceEventsForDay(kFirstDayNumEvents, kFirstDayIndex, first_system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate);
+                            *at_least_once_aggregation_procedure, aggregate);
 
   uint64_t second_system_profile_hash = uint64_t{426};
   uint32_t kSecondDayNumEvents = event_vector_buffer_max + 1;
   AddOccurrenceEventsForDay(kSecondDayNumEvents, kFirstDayIndex + 1, second_system_profile_hash,
-                            at_least_once_aggregation_procedure.get(), &aggregate);
+                            *at_least_once_aggregation_procedure, aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       at_least_once_aggregation_procedure->GenerateObservations(
-          util::TimeInfo::FromDayIndex(kFinalDayIndex), &aggregate);
+          util::TimeInfo::FromDayIndex(kFinalDayIndex), aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
@@ -581,16 +581,16 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectFirst) {
   uint64_t first_system_profile_hash = uint64_t{213};
   uint32_t kFirstDayNumEvents = event_vector_buffer_max;
   AddOccurrenceEventsForDay(kFirstDayNumEvents, kFirstDayIndex, first_system_profile_hash,
-                            select_first_aggregation_procedure.get(), &aggregate);
+                            *select_first_aggregation_procedure, aggregate);
 
   uint64_t second_system_profile_hash = uint64_t{426};
   uint32_t kSecondDayNumEvents = event_vector_buffer_max + 1;
   AddOccurrenceEventsForDay(kSecondDayNumEvents, kFirstDayIndex + 1, second_system_profile_hash,
-                            select_first_aggregation_procedure.get(), &aggregate);
+                            *select_first_aggregation_procedure, aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       select_first_aggregation_procedure->GenerateObservations(
-          util::TimeInfo::FromDayIndex(kFinalDayIndex), &aggregate);
+          util::TimeInfo::FromDayIndex(kFinalDayIndex), aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();

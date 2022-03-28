@@ -22,7 +22,7 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
  protected:
   void LogStringEvents(uint32_t hour_id, uint32_t num_event_codes,
                        const std::vector<std::string>& strings, uint64_t system_profile_hash,
-                       AggregationProcedure* procedure, ReportAggregate* aggregate) {
+                       AggregationProcedure& procedure, ReportAggregate& aggregate) {
     std::unique_ptr<logger::EventRecord> record =
         MakeEventRecord(util::TimeInfo::FromHourId(hour_id));
     StringEvent* event = record->event()->mutable_string_event();
@@ -31,8 +31,8 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
       event->set_event_code(0, i);
       for (const std::string& str : strings) {
         event->set_string_value(str);
-        procedure->UpdateAggregate(*record, aggregate, system_profile_hash,
-                                   util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
+        procedure.UpdateAggregate(*record, aggregate, system_profile_hash,
+                                  util::FromUnixSeconds(util::HourIdToUnixSeconds(hour_id)));
       }
     }
   }
@@ -59,8 +59,8 @@ TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
       "Integer a ullamcorper dolor.",
       "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
   };
-  LogStringEvents(kHourId, kNumEventCodes, kTestStrings, system_profile_hash, procedure.get(),
-                  &aggregate);
+  LogStringEvents(kHourId, kNumEventCodes, kTestStrings, system_profile_hash, *procedure,
+                  aggregate);
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
@@ -80,7 +80,7 @@ TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<StringHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.string_histogram().histogram_size(), 3);
   ASSERT_TRUE(merged_data.string_histogram().histogram().contains(0));
@@ -97,7 +97,7 @@ TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataNeitherSet) {
 
   std::unique_ptr<StringHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_FALSE(merged_data.has_string_histogram());
   EXPECT_EQ(merged_data.string_histogram().histogram_size(), 0);
@@ -111,7 +111,7 @@ TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<StringHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.string_histogram().histogram_size(), 2);
   ASSERT_TRUE(merged_data.string_histogram().histogram().contains(0));
@@ -128,7 +128,7 @@ TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<StringHistogramAggregationProcedure> procedure =
       GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.string_histogram().histogram_size(), 2);
   ASSERT_TRUE(merged_data.string_histogram().histogram().contains(1));
@@ -153,12 +153,12 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
       "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
   };
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, procedure.get(),
-                    &aggregate);
+    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, *procedure,
+                    aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), &aggregate);
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -185,7 +185,7 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
     }
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId),
+  procedure->ObservationsCommitted(aggregate, util::TimeInfo::FromHourId(kEndHourId),
                                    system_profile_hash);
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
@@ -213,12 +213,12 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
       "Pellentesque dictum quam nec lectus sagittis interdum.",
   };
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
-    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, procedure.get(),
-                    &aggregate);
+    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, *procedure,
+                    aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), &aggregate);
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -234,7 +234,7 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
     ASSERT_EQ(value.bucket_counts_size(), 5);
   }
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&aggregate, util::TimeInfo::FromHourId(kEndHourId),
+  procedure->ObservationsCommitted(aggregate, util::TimeInfo::FromHourId(kEndHourId),
                                    system_profile_hash);
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }

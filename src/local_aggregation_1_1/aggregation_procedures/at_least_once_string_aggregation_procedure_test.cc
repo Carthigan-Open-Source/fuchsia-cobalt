@@ -23,8 +23,8 @@ class AtLeastOnceStringAggregationProcedureTest : public testing::TestAggregatio
  protected:
   void AddStringEventsForDay(uint32_t day_index,
                              const std::map<uint32_t, std::vector<std::string>>& events_to_strings,
-                             uint64_t system_profile_hash, AggregationProcedure* procedure,
-                             ReportAggregate* aggregate) {
+                             uint64_t system_profile_hash, AggregationProcedure& procedure,
+                             ReportAggregate& aggregate) {
     std::unique_ptr<logger::EventRecord> record =
         MakeEventRecord(util::TimeInfo::FromDayIndex(day_index));
 
@@ -35,8 +35,8 @@ class AtLeastOnceStringAggregationProcedureTest : public testing::TestAggregatio
       event->set_event_code(0, event_code);
       for (const std::string& str : strings) {
         event->set_string_value(str);
-        procedure->UpdateAggregate(*record, aggregate, system_profile_hash,
-                                   util::FromUnixSeconds(util::DayIndexToUnixSeconds(day_index)));
+        procedure.UpdateAggregate(*record, aggregate, system_profile_hash,
+                                  util::FromUnixSeconds(util::DayIndexToUnixSeconds(day_index)));
       }
     }
   }
@@ -74,8 +74,8 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, UpdateAggregate1DayReport) {
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(),
             events_to_strings.size());
 
-  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, procedure.get(),
-                        &report_aggregate);
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
 
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
@@ -116,7 +116,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<AtLeastOnceStringAggregationProcedure> procedure = GetProcedure(
       kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.unique_strings().unique_strings_size(), 3);
   ASSERT_TRUE(merged_data.unique_strings().unique_strings().contains(0));
@@ -133,7 +133,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeAggregateDataNeitherSet) 
 
   std::unique_ptr<AtLeastOnceStringAggregationProcedure> procedure = GetProcedure(
       kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_FALSE(merged_data.has_unique_strings());
   EXPECT_EQ(merged_data.unique_strings().unique_strings_size(), 0);
@@ -149,7 +149,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<AtLeastOnceStringAggregationProcedure> procedure = GetProcedure(
       kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.unique_strings().unique_strings_size(), 2);
   ASSERT_TRUE(merged_data.unique_strings().unique_strings().contains(0));
@@ -168,7 +168,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<AtLeastOnceStringAggregationProcedure> procedure = GetProcedure(
       kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.unique_strings().unique_strings_size(), 2);
   ASSERT_TRUE(merged_data.unique_strings().unique_strings().contains(1));
@@ -226,11 +226,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport)
       {kTestStrings2, kTestHashes2},
       {kTestStrings3, kTestHashes3},
   };
-  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, procedure.get(),
-                        &report_aggregate);
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -267,13 +267,13 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport)
   }
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
   ASSERT_EQ(report_aggregate.daily().by_day_index_size(), 0);
   EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
 
   // Check that calling observation generation the next day generates no observation.
   time_info.day_index++;
-  observations_or = procedure->GenerateObservations(time_info, &report_aggregate);
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   observations = observations_or.ConsumeValueOrDie();
   EXPECT_EQ(observations.size(), 0u);
@@ -319,11 +319,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
       {kTestStrings1, kTestHashes1},
       {kTestStrings2, kTestHashes2},
   };
-  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, procedure.get(),
-                        &report_aggregate);
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -361,7 +361,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
 
   // Check that aggregates get marked as sent and don't get cleaned up while they are still needed
   // that day.
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
   ASSERT_NE(report_aggregate.daily().by_day_index_size(), 0);
   EXPECT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
   EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(),
@@ -377,7 +377,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
   }
 
   // Check that calling observation generation again for the same day generates no observation.
-  observations_or = procedure->GenerateObservations(time_info, &report_aggregate);
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   observations = observations_or.ConsumeValueOrDie();
   ASSERT_EQ(observations.size(), 1u);
@@ -386,13 +386,13 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
 
   // Check that calling observation generation the next day generates no observation.
   time_info.day_index++;
-  observations_or = procedure->GenerateObservations(time_info, &report_aggregate);
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   observations = observations_or.ConsumeValueOrDie();
   EXPECT_EQ(observations.size(), 0u);
 
   // Check that obsolete aggregates get cleaned up the next day.
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
   EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
 }
 
@@ -435,8 +435,8 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
       {kTestStrings1, kTestHashes1},
       {kTestStrings2, kTestHashes2},
   };
-  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, procedure.get(),
-                        &report_aggregate);
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
 
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
@@ -447,7 +447,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   for (int i = 0; i < 7; i++) {
     time_info.day_index = kDayIndex + i;
     lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-        procedure->GenerateObservations(time_info, &report_aggregate);
+        procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
     std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -478,7 +478,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     }
 
     // Check that obsolete aggregates get cleaned up.
-    procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+    procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
     // No data for days beyond the 7-day window.
     EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 6));
     // Days in the 7-day window that had events continue to contain data until the last day when it
@@ -506,7 +506,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   // After 7 days the observation is no longer generated.
   time_info.day_index = kDayIndex + 7;
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
   EXPECT_EQ(observations.size(), 0u);
@@ -571,16 +571,16 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
       {2, kTestStrings2},
       {5, kTestStrings3},
   };
-  AddStringEventsForDay(kDayIndexDay1, events_to_strings_day_1, system_profile_hash,
-                        procedure.get(), &report_aggregate);
+  AddStringEventsForDay(kDayIndexDay1, events_to_strings_day_1, system_profile_hash, *procedure,
+                        report_aggregate);
 
   const uint32_t kDayIndexDay2 = kDayIndexDay1 + 1;
   const std::map<uint32_t, std::vector<std::string>> events_to_strings_day_2 = {
       {2, kTestStrings4},
       {7, kTestStrings5},
   };
-  AddStringEventsForDay(kDayIndexDay2, events_to_strings_day_2, system_profile_hash,
-                        procedure.get(), &report_aggregate);
+  AddStringEventsForDay(kDayIndexDay2, events_to_strings_day_2, system_profile_hash, *procedure,
+                        report_aggregate);
 
   // This a vector string hashes that is a combination of hashes across 2 days for a single event
   // vector.
@@ -605,7 +605,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   util::TimeInfo time_info;
   time_info.day_index = kDayIndexDay2;
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -653,11 +653,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   }
 
   // Commit observation
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
 
   // After 7 days the observation is no longer generated.
   time_info.day_index = kDayIndexDay2 + 7;
-  observations_or = procedure->GenerateObservations(time_info, &report_aggregate);
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   observations = observations_or.ConsumeValueOrDie();
   EXPECT_EQ(observations.size(), 0u);
@@ -702,8 +702,8 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
       {kTestStrings1, kTestHashes1},
       {kTestStrings2, kTestHashes2},
   };
-  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, procedure.get(),
-                        &report_aggregate);
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
 
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
@@ -714,7 +714,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   for (int i = 0; i < 7; i++) {
     time_info.day_index = kDayIndex + i;
     lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-        procedure->GenerateObservations(time_info, &report_aggregate);
+        procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
     std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -746,7 +746,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
 
     // Check that aggregates get marked as sent and don't get cleaned up while they are still needed
     // that day.
-    procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+    procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
     // No data for days beyond the 7-day window.
     EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(time_info.day_index - 7));
     // Days in the 7-day window that had events continue to contain data.
@@ -766,7 +766,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     }
 
     // Check that calling observation generation again for the same day generates no observation.
-    observations_or = procedure->GenerateObservations(time_info, &report_aggregate);
+    observations_or = procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
     observations = observations_or.ConsumeValueOrDie();
     ASSERT_EQ(observations.size(), 1u);
@@ -777,7 +777,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   // After 7 days the observation is no longer generated.
   time_info.day_index = kDayIndex + 7;
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
   EXPECT_EQ(observations.size(), 0u);
@@ -821,8 +821,8 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, RejectExcessStrings) {
   ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(),
             events_to_strings.size());
 
-  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, procedure.get(),
-                        &report_aggregate);
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
 
   EXPECT_LT(string_buffer_max, kTestStrings.size());
   EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_size(),
@@ -880,15 +880,15 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   const std::map<uint32_t, std::vector<std::string>> events_to_strings_day_1 = {
       {0, kTestStrings1},
   };
-  AddStringEventsForDay(kDayIndexDay1, events_to_strings_day_1, system_profile_hash,
-                        procedure.get(), &report_aggregate);
+  AddStringEventsForDay(kDayIndexDay1, events_to_strings_day_1, system_profile_hash, *procedure,
+                        report_aggregate);
 
   const uint32_t kDayIndexDay2 = kDayIndexDay1 + 1;
   const std::map<uint32_t, std::vector<std::string>> events_to_strings_day_2 = {
       {3, kTestStrings2},
   };
-  AddStringEventsForDay(kDayIndexDay2, events_to_strings_day_2, system_profile_hash,
-                        procedure.get(), &report_aggregate);
+  AddStringEventsForDay(kDayIndexDay2, events_to_strings_day_2, system_profile_hash, *procedure,
+                        report_aggregate);
 
   const std::map<uint32_t, std::vector<std::string>> events_to_hashes = {
       {0, kTestHashes1},
@@ -907,7 +907,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   time_info.day_index = kDayIndexDay2;
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -940,11 +940,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
     ASSERT_THAT(actualHashes, IsSubsetOf(test_hashes));
   }
 
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
 
   // Check that generating an observation again for the same day will result in no observation, even
   // though a string has not been observed due to the string buffer max being reached.
-  observations_or = procedure->GenerateObservations(time_info, &report_aggregate);
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   observations = observations_or.ConsumeValueOrDie();
 

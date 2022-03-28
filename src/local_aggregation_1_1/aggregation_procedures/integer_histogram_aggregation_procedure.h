@@ -18,10 +18,10 @@ class IntegerHistogramAggregationProcedure : public HourlyAggregationProcedure {
   explicit IntegerHistogramAggregationProcedure(const MetricDefinition &metric,
                                                 const ReportDefinition &report);
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket * /*bucket*/) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket & /*bucket*/) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(

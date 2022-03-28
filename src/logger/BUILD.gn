@@ -32,6 +32,7 @@ source_set("event_record") {
   ]
   public_deps = [
     ":project_context",
+    "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/registry:cobalt_registry_proto",
   ]

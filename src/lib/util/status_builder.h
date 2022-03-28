@@ -239,6 +239,7 @@ class ContextFormatter<MetricDefinition> {
 PB_ENUM_FORMATTER(MetricDefinition::MetricType);
 PB_ENUM_FORMATTER(ReportDefinition::OnDeviceAggregationType);
 PB_ENUM_FORMATTER(ReportDefinition::ReportType);
+PB_ENUM_FORMATTER(SystemProfileSelectionPolicy);
 
 #undef PB_ENUM_FORMATTER
 

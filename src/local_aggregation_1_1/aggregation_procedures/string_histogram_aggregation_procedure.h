@@ -18,10 +18,10 @@ class StringHistogramAggregationProcedure : public HourlyAggregationProcedure {
       : HourlyAggregationProcedure(metric, report),
         string_buffer_max_(metric.string_buffer_max()) {}
 
-  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData *aggregate_data,
-                           AggregationPeriodBucket *bucket) override;
+  void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
+                           AggregationPeriodBucket &bucket) override;
 
-  void MergeAggregateData(AggregateData *merged_aggregate_data,
+  void MergeAggregateData(AggregateData &merged_aggregate_data,
                           const AggregateData &aggregate_data) override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateHourlyObservation(

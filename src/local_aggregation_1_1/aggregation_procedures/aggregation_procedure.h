@@ -31,8 +31,13 @@ namespace cobalt::local_aggregation {
 // generating observations, all AggregateDataToGenerate and all the aggregate_data they contain must
 // be for the same system profile.
 struct AggregateDataToGenerate {
-  std::vector<EventCodesAggregateData *> aggregate_data;
+  std::vector<std::reference_wrapper<EventCodesAggregateData>> aggregate_data;
   const google::protobuf::RepeatedPtrField<std::string> &string_hashes;
+
+  // Make the struct move only
+  AggregateDataToGenerate(AggregateDataToGenerate const &) = delete;
+  AggregateDataToGenerate &operator=(AggregateDataToGenerate const &) = delete;
+  AggregateDataToGenerate(AggregateDataToGenerate &&) = default;
 };
 
 // A container for the observation, with the hash of the system profile that it is for.
@@ -77,7 +82,7 @@ class AggregationProcedure {
   // |aggregate|: A mutable ReportAggregate object.
   // |system_profile_hash|: The hash of the filtered system profile this event is for.
   // |system_time|: The system time that the event occurred at.
-  void UpdateAggregate(const logger::EventRecord &event_record, ReportAggregate *aggregate,
+  void UpdateAggregate(const logger::EventRecord &event_record, ReportAggregate &aggregate,
                        uint64_t system_profile_hash,
                        std::chrono::system_clock::time_point system_time);
 
@@ -87,7 +92,7 @@ class AggregationProcedure {
   // |merged_aggregate|. Both system profile aggregates must be included in the same
   // AggregationPeriodBucket. Each procedure's implementation of MergeAggregateData does the work of
   // merging the AggregateData in each bucket.
-  void MergeSystemProfileAggregates(SystemProfileAggregate *merged_aggregate,
+  void MergeSystemProfileAggregates(SystemProfileAggregate &merged_aggregate,
                                     const SystemProfileAggregate &aggregate);
 
   // GenerateObservations is the public interface for generating observations. It handles
@@ -101,7 +106,7 @@ class AggregationProcedure {
   // and the system profile hash to use when generating their ObservationMetadata.
   //
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> GenerateObservations(
-      const util::TimeInfo &time_info, ReportAggregate *aggregate);
+      const util::TimeInfo &time_info, ReportAggregate &aggregate);
 
   [[nodiscard]] virtual std::string DebugString() const = 0;
 
@@ -132,7 +137,7 @@ class AggregationProcedure {
   // observations, they should be deleted. If an hour_id or a day_index is passed to this function,
   // an earlier hour_id or day_index will never be passed and the data associated with that can be
   // deleted.
-  virtual void ObservationsCommitted(ReportAggregate *aggregate, util::TimeInfo time_info,
+  virtual void ObservationsCommitted(ReportAggregate &aggregate, util::TimeInfo time_info,
                                      uint64_t system_profile_hash) const;
 
  protected:
@@ -144,15 +149,15 @@ class AggregationProcedure {
   // |aggregate_data|: A mutable AggregateData object.
   // |bucket|: A mutable AggregationPeriodBucket object containing |aggregate_data|.
   virtual void UpdateAggregateData(const logger::EventRecord &event_record,
-                                   AggregateData *aggregate_data,
-                                   AggregationPeriodBucket *bucket) = 0;
+                                   AggregateData &aggregate_data,
+                                   AggregationPeriodBucket &bucket) = 0;
 
   // Merge two instances of the aggregate data for this procedure.
   //
   // The data from |aggregate_data| is merged into the data in |merged_aggregate_data|. Both
   // AggregateData objects must be part of the same AggregationPeriodBucket for the fields on the
   // bucket to be preserved accurately.
-  virtual void MergeAggregateData(AggregateData *merged_aggregate_data,
+  virtual void MergeAggregateData(AggregateData &merged_aggregate_data,
                                   const AggregateData &aggregate_data) = 0;
 
   // GenerateSingleObservation generates an observation for the given report at the given time.
@@ -181,7 +186,7 @@ class AggregationProcedure {
   // The return value is a map from the system_profile_hash, to the data to use to generate the
   // observation for that system profile.
   std::map<uint64_t, std::vector<AggregateDataToGenerate>> GetAggregateDataToGenerate(
-      const util::TimeInfo &time_info, ReportAggregate *aggregate) const;
+      const util::TimeInfo &time_info, ReportAggregate &aggregate) const;
 
   // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
   // for |aggregates|. The |buckets| should be ordered from earliest to latest aggregation period.
@@ -196,27 +201,28 @@ class AggregationProcedure {
   // Returns a mutable reference to the AggregationPeriodBucket associated with the given time
   // specifier.
   //
-  // |time|: Either a day_index (for daily metrics) or an hour_id (for hourly metrics)
+  // |time|: util::TimeInfo to fetch the bucket for.
   // |aggregate|: A mutable reference to a ReportAggregate object.
-  AggregationPeriodBucket *GetAggregationPeriodBucket(uint32_t time,
-                                                      ReportAggregate *aggregate) const;
+  AggregationPeriodBucket &GetAggregationPeriodBucket(const util::TimeInfo &time,
+                                                      ReportAggregate &aggregate) const;
 
   // Returns a pointer to the AggregateData of |bucket| that |event_record| should be added to,
   // if |bucket| has capacity for the event vector of |event_record|. In addition, adds
   // the event vector of |event_record| to |bucket|'s event_vectors buffer if it has capacity and
-  // the event vector is not yet present. Returns a null pointer if |bucket| does not have
+  // the event vector is not yet present. Returns a non-OK status if |bucket| does not have
   // capacity.
-  AggregateData *GetAggregateData(const logger::EventRecord &event_record,
-                                  AggregationPeriodBucket *bucket, uint64_t system_profile_hash,
-                                  std::chrono::system_clock::time_point system_time) const;
+  lib::statusor::StatusOr<std::reference_wrapper<AggregateData>> GetAggregateData(
+      const logger::EventRecord &event_record, AggregationPeriodBucket &bucket,
+      uint64_t system_profile_hash, std::chrono::system_clock::time_point system_time) const;
 
   // Returns a pointer to the AggregateData of |system_profile_aggregate| that data for
   // |event_codes| should be added to, if |system_profile_aggregate| has capacity for the event
   // vector of |event_codes|. If it is not present, adds the event vector of |event_codes| to
-  // |system_profile_aggregate|'s event_vectors buffer, if it has capacity. Returns a null pointer
+  // |system_profile_aggregate|'s event_vectors buffer, if it has capacity. Returns a non-OK status
   // if |system_profile_aggregate| does not have capacity for new event codes.
-  AggregateData *GetAggregateData(SystemProfileAggregate *system_profile_aggregate,
-                                  google::protobuf::RepeatedField<uint32_t> event_codes) const;
+  lib::statusor::StatusOr<std::reference_wrapper<AggregateData>> GetAggregateData(
+      SystemProfileAggregate &system_profile_aggregate,
+      google::protobuf::RepeatedField<uint32_t> event_codes) const;
 
   // Returns the starting TimeInfo to use aggregate data from for this report, when processing the
   // current_time_info.
@@ -236,12 +242,12 @@ class UnimplementedAggregationProcedure : public AggregationProcedure {
   ~UnimplementedAggregationProcedure() override = default;
 
   void UpdateAggregateData(const logger::EventRecord & /* event_record */,
-                           AggregateData * /*aggregate_data*/,
-                           AggregationPeriodBucket * /* bucket */) override {
+                           AggregateData & /*aggregate_data*/,
+                           AggregationPeriodBucket & /* bucket */) override {
     LOG(ERROR) << "UpdateAggregateData is UNIMPLEMENTED for " << DebugString();
   }
 
-  void MergeAggregateData(AggregateData * /*merged_aggregate_data*/,
+  void MergeAggregateData(AggregateData & /*merged_aggregate_data*/,
                           const AggregateData & /*aggregate_data*/) override {
     LOG(ERROR) << "MergeAggregateData is UNIMPLEMENTED for " << DebugString();
   }

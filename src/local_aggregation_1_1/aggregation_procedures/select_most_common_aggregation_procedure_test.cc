@@ -43,8 +43,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, UpdateAggregate1DayReport) {
   ASSERT_GE(report.event_vector_buffer_max(), kNumEventCodes);
 
   ReportAggregate aggregate;
-  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, system_profile_hash, procedure.get(),
-                            &aggregate);
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, system_profile_hash, *procedure, aggregate);
 
   ASSERT_EQ(aggregate.daily().by_day_index().count(kDayIndex), 1u);
   ASSERT_EQ(aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(), 1u);
@@ -66,7 +65,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataBothSet) {
   std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
       GetProcedure(kOccurrenceMetricMetricId,
                    kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.count(), 221);
 }
@@ -78,7 +77,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataNeitherSet) {
   std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
       GetProcedure(kOccurrenceMetricMetricId,
                    kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.count(), 0);
 }
@@ -91,7 +90,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataFromSet) {
   std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
       GetProcedure(kOccurrenceMetricMetricId,
                    kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.count(), 100);
 }
@@ -104,7 +103,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, MergeAggregateDataToSet) {
   std::unique_ptr<SelectMostCommonAggregationProcedure> procedure =
       GetProcedure(kOccurrenceMetricMetricId,
                    kOccurrenceMetricUniqueDeviceCountsSelectMostCommonReport1DayReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.count(), 121);
 }
@@ -121,7 +120,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNo
   ReportAggregate report_aggregate;
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -144,11 +143,11 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   ReportAggregate report_aggregate;
   // Log |event_code| OccurrenceEvents, each with a count of 1, for each |event_code| in the range
   // [1, kNumEventCodes]. The most common event code will be |kNumEventCodes|.
-  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, system_profile_hash, procedure.get(),
-                            &report_aggregate);
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex, system_profile_hash, *procedure,
+                            report_aggregate);
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -163,7 +162,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   EXPECT_EQ(integer_obs.values(0).value(), 1);
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex), 0u);
 }
 
@@ -184,18 +183,18 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
   const uint32_t kMostCommonEventCode = 1;
   // Log |event_code| OccurrenceEvents, each with a count of 1, for each |event_code| in the
   // range [1, kNumEventCodes].
-  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex - 1, system_profile_hash, procedure.get(),
-                            &report_aggregate);
+  AddOccurrenceEventsForDay(kNumEventCodes, kDayIndex - 1, system_profile_hash, *procedure,
+                            report_aggregate);
   // For another day in the aggregation period, log |kNumEventCodes| + 1 OccurrenceEvents, each with
   // a count of 1, for event code |kMostCommonEventCode|. The most common event code over the
   // aggregation period is now |kMostCommonEventCode|.
   for (int i = 0; i < kNumEventCodes + 1; ++i) {
-    AddOccurrenceEventsForDay(kMostCommonEventCode, kDayIndex, system_profile_hash, procedure.get(),
-                              &report_aggregate);
+    AddOccurrenceEventsForDay(kMostCommonEventCode, kDayIndex, system_profile_hash, *procedure,
+                              report_aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(time_info, &report_aggregate);
+      procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -210,7 +209,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
   EXPECT_EQ(integer_obs.values(0).value(), 1);
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, time_info, system_profile_hash);
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
   // Days in the 7-day window that had events continue to contain data.
   ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
   ASSERT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(),

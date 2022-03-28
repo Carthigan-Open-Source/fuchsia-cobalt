@@ -34,20 +34,20 @@ class NumericStatAggregationProcedureTest
                      int64_t /* expected value */>> {
  public:
   void LogIntegerSequence(const std::vector<int64_t> &values, util::TimeInfo time_info,
-                          uint64_t system_profile_hash, AggregationProcedure *procedure,
-                          ReportAggregate *aggregate) {
+                          uint64_t system_profile_hash, AggregationProcedure &procedure,
+                          ReportAggregate &aggregate) {
     std::unique_ptr<logger::EventRecord> record = MakeEventRecord(time_info);
     IntegerEvent *event = record->event()->mutable_integer_event();
     for (int64_t value : values) {
       event->set_value(value);
-      procedure->UpdateAggregate(
+      procedure.UpdateAggregate(
           *record, aggregate, system_profile_hash,
           util::FromUnixSeconds(util::HourIdToUnixSeconds(time_info.hour_id)));
     }
     event->add_event_code(1);
     for (int64_t value : values) {
       event->set_value(value);
-      procedure->UpdateAggregate(
+      procedure.UpdateAggregate(
           *record, aggregate, system_profile_hash,
           util::FromUnixSeconds(util::HourIdToUnixSeconds(time_info.hour_id)));
     }
@@ -130,26 +130,26 @@ std::string TestName(
   return name;
 }
 
-void CheckDebugString(int64_t daily_report_type, AggregationProcedure *procedure) {
+void CheckDebugString(int64_t daily_report_type, const AggregationProcedure &procedure) {
   switch (daily_report_type) {
     case kIntegerMetricUniqueDeviceNumericStatsReport7DaySumReportIndex:
-      ASSERT_EQ(procedure->DebugString(), "SUM_NUMERIC_STAT");
+      ASSERT_EQ(procedure.DebugString(), "SUM_NUMERIC_STAT");
       break;
     case kIntegerMetricUniqueDeviceNumericStatsReport7DayMinReportIndex:
-      ASSERT_EQ(procedure->DebugString(), "MIN_NUMERIC_STAT");
+      ASSERT_EQ(procedure.DebugString(), "MIN_NUMERIC_STAT");
       break;
     case kIntegerMetricUniqueDeviceNumericStatsReport7DayMaxReportIndex:
-      ASSERT_EQ(procedure->DebugString(), "MAX_NUMERIC_STAT");
+      ASSERT_EQ(procedure.DebugString(), "MAX_NUMERIC_STAT");
       break;
     case kIntegerMetricUniqueDeviceNumericStatsReport7DayMeanReportIndex:
-      ASSERT_EQ(procedure->DebugString(), "MEAN_NUMERIC_STAT");
+      ASSERT_EQ(procedure.DebugString(), "MEAN_NUMERIC_STAT");
       break;
     case kIntegerMetricUniqueDeviceNumericStatsReport7DayMedianReportIndex:
-      ASSERT_EQ(procedure->DebugString(), "MEDIAN_NUMERIC_STAT");
+      ASSERT_EQ(procedure.DebugString(), "MEDIAN_NUMERIC_STAT");
       break;
     case kIntegerMetricUniqueDeviceNumericStatsReport7Day75thPercentileReportIndex:
     case kIntegerMetricUniqueDeviceNumericStatsReport7Day99thPercentileReportIndex:
-      ASSERT_EQ(procedure->DebugString(), "PERCENTILE_N_NUMERIC_STAT");
+      ASSERT_EQ(procedure.DebugString(), "PERCENTILE_N_NUMERIC_STAT");
       break;
   }
 }
@@ -162,7 +162,7 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
   uint32_t metric_id = kIntegerMetricMetricId;
   std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, daily_report_type);
 
-  CheckDebugString(daily_report_type, procedure.get());
+  CheckDebugString(daily_report_type, *procedure);
 
   ReportAggregate report_aggregate;
   const uint32_t kDayIndex = 7;
@@ -177,12 +177,12 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
     } else {
       window.assign(integer_sequence.begin() + (window_size * day), integer_sequence.end());
     }
-    LogIntegerSequence(window, TimeInfo::FromDayIndex(day + 1), system_profile_hash,
-                       procedure.get(), &report_aggregate);
+    LogIntegerSequence(window, TimeInfo::FromDayIndex(day + 1), system_profile_hash, *procedure,
+                       report_aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(util::TimeInfo::FromDayIndex(kDayIndex), &report_aggregate);
+      procedure->GenerateObservations(util::TimeInfo::FromDayIndex(kDayIndex), report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -197,7 +197,7 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
   ASSERT_EQ(integer_obs.values(1).value(), expected_value);
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromDayIndex(kDayIndex),
+  procedure->ObservationsCommitted(report_aggregate, util::TimeInfo::FromDayIndex(kDayIndex),
                                    system_profile_hash);
   EXPECT_EQ(report_aggregate.daily().by_day_index().count(kDayIndex - 6), 0u);
 }
@@ -208,7 +208,7 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
   uint32_t metric_id = kIntegerMetricMetricId;
   std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, hourly_report_type);
 
-  CheckDebugString(daily_report_type, procedure.get());
+  CheckDebugString(daily_report_type, *procedure);
 
   ReportAggregate report_aggregate;
   const uint32_t kHourId = 20;
@@ -216,11 +216,11 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
 
   for (uint32_t hour = 0; hour <= kHourId; hour += 2) {
     LogIntegerSequence(integer_sequence, TimeInfo::FromHourId(hour), system_profile_hash,
-                       procedure.get(), &report_aggregate);
+                       *procedure, report_aggregate);
   }
 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
-      procedure->GenerateObservations(util::TimeInfo::FromHourId(kHourId), &report_aggregate);
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kHourId), report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
   std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
 
@@ -235,7 +235,7 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
   ASSERT_EQ(integer_obs.values(1).value(), expected_value);
 
   // Check that obsolete aggregates get cleaned up.
-  procedure->ObservationsCommitted(&report_aggregate, util::TimeInfo::FromHourId(kHourId),
+  procedure->ObservationsCommitted(report_aggregate, util::TimeInfo::FromHourId(kHourId),
                                    system_profile_hash);
   EXPECT_EQ(report_aggregate.hourly().by_hour_id().count(kHourId), 0u);
 }
@@ -304,7 +304,7 @@ TEST_F(SumNumericStatAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<SumNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsSumReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_value(), 300);
 }
@@ -315,7 +315,7 @@ TEST_F(SumNumericStatAggregationProcedureTest, MergeAggregateDataNeitherSet) {
 
   std::unique_ptr<SumNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsSumReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_value(), 0);
 }
@@ -327,7 +327,7 @@ TEST_F(SumNumericStatAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<SumNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsSumReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_value(), 200);
 }
@@ -339,7 +339,7 @@ TEST_F(SumNumericStatAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<SumNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsSumReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.integer_value(), 100);
 }
@@ -361,7 +361,7 @@ TEST_F(MinNumericStatAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<MinNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMinReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_TRUE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), -15);
@@ -373,7 +373,7 @@ TEST_F(MinNumericStatAggregationProcedureTest, MergeAggregateDataNeitherSet) {
 
   std::unique_ptr<MinNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMinReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_FALSE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), 0);
@@ -386,7 +386,7 @@ TEST_F(MinNumericStatAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<MinNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMinReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_TRUE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), -15);
@@ -399,7 +399,7 @@ TEST_F(MinNumericStatAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<MinNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMinReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_TRUE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), 100);
@@ -422,7 +422,7 @@ TEST_F(MaxNumericStatAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<MaxNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMaxReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_TRUE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), 100);
@@ -434,7 +434,7 @@ TEST_F(MaxNumericStatAggregationProcedureTest, MergeAggregateDataNeitherSet) {
 
   std::unique_ptr<MaxNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMaxReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_FALSE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), 0);
@@ -447,7 +447,7 @@ TEST_F(MaxNumericStatAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<MaxNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMaxReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_TRUE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), -15);
@@ -460,7 +460,7 @@ TEST_F(MaxNumericStatAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<MaxNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMaxReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_TRUE(merged_data.has_integer_value());
   EXPECT_EQ(merged_data.integer_value(), 100);
@@ -485,7 +485,7 @@ TEST_F(MeanNumericStatAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<MeanNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMeanReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.sum_and_count().count(), 30);
   EXPECT_EQ(merged_data.sum_and_count().sum(), 300);
@@ -497,7 +497,7 @@ TEST_F(MeanNumericStatAggregationProcedureTest, MergeAggregateDataNeitherSet) {
 
   std::unique_ptr<MeanNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMeanReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.sum_and_count().count(), 0);
   EXPECT_EQ(merged_data.sum_and_count().sum(), 0);
@@ -511,7 +511,7 @@ TEST_F(MeanNumericStatAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<MeanNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMeanReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.sum_and_count().count(), 10);
   EXPECT_EQ(merged_data.sum_and_count().sum(), 200);
@@ -525,7 +525,7 @@ TEST_F(MeanNumericStatAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<MeanNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMeanReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.sum_and_count().count(), 20);
   EXPECT_EQ(merged_data.sum_and_count().sum(), 100);
@@ -550,7 +550,7 @@ TEST_F(MedianNumericStatAggregationProcedureTest, MergeAggregateDataBothSet) {
 
   std::unique_ptr<MedianNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMedianReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(-15, 10, 100, 150));
 }
@@ -561,7 +561,7 @@ TEST_F(MedianNumericStatAggregationProcedureTest, MergeAggregateDataNeitherSet) 
 
   std::unique_ptr<MedianNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMedianReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), IsEmpty());
 }
@@ -574,7 +574,7 @@ TEST_F(MedianNumericStatAggregationProcedureTest, MergeAggregateDataFromSet) {
 
   std::unique_ptr<MedianNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMedianReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(-15, 150));
 }
@@ -587,7 +587,7 @@ TEST_F(MedianNumericStatAggregationProcedureTest, MergeAggregateDataToSet) {
 
   std::unique_ptr<MedianNumericStatAggregationProcedure> procedure =
       GetProcedure(kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStatsMedianReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(10, 100));
 }
@@ -611,7 +611,7 @@ TEST_F(PercentileNNumericStatAggregationProcedureTest, MergeAggregateDataBothSet
 
   std::unique_ptr<PercentileNNumericStatAggregationProcedure> procedure = GetProcedure(
       kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStats99thPercentileReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(-15, 10, 100, 150));
 }
@@ -622,7 +622,7 @@ TEST_F(PercentileNNumericStatAggregationProcedureTest, MergeAggregateDataNeither
 
   std::unique_ptr<PercentileNNumericStatAggregationProcedure> procedure = GetProcedure(
       kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStats99thPercentileReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), IsEmpty());
 }
@@ -635,7 +635,7 @@ TEST_F(PercentileNNumericStatAggregationProcedureTest, MergeAggregateDataFromSet
 
   std::unique_ptr<PercentileNNumericStatAggregationProcedure> procedure = GetProcedure(
       kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStats99thPercentileReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(-15, 150));
 }
@@ -648,7 +648,7 @@ TEST_F(PercentileNNumericStatAggregationProcedureTest, MergeAggregateDataToSet) 
 
   std::unique_ptr<PercentileNNumericStatAggregationProcedure> procedure = GetProcedure(
       kIntegerMetricMetricId, kIntegerMetricHourlyValueNumericStats99thPercentileReportIndex);
-  procedure->MergeAggregateData(&merged_data, data);
+  procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(10, 100));
 }

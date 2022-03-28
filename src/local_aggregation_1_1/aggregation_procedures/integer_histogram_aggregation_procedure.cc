@@ -25,14 +25,14 @@ IntegerHistogramAggregationProcedure::IntegerHistogramAggregationProcedure(
           (metric.has_int_buckets()) ? metric.int_buckets() : report.int_buckets())) {}
 
 void IntegerHistogramAggregationProcedure::UpdateAggregateData(
-    const logger::EventRecord &event_record, AggregateData *aggregate_data,
-    AggregationPeriodBucket * /*bucket*/) {
+    const logger::EventRecord &event_record, AggregateData &aggregate_data,
+    AggregationPeriodBucket & /*bucket*/) {
   switch (metric_type()) {
     case MetricDefinition::INTEGER: {
       const IntegerEvent &int_event = event_record.event()->integer_event();
 
       ::google::protobuf::Map<uint32_t, int64_t> *histogram =
-          aggregate_data->mutable_integer_histogram()->mutable_histogram();
+          aggregate_data.mutable_integer_histogram()->mutable_histogram();
       uint32_t index = integer_buckets_->BucketIndex(int_event.value());
 
       (*histogram)[index] += 1;
@@ -42,7 +42,7 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
           event_record.event()->integer_histogram_event();
 
       ::google::protobuf::Map<uint32_t, int64_t> *histogram =
-          aggregate_data->mutable_integer_histogram()->mutable_histogram();
+          aggregate_data.mutable_integer_histogram()->mutable_histogram();
       for (const HistogramBucket &bucket : int_histogram_event.buckets()) {
         (*histogram)[bucket.index()] += static_cast<int64_t>(bucket.count());
       }
@@ -53,10 +53,10 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
   }
 }
 
-void IntegerHistogramAggregationProcedure::MergeAggregateData(AggregateData *merged_aggregate_data,
+void IntegerHistogramAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                               const AggregateData &aggregate_data) {
   for (const auto &[index, count] : aggregate_data.integer_histogram().histogram()) {
-    (*merged_aggregate_data->mutable_integer_histogram()->mutable_histogram())[index] += count;
+    (*merged_aggregate_data.mutable_integer_histogram()->mutable_histogram())[index] += count;
   }
 }
 
@@ -66,13 +66,13 @@ IntegerHistogramAggregationProcedure::GenerateHourlyObservation(
   std::vector<std::tuple<std::vector<uint32_t>, std::vector<std::tuple<uint32_t, int64_t>>>> data;
   data.reserve(bucket.aggregate_data.size());
 
-  for (const EventCodesAggregateData *aggregate_data : bucket.aggregate_data) {
+  for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
     std::vector<std::tuple<uint32_t, int64_t>> histogram;
-    for (const auto &[key, value] : aggregate_data->data().integer_histogram().histogram()) {
+    for (const auto &[key, value] : aggregate_data.data().integer_histogram().histogram()) {
       histogram.emplace_back(std::make_tuple(key, value));
     }
-    std::vector<uint32_t> event_codes(aggregate_data->event_codes().begin(),
-                                      aggregate_data->event_codes().end());
+    std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
+                                      aggregate_data.event_codes().end());
     data.emplace_back(std::make_tuple(event_codes, histogram));
   }
 
