@@ -98,7 +98,7 @@ TEST(SystemDataTest, SetRealmTest) {
 TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {
   SystemData system_data("test_product", "", ReleaseStage::DEBUG, "test_version");
   logger::testing::FakeLogger logger;
-  logger::InternalMetricsImpl internal_metrics(&logger, nullptr);
+  logger::InternalMetricsImpl internal_metrics(logger, nullptr);
   system_data.ResetInternalMetrics(&internal_metrics);
 
   EXPECT_EQ(system_data.channel(), "<unset>");

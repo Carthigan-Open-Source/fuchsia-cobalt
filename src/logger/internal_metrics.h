@@ -140,12 +140,11 @@ class NoOpInternalMetrics : public InternalMetrics {
   ~NoOpInternalMetrics() override = default;
 };
 
-// InternalMetricsImpl is the actual implementation of InternalMetrics. It is a
-// wrapper around the (non nullptr) LoggerInterface* that was provided to the
-// Logger constructor.
+// InternalMetricsImpl is the actual implementation of InternalMetrics. It is a wrapper around the
+// LoggerInterface that was provided to the Logger constructor.
 class InternalMetricsImpl : public InternalMetrics {
  public:
-  InternalMetricsImpl(LoggerInterface* logger, DiagnosticsInterface* diagnostics);
+  InternalMetricsImpl(LoggerInterface& logger, DiagnosticsInterface* diagnostics);
 
   void LoggerCalled(PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
                     const Project& project) override;
@@ -181,7 +180,7 @@ class InternalMetricsImpl : public InternalMetrics {
     std::vector<std::function<void()>> queued_lambdas;
   };
   util::ProtectedFields<Protected> fields_;
-  LoggerInterface* logger_;            // not owned
+  LoggerInterface& logger_;            // not owned
   DiagnosticsInterface* diagnostics_;  // not owned
 };
 

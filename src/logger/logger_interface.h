@@ -23,6 +23,11 @@ namespace cobalt::logger {
 // be mocked out in tests.
 class LoggerInterface {
  public:
+  // LoggerInterface should be move-only
+  LoggerInterface(LoggerInterface const&) = delete;
+  LoggerInterface& operator=(LoggerInterface const&) = delete;
+  explicit LoggerInterface() = default;
+
   virtual ~LoggerInterface() = default;
 
   // Old Logger Log* methods used in Cobalt 1.0.
