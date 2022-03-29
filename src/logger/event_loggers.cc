@@ -33,7 +33,7 @@ constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder& encoder,
-    EventAggregator* event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
+    EventAggregator& event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
     const ObservationWriter* observation_writer,
     const system_data::SystemDataInterface* system_data,
     util::CivilTimeConverterInterface* civil_time_converter) {
@@ -566,7 +566,7 @@ Status EventOccurredEventLogger::MaybeUpdateLocalAggregation(const ReportDefinit
                                                              const EventRecord& event_record) {
   switch (report.report_type()) {
     case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-      return event_aggregator()->AddUniqueActivesEvent(report.id(), event_record);
+      return event_aggregator().AddUniqueActivesEvent(report.id(), event_record);
     }
     default:
       return Status::OkStatus();
@@ -620,7 +620,7 @@ Status EventCountEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator()->AddEventCountEvent(report.id(), event_record);
+      return event_aggregator().AddEventCountEvent(report.id(), event_record);
     }
     default:
       return Status::OkStatus();
@@ -688,7 +688,7 @@ Status ElapsedTimeEventLogger::MaybeUpdateLocalAggregation(const ReportDefinitio
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator()->AddElapsedTimeEvent(report.id(), event_record);
+      return event_aggregator().AddElapsedTimeEvent(report.id(), event_record);
     }
     default:
       return Status::OkStatus();
@@ -724,7 +724,7 @@ Status FrameRateEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition&
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator()->AddFrameRateEvent(report.id(), event_record);
+      return event_aggregator().AddFrameRateEvent(report.id(), event_record);
     }
     default:
       return Status::OkStatus();
@@ -759,7 +759,7 @@ Status MemoryUsageEventLogger::MaybeUpdateLocalAggregation(const ReportDefinitio
   switch (report.report_type()) {
     case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
     case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator()->AddMemoryUsageEvent(report.id(), event_record);
+      return event_aggregator().AddMemoryUsageEvent(report.id(), event_record);
     }
     default:
       return Status::OkStatus();

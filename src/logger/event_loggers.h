@@ -33,7 +33,7 @@ using ::google::protobuf::RepeatedField;
 // of EventLogger for each of several Metric types.
 class EventLogger {
  public:
-  EventLogger(const Encoder& encoder, local_aggregation::EventAggregator* event_aggregator,
+  EventLogger(const Encoder& encoder, local_aggregation::EventAggregator& event_aggregator,
               local_aggregation::LocalAggregation* local_aggregation,
               const ObservationWriter* observation_writer,
               const system_data::SystemDataInterface* system_data,
@@ -54,7 +54,7 @@ class EventLogger {
   // The remaining parameters are passed to the EventLogger constructor.
   static std::unique_ptr<EventLogger> Create(
       MetricDefinition::MetricType metric_type, const Encoder& encoder,
-      local_aggregation::EventAggregator* event_aggregator,
+      local_aggregation::EventAggregator& event_aggregator,
       local_aggregation::LocalAggregation* local_aggregation,
       const ObservationWriter* observation_writer,
       const system_data::SystemDataInterface* system_data,
@@ -73,7 +73,7 @@ class EventLogger {
 
  protected:
   const Encoder& encoder() { return encoder_; }
-  local_aggregation::EventAggregator* event_aggregator() { return event_aggregator_; }
+  local_aggregation::EventAggregator& event_aggregator() { return event_aggregator_; }
   local_aggregation::LocalAggregation* local_aggregation() { return local_aggregation_; }
 
   static Encoder::Result BadReportType(const std::string& full_metric_name,
@@ -152,7 +152,7 @@ class EventLogger {
   static void TraceLogSuccess(const EventRecord& event_record, const std::string& trace);
 
   const Encoder& encoder_;
-  local_aggregation::EventAggregator* event_aggregator_;
+  local_aggregation::EventAggregator& event_aggregator_;
   local_aggregation::LocalAggregation* local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;

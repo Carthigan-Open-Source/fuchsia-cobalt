@@ -13,6 +13,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/lib/util/consistent_proto_store.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/local_aggregation/aggregate_store.h"
 #include "src/local_aggregation/event_aggregator.h"
@@ -81,7 +82,7 @@ class EventAggregatorManager {
   void Reset();
 
   // Returns a pointer to an EventAggregator to be used for logging.
-  EventAggregator* GetEventAggregator() { return event_aggregator_.get(); }
+  EventAggregator& GetEventAggregator() { return event_aggregator_; }
 
   // Checks that the worker thread is shut down, and if so, triggers an out of schedule
   // AggregateStore::GenerateObservations() and returns its result. Returns kOther if the
@@ -97,15 +98,15 @@ class EventAggregatorManager {
   // only useful in testing to verify that the worker thread is not running too frequently.
   uint64_t num_runs() const { return num_runs_; }
 
-  void Disable(bool is_disabled) { aggregate_store_->Disable(is_disabled); }
+  void Disable(bool is_disabled) { aggregate_store_.Disable(is_disabled); }
   void DeleteData() {
-    aggregate_store_->DeleteData();
+    aggregate_store_.DeleteData();
     TriggerBackups();
   }
 
   void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {
     internal_metrics_ = internal_metrics;
-    aggregate_store_->ResetInternalMetrics(internal_metrics_);
+    aggregate_store_.ResetInternalMetrics(internal_metrics_);
   }
 
  private:
@@ -172,12 +173,12 @@ class EventAggregatorManager {
 
   std::chrono::steady_clock::time_point next_generate_obs_;
   std::chrono::steady_clock::time_point next_gc_;
-  std::unique_ptr<util::SteadyClockInterface> steady_clock_;
+  util::PinnedUniquePtr<util::SteadyClockInterface> steady_clock_;
 
-  std::unique_ptr<AggregateStore> aggregate_store_;
-  std::unique_ptr<util::ConsistentProtoStore> owned_local_aggregate_proto_store_;
-  std::unique_ptr<util::ConsistentProtoStore> owned_obs_history_proto_store_;
-  std::unique_ptr<EventAggregator> event_aggregator_;
+  util::ConsistentProtoStore owned_local_aggregate_proto_store_;
+  util::ConsistentProtoStore owned_obs_history_proto_store_;
+  AggregateStore aggregate_store_;
+  EventAggregator event_aggregator_;
 
   static const std::chrono::seconds kDefaultAggregateBackupInterval;
   static const std::chrono::seconds kDefaultGenerateObsInterval;

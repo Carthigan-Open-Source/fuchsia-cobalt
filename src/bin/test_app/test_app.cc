@@ -355,7 +355,7 @@ void RealLoggerFactory::ResetLocalAggregation() {
 
 bool RealLoggerFactory::GenerateAggregatedObservations(uint32_t day_index) {
   return cobalt_service_->event_aggregator_manager()
-      ->aggregate_store_->GenerateObservations(day_index)
+      ->aggregate_store_.GenerateObservations(day_index)
       .ok();
 }
 

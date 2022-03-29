@@ -5,6 +5,7 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_TEST_UTILS_TEST_EVENT_AGGREGATOR_MGR_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_TEST_UTILS_TEST_EVENT_AGGREGATOR_MGR_H_
 
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
 
 namespace cobalt::local_aggregation {
@@ -21,21 +22,21 @@ class TestEventAggregatorManager : public EventAggregatorManager {
   // Triggers an out of schedule run of GenerateObservations(). This does not change the schedule
   // of future runs.
   Status GenerateObservations(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
-    return EventAggregatorManager::aggregate_store_->GenerateObservations(day_index_utc,
-                                                                          day_index_local);
+    return EventAggregatorManager::aggregate_store_.GenerateObservations(day_index_utc,
+                                                                         day_index_local);
   }
 
   // Triggers an out of schedule run of GarbageCollect(). This does not change the schedule of
   // future runs.
   Status GarbageCollect(uint32_t day_index_utc, uint32_t day_index_local = 0u) {
-    return EventAggregatorManager::aggregate_store_->GarbageCollect(day_index_utc, day_index_local);
+    return EventAggregatorManager::aggregate_store_.GarbageCollect(day_index_utc, day_index_local);
   }
 
   // Returns the number of aggregates of type per_device_numeric_aggregates.
   size_t NumPerDeviceNumericAggregatesInStore() {
     size_t count = 0;
     for (const auto& aggregates :
-         EventAggregatorManager::aggregate_store_->protected_aggregate_store_.lock()
+         EventAggregatorManager::aggregate_store_.protected_aggregate_store_.lock()
              ->local_aggregate_store.by_report_key()) {
       if (aggregates.second.has_numeric_aggregates()) {
         count += aggregates.second.numeric_aggregates().by_component().size();
@@ -45,7 +46,9 @@ class TestEventAggregatorManager : public EventAggregatorManager {
   }
 
   // Sets the EventAggregatorManager's SteadyClockInterface.
-  void SetSteadyClock(util::SteadyClockInterface* clock) { steady_clock_.reset(clock); }
+  void SetSteadyClock(util::NotNullUniquePtr<util::SteadyClockInterface> clock) {
+    steady_clock_ = std::move(clock);
+  }
 };
 
 }  // namespace cobalt::local_aggregation

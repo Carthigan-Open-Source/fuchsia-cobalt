@@ -169,8 +169,8 @@ Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
 AggregateStore::AggregateStore(
     const Encoder& encoder, const ObservationWriter* observation_writer,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    ConsistentProtoStore* local_aggregate_proto_store,
-    ConsistentProtoStore* obs_history_proto_store, const size_t backfill_days)
+    ConsistentProtoStore& local_aggregate_proto_store,
+    ConsistentProtoStore& obs_history_proto_store, const size_t backfill_days)
     : encoder_(encoder),
       observation_writer_(observation_writer),
       local_aggregate_proto_store_(local_aggregate_proto_store),
@@ -181,7 +181,7 @@ AggregateStore::AggregateStore(
   auto locked_store = protected_aggregate_store_.lock();
   locked_store->empty_local_aggregate_store = MakeNewLocalAggregateStore();
   auto restore_aggregates_status =
-      local_aggregate_proto_store_->Read(&(locked_store->local_aggregate_store));
+      local_aggregate_proto_store_.get().Read(&(locked_store->local_aggregate_store));
   switch (restore_aggregates_status.error_code()) {
     case StatusCode::OK: {
       VLOG(4) << "Read LocalAggregateStore from disk.";
@@ -211,7 +211,8 @@ AggregateStore::AggregateStore(
   }
 
   auto locked_obs_history = protected_obs_history_.lock();
-  auto restore_history_status = obs_history_proto_store_->Read(&locked_obs_history->obs_history);
+  auto restore_history_status =
+      obs_history_proto_store_.get().Read(&locked_obs_history->obs_history);
   switch (restore_history_status.error_code()) {
     case StatusCode::OK: {
       VLOG(4) << "Read AggregatedObservationHistoryStore from disk.";
@@ -371,7 +372,7 @@ Status AggregateStore::BackUpLocalAggregateStore() {
   // Cannot cause a loop, since TrackDiskUsage does not use any Cobalt 1.0 metrics
   internal_metrics_->TrackDiskUsage(logger::InternalMetrics::StorageClass::AggregateStore,
                                     static_cast<int64_t>(store_size));
-  auto status = local_aggregate_proto_store_->Write(local_aggregate_store);
+  auto status = local_aggregate_proto_store_.get().Write(local_aggregate_store);
   if (!status.ok()) {
     LOG(ERROR) << "Failed to back up the LocalAggregateStore with error " << status;
     return status;
@@ -385,7 +386,7 @@ Status AggregateStore::BackUpObservationHistory() {
   // Cannot cause a loop, since TrackDiskUsage does not use any Cobalt 1.0 metrics
   internal_metrics_->TrackDiskUsage(logger::InternalMetrics::StorageClass::ObservationHistory,
                                     static_cast<int64_t>(history_size));
-  auto status = obs_history_proto_store_->Write(obs_history);
+  auto status = obs_history_proto_store_.get().Write(obs_history);
   if (!status.ok()) {
     LOG(ERROR) << "Failed to back up the AggregatedObservationHistoryStore. " << status;
     return status;
@@ -687,8 +688,8 @@ void AggregateStore::SetUniqueActivesLastGeneratedDayIndex(const std::string& re
 Status AggregateStore::GenerateSingleUniqueActivesObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     uint32_t event_code, const OnDeviceAggregationWindow& window, bool was_active) const {
-  auto encoder_result = encoder_.EncodeUniqueActivesObservation(metric_ref, report, obs_day_index,
-                                                                event_code, was_active, window);
+  auto encoder_result = encoder_.get().EncodeUniqueActivesObservation(
+      metric_ref, report, obs_day_index, event_code, was_active, window);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }
@@ -858,9 +859,9 @@ Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
-  Encoder::Result encoder_result =
-      encoder_.EncodePerDeviceNumericObservation(metric_ref, report, obs_day_index, component,
-                                                 UnpackEventCodesProto(event_code), value, window);
+  Encoder::Result encoder_result = encoder_.get().EncodePerDeviceNumericObservation(
+      metric_ref, report, obs_day_index, component, UnpackEventCodesProto(event_code), value,
+      window);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }
@@ -879,7 +880,7 @@ Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
     const MetricRef metric_ref, const ReportDefinition* report, uint32_t obs_day_index,
     const std::string& component, uint32_t event_code, const OnDeviceAggregationWindow& window,
     int64_t value) const {
-  Encoder::Result encoder_result = encoder_.EncodePerDeviceHistogramObservation(
+  Encoder::Result encoder_result = encoder_.get().EncodePerDeviceHistogramObservation(
       metric_ref, report, obs_day_index, component, UnpackEventCodesProto(event_code), value,
       window);
 
@@ -902,7 +903,7 @@ Status AggregateStore::GenerateSingleReportParticipationObservation(const Metric
                                                                     const ReportDefinition* report,
                                                                     uint32_t obs_day_index) const {
   auto encoder_result =
-      encoder_.EncodeReportParticipationObservation(metric_ref, report, obs_day_index);
+      encoder_.get().EncodeReportParticipationObservation(metric_ref, report, obs_day_index);
   if (!encoder_result.status.ok()) {
     return encoder_result.status;
   }

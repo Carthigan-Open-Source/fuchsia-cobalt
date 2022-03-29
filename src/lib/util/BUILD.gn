@@ -309,6 +309,11 @@ source_set("named_type") {
   sources = [ "named_type.h" ]
 }
 
+source_set("not_null") {
+  sources = [ "not_null.h" ]
+  public_deps = [ "$cobalt_root/src:logging" ]
+}
+
 group("tests") {
   testonly = true
   deps = [

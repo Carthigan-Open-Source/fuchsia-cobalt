@@ -9,14 +9,13 @@
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_system.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/status_builder.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/window_size.pb.h"
 
 namespace cobalt::local_aggregation {
 
-using util::ConsistentProtoStore;
-using util::SteadyClock;
 using util::TimeToDayIndex;
 
 const std::chrono::seconds EventAggregatorManager::kDefaultAggregateBackupInterval =
@@ -36,12 +35,12 @@ EventAggregatorManager::EventAggregatorManager(const CobaltConfig& cfg, util::Fi
       aggregate_backup_interval_(kDefaultAggregateBackupInterval),
       generate_obs_interval_(kDefaultGenerateObsInterval),
       gc_interval_(kDefaultGCInterval),
-      owned_local_aggregate_proto_store_(
-          new ConsistentProtoStore(cfg.local_aggregate_proto_store_path, fs)),
-      owned_obs_history_proto_store_(
-          new ConsistentProtoStore(cfg.obs_history_proto_store_path, fs)) {
-  Reset();
-}
+      steady_clock_(util::MakeNotNullUniquePtr<util::SteadyClock>()),
+      owned_local_aggregate_proto_store_(cfg.local_aggregate_proto_store_path, fs),
+      owned_obs_history_proto_store_(cfg.obs_history_proto_store_path, fs),
+      aggregate_store_(encoder_, observation_writer, owned_local_aggregate_proto_store_,
+                       owned_obs_history_proto_store_, backfill_days_),
+      event_aggregator_(aggregate_store_) {}
 
 void EventAggregatorManager::Start(std::unique_ptr<util::SystemClockInterface> clock) {
   auto locked = protected_worker_thread_controller_.lock();
@@ -77,7 +76,7 @@ void EventAggregatorManager::Run(std::unique_ptr<util::SystemClockInterface> sys
     // If shutdown has been requested, back up the LocalAggregateStore and
     // exit.
     if (locked->shut_down) {
-      aggregate_store_->BackUpLocalAggregateStore();
+      aggregate_store_.BackUpLocalAggregateStore();
       return;
     }
     // Sleep until the next scheduled backup of the LocalAggregateStore or
@@ -90,10 +89,10 @@ void EventAggregatorManager::Run(std::unique_ptr<util::SystemClockInterface> sys
       }
       return locked->shut_down || locked->back_up_now;
     });
-    aggregate_store_->BackUpLocalAggregateStore();
+    aggregate_store_.BackUpLocalAggregateStore();
     if (locked->back_up_now) {
       locked->back_up_now = false;
-      aggregate_store_->BackUpObservationHistory();
+      aggregate_store_.BackUpObservationHistory();
     }
     // If the worker thread was woken up by a shutdown request, exit.
     // Otherwise, complete any scheduled Observation generation and garbage
@@ -125,9 +124,9 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
                                 "current day index is too small.";
     } else {
       Status obs_status =
-          aggregate_store_->GenerateObservations(yesterday_utc, yesterday_local_time);
+          aggregate_store_.GenerateObservations(yesterday_utc, yesterday_local_time);
       if (obs_status.ok()) {
-        aggregate_store_->BackUpObservationHistory();
+        aggregate_store_.BackUpObservationHistory();
 
         // We can guarantee that we will never need a metadata if it is older than:
         // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
@@ -145,9 +144,9 @@ void EventAggregatorManager::DoScheduledTasks(std::chrono::system_clock::time_po
       LOG_FIRST_N(ERROR, 10) << "EventAggregator is skipping garbage collection because the "
                                 "current day index is too small.";
     } else {
-      Status gc_status = aggregate_store_->GarbageCollect(yesterday_utc, yesterday_local_time);
+      Status gc_status = aggregate_store_.GarbageCollect(yesterday_utc, yesterday_local_time);
       if (gc_status.ok()) {
-        aggregate_store_->BackUpLocalAggregateStore();
+        aggregate_store_.BackUpLocalAggregateStore();
       } else {
         LOG(ERROR) << "GarbageCollect failed with status: " << gc_status.error_message();
       }
@@ -166,7 +165,7 @@ Status EventAggregatorManager::GenerateObservationsNoWorker(uint32_t final_day_i
   }
 
   CB_RETURN_IF_ERROR(
-      aggregate_store_->GenerateObservations(final_day_index_utc, final_day_index_local));
+      aggregate_store_.GenerateObservations(final_day_index_utc, final_day_index_local));
 
   // We can guarantee that we will never need a metadata if it is older than:
   // BackfillManagerDays (currently 3 days) + WindowSize_MAX (currently 30 days).
@@ -184,13 +183,13 @@ void EventAggregatorManager::TriggerBackups() {
 }
 
 void EventAggregatorManager::Reset() {
-  aggregate_store_ = std::make_unique<AggregateStore>(
-      encoder_, observation_writer_, owned_local_aggregate_proto_store_.get(),
-      owned_obs_history_proto_store_.get(), backfill_days_);
-  aggregate_store_->ResetInternalMetrics(internal_metrics_);
+  aggregate_store_ =
+      AggregateStore(encoder_, observation_writer_, owned_local_aggregate_proto_store_,
+                     owned_obs_history_proto_store_, backfill_days_);
+  aggregate_store_.ResetInternalMetrics(internal_metrics_);
 
-  event_aggregator_ = std::make_unique<EventAggregator>(aggregate_store_.get());
-  steady_clock_ = std::make_unique<SteadyClock>();
+  event_aggregator_ = EventAggregator(aggregate_store_);
+  steady_clock_ = util::MakeNotNullUniquePtr<util::SteadyClock>();
 }
 
 }  // namespace cobalt::local_aggregation

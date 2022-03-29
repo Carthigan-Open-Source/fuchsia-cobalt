@@ -17,6 +17,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/proto_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/aggregation_utils.h"
@@ -121,7 +122,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     unowned_test_clock_ = test_clock_.get();
     day_store_created_ = CurrentDayIndex();
     test_steady_clock_ = new IncrementingSteadyClock(std::chrono::system_clock::duration(0));
-    event_aggregator_mgr_->SetSteadyClock(test_steady_clock_);
+    event_aggregator_mgr_->SetSteadyClock(util::TESTONLY_TakeRawPointer(test_steady_clock_));
   }
 
   // Destruct the EventAggregator (thus calling EventAggregator::ShutDown())
@@ -142,10 +143,10 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
                           time_zone);
   }
 
-  size_t GetBackfillDays() { return event_aggregator_mgr_->aggregate_store_->backfill_days_; }
+  size_t GetBackfillDays() { return event_aggregator_mgr_->aggregate_store_.backfill_days_; }
 
   LocalAggregateStore CopyLocalAggregateStore() {
-    return event_aggregator_mgr_->aggregate_store_->CopyLocalAggregateStore();
+    return event_aggregator_mgr_->aggregate_store_.CopyLocalAggregateStore();
   }
 
   void TriggerAndWaitForDoScheduledTasks() {
@@ -187,7 +188,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
             .ValueOrDie();
     event_record->event()->set_day_index(day_index);
     event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
-    auto status = event_aggregator_mgr_->GetEventAggregator()->AddUniqueActivesEvent(
+    auto status = event_aggregator_mgr_->GetEventAggregator().AddUniqueActivesEvent(
         metric_report_id.second, *event_record);
     if (logged_activity == nullptr) {
       return status;
@@ -219,7 +220,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     event_count_event->set_component(component);
     event_count_event->add_event_code(event_code);
     event_count_event->set_count(count);
-    Status status = event_aggregator_mgr_->GetEventAggregator()->AddEventCountEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator().AddEventCountEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -251,7 +252,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     elapsed_time_event->set_component(component);
     elapsed_time_event->add_event_code(event_code);
     elapsed_time_event->set_elapsed_micros(micros);
-    Status status = event_aggregator_mgr_->GetEventAggregator()->AddElapsedTimeEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator().AddElapsedTimeEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -284,7 +285,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     frame_rate_event->add_event_code(event_code);
     int64_t frames_per_1000_seconds = std::lround(fps * 1000.0);
     frame_rate_event->set_frames_per_1000_seconds(frames_per_1000_seconds);
-    Status status = event_aggregator_mgr_->GetEventAggregator()->AddFrameRateEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator().AddFrameRateEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -319,7 +320,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
       memory_usage_event->add_event_code(event_code);
     }
     memory_usage_event->set_bytes(bytes);
-    Status status = event_aggregator_mgr_->GetEventAggregator()->AddMemoryUsageEvent(
+    Status status = event_aggregator_mgr_->GetEventAggregator().AddMemoryUsageEvent(
         metric_report_id.second, *event_record);
     if (logged_values == nullptr) {
       return status;
@@ -347,7 +348,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
   // of reference.
   bool CheckUniqueActivesAggregates(const LoggedActivity& logged_activity,
                                     uint32_t /*current_day_index*/) {
-    auto local_aggregate_store = event_aggregator_mgr_->aggregate_store_->CopyLocalAggregateStore();
+    auto local_aggregate_store = event_aggregator_mgr_->aggregate_store_.CopyLocalAggregateStore();
     // Check that the LocalAggregateStore contains no more UniqueActives
     // aggregates than |logged_activity| and |day_last_garbage_collected_|
     // should imply.
@@ -462,7 +463,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
 
   bool CheckPerDeviceNumericAggregates(const LoggedValues& logged_values,
                                        uint32_t /*current_day_index*/) {
-    auto local_aggregate_store = event_aggregator_mgr_->aggregate_store_->CopyLocalAggregateStore();
+    auto local_aggregate_store = event_aggregator_mgr_->aggregate_store_.CopyLocalAggregateStore();
     // Check that the LocalAggregateStore contains no more PerDeviceNumeric
     // aggregates than |logged_values| and |day_last_garbage_collected_| should
     // imply.
@@ -708,7 +709,7 @@ class EventAggregatorTestWithProjectContext : public EventAggregatorTest {
 
   void SetUp() override {
     EventAggregatorTest::SetUp();
-    event_aggregator_mgr_->GetEventAggregator()->UpdateAggregationConfigs(*project_context_);
+    event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
   }
 
   // Adds an EventOccurredEvent to the local aggregations for the MetricReportId of a locally
@@ -836,7 +837,7 @@ TEST_F(EventAggregatorTest, UpdateAggregationConfigs) {
   auto unique_actives_project_context =
       GetTestProject(logger::testing::unique_actives::kCobaltRegistryBase64);
   EXPECT_TRUE(event_aggregator_mgr_->GetEventAggregator()
-                  ->UpdateAggregationConfigs(*unique_actives_project_context)
+                  .UpdateAggregationConfigs(*unique_actives_project_context)
                   .ok());
   // Check that the number of key-value pairs in the LocalAggregateStore is
   // now equal to the number of locally aggregated reports in the unique_actives
@@ -875,7 +876,7 @@ TEST_F(EventAggregatorTest, UpdateAggregationConfigsWithSameKey) {
   auto unique_actives_project_context =
       GetTestProject(logger::testing::unique_actives::kCobaltRegistryBase64);
   EXPECT_TRUE(event_aggregator_mgr_->GetEventAggregator()
-                  ->UpdateAggregationConfigs(*unique_actives_project_context)
+                  .UpdateAggregationConfigs(*unique_actives_project_context)
                   .ok());
   // Check that the number of key-value pairs in the LocalAggregateStore is
   // now equal to the number of locally aggregated reports in the unique_actives
@@ -886,7 +887,7 @@ TEST_F(EventAggregatorTest, UpdateAggregationConfigsWithSameKey) {
   auto unique_actives_noise_free_project_context =
       GetTestProject(logger::testing::unique_actives_noise_free::kCobaltRegistryBase64);
   EXPECT_TRUE(event_aggregator_mgr_->GetEventAggregator()
-                  ->UpdateAggregationConfigs(*unique_actives_noise_free_project_context)
+                  .UpdateAggregationConfigs(*unique_actives_noise_free_project_context)
                   .ok());
   // Check that the number of key-value pairs in the LocalAggregateStore is
   // now equal to the number of distinct MetricReportIds of locally
@@ -931,7 +932,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
   std::shared_ptr<ProjectContext> unique_actives_project_context =
       GetTestProject(logger::testing::unique_actives::kCobaltRegistryBase64);
   EXPECT_TRUE(event_aggregator_mgr_->GetEventAggregator()
-                  ->UpdateAggregationConfigs(*unique_actives_project_context)
+                  .UpdateAggregationConfigs(*unique_actives_project_context)
                   .ok());
   // Attempt to log a UniqueActivesEvent for
   // |kEventsOccurredMetricReportId|, which is not in the unique_actives
@@ -946,9 +947,9 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
   bad_event_record->event()->mutable_event_occurred_event()->set_event_code(0u);
   EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_aggregator_mgr_->GetEventAggregator()
-                ->AddUniqueActivesEvent(logger::testing::unique_actives_noise_free::
-                                            kEventsOccurredEventsOccurredUniqueDevicesReportId,
-                                        *bad_event_record)
+                .AddUniqueActivesEvent(logger::testing::unique_actives_noise_free::
+                                           kEventsOccurredEventsOccurredUniqueDevicesReportId,
+                                       *bad_event_record)
                 .error_code());
   // Attempt to call AddUniqueActivesEvent() with a valid metric and report
   // ID, but with an EventRecord wrapping an Event which is not an
@@ -961,7 +962,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
   EXPECT_EQ(
       StatusCode::INVALID_ARGUMENT,
       event_aggregator_mgr_->GetEventAggregator()
-          ->AddUniqueActivesEvent(
+          .AddUniqueActivesEvent(
               logger::testing::unique_actives::kFeaturesActiveFeaturesActiveUniqueDevicesReportId,
               *bad_event_record2)
           .error_code());
@@ -974,13 +975,12 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
           logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId.first)
           .ValueOrDie();
   bad_event_record3->event()->mutable_event_occurred_event();
-  EXPECT_EQ(
-      StatusCode::INVALID_ARGUMENT,
-      event_aggregator_mgr_->GetEventAggregator()
-          ->AddEventCountEvent(logger::testing::per_device_numeric_stats::
-                                   kConnectionFailuresConnectionFailuresPerDeviceCountReportId,
-                               *bad_event_record3)
-          .error_code());
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
+            event_aggregator_mgr_->GetEventAggregator()
+                .AddEventCountEvent(logger::testing::per_device_numeric_stats::
+                                        kConnectionFailuresConnectionFailuresPerDeviceCountReportId,
+                                    *bad_event_record3)
+                .error_code());
 }
 
 // Tests that the LocalAggregateStore is updated as expected when

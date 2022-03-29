@@ -33,7 +33,12 @@ class EventAggregator {
   // Constructs an EventAggregator.
   //
   // aggregate_store: an AggregateStore, which is used to store the local aggregates.
-  explicit EventAggregator(AggregateStore* aggregate_store);
+  explicit EventAggregator(AggregateStore& aggregate_store);
+
+  // EventAggregator should be move-only.
+  EventAggregator(EventAggregator const&) = delete;
+  EventAggregator& operator=(EventAggregator const&) = delete;
+  EventAggregator& operator=(EventAggregator&&) = default;
 
   // Updates the EventAggregator's view of the Cobalt metric and report
   // registry.
@@ -94,7 +99,7 @@ class EventAggregator {
   Status AddMemoryUsageEvent(uint32_t report_id, const logger::EventRecord& event_record);
 
  private:
-  AggregateStore* aggregate_store_;  // not owned
+  std::reference_wrapper<AggregateStore> aggregate_store_;  // not owned
 };
 
 }  // namespace cobalt::local_aggregation

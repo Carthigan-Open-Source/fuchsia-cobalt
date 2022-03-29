@@ -21,7 +21,7 @@ namespace cobalt::local_aggregation {
 using logger::EventRecord;
 using logger::ProjectContext;
 
-EventAggregator::EventAggregator(AggregateStore* aggregate_store)
+EventAggregator::EventAggregator(AggregateStore& aggregate_store)
     : aggregate_store_(aggregate_store) {}
 
 Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_context) {
@@ -32,7 +32,8 @@ Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_c
         for (const auto& report : metric.reports()) {
           switch (report.report_type()) {
             case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-              status = aggregate_store_->MaybeInsertReportConfig(project_context, metric, report);
+              status =
+                  aggregate_store_.get().MaybeInsertReportConfig(project_context, metric, report);
               if (!status.ok()) {
                 return status;
               }
@@ -50,7 +51,8 @@ Status EventAggregator::UpdateAggregationConfigs(const ProjectContext& project_c
           switch (report.report_type()) {
             case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
             case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-              status = aggregate_store_->MaybeInsertReportConfig(project_context, metric, report);
+              status =
+                  aggregate_store_.get().MaybeInsertReportConfig(project_context, metric, report);
               if (!status.ok()) {
                 return status;
               }
@@ -91,9 +93,9 @@ Status EventAggregator::AddUniqueActivesEvent(uint32_t report_id, const EventRec
         .WithContexts(event_record)
         .Build();
   }
-  return aggregate_store_->SetActive(event_record.MetricIdentifier().ForReport(report_id),
-                                     event->event_occurred_event().event_code(),
-                                     event->day_index());
+  return aggregate_store_.get().SetActive(event_record.MetricIdentifier().ForReport(report_id),
+                                          event->event_occurred_event().event_code(),
+                                          event->day_index());
 }
 
 Status EventAggregator::AddEventCountEvent(uint32_t report_id, const EventRecord& event_record) {
@@ -107,7 +109,7 @@ Status EventAggregator::AddEventCountEvent(uint32_t report_id, const EventRecord
 
   const EventCountEvent& event_count_event = event->event_count_event();
 
-  return aggregate_store_->UpdateNumericAggregate(
+  return aggregate_store_.get().UpdateNumericAggregate(
       event_record.MetricIdentifier().ForReport(report_id), event_count_event.component(),
       config::PackEventCodes(event_count_event.event_code()), event->day_index(),
       event_count_event.count());
@@ -124,7 +126,7 @@ Status EventAggregator::AddElapsedTimeEvent(uint32_t report_id, const EventRecor
 
   const ElapsedTimeEvent& elapsed_time_event = event->elapsed_time_event();
 
-  return aggregate_store_->UpdateNumericAggregate(
+  return aggregate_store_.get().UpdateNumericAggregate(
       event_record.MetricIdentifier().ForReport(report_id), elapsed_time_event.component(),
       config::PackEventCodes(elapsed_time_event.event_code()), event->day_index(),
       elapsed_time_event.elapsed_micros());
@@ -140,7 +142,7 @@ Status EventAggregator::AddFrameRateEvent(uint32_t report_id, const EventRecord&
   }
   const FrameRateEvent& frame_rate_event = event->frame_rate_event();
 
-  return aggregate_store_->UpdateNumericAggregate(
+  return aggregate_store_.get().UpdateNumericAggregate(
       event_record.MetricIdentifier().ForReport(report_id), frame_rate_event.component(),
       config::PackEventCodes(frame_rate_event.event_code()), event->day_index(),
       frame_rate_event.frames_per_1000_seconds());
@@ -157,7 +159,7 @@ Status EventAggregator::AddMemoryUsageEvent(uint32_t report_id, const EventRecor
 
   const MemoryUsageEvent& memory_usage_event = event->memory_usage_event();
 
-  return aggregate_store_->UpdateNumericAggregate(
+  return aggregate_store_.get().UpdateNumericAggregate(
       event_record.MetricIdentifier().ForReport(report_id), memory_usage_event.component(),
       config::PackEventCodes(memory_usage_event.event_code()), event->day_index(),
       memory_usage_event.bytes());
