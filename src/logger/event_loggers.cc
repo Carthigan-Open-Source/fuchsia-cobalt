@@ -33,7 +33,7 @@ constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder& encoder,
-    EventAggregator& event_aggregator, local_aggregation::LocalAggregation* local_aggregation,
+    EventAggregator& event_aggregator, local_aggregation::LocalAggregation& local_aggregation,
     const ObservationWriter* observation_writer,
     const system_data::SystemDataInterface* system_data,
     util::CivilTimeConverterInterface* civil_time_converter) {
@@ -287,7 +287,7 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
 
   Status status;
   if (IsOnePointOne()) {
-    status = local_aggregation()->AddEvent(*event_record, event_timestamp);
+    status = local_aggregation().AddEvent(*event_record, event_timestamp);
     if (!status.ok()) {
       LOG(ERROR) << "Error occurred while locally aggregating event: " << status;
       TraceLogFailure(status, *event_record, trace, event_record->metric()->reports(0));

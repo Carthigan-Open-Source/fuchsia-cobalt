@@ -77,7 +77,7 @@ class Logger : public LoggerInterface {
   // logging will be performed by this Logger.
   Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
          local_aggregation::EventAggregator& event_aggregator,
-         local_aggregation::LocalAggregation* local_aggregation,
+         local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          util::CivilTimeConverterInterface* civil_time_converter,
          std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
@@ -126,7 +126,7 @@ class Logger : public LoggerInterface {
   // logging will be performed by this Logger.
   Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
          local_aggregation::EventAggregator& event_aggregator,
-         local_aggregation::LocalAggregation* local_aggregation,
+         local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter* observation_writer, system_data::SystemDataInterface* system_data,
          util::ValidatedClockInterface* validated_clock,
          util::CivilTimeConverterInterface* civil_time_converter,
@@ -203,7 +203,7 @@ class Logger : public LoggerInterface {
 
   const Encoder& encoder_;
   local_aggregation::EventAggregator& event_aggregator_;
-  local_aggregation::LocalAggregation* local_aggregation_;
+  local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
   util::ValidatedClockInterface* validated_clock_;

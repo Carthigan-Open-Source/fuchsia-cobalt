@@ -34,7 +34,7 @@ using ::google::protobuf::RepeatedField;
 class EventLogger {
  public:
   EventLogger(const Encoder& encoder, local_aggregation::EventAggregator& event_aggregator,
-              local_aggregation::LocalAggregation* local_aggregation,
+              local_aggregation::LocalAggregation& local_aggregation,
               const ObservationWriter* observation_writer,
               const system_data::SystemDataInterface* system_data,
               util::CivilTimeConverterInterface* civil_time_converter)
@@ -55,7 +55,7 @@ class EventLogger {
   static std::unique_ptr<EventLogger> Create(
       MetricDefinition::MetricType metric_type, const Encoder& encoder,
       local_aggregation::EventAggregator& event_aggregator,
-      local_aggregation::LocalAggregation* local_aggregation,
+      local_aggregation::LocalAggregation& local_aggregation,
       const ObservationWriter* observation_writer,
       const system_data::SystemDataInterface* system_data,
       util::CivilTimeConverterInterface* civil_time_converter);
@@ -74,7 +74,7 @@ class EventLogger {
  protected:
   const Encoder& encoder() { return encoder_; }
   local_aggregation::EventAggregator& event_aggregator() { return event_aggregator_; }
-  local_aggregation::LocalAggregation* local_aggregation() { return local_aggregation_; }
+  local_aggregation::LocalAggregation& local_aggregation() { return local_aggregation_; }
 
   static Encoder::Result BadReportType(const std::string& full_metric_name,
                                        const ReportDefinition& report);
@@ -153,7 +153,7 @@ class EventLogger {
 
   const Encoder& encoder_;
   local_aggregation::EventAggregator& event_aggregator_;
-  local_aggregation::LocalAggregation* local_aggregation_;
+  local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter* observation_writer_;
   const system_data::SystemDataInterface* system_data_;
   util::CivilTimeConverterInterface* civil_time_converter_;

@@ -123,13 +123,13 @@ class LoggerTest : public util::testing::TestWithFiles {
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
-        *encoder_, event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
         observation_writer_.get(), &system_data_, civil_time_converter_.get());
 
     std::vector<uint32_t> fake_experiment_ids = {123456789, 987654321};
     logger_ = std::make_unique<Logger>(
         GetTestProject(registry_base64), *encoder_, event_aggregator_mgr_->GetEventAggregator(),
-        local_aggregation_.get(), observation_writer_.get(), &system_data_, validated_clock_.get(),
+        *local_aggregation_, observation_writer_.get(), &system_data_, validated_clock_.get(),
         civil_time_converter_.get(), undated_event_manager_, fake_experiment_ids, true,
         internal_metrics_.get());
   }
@@ -1174,9 +1174,8 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     std::vector<uint32_t> empty_experiment_ids = {};
     logger_ = std::make_unique<Logger>(
         GetTestProject(testing::all_report_types::kCobaltRegistryBase64), *encoder_,
-        event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
-        observation_writer_.get(), &system_data_, civil_time_converter_.get(), empty_experiment_ids,
-        internal_logger_.get());
+        event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_, observation_writer_.get(),
+        &system_data_, civil_time_converter_.get(), empty_experiment_ids, internal_logger_.get());
   }
 
   void TearDown() override {

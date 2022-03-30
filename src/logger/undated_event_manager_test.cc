@@ -103,7 +103,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
-        *encoder_, event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
         observation_writer_.get(), &system_data_, civil_time_converter_.get(), kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }

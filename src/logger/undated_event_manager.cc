@@ -20,7 +20,7 @@ namespace cobalt::logger {
 using local_aggregation::EventAggregator;
 
 UndatedEventManager::UndatedEventManager(const Encoder& encoder, EventAggregator& event_aggregator,
-                                         local_aggregation::LocalAggregation* local_aggregation,
+                                         local_aggregation::LocalAggregation& local_aggregation,
                                          ObservationWriter* observation_writer,
                                          system_data::SystemDataInterface* system_data,
                                          util::CivilTimeConverterInterface* civil_time_converter,
@@ -32,7 +32,6 @@ UndatedEventManager::UndatedEventManager(const Encoder& encoder, EventAggregator
       system_data_(system_data),
       civil_time_converter_(civil_time_converter),
       max_saved_events_(max_saved_events) {
-  CHECK(local_aggregation_);
   CHECK(observation_writer_);
   CHECK(civil_time_converter_);
   steady_clock_ = std::make_unique<util::SteadyClock>();

@@ -125,7 +125,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     project_context_ = GetTestProject(registry_base64);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
     logger_ = std::make_unique<EventLoggerClass>(
-        *encoder_, event_aggregator_mgr_->GetEventAggregator(), local_aggregation_.get(),
+        *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
         observation_writer_.get(), &system_data_, civil_time_converter_.get());
   }
 
@@ -1516,9 +1516,9 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
       MetricDefinition::MetricType metric_type) {
-    auto logger = EventLogger::Create(
-        metric_type, *encoder_, event_aggregator_mgr_->GetEventAggregator(),
-        local_aggregation_.get(), nullptr, nullptr, civil_time_converter_.get());
+    auto logger =
+        EventLogger::Create(metric_type, *encoder_, event_aggregator_mgr_->GetEventAggregator(),
+                            *local_aggregation_, nullptr, nullptr, civil_time_converter_.get());
     return logger;
   }
 
@@ -1776,9 +1776,9 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
       MetricDefinition::MetricType metric_type) {
-    auto logger = EventLogger::Create(
-        metric_type, *encoder_, event_aggregator_mgr_->GetEventAggregator(),
-        local_aggregation_.get(), nullptr, nullptr, civil_time_converter_.get());
+    auto logger =
+        EventLogger::Create(metric_type, *encoder_, event_aggregator_mgr_->GetEventAggregator(),
+                            *local_aggregation_, nullptr, nullptr, civil_time_converter_.get());
     return logger;
   }
 
