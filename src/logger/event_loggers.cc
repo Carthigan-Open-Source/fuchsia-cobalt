@@ -34,7 +34,7 @@ constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder& encoder,
     EventAggregator& event_aggregator, local_aggregation::LocalAggregation& local_aggregation,
-    const ObservationWriter* observation_writer,
+    const ObservationWriter& observation_writer,
     const system_data::SystemDataInterface* system_data,
     util::CivilTimeConverterInterface* civil_time_converter) {
   switch (metric_type) {
@@ -474,8 +474,8 @@ Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& re
   if (encoder_result.observation == nullptr) {
     return Status::OkStatus();
   }
-  return observation_writer_->WriteObservation(encoder_result.observation,
-                                               std::move(encoder_result.metadata), false);
+  return observation_writer_.WriteObservation(encoder_result.observation,
+                                              std::move(encoder_result.metadata), false);
 }
 
 // The default implementation of MaybeEncodeImmediateObservation does

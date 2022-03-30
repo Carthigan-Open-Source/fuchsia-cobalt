@@ -42,6 +42,10 @@ class ObservationWriter {
         update_recipient_(update_recipient),
         observation_encrypter_(observation_encrypter) {}
 
+  // Make ObservationWriter move-only
+  ObservationWriter(ObservationWriter const&) = default;
+  ObservationWriter& operator=(ObservationWriter const&) = default;
+
   // Given an Observation |observation| and an ObservationMetadata |metadata|, adds a random ID to
   // |observation| for server-side deduplication, writes an encryption of the Observation together
   // with the unencrypted metadata to the Observation Store, and notifies the UpdateRecipient that

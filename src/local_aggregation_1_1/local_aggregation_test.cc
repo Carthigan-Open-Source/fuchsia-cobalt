@@ -95,9 +95,9 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
         .client_secret = system_data::ClientSecret::GenerateNewSecret(),
     };
 
-    return std::make_unique<LocalAggregation>(
-        cfg, global_project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
-        observation_writer_.get(), civil_time_converter_.get());
+    return std::make_unique<LocalAggregation>(cfg, global_project_context_factory_.get(),
+                                              &system_data_, *metadata_builder_, fs(),
+                                              *observation_writer_, civil_time_converter_.get());
   }
 
   void OverrideRegistry(const std::string& registryBase64) {

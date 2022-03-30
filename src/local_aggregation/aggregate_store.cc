@@ -167,7 +167,7 @@ Status UpgradeLocalAggregateStoreFromVersion0(LocalAggregateStore* store) {
 }  // namespace
 
 AggregateStore::AggregateStore(
-    const Encoder& encoder, const ObservationWriter* observation_writer,
+    const Encoder& encoder, const ObservationWriter& observation_writer,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     ConsistentProtoStore& local_aggregate_proto_store,
     ConsistentProtoStore& obs_history_proto_store, const size_t backfill_days)
@@ -700,8 +700,8 @@ Status AggregateStore::GenerateSingleUniqueActivesObservation(
         .Build();
   }
 
-  return observation_writer_->WriteObservation(encoder_result.observation,
-                                               std::move(encoder_result.metadata), false);
+  return observation_writer_.get().WriteObservation(encoder_result.observation,
+                                                    std::move(encoder_result.metadata), false);
 }
 
 Status AggregateStore::GenerateUniqueActivesObservations(
@@ -872,8 +872,8 @@ Status AggregateStore::GenerateSinglePerDeviceNumericObservation(
         .Build();
   }
 
-  return observation_writer_->WriteObservation(encoder_result.observation,
-                                               std::move(encoder_result.metadata), false);
+  return observation_writer_.get().WriteObservation(encoder_result.observation,
+                                                    std::move(encoder_result.metadata), false);
 }
 
 Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
@@ -895,8 +895,8 @@ Status AggregateStore::GenerateSinglePerDeviceHistogramObservation(
         .Build();
   }
 
-  return observation_writer_->WriteObservation(encoder_result.observation,
-                                               std::move(encoder_result.metadata), false);
+  return observation_writer_.get().WriteObservation(encoder_result.observation,
+                                                    std::move(encoder_result.metadata), false);
 }
 
 Status AggregateStore::GenerateSingleReportParticipationObservation(const MetricRef metric_ref,
@@ -915,8 +915,8 @@ Status AggregateStore::GenerateSingleReportParticipationObservation(const Metric
         .Build();
   }
 
-  return observation_writer_->WriteObservation(encoder_result.observation,
-                                               std::move(encoder_result.metadata), false);
+  return observation_writer_.get().WriteObservation(encoder_result.observation,
+                                                    std::move(encoder_result.metadata), false);
 }
 
 Status AggregateStore::GenerateObsFromNumericAggregates(const MetricRef metric_ref,

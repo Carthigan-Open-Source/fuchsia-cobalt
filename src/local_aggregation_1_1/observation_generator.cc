@@ -32,7 +32,7 @@ ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage& aggregate_storage,
     const logger::ProjectContextFactory* global_project_context_factory,
     system_data::SystemDataInterface* system_data,
-    const logger::ObservationWriter* observation_writer,
+    const logger::ObservationWriter& observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
     util::CivilTimeConverterInterface* civil_time_converter,
     bool generate_observations_with_current_system_profile, uint32_t backfill_manager_days)
@@ -239,7 +239,7 @@ Status ObservationGenerator::WriteObservations(
     if (private_observation == nullptr) {
       continue;
     }
-    CB_RETURN_IF_ERROR(observation_writer_->WriteObservation(
+    CB_RETURN_IF_ERROR(observation_writer_.WriteObservation(
         private_observation,
         MetadataBuilder::BuildFromProfile(metric_ref, report, time_info.day_index, system_profile),
         is_contribution));
