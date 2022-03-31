@@ -20,11 +20,11 @@ namespace cobalt {
 
 class MetadataBuilder {
  public:
-  MetadataBuilder(system_data::SystemDataInterface *system_data,
+  MetadataBuilder(system_data::SystemDataInterface &system_data,
                   std::string system_profile_cache_dir, util::FileSystem &fs)
       : MetadataBuilder(system_data, nullptr, std::move(system_profile_cache_dir), fs) {}
 
-  MetadataBuilder(system_data::SystemDataInterface *system_data,
+  MetadataBuilder(system_data::SystemDataInterface &system_data,
                   util::ValidatedClockInterface *validated_clock,
                   std::string system_profile_cache_dir, util::FileSystem &fs);
 
@@ -70,7 +70,7 @@ class MetadataBuilder {
 
   util::ProtectedFields<SystemProfileHistory> system_profile_history_;
 
-  system_data::SystemDataInterface *system_data_;
+  system_data::SystemDataInterface &system_data_;
   std::unique_ptr<util::AlwaysAccurateClock> owned_clock_;
   util::ValidatedClockInterface *validated_clock_;
   std::unique_ptr<util::ConsistentProtoStore> history_store_;

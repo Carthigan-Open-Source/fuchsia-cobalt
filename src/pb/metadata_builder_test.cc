@@ -38,7 +38,7 @@ class MetadataBuilderTest : public util::testing::TestWithFiles {
 
   void SetupBuilder() {
     system_data_ = std::make_unique<system_data::FakeSystemData>();
-    builder_ = std::make_unique<MetadataBuilder>(system_data_.get(), test_clock_.get(),
+    builder_ = std::make_unique<MetadataBuilder>(*system_data_, test_clock_.get(),
                                                  system_data_cache_path(), fs());
   }
 
@@ -72,7 +72,7 @@ TEST(MetadataBuilder, CanBeConstructedWithEmptySystemDataCachePath) {
   std::unique_ptr<system_data::FakeSystemData> system_data =
       std::make_unique<system_data::FakeSystemData>();
   util::PosixFileSystem fs;
-  MetadataBuilder builder(system_data.get(), test_clock.get(), "", fs);
+  MetadataBuilder builder(*system_data, test_clock.get(), "", fs);
 }
 
 TEST_F(MetadataBuilderTest, FiltersAsExpected) {

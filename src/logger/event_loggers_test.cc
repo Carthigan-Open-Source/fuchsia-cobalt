@@ -105,7 +105,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
@@ -120,13 +120,13 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
+        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
         *observation_writer_, civil_time_converter_.get());
     project_context_ = GetTestProject(registry_base64);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
     logger_ = std::make_unique<EventLoggerClass>(
         *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
-        *observation_writer_, &system_data_, civil_time_converter_.get());
+        *observation_writer_, system_data_, civil_time_converter_.get());
   }
 
   void TearDown() override {
@@ -1489,7 +1489,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
     project_context_factory_ =
         GetTestProjectContextFactory(testing::per_device_histogram::kCobaltRegistryBase64);
@@ -1510,7 +1510,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
+        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
         *observation_writer_, civil_time_converter_.get());
   }
 
@@ -1518,7 +1518,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
       MetricDefinition::MetricType metric_type) {
     auto logger = EventLogger::Create(
         metric_type, *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
-        *observation_writer_, nullptr, civil_time_converter_.get());
+        *observation_writer_, system_data_, civil_time_converter_.get());
     return logger;
   }
 
@@ -1726,7 +1726,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
-        std::make_unique<MetadataBuilder>(&system_data_, system_data_cache_path(), fs());
+        std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
     project_context_factory_ =
         GetTestProjectContextFactory(testing::cobalt_new::kCobaltRegistryBase64);
@@ -1754,7 +1754,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
+        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
         *observation_writer_, civil_time_converter_.get());
   }
 
@@ -1778,7 +1778,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
       MetricDefinition::MetricType metric_type) {
     auto logger = EventLogger::Create(
         metric_type, *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
-        *observation_writer_, nullptr, civil_time_converter_.get());
+        *observation_writer_, system_data_, civil_time_converter_.get());
     return logger;
   }
 

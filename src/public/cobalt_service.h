@@ -93,6 +93,7 @@ class CobaltService : public CobaltServiceInterface {
   // system_data returns a pointer to the internal SystemData object. This should only be used for
   // updating the Expirement state or channel in SystemData.
   system_data::SystemDataInterface *system_data() override { return &system_data_; }
+  system_data::SystemDataInterface &system_data_ref() override { return system_data_; }
 
   // Sets the data collection policy.
   void SetDataCollectionPolicy(DataCollectionPolicy policy) override;

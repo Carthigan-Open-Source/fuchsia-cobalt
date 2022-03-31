@@ -67,7 +67,7 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
@@ -713,7 +713,7 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(

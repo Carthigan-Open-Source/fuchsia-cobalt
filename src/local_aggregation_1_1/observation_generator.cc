@@ -31,7 +31,7 @@ const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage& aggregate_storage,
     const logger::ProjectContextFactory* global_project_context_factory,
-    system_data::SystemDataInterface* system_data,
+    system_data::SystemDataInterface& system_data,
     const logger::ObservationWriter& observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
     util::CivilTimeConverterInterface* civil_time_converter,
@@ -176,7 +176,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
     const MetricDefinition& metric, const logger::MetricRef& metric_ref,
     const ReportDefinition& report) {
   SystemProfile current_filtered_system_profile;
-  MetadataBuilder::FilteredSystemProfile(report, system_data_->system_profile(),
+  MetadataBuilder::FilteredSystemProfile(report, system_data_.system_profile(),
                                          &current_filtered_system_profile);
   std::map<uint64_t, SystemProfile> system_profile_cache;
 

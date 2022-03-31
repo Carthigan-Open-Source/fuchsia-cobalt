@@ -36,7 +36,7 @@ class EventLogger {
   EventLogger(const Encoder& encoder, local_aggregation::EventAggregator& event_aggregator,
               local_aggregation::LocalAggregation& local_aggregation,
               const ObservationWriter& observation_writer,
-              const system_data::SystemDataInterface* system_data,
+              const system_data::SystemDataInterface& system_data,
               util::CivilTimeConverterInterface* civil_time_converter)
       : encoder_(encoder),
         event_aggregator_(event_aggregator),
@@ -57,7 +57,7 @@ class EventLogger {
       local_aggregation::EventAggregator& event_aggregator,
       local_aggregation::LocalAggregation& local_aggregation,
       const ObservationWriter& observation_writer,
-      const system_data::SystemDataInterface* system_data,
+      const system_data::SystemDataInterface& system_data,
       util::CivilTimeConverterInterface* civil_time_converter);
 
   // Finds the Metric with the given ID. Expects that this has type
@@ -155,7 +155,7 @@ class EventLogger {
   local_aggregation::EventAggregator& event_aggregator_;
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;
-  const system_data::SystemDataInterface* system_data_;
+  const system_data::SystemDataInterface& system_data_;
   util::CivilTimeConverterInterface* civil_time_converter_;
 };
 

@@ -111,7 +111,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     starting_time_ = system_clock_->now();
     test_clock_ = std::make_unique<util::FakeValidatedClock>(system_clock_.get());
     test_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, test_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, test_clock_.get(),
                                                           system_data_cache_path(), fs());
     // The current SystemProfile has a system version of 101 and 1 experiment token.
     system_data_.SetVersion("101");
@@ -146,7 +146,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
       util::CivilTimeConverterInterface* civil_time_converter,
       bool generate_observations_with_current_system_profile = false) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
-        *aggregate_storage_, project_context_factory_.get(), &system_data_, observation_writer,
+        *aggregate_storage_, project_context_factory_.get(), system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
         generate_observations_with_current_system_profile);
   }

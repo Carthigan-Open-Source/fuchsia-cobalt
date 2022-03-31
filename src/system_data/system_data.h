@@ -30,6 +30,11 @@ class SystemDataInterface {
  public:
   virtual ~SystemDataInterface() = default;
 
+  // Make SystemDataInterface move-only
+  SystemDataInterface(SystemDataInterface const&) = delete;
+  SystemDataInterface& operator=(SystemDataInterface const&) = delete;
+  explicit SystemDataInterface() = default;
+
   // Returns the SystemProfile for the current system.
   [[nodiscard]] virtual const SystemProfile& system_profile() const = 0;
 
@@ -93,6 +98,10 @@ class SystemData : public SystemDataInterface {
              const std::vector<int64_t>& experiment_ids = {});
 
   ~SystemData() override = default;
+
+  // Make SystemData move-only
+  SystemData(SystemData const&) = delete;
+  SystemData& operator=(SystemData const&) = delete;
 
   // Returns the SystemProfile for the current system.
   const SystemProfile& system_profile() const override { return system_profile_; }

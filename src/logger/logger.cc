@@ -43,7 +43,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
                EventAggregator& event_aggregator,
                local_aggregation::LocalAggregation& local_aggregation,
-               ObservationWriter& observation_writer, system_data::SystemDataInterface* system_data,
+               ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::CivilTimeConverterInterface* civil_time_converter,
                std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
                InternalMetrics* internal_metrics)
@@ -55,7 +55,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
                EventAggregator& event_aggregator,
                local_aggregation::LocalAggregation& local_aggregation,
-               ObservationWriter& observation_writer, system_data::SystemDataInterface* system_data,
+               ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::ValidatedClockInterface* validated_clock,
                util::CivilTimeConverterInterface* civil_time_converter,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
@@ -451,7 +451,7 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
       metric_type == MetricDefinition::INTEGER_HISTOGRAM ||
       metric_type == MetricDefinition::STRING) {
     // Get the current unfiltered global system profile to log with this event.
-    event_record->system_profile()->CopyFrom(system_data_->system_profile());
+    event_record->system_profile()->CopyFrom(system_data_.system_profile());
 
     // Add any non-global system profile data to the event's system profile.
     for (const uint32_t& id : experiment_ids_) {

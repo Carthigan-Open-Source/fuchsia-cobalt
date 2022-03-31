@@ -207,7 +207,7 @@ class AggregateStoreTest : public util::testing::TestWithFiles {
     unowned_test_clock_ = test_clock_.get();
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(test_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     // Initialize it to 10 years after the beginning of time.

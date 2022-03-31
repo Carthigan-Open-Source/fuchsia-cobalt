@@ -69,7 +69,7 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<DelayedLocalAggregateStorage>(
@@ -729,8 +729,7 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
     mock_clock.increment_by(std::chrono::hours(24 * 100));
     util::FakeValidatedClock validated_clock(&mock_clock);
     validated_clock.SetAccurate(true);
-    MetadataBuilder metadata_builder(&system_data, &validated_clock, system_data_cache_path(),
-                                     fs());
+    MetadataBuilder metadata_builder(system_data, &validated_clock, system_data_cache_path(), fs());
     metadata_builder.SnapshotSystemData();
     DelayedLocalAggregateStorage storage(local_aggregation_store_path(), fs(),
                                          &global_project_context_factory, metadata_builder, 0,

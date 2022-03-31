@@ -78,7 +78,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     system_data_.SetVersion("never used");
     metadata_builder_->SnapshotSystemData();
@@ -96,7 +96,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     };
 
     return std::make_unique<LocalAggregation>(cfg, global_project_context_factory_.get(),
-                                              &system_data_, *metadata_builder_, fs(),
+                                              system_data_, *metadata_builder_, fs(),
                                               *observation_writer_, civil_time_converter_.get());
   }
 

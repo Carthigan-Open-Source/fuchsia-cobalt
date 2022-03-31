@@ -22,7 +22,7 @@ using local_aggregation::EventAggregator;
 UndatedEventManager::UndatedEventManager(const Encoder& encoder, EventAggregator& event_aggregator,
                                          local_aggregation::LocalAggregation& local_aggregation,
                                          ObservationWriter& observation_writer,
-                                         system_data::SystemDataInterface* system_data,
+                                         system_data::SystemDataInterface& system_data,
                                          util::CivilTimeConverterInterface* civil_time_converter,
                                          int32_t max_saved_events)
     : encoder_(encoder),

@@ -80,7 +80,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
         observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ = std::make_unique<MetadataBuilder>(&system_data_, validated_clock_.get(),
+    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
@@ -96,7 +96,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), &system_data_, *metadata_builder_, fs(),
+        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
         *observation_writer_, civil_time_converter_.get());
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
@@ -104,7 +104,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
         *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
-        *observation_writer_, &system_data_, civil_time_converter_.get(), kMaxSavedEvents);
+        *observation_writer_, system_data_, civil_time_converter_.get(), kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }
 

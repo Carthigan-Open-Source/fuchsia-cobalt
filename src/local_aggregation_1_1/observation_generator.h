@@ -47,7 +47,7 @@ class ObservationGenerator {
   // should be taken from the current system profile.
   ObservationGenerator(LocalAggregateStorage& aggregate_storage,
                        const logger::ProjectContextFactory* global_project_context_factory,
-                       system_data::SystemDataInterface* system_data,
+                       system_data::SystemDataInterface& system_data,
                        const logger::ObservationWriter& observation_writer,
                        std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
                        util::CivilTimeConverterInterface* civil_time_converter,
@@ -107,7 +107,7 @@ class ObservationGenerator {
 
   LocalAggregateStorage& aggregate_storage_;
   const logger::ProjectContextFactory* global_project_context_factory_;
-  system_data::SystemDataInterface* system_data_;
+  system_data::SystemDataInterface& system_data_;
   const logger::ObservationWriter& observation_writer_;
   std::unique_ptr<util::SteadyClockInterface> steady_clock_;
   std::chrono::steady_clock::time_point next_generate_obs_;

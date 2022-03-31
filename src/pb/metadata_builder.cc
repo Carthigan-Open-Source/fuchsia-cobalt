@@ -23,12 +23,11 @@
 
 namespace cobalt {
 
-MetadataBuilder::MetadataBuilder(system_data::SystemDataInterface* system_data,
+MetadataBuilder::MetadataBuilder(system_data::SystemDataInterface& system_data,
                                  util::ValidatedClockInterface* validated_clock,
                                  std::string system_profile_cache_dir, util::FileSystem& fs)
     : system_data_(system_data), validated_clock_(validated_clock) {
-  CHECK(system_data_) << "SystemDataInterface must be non-null";
-  system_data_->OnChange([this]() { SnapshotSystemData(); });
+  system_data.OnChange([this]() { SnapshotSystemData(); });
 
   if (!validated_clock_) {
     owned_clock_ =
@@ -195,7 +194,7 @@ SystemProfile MetadataBuilder::GetSystemProfile(const MetricDefinition& metric,
                 "by system_profile_cache_dir not being provided. For report: "
              << metric.customer_name() << "." << metric.project_name() << "."
              << metric.metric_name() << "." << report.report_name();
-  return system_data_->system_profile();
+  return system_data_.system_profile();
 }
 
 std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::MetricRef& metric,
@@ -207,13 +206,13 @@ std::unique_ptr<ObservationMetadata> MetadataBuilder::Build(const logger::Metric
 
 SystemProfile MetadataBuilder::CurrentSystemProfile(const ReportDefinition& report) const {
   SystemProfile result;
-  FilteredSystemProfile(report, system_data_->system_profile(), &result);
+  FilteredSystemProfile(report, system_data_.system_profile(), &result);
   return result;
 }
 
 void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
                                             SystemProfile* profile_out) const {
-  FilteredSystemProfile(report, system_data_->system_profile(), profile_out);
+  FilteredSystemProfile(report, system_data_.system_profile(), profile_out);
 }
 
 void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
@@ -273,14 +272,14 @@ void MetadataBuilder::SnapshotSystemData() {
 
   auto history = system_profile_history_.lock();
   if (history->snapshots_size() > 0 && history->snapshots().rbegin()->SerializeAsString() ==
-                                           system_data_->system_profile().SerializeAsString()) {
+                                           system_data_.system_profile().SerializeAsString()) {
     // The most recent snapshot is the same as the current system_profile. No need to snapshot
     // again.
     return;
   }
 
   SystemProfileSnapshot* snapshot = history->add_snapshots();
-  snapshot->mutable_system_profile()->CopyFrom(system_data_->system_profile());
+  snapshot->mutable_system_profile()->CopyFrom(system_data_.system_profile());
 
   util::TimeInfo utc = util::TimeInfo::FromTimePoint(*now, MetricDefinition::UTC);
   util::TimeInfo local = util::TimeInfo::FromTimePoint(*now, MetricDefinition::LOCAL);

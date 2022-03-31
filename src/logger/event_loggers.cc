@@ -35,7 +35,7 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder& encoder,
     EventAggregator& event_aggregator, local_aggregation::LocalAggregation& local_aggregation,
     const ObservationWriter& observation_writer,
-    const system_data::SystemDataInterface* system_data,
+    const system_data::SystemDataInterface& system_data,
     util::CivilTimeConverterInterface* civil_time_converter) {
   switch (metric_type) {
     case MetricDefinition::EVENT_OCCURRED: {
@@ -258,18 +258,16 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
 
   CB_RETURN_IF_ERROR(FinalizeEvent(event_record.get(), event_timestamp));
 
-  if (system_data_) {
-    if (system_data_->release_stage() > event_record->metric()->meta_data().max_release_stage()) {
-      // Quietly ignore this metric.
-      LOG_FIRST_N(INFO, 10) << "Not logging metric `"
-                            << event_record->project_context()->FullMetricName(
-                                   *event_record->metric())
-                            << "` because its max_release_stage ("
-                            << event_record->metric()->meta_data().max_release_stage()
-                            << ") is lower than the device's current release_stage: "
-                            << system_data_->release_stage();
-      return Status::OkStatus();
-    }
+  if (system_data_.release_stage() > event_record->metric()->meta_data().max_release_stage()) {
+    // Quietly ignore this metric.
+    LOG_FIRST_N(INFO, 10) << "Not logging metric `"
+                          << event_record->project_context()->FullMetricName(
+                                 *event_record->metric())
+                          << "` because its max_release_stage ("
+                          << event_record->metric()->meta_data().max_release_stage()
+                          << ") is lower than the device's current release_stage: "
+                          << system_data_.release_stage();
+    return Status::OkStatus();
   }
 
   int num_reports = event_record->metric()->reports_size();

@@ -120,8 +120,8 @@ class EncoderTest : public util::testing::TestWithFiles {
     ASSERT_TRUE(project_context_factory.is_single_project());
     project_context_ = project_context_factory.TakeSingleProjectContext();
     system_data_ = std::make_unique<FakeSystemData>();
-    metadata_builder_ = std::make_unique<MetadataBuilder>(
-        system_data_.get(), validated_clock_.get(), system_data_cache_path(), fs());
+    metadata_builder_ = std::make_unique<MetadataBuilder>(*system_data_, validated_clock_.get(),
+                                                          system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
   }
