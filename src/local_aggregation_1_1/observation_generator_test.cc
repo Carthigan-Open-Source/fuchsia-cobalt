@@ -263,7 +263,7 @@ TEST_P(HourlyObservationGeneratorTest, GeneratesHourlyObservations) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -343,7 +343,7 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -455,7 +455,7 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstEnd) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -584,7 +584,7 @@ TEST_P(DailyObservationGeneratorTest, GeneratesDailyObservations) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -665,7 +665,7 @@ TEST_F(ObservationGeneratorTest, GeneratesNoObservationsForNoAggregateData) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -730,7 +730,7 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpectedDespiteFail
             ->set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
       }));
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -819,7 +819,7 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsWithReportAllAsExpect
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -889,7 +889,7 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer,
                                 std::make_unique<FakePrivacyEncoder>(true, kNumPrivateObs),
                                 converter.get());
@@ -946,7 +946,7 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservationsForNoObservation) {
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer,
                                 std::make_unique<FakePrivacyEncoder>(true, kNumPrivateObs),
                                 converter.get());
@@ -1011,7 +1011,7 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsFallbackToCurr
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 
@@ -1079,7 +1079,7 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsWithCurrentSys
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get(),
                                 /*generate_observations_with_current_system_profile=*/true);
@@ -1157,7 +1157,7 @@ TEST_P(SystemProfileObservationGeneratorTest,
         }
       });
 
-  logger::ObservationWriter observation_writer(&test_writer, nullptr);
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get(),
                                 /*generate_observations_with_current_system_profile=*/true);
@@ -1262,7 +1262,7 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
     ASSERT_TRUE(aggregate.Save().ok());
   }
 
-  logger::ObservationWriter observation_writer(&obs_store, nullptr);
+  logger::ObservationWriter observation_writer(obs_store, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
                                 converter.get());
 

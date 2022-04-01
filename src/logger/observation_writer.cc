@@ -35,12 +35,12 @@ Status ObservationWriter::WriteObservation(const std::unique_ptr<Observation>& o
       LOG(ERROR) << result;
       return result;
     }
-    store_status = observation_store_->StoreObservation(std::move(encrypted_observation),
-                                                        std::move(metadata), is_contribution);
+    store_status = observation_store_.StoreObservation(std::move(encrypted_observation),
+                                                       std::move(metadata), is_contribution);
   } else {
     // Make a copy of |observation| to add to the store.
-    store_status = observation_store_->StoreObservation(std::make_unique<Observation>(*observation),
-                                                        std::move(metadata), is_contribution);
+    store_status = observation_store_.StoreObservation(std::make_unique<Observation>(*observation),
+                                                       std::move(metadata), is_contribution);
   }
   if (!store_status.ok()) {
     LOG_FIRST_N(ERROR, 10) << "ObservationStore::StoreObservation() failed with status: "

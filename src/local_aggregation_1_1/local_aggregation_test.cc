@@ -83,7 +83,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     system_data_.SetVersion("never used");
     metadata_builder_->SnapshotSystemData();
     test_writer_ = std::make_unique<logger::testing::FakeObservationStore>();
-    observation_writer_ = std::make_unique<logger::ObservationWriter>(test_writer_.get(), nullptr);
+    observation_writer_ = std::make_unique<logger::ObservationWriter>(*test_writer_, nullptr);
   }
 
  protected:

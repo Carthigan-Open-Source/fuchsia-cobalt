@@ -50,7 +50,7 @@ class CobaltServiceTest : public ::testing::Test {
 
   // Gives access to the private getter method observation_store() for the
   // given |cobalt_service|.
-  static ObservationStore* GetObservationStore(CobaltService* cobalt_service) {
+  static ObservationStore& GetObservationStore(CobaltService* cobalt_service) {
     return cobalt_service->observation_store();
   }
 
@@ -74,8 +74,8 @@ TEST_F(CobaltServiceTest, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
   EXPECT_FALSE(service.has_internal_logger());
   ShippingManager* shipping_manager = GetShippingManager(&service);
   EXPECT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
-  ObservationStore* observation_store = GetObservationStore(&service);
-  EXPECT_FALSE(observation_store->internal_metrics()->IsRealImpl());
+  ObservationStore& observation_store = GetObservationStore(&service);
+  EXPECT_FALSE(observation_store.internal_metrics()->IsRealImpl());
 }
 
 TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
@@ -88,8 +88,8 @@ TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
   EXPECT_TRUE(service.has_internal_logger());
   ShippingManager* shipping_manager = GetShippingManager(&service);
   EXPECT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
-  ObservationStore* observation_store = GetObservationStore(&service);
-  EXPECT_TRUE(observation_store->internal_metrics()->IsRealImpl());
+  ObservationStore& observation_store = GetObservationStore(&service);
+  EXPECT_TRUE(observation_store.internal_metrics()->IsRealImpl());
 }
 
 // Tests that when a real ClearcutV1ShippingManager is used that it
@@ -108,8 +108,8 @@ TEST_F(CobaltServiceTest, CreatesClearcutV1ShippingManager) {
   const auto* clearcut_shipping = static_cast<const ClearcutV1ShippingManager*>(shipping_manager);
   EXPECT_TRUE(clearcut_shipping->internal_metrics()->IsRealImpl());
   EXPECT_TRUE(clearcut_shipping->clearcut_uploader()->internal_metrics()->IsRealImpl());
-  ObservationStore* observation_store = GetObservationStore(&service);
-  EXPECT_TRUE(observation_store->internal_metrics()->IsRealImpl());
+  ObservationStore& observation_store = GetObservationStore(&service);
+  EXPECT_TRUE(observation_store.internal_metrics()->IsRealImpl());
 }
 
 TEST_F(CobaltServiceTest, CreatesDefaultCivilTimeConverter) {

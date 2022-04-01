@@ -99,7 +99,7 @@ class LoggerTest : public util::testing::TestWithFiles {
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
-        observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
+        *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
@@ -210,7 +210,7 @@ TEST_F(LoggerTest, LogEvent) {
             logger_->LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   Observation observation;
   uint32_t expected_report_id = testing::all_report_types::kErrorOccurredErrorCountsByCodeReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_basic_rappor());
   EXPECT_FALSE(observation.basic_rappor().data().empty());
@@ -228,7 +228,7 @@ TEST_F(LoggerTest, LogEventCount) {
                                                 {43}, "component2", 1, 303)
                                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "component2", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the method LogEventCount() can accept large numbers correctly.
@@ -244,7 +244,7 @@ TEST_F(LoggerTest, LogEventCountWithLargeCounts) {
                                                 {43}, "component2", 1, large_value)
                                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "component2", large_value,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the version of the method LogEventCount() that accepts a vector of
@@ -260,8 +260,8 @@ TEST_F(LoggerTest, LogEventCountMultiDimension) {
       testing::all_report_types::kReadCacheHitsReadCacheHitCountsReportId,
       testing::all_report_types::kReadCacheHitsReadCacheHitHistogramsReportId,
       testing::all_report_types::kReadCacheHitsReadCacheHitStatsReportId};
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303, *observation_store_,
+                                            update_recipient_.get()));
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
@@ -281,8 +281,8 @@ TEST_F(LoggerTest, LogEventCountMultiDimension) {
   expected_report_ids = {testing::all_report_types::kReadCacheHitsReadCacheHitCountsReportId,
                          testing::all_report_types::kReadCacheHitsReadCacheHitHistogramsReportId,
                          testing::all_report_types::kReadCacheHitsReadCacheHitStatsReportId};
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303, *observation_store_,
+                                            update_recipient_.get()));
 }
 
 // Tests the method LogElapsedTime().
@@ -299,7 +299,7 @@ TEST_F(LoggerTest, LogElapsedTime) {
                                 .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the version of the method LogElapsedTime() that accepts a vector of
@@ -333,7 +333,7 @@ TEST_F(LoggerTest, LogElapsedTimeMultiDimension) {
                                 .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the method LogFrameRate().
@@ -347,7 +347,7 @@ TEST_F(LoggerTest, LogFrameRate) {
                                "component5", 5.123)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component5", 5123,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the version of the method LogFrameRate() that accepts a vector of
@@ -363,8 +363,8 @@ TEST_F(LoggerTest, LogFrameRateMultiDimension) {
                 ->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
                                std::vector<uint32_t>({}), "", 5.123)
                 .error_code());
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123, *observation_store_,
+                                            update_recipient_.get()));
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
@@ -381,8 +381,8 @@ TEST_F(LoggerTest, LogFrameRateMultiDimension) {
                 ->LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId,
                                std::vector<uint32_t>({45}), "", 5.123)
                 .error_code());
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123, *observation_store_,
+                                            update_recipient_.get()));
 }
 
 // Tests the method LogMemoryUsage().
@@ -398,7 +398,7 @@ TEST_F(LoggerTest, LogMemoryUsage) {
                                  "component6", 606)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 46, "component6", 606,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the version of the method LogMemoryUsage() that accepts a vector of
@@ -416,7 +416,7 @@ TEST_F(LoggerTest, LogMemoryUsageMultiDimension) {
                 .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "component6", 606,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
   ResetObservationStore();
 
   // Use one event code when the metric has two dimension. Expect StatusCode::OK.
@@ -426,7 +426,7 @@ TEST_F(LoggerTest, LogMemoryUsageMultiDimension) {
                                  std::vector<uint32_t>({45}), "component6", 606)
                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45, "component6", 606,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
   ResetObservationStore();
 
   // Use three event codes when the metric has two dimension. Expect
@@ -446,7 +446,7 @@ TEST_F(LoggerTest, LogMemoryUsageMultiDimension) {
   uint64_t expected_packed_event_code = (1) | (46 << 10);
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, expected_packed_event_code,
-                                            "component6", 606, observation_store_.get(),
+                                            "component6", 606, *observation_store_,
                                             update_recipient_.get()));
 }
 
@@ -463,7 +463,7 @@ TEST_F(LoggerTest, LogIntHistogram) {
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_histogram());
   auto histogram_observation = observation.histogram();
@@ -495,8 +495,8 @@ TEST_F(LoggerTest, LogOccurrence) {
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
       testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303, *observation_store_,
+                                            update_recipient_.get()));
   ResetObservationStore();
 
   // Advance the clock to the next hour.
@@ -519,8 +519,8 @@ TEST_F(LoggerTest, LogOccurrence) {
   // Generate just for the current (next) hour
   GenerateHourlyAggregatedObservations(1);
 
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303, *observation_store_,
+                                            update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {
@@ -545,7 +545,7 @@ TEST_F(LoggerTest, LogInteger) {
                 .error_code());
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
-  //                                           observation_store_.get(), update_recipient_.get()));
+  //                                           *observation_store_, update_recipient_.get()));
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
@@ -563,7 +563,7 @@ TEST_F(LoggerTest, LogInteger) {
                 .error_code());
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
-  //                                          observation_store_.get(), update_recipient_.get()));
+  //                                          *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, LogIntegerHistogram) {
@@ -579,7 +579,7 @@ TEST_F(LoggerTest, LogIntegerHistogram) {
   // Observation observation;
   // uint32_t expected_report_id =
   //     testing::all_report_types::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
-  // ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  // ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
   //                                    update_recipient_.get()));
   // ASSERT_TRUE(observation.has_histogram());
   // auto histogram_observation = observation.histogram();
@@ -622,7 +622,7 @@ TEST_F(LoggerTest, LogString) {
 
   // TODO(fxbug.dev/87105): once local_aggregation_1_1 supports testing, enable this.
   // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
-  //                                           observation_store_.get(), update_recipient_.get()));
+  //                                           *observation_store_, update_recipient_.get()));
 }
 
 // Tests the method LogCustomEvent().
@@ -640,7 +640,7 @@ TEST_F(LoggerTest, LogCustomEvent) {
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_custom());
   const CustomObservation& custom_observation = observation.custom();
@@ -665,7 +665,7 @@ TEST_F(LoggerTest, LogSerializedCustomEvent) {
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_custom());
   EXPECT_EQ(observation.custom().serialized_proto(), serialized_proto);
@@ -697,7 +697,7 @@ TEST_F(LoggerTest, ReplaceEventOccurredWithOccurrence) {
   EXPECT_TRUE(CheckNumericEventObservations(
       expected_report_ids,
       testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 1,
-      observation_store_.get(), update_recipient_.get()));
+      *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, ReplaceEventCountWithOccurrence) {
@@ -727,7 +727,7 @@ TEST_F(LoggerTest, ReplaceEventCountWithOccurrence) {
   EXPECT_TRUE(CheckNumericEventObservations(
       expected_report_ids,
       testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 303,
-      observation_store_.get(), update_recipient_.get()));
+      *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, ReplaceEventCountWithInteger) {
@@ -757,7 +757,7 @@ TEST_F(LoggerTest, ReplaceEventCountWithInteger) {
   EXPECT_TRUE(CheckNumericEventObservations(
       expected_report_ids,
       testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 303,
-      observation_store_.get(), update_recipient_.get()));
+      *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, ReplaceEventCountWithString) {
@@ -785,7 +785,7 @@ TEST_F(LoggerTest, ReplaceEventCountWithString) {
 
   // Check that no immediate Observations were generated.
   std::vector<Observation> observations(1);
-  ASSERT_TRUE(FetchObservations(&observations, expected_report_ids, observation_store_.get(),
+  ASSERT_TRUE(FetchObservations(&observations, expected_report_ids, *observation_store_,
                                 update_recipient_.get()));
 
   ASSERT_EQ(observations.at(0).observation_type_case(),
@@ -830,7 +830,7 @@ TEST_F(LoggerTest, ReplaceElapsedTimeWithInteger) {
   EXPECT_TRUE(CheckNumericEventObservations(
       expected_report_ids,
       testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 1023,
-      observation_store_.get(), update_recipient_.get()));
+      *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, ReplaceFrameRateWithInteger) {
@@ -859,7 +859,7 @@ TEST_F(LoggerTest, ReplaceFrameRateWithInteger) {
   EXPECT_TRUE(CheckNumericEventObservations(
       expected_report_ids,
       testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 59000,
-      observation_store_.get(), update_recipient_.get()));
+      *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, ReplaceMemoryUsageWithInteger) {
@@ -888,7 +888,7 @@ TEST_F(LoggerTest, ReplaceMemoryUsageWithInteger) {
   EXPECT_TRUE(CheckNumericEventObservations(
       expected_report_ids,
       testing::cobalt_1_1_migration::EventOccurredOldMetricDimensionColor::Green, "", 59,
-      observation_store_.get(), update_recipient_.get()));
+      *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, ReplaceIntHistogramWithIntegerHistogram) {
@@ -919,7 +919,7 @@ TEST_F(LoggerTest, ReplaceIntHistogramWithIntegerHistogram) {
 
   // Check that no immediate Observations were generated.
   std::vector<Observation> observations(1);
-  ASSERT_TRUE(FetchObservations(&observations, expected_report_ids, observation_store_.get(),
+  ASSERT_TRUE(FetchObservations(&observations, expected_report_ids, *observation_store_,
                                 update_recipient_.get()));
 
   ASSERT_EQ(observations.at(0).observation_type_case(),
@@ -969,7 +969,7 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
   std::vector<Observation> immediate_observations(0);
   std::vector<uint32_t> expected_immediate_report_ids = {};
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
-                                observation_store_.get(), update_recipient_.get()));
+                                *observation_store_, update_recipient_.get()));
   // Generate locally aggregated observations for the current day index.
   ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations(CurrentDayIndex(MetricDefinition::UTC))
@@ -985,7 +985,7 @@ TEST_F(LoggerTest, CheckNumAggregatedObsMultipleEvents) {
   // generated.
   std::vector<Observation> aggregated_observations;
   EXPECT_TRUE(FetchAggregatedObservations(&aggregated_observations, expected_aggregation_params_,
-                                          observation_store_.get(), update_recipient_.get()));
+                                          *observation_store_, update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, TestPausingLogging) {
@@ -1149,7 +1149,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
-        observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
+        *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);

@@ -342,11 +342,11 @@ std::unique_ptr<LoggerInterface> RealLoggerFactory::NewLogger(uint32_t day_index
 }
 
 size_t RealLoggerFactory::ObservationCount() {
-  return cobalt_service_->observation_store()->num_observations_added();
+  return cobalt_service_->observation_store().num_observations_added();
 }
 
 void RealLoggerFactory::ResetObservationCount() {
-  cobalt_service_->observation_store()->ResetObservationCounter();
+  cobalt_service_->observation_store().ResetObservationCounter();
 }
 
 void RealLoggerFactory::ResetLocalAggregation() {

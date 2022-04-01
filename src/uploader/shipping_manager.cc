@@ -35,7 +35,7 @@ std::string ToString(const std::chrono::system_clock::time_point& t) {
 }  // namespace
 
 ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
-                                 ObservationStore* observation_store,
+                                 ObservationStore& observation_store,
                                  util::EncryptedMessageMaker* encrypt_to_analyzer,
                                  std::unique_ptr<ActivityListenerInterface> activity_listener)
     : encrypt_to_analyzer_(encrypt_to_analyzer),
@@ -87,14 +87,14 @@ void ShippingManager::Start() {
 void ShippingManager::NotifyObservationsAdded() {
   auto locked = protected_fields_.lock();
 
-  if (locked->observation_store->IsAlmostFull()) {
+  if (locked->observation_store.IsAlmostFull()) {
     VLOG(4) << name()
             << ": NotifyObservationsAdded(): observation_store "
                "IsAlmostFull.";
     RequestSendSoonLockHeld(&locked);
   }
 
-  if (!locked->observation_store->Empty()) {
+  if (!locked->observation_store.Empty()) {
     // Set idle false because any thread that invokes WaitUntilIdle() after this
     // should wait until the Observation just added has been sent.
     locked->idle = false;
@@ -125,7 +125,7 @@ void ShippingManager::RequestSendSoon(const SendCallback& send_callback) {
 
   // If we were given a SendCallback then do one of two things...
   if (send_callback) {
-    if (locked->observation_store->Empty() && locked->idle) {
+    if (locked->observation_store.Empty() && locked->idle) {
       // If the ObservationStore is empty and the ShippingManager is idle. Then
       // we can safely invoke the SendCallback immediately.
       locked->expedited_send_requested = false;
@@ -316,7 +316,7 @@ void ShippingManager::SendAllEnvelopes() {
   size_t failures_without_success = 0;
   // Loop through all envelopes in the ObservationStore.
   while (true) {
-    auto holder = protected_fields_.lock()->observation_store->TakeNextEnvelopeHolder();
+    auto holder = protected_fields_.lock()->observation_store.TakeNextEnvelopeHolder();
     if (holder == nullptr) {
       // No more envelopes in the store, we can exit the loop.
       break;
@@ -330,7 +330,7 @@ void ShippingManager::SendAllEnvelopes() {
       // failed EnvelopeHolder to the store.
       success = false;
       failures_without_success++;
-      protected_fields_.lock()->observation_store->ReturnEnvelopeHolder(std::move(failed_holder));
+      protected_fields_.lock()->observation_store.ReturnEnvelopeHolder(std::move(failed_holder));
     }
 
     if (failures_without_success >= kMaxFailuresWithoutSuccess) {
@@ -360,7 +360,7 @@ void ShippingManager::InvokeSendCallbacksLockHeld(ShippingManager::Fields::Locke
 }
 
 ClearcutV1ShippingManager::ClearcutV1ShippingManager(
-    const UploadScheduler& upload_scheduler, ObservationStore* observation_store,
+    const UploadScheduler& upload_scheduler, ObservationStore& observation_store,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
@@ -481,11 +481,11 @@ void ShippingManager::WaitUntilWorkerWaitingIdleDevice(std::chrono::seconds max_
   });
 }
 
-LocalShippingManager::LocalShippingManager(observation_store::ObservationStore* observation_store,
+LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& observation_store,
                                            std::string output_file_path, util::FileSystem& fs)
     : LocalShippingManager(observation_store, nullptr, std::move(output_file_path), fs) {}
 
-LocalShippingManager::LocalShippingManager(observation_store::ObservationStore* observation_store,
+LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& observation_store,
                                            util::EncryptedMessageMaker* encrypt_to_analyzer,
                                            std::string output_file_path, util::FileSystem& fs)
     : ShippingManager({std::chrono::seconds::zero(), std::chrono::seconds::zero()},

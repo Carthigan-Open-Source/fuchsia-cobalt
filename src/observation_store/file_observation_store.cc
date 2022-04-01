@@ -321,7 +321,7 @@ std::unique_ptr<ObservationStore::EnvelopeHolder> FileObservationStore::TakeNext
 
   auto oldest_file_name = oldest_file_name_or.ConsumeValueOrDie();
   fields->files_taken.insert(oldest_file_name);
-  return std::make_unique<FileEnvelopeHolder>(fs_, this, root_directory_, oldest_file_name);
+  return std::make_unique<FileEnvelopeHolder>(fs_, *this, root_directory_, oldest_file_name);
 }
 
 void FileObservationStore::ReturnEnvelopeHolder(
@@ -352,7 +352,7 @@ size_t FileObservationStore::Size() const {
 bool FileObservationStore::Empty() const { return Size() == 0; }
 
 FileObservationStore::FileEnvelopeHolder::~FileEnvelopeHolder() {
-  auto fields = store_->protected_fields_.lock();
+  auto fields = store_.protected_fields_.lock();
   for (const auto &file_name : file_names_) {
     fields->finalized_bytes -= fs_.FileSize(FullPath(file_name)).ConsumeValueOr(0);
     fs_.Delete(FullPath(file_name));

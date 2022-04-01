@@ -55,15 +55,13 @@ class FileObservationStore : public ObservationStore {
     //
     // |file_name|. The file name for the file containing the observations.
     FileEnvelopeHolder(
-        util::FileSystem &fs, FileObservationStore *store,
+        util::FileSystem &fs, FileObservationStore &store,
         // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
         std::string root_directory, const std::string &file_name)
         : fs_(fs),
           store_(store),
           root_directory_(std::move(root_directory)),
-          file_names_({file_name}) {
-      CHECK(store_);
-    }
+          file_names_({file_name}) {}
 
     ~FileEnvelopeHolder() override;
 
@@ -77,7 +75,7 @@ class FileObservationStore : public ObservationStore {
     std::string FullPath(const std::string &filename) const;
 
     util::FileSystem &fs_;
-    FileObservationStore *store_;
+    FileObservationStore &store_;
     const std::string root_directory_;
 
     // file_names contains a set of file names that contain observations.

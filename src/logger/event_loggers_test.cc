@@ -104,7 +104,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
-        observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
+        *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
@@ -377,7 +377,7 @@ TEST_F(EventOccurredEventLoggerTest, Log) {
             LogEvent(testing::all_report_types::kErrorOccurredMetricId, 42).error_code());
   Observation observation;
   uint32_t expected_report_id = testing::all_report_types::kErrorOccurredErrorCountsByCodeReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_basic_rappor());
   EXPECT_FALSE(observation.basic_rappor().data().empty());
@@ -401,7 +401,7 @@ TEST_F(EventCountEventLoggerTest, Log) {
                                           "component2", 1, 303)
                                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "component2", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 
   // Clear the FakeObservationStore.
   ResetObservationStore();
@@ -410,8 +410,8 @@ TEST_F(EventCountEventLoggerTest, Log) {
   ASSERT_EQ(StatusCode::OK,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {0}, "", 1, 303)
                 .error_code());
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 303, *observation_store_,
+                                            update_recipient_.get()));
 }
 
 // Tests the EventCountEventLogger with multiple event codes.
@@ -430,8 +430,8 @@ TEST_F(EventCountEventLoggerTest, LogMultiDimension) {
   EXPECT_EQ(StatusCode::OK,
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {}, "", 0, 303)
                 .error_code());
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303, *observation_store_,
+                                            update_recipient_.get()));
   ResetObservationStore();
 
   // Use two event codes when the metric has one dimension. Expect
@@ -451,8 +451,8 @@ TEST_F(EventCountEventLoggerTest, LogMultiDimension) {
             LogEventCount(testing::all_report_types::kReadCacheHitsMetricId, {43}, "", 0, 303)
                 .error_code());
 
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 43u, "", 303, *observation_store_,
+                                            update_recipient_.get()));
 }
 
 // Tests the ElapsedTimeEventLogger.
@@ -475,7 +475,7 @@ TEST_F(ElapsedTimeEventLoggerTest, Log) {
                                 .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the ElapsedTimeEventLogger with multiple event codes.
@@ -505,7 +505,7 @@ TEST_F(ElapsedTimeEventLoggerTest, LogMultiDimension) {
                                 .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the FrameRateEventLogger.
@@ -525,7 +525,7 @@ TEST_F(FrameRateEventLoggerTest, Log) {
                                          {45}, "component5", 5123)
                                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component5", 5123,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the FrameRateEventLogger with multiple event codes.
@@ -543,8 +543,8 @@ TEST_F(FrameRateEventLoggerTest, LogMultiDimension) {
   ASSERT_EQ(StatusCode::OK,
             LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {}, "", 5123)
                 .error_code());
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 5123,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 5123, *observation_store_,
+                                            update_recipient_.get()));
   // Clear the FakeObservationStore.
   ResetObservationStore();
 
@@ -564,8 +564,8 @@ TEST_F(FrameRateEventLoggerTest, LogMultiDimension) {
   ASSERT_EQ(StatusCode::OK,
             LogFrameRate(testing::all_report_types::kLoginModuleFrameRateMetricId, {45}, "", 5123)
                 .error_code());
-  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
-                                            observation_store_.get(), update_recipient_.get()));
+  EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123, *observation_store_,
+                                            update_recipient_.get()));
 }
 
 // Tests the MemoryUsageEventLogger.
@@ -580,7 +580,7 @@ TEST_F(MemoryUsageEventLoggerTest, Log) {
                                 .error_code());
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 46, "component6", 606,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 }
 
 // Tests the MemoryUsageEventLogger with multiple event codes.
@@ -600,7 +600,7 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
                                            {}, "component6", 606)
                                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "component6", 606,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 
   // Clear the FakeObservationStore.
   ResetObservationStore();
@@ -610,7 +610,7 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
                                            {45}, "component6", 606)
                                 .error_code());
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "component6", 606,
-                                            observation_store_.get(), update_recipient_.get()));
+                                            *observation_store_, update_recipient_.get()));
 
   // Clear the FakeObservationStore.
   ResetObservationStore();
@@ -636,7 +636,7 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
   uint64_t expected_packed_event_code = (1) | (46 << 10);
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, expected_packed_event_code,
-                                            "component6", 606, observation_store_.get(),
+                                            "component6", 606, *observation_store_,
                                             update_recipient_.get()));
 
   // Clear the FakeObservationStore.
@@ -649,7 +649,7 @@ TEST_F(MemoryUsageEventLoggerTest, LogMultiDimension) {
   expected_packed_event_code = (0) | (46 << 10);
 
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, expected_packed_event_code,
-                                            "component6", 606, observation_store_.get(),
+                                            "component6", 606, *observation_store_,
                                             update_recipient_.get()));
 }
 
@@ -665,7 +665,7 @@ TEST_F(IntHistogramEventLoggerTest, Log) {
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_histogram());
   auto histogram_observation = observation.histogram();
@@ -692,7 +692,7 @@ TEST_F(CustomEventLoggerTest, LogCustomEvent) {
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_custom());
   const CustomObservation& custom_observation = observation.custom();
@@ -714,7 +714,7 @@ TEST_F(CustomEventLoggerTest, LogSerializedCustomEvent) {
   Observation observation;
   uint32_t expected_report_id =
       testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, observation_store_.get(),
+  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                      update_recipient_.get()));
   ASSERT_TRUE(observation.has_custom());
   EXPECT_EQ(observation.custom().serialized_proto(), serialized_proto);
@@ -730,8 +730,8 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesNoEvents) {
   // Check that all generated Observations are of non-activity.
   auto expected_obs =
       MakeNullExpectedUniqueActivesObservations(expected_aggregation_params_, current_day_index);
-  EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs, observation_store_.get(),
-                                             update_recipient_.get()));
+  EXPECT_TRUE(
+      CheckUniqueActivesObservations(expected_obs, *observation_store_, update_recipient_.get()));
 }
 
 // Tests that UniqueActivesObservations with the expected values are generated
@@ -765,8 +765,8 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesSingleDay) {
                                        {28, {true, true, false, false, false}},
                                        {30, {true, true, false, false, false}}};
   // Check that the expected aggregated observations were generated.
-  EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs, observation_store_.get(),
-                                             update_recipient_.get()));
+  EXPECT_TRUE(
+      CheckUniqueActivesObservations(expected_obs, *observation_store_, update_recipient_.get()));
 }
 
 // Tests that UniqueActivesObservations with the expected values are generated
@@ -865,7 +865,7 @@ TEST_F(UniqueActivesLoggerTest, CheckUniqueActivesObsValuesMultiDay) {
         event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC) - 1))
             .error_code());
     // Check the generated Observations against the expectation.
-    EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs[i], observation_store_.get(),
+    EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs[i], *observation_store_,
                                                update_recipient_.get()));
     // Garbage-collect the LocalAggregateStore for the current day index.
     ASSERT_EQ(
@@ -884,7 +884,7 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
   const auto& expected_report_participation_obs = MakeExpectedReportParticipationObservations(
       testing::per_device_numeric_stats::kExpectedAggregationParams, day_index);
   EXPECT_TRUE(CheckPerDeviceNumericObservations({}, expected_report_participation_obs,
-                                                observation_store_.get(), update_recipient_.get()));
+                                                *observation_store_, update_recipient_.get()));
 }
 
 // Tests that Observations with the expected values are generated when events
@@ -926,7 +926,7 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
       4,
       testing::per_device_numeric_stats::kConnectionFailuresConnectionFailuresGlobalCountReportId);
   EXPECT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
-                                observation_store_.get(), update_recipient_.get()));
+                                *observation_store_, update_recipient_.get()));
 
   // Clear the FakeObservationStore.
   ResetObservationStore();
@@ -953,7 +953,7 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
       day_index}][30] = {{"component_C", 0u, 10}};
   EXPECT_TRUE(CheckPerDeviceNumericObservations(expected_per_device_numeric_obs,
                                                 expected_report_participation_obs,
-                                                observation_store_.get(), update_recipient_.get()));
+                                                *observation_store_, update_recipient_.get()));
 }
 
 // Tests that Observations with the expected values are generated when events
@@ -994,7 +994,7 @@ TEST_F(PerDeviceNumericFrameRateEventLoggerTest, CheckPerDeviceNumericObsValuesF
       6, testing::per_device_numeric_stats::
              kLoginModuleFrameRateLoginModuleFrameRateAggregatedReportId);
   EXPECT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
-                                observation_store_.get(), update_recipient_.get()));
+                                *observation_store_, update_recipient_.get()));
 
   // Clear the FakeObservationStore.
   ResetObservationStore();
@@ -1018,7 +1018,7 @@ TEST_F(PerDeviceNumericFrameRateEventLoggerTest, CheckPerDeviceNumericObsValuesF
       {"component_C", 0u, 4000}};
   EXPECT_TRUE(CheckPerDeviceNumericObservations(expected_per_device_numeric_obs,
                                                 expected_report_participation_obs,
-                                                observation_store_.get(), update_recipient_.get()));
+                                                *observation_store_, update_recipient_.get()));
 }
 
 // Tests that Observations with the expected values are generated when events
@@ -1059,7 +1059,7 @@ TEST_F(PerDeviceNumericMemoryUsageEventLoggerTest,
   std::vector<uint32_t> expected_immediate_report_ids(
       6, testing::per_device_numeric_stats::kLedgerMemoryUsageLedgerMemoryUsageAggregatedReportId);
   EXPECT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
-                                observation_store_.get(), update_recipient_.get()));
+                                *observation_store_, update_recipient_.get()));
 
   // Clear the FakeObservationStore.
   ResetObservationStore();
@@ -1084,7 +1084,7 @@ TEST_F(PerDeviceNumericMemoryUsageEventLoggerTest,
 
   EXPECT_TRUE(CheckPerDeviceNumericObservations(expected_per_device_numeric_obs,
                                                 expected_report_participation_obs,
-                                                observation_store_.get(), update_recipient_.get()));
+                                                *observation_store_, update_recipient_.get()));
 }
 
 // Checks that PerDeviceNumericObservations with the expected values are
@@ -1198,9 +1198,9 @@ TEST_F(PerDeviceNumericEventCountEventLoggerTest, CheckPerDeviceNumericObsValues
     // Generate locally aggregated Observations.
     EXPECT_EQ(StatusCode::OK,
               event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
-    EXPECT_TRUE(CheckPerDeviceNumericObservations(
-        expected_per_device_numeric_obs[offset], expected_report_participation_obs[offset],
-        observation_store_.get(), update_recipient_.get()))
+    EXPECT_TRUE(CheckPerDeviceNumericObservations(expected_per_device_numeric_obs[offset],
+                                                  expected_report_participation_obs[offset],
+                                                  *observation_store_, update_recipient_.get()))
         << "offset = " << offset;
     AdvanceDay(1);
   }
@@ -1404,9 +1404,9 @@ TEST_F(PerDeviceNumericElapsedTimeEventLoggerTest, ElapsedTimeCheckObservationVa
     // Generate locally aggregated Observations.
     EXPECT_EQ(StatusCode::OK,
               event_aggregator_mgr_->GenerateObservations((day_index)).error_code());
-    EXPECT_TRUE(CheckPerDeviceNumericObservations(
-        expected_per_device_numeric_obs[offset], expected_report_participation_obs[offset],
-        observation_store_.get(), update_recipient_.get()))
+    EXPECT_TRUE(CheckPerDeviceNumericObservations(expected_per_device_numeric_obs[offset],
+                                                  expected_report_participation_obs[offset],
+                                                  *observation_store_, update_recipient_.get()))
         << "offset = " << offset;
     AdvanceDay(1);
   }
@@ -1420,7 +1420,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsNoEvents) {
                 .error_code());
   std::vector<Observation> observations(0);
   EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_aggregation_params_,
-                                          observation_store_.get(), update_recipient_.get()));
+                                          *observation_store_, update_recipient_.get()));
 }
 
 // Tests that the expected number of locally aggregated Observations are
@@ -1434,7 +1434,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
   std::vector<Observation> immediate_observations(0);
   std::vector<uint32_t> expected_immediate_report_ids = {};
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
-                                observation_store_.get(), update_recipient_.get()));
+                                *observation_store_, update_recipient_.get()));
   // Generate locally aggregated observations for the current day index.
   ASSERT_EQ(StatusCode::OK,
             event_aggregator_mgr_->GenerateObservations((CurrentDayIndex(MetricDefinition::UTC)))
@@ -1442,7 +1442,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsOneEvent) {
   // Check that the expected numbers of aggregated observations were generated.
   std::vector<Observation> aggregated_observations;
   EXPECT_TRUE(FetchAggregatedObservations(&aggregated_observations, expected_aggregation_params_,
-                                          observation_store_.get(), update_recipient_.get()));
+                                          *observation_store_, update_recipient_.get()));
 }
 
 // Tests that the expected number of locally aggregated Observations are
@@ -1463,7 +1463,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsImmediateAndAggregated
   std::vector<uint32_t> expected_immediate_report_ids(
       3, testing::all_report_types::kEventsOccurredEventsOccurredGlobalCountReportId);
   ASSERT_TRUE(FetchObservations(&immediate_observations, expected_immediate_report_ids,
-                                observation_store_.get(), update_recipient_.get()));
+                                *observation_store_, update_recipient_.get()));
   // Clear the FakeObservationStore.
   ResetObservationStore();
   // Generate locally aggregated observations for the current day index.
@@ -1473,7 +1473,7 @@ TEST_F(EventOccurredEventLoggerTest, CheckNumAggregatedObsImmediateAndAggregated
   // Check that the expected aggregated observations were generated.
   std::vector<Observation> observations;
   EXPECT_TRUE(FetchAggregatedObservations(&observations, expected_aggregation_params_,
-                                          observation_store_.get(), update_recipient_.get()));
+                                          *observation_store_, update_recipient_.get()));
 }
 
 // needed for Friend class status
@@ -1487,7 +1487,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
-        observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
+        *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
@@ -1724,7 +1724,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
-        observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
+        *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
     encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);

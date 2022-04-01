@@ -142,7 +142,7 @@ class CobaltService : public CobaltServiceInterface {
   friend class CobaltControllerImpl;
   friend class CobaltServiceTest;
 
-  observation_store::ObservationStore *observation_store() { return observation_store_.get(); }
+  observation_store::ObservationStore &observation_store() { return *observation_store_; }
 
   local_aggregation::EventAggregatorManager *event_aggregator_manager() {
     return &event_aggregator_manager_;

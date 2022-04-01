@@ -69,7 +69,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // value is set the ShippingManager will try to avoid upload and encryption while the device
   // is active. Defaults to null.
   ShippingManager(const UploadScheduler& upload_scheduler,
-                  observation_store::ObservationStore* observation_store,
+                  observation_store::ObservationStore& observation_store,
                   util::EncryptedMessageMaker* encrypt_to_analyzer,
                   std::unique_ptr<ActivityListenerInterface> activity_listener = nullptr);
 
@@ -216,10 +216,8 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
   // A struct that contains all the fields we want protected by a mutex.
   struct UnprotectedFields {
-    explicit UnprotectedFields(observation_store::ObservationStore* store)
-        : observation_store(store) {
-      CHECK(observation_store);
-    }
+    explicit UnprotectedFields(observation_store::ObservationStore& store)
+        : observation_store(store) {}
 
     bool expedited_send_requested = false;
 
@@ -249,7 +247,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     cobalt::Status last_send_status;
 
     bool is_disabled = false;
-    observation_store::ObservationStore* observation_store;
+    observation_store::ObservationStore& observation_store;
 
     std::condition_variable_any add_observation_notifier;
     std::condition_variable_any expedited_send_notifier;
@@ -259,7 +257,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     std::condition_variable_any waiting_for_idle_device_notifier;
 
     [[nodiscard]] bool ObservationsAvailable() const {
-      return !observation_store->Empty() && !is_disabled;
+      return !observation_store.Empty() && !is_disabled;
     }
   };
   using Fields = util::ProtectedFields<UnprotectedFields>;
@@ -284,7 +282,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
  public:
   ClearcutV1ShippingManager(
       const UploadScheduler& upload_scheduler,
-      observation_store::ObservationStore* observation_store,
+      observation_store::ObservationStore& observation_store,
       util::EncryptedMessageMaker* encrypt_to_shuffler,
       util::EncryptedMessageMaker* encrypt_to_analyzer,
       std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
@@ -335,23 +333,23 @@ class ClearcutV1ShippingManager : public ShippingManager {
 // A concrete subclass of ShippingManager for capturing data locally to a file.
 class LocalShippingManager : public ShippingManager {
  public:
-  explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
+  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
                                 std::string output_file_path, util::FileSystem& fs);
 
   // DEPRECATED: Use non-owned FileSystem
-  explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
+  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
                                 std::string output_file_path,
                                 std::unique_ptr<util::FileSystem> owned_fs)
       : LocalShippingManager(observation_store, std::move(output_file_path), *owned_fs) {
     owned_fs_ = std::move(owned_fs);
   }
 
-  explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
+  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
                                 util::EncryptedMessageMaker* encrypt_to_analyzer,
                                 std::string output_file_path, util::FileSystem& fs);
 
   // DEPRECATED: Use non-owned FileSystem
-  explicit LocalShippingManager(observation_store::ObservationStore* observation_store,
+  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
                                 util::EncryptedMessageMaker* encrypt_to_analyzer,
                                 std::string output_file_path,
                                 std::unique_ptr<util::FileSystem> owned_fs)

@@ -35,7 +35,7 @@ class ObservationWriter {
   // Analyzer prior to writing them into the Observation Store. If this value is equal to nullptr,
   // then Observations will not be encrypted before being added to the Observation Store. Otherwise,
   // this must remain valid as long as the ObservationWriter is being used.
-  ObservationWriter(observation_store::ObservationStoreWriterInterface* observation_store,
+  ObservationWriter(observation_store::ObservationStoreWriterInterface& observation_store,
                     observation_store::ObservationStoreUpdateRecipient* update_recipient,
                     util::EncryptedMessageMaker* observation_encrypter = nullptr)
       : observation_store_(observation_store),
@@ -44,7 +44,6 @@ class ObservationWriter {
 
   // Make ObservationWriter move-only
   ObservationWriter(ObservationWriter const&) = default;
-  ObservationWriter& operator=(ObservationWriter const&) = default;
 
   // Given an Observation |observation| and an ObservationMetadata |metadata|, adds a random ID to
   // |observation| for server-side deduplication, writes an encryption of the Observation together
@@ -61,7 +60,7 @@ class ObservationWriter {
   // observation and is used to deduplicate observations on the server.
   void AddRandomId(Observation* observation) const;
 
-  observation_store::ObservationStoreWriterInterface* observation_store_;
+  observation_store::ObservationStoreWriterInterface& observation_store_;
   observation_store::ObservationStoreUpdateRecipient* update_recipient_;
   util::EncryptedMessageMaker* observation_encrypter_;
   mutable crypto::Random random_;

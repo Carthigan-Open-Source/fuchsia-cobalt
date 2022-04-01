@@ -141,7 +141,7 @@ class ShippingManagerTest : public ::testing::Test {
     auto http_client = std::make_unique<FakeHTTPClient>();
     http_client_ = http_client.get();
     shipping_manager_ = std::make_unique<ClearcutV1ShippingManager>(
-        upload_scheduler, &observation_store_, encrypt_to_shuffler_.get(),
+        upload_scheduler, observation_store_, encrypt_to_shuffler_.get(),
         encrypt_to_analyzer_.get(),
         std::make_unique<lib::clearcut::ClearcutUploader>("https://test.com",
                                                           std::move(http_client)),
@@ -792,7 +792,7 @@ class LocalShippingManagerTest : public ::testing::Test {
   void SetUp() override {
     fs_.Delete(test_file_name_);
     shipping_manager_ =
-        std::make_unique<LocalShippingManager>(&observation_store_, test_file_name_, fs_);
+        std::make_unique<LocalShippingManager>(observation_store_, test_file_name_, fs_);
     shipping_manager_->Start();
   }
 

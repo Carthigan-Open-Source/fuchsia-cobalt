@@ -226,14 +226,14 @@ ExpectedReportParticipationObservations MakeExpectedReportParticipationObservati
 // pass.
 bool FetchObservations(std::vector<Observation>* observations,
                        const std::vector<uint32_t>& expected_report_ids,
-                       FakeObservationStore* observation_store,
+                       FakeObservationStore& observation_store,
                        TestUpdateRecipient* update_recipient);
 
 // Populates |observation| with the contents of a FakeObservationStore,
 // which is expected to contain a single Observation with a report_id
 // of |expected_report_id|. Returns true iff all checks pass.
 bool FetchSingleObservation(Observation* observation, uint32_t expected_report_id,
-                            FakeObservationStore* observation_store,
+                            FakeObservationStore& observation_store,
                             TestUpdateRecipient* update_recipient);
 
 // Given an ExpectedAggregationParams containing information about the set of
@@ -245,7 +245,7 @@ bool FetchSingleObservation(Observation* observation, uint32_t expected_report_i
 // particular order. The size of |observations| is ignored, and can be 0.
 bool FetchAggregatedObservations(std::vector<Observation>* observations,
                                  const ExpectedAggregationParams& expected_params,
-                                 FakeObservationStore* observation_store,
+                                 FakeObservationStore& observation_store,
                                  TestUpdateRecipient* update_recipient);
 
 // Checks that the contents of a FakeObservationStore is a sequence of
@@ -255,7 +255,7 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
                                    uint32_t expected_event_code,
                                    const std::string& expected_component_name,
                                    int64_t expected_int_value,
-                                   FakeObservationStore* observation_store,
+                                   FakeObservationStore& observation_store,
                                    TestUpdateRecipient* update_recipient);
 
 // Checks that the Observations contained in a FakeObservationStore are exactly
@@ -266,7 +266,7 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
 //
 // TODO(fxbug.dev/87106): Support hourly OnDeviceAggregationWindows.
 bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& expected_obs,
-                                    FakeObservationStore* observation_store,
+                                    FakeObservationStore& observation_store,
                                     TestUpdateRecipient* update_recipient);
 
 // Checks that the Observations contained in a FakeObservationStore are exactly
@@ -280,7 +280,7 @@ bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& exp
 bool CheckPerDeviceNumericObservations(
     ExpectedPerDeviceNumericObservations expected_per_device_numeric_obs,
     ExpectedReportParticipationObservations expected_report_participation_obs,
-    FakeObservationStore* observation_store, TestUpdateRecipient* update_recipient);
+    FakeObservationStore& observation_store, TestUpdateRecipient* update_recipient);
 
 }  // namespace cobalt::logger::testing
 

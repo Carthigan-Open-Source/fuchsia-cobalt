@@ -58,7 +58,7 @@ class EventAggregatorManagerTest : public util::testing::TestWithFiles {
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
     observation_writer_ = std::make_unique<ObservationWriter>(
-        observation_store_.get(), update_recipient_.get(), observation_encrypter_.get());
+        *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     mock_clock_ =
         std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->set_time(
@@ -522,8 +522,8 @@ TEST_F(EventAggregatorManagerTest, Run) {
 
   TriggerAndWaitForDoScheduledTasks(event_aggregator_mgr.get());
 
-  EXPECT_TRUE(CheckUniqueActivesObservations(expected_obs, observation_store_.get(),
-                                             update_recipient_.get()));
+  EXPECT_TRUE(
+      CheckUniqueActivesObservations(expected_obs, *observation_store_, update_recipient_.get()));
 }
 
 }  // namespace cobalt::local_aggregation

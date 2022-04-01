@@ -33,6 +33,11 @@ class ObservationStoreWriterInterface {
  public:
   virtual ~ObservationStoreWriterInterface() = default;
 
+  // Make ObservationStoreWriterInterface move-only
+  explicit ObservationStoreWriterInterface() = default;
+  ObservationStoreWriterInterface(ObservationStoreWriterInterface const&) = delete;
+  ObservationStoreWriterInterface& operator=(ObservationStoreWriterInterface const&) = delete;
+
   // StoreObservation takes a (possibly encrypted) observation, and its associated metadata and
   // stores it in the store.
   //
@@ -142,6 +147,10 @@ class ObservationStore : public ObservationStoreWriterInterface {
                             size_t max_bytes_total);
 
   ~ObservationStore() override = default;
+
+  // Make ObservationStoreWriterInterface move-only
+  ObservationStore(ObservationStore const&) = delete;
+  ObservationStore& operator=(ObservationStore const&) = delete;
 
   using ObservationStoreWriterInterface::StoreObservation;
 

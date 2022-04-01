@@ -159,15 +159,15 @@ ExpectedReportParticipationObservations MakeExpectedReportParticipationObservati
 
 bool FetchObservations(std::vector<Observation>* observations,
                        const std::vector<uint32_t>& expected_report_ids,
-                       FakeObservationStore* observation_store,
+                       FakeObservationStore& observation_store,
                        TestUpdateRecipient* update_recipient) {
   CHECK(observations);
   size_t expected_num_received = observations->size();
   CHECK(expected_report_ids.size() == expected_num_received);
-  auto num_received = observation_store->messages_received.size();
-  EXPECT_EQ(num_received, observation_store->metadata_received.size());
-  EXPECT_EQ(num_received, observation_store->num_observations_added());
-  if (num_received != observation_store->metadata_received.size()) {
+  auto num_received = observation_store.messages_received.size();
+  EXPECT_EQ(num_received, observation_store.metadata_received.size());
+  EXPECT_EQ(num_received, observation_store.num_observations_added());
+  if (num_received != observation_store.metadata_received.size()) {
     return false;
   }
   EXPECT_EQ(num_received, expected_num_received);
@@ -181,19 +181,19 @@ bool FetchObservations(std::vector<Observation>* observations,
   }
 
   for (auto i = 0u; i < expected_num_received; i++) {
-    bool isNull = (observation_store->metadata_received[i].get() == nullptr);
+    bool isNull = (observation_store.metadata_received[i].get() == nullptr);
     EXPECT_FALSE(isNull);
     if (isNull) {
       return false;
     }
-    EXPECT_EQ(observation_store->metadata_received[i]->report_id(), expected_report_ids[i])
+    EXPECT_EQ(observation_store.metadata_received[i]->report_id(), expected_report_ids[i])
         << "i=" << i;
-    isNull = (observation_store->messages_received[i].get() == nullptr);
+    isNull = (observation_store.messages_received[i].get() == nullptr);
     EXPECT_FALSE(isNull);
     if (isNull) {
       return false;
     }
-    const auto& message = *observation_store->messages_received[i];
+    const auto& message = *observation_store.messages_received[i];
     if (message.has_encrypted()) {
       bool successfullyDeserialized =
           observations->at(i).ParseFromString(message.encrypted().ciphertext());
@@ -214,7 +214,7 @@ bool FetchObservations(std::vector<Observation>* observations,
 }
 
 bool FetchSingleObservation(Observation* observation, uint32_t expected_report_id,
-                            FakeObservationStore* observation_store,
+                            FakeObservationStore& observation_store,
                             TestUpdateRecipient* update_recipient) {
   std::vector<Observation> observations(1);
   std::vector<uint32_t> expected_report_ids;
@@ -228,11 +228,11 @@ bool FetchSingleObservation(Observation* observation, uint32_t expected_report_i
 
 bool FetchAggregatedObservations(std::vector<Observation>* observations,
                                  const ExpectedAggregationParams& expected_params,
-                                 FakeObservationStore* observation_store,
+                                 FakeObservationStore& observation_store,
                                  TestUpdateRecipient* update_recipient) {
-  auto num_received = observation_store->messages_received.size();
-  EXPECT_EQ(num_received, observation_store->metadata_received.size());
-  if (num_received != observation_store->metadata_received.size()) {
+  auto num_received = observation_store.messages_received.size();
+  EXPECT_EQ(num_received, observation_store.metadata_received.size());
+  if (num_received != observation_store.metadata_received.size()) {
     return false;
   }
   EXPECT_EQ(expected_params.daily_num_obs, num_received);
@@ -249,22 +249,22 @@ bool FetchAggregatedObservations(std::vector<Observation>* observations,
   // Decrement the expected number as received Observations are counted.
   auto expected_num_obs_by_id = expected_params.num_obs_per_report;
   for (auto i = 0u; i < expected_params.daily_num_obs; i++) {
-    bool isNull = (observation_store->metadata_received[i].get() == nullptr);
+    bool isNull = (observation_store.metadata_received[i].get() == nullptr);
     EXPECT_FALSE(isNull);
     if (isNull) {
       return false;
     }
-    auto metric_report_id = MetricReportId(observation_store->metadata_received[i]->metric_id(),
-                                           observation_store->metadata_received[i]->report_id());
+    auto metric_report_id = MetricReportId(observation_store.metadata_received[i]->metric_id(),
+                                           observation_store.metadata_received[i]->report_id());
     EXPECT_GE(expected_num_obs_by_id[metric_report_id], 1u) << "i=" << i;
     expected_num_obs_by_id[metric_report_id]--;
 
-    isNull = (observation_store->messages_received[i].get() == nullptr);
+    isNull = (observation_store.messages_received[i].get() == nullptr);
     EXPECT_FALSE(isNull);
     if (isNull) {
       return false;
     }
-    const auto& message = *observation_store->messages_received[i];
+    const auto& message = *observation_store.messages_received[i];
     if (message.has_encrypted()) {
       bool successfullyDeserialized =
           observations->at(i).ParseFromString(message.encrypted().ciphertext());
@@ -292,7 +292,7 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
                                    uint32_t expected_event_code,
                                    const std::string& expected_component_name,
                                    int64_t expected_int_value,
-                                   FakeObservationStore* observation_store,
+                                   FakeObservationStore& observation_store,
                                    TestUpdateRecipient* update_recipient) {
   size_t expected_num_observations = expected_report_ids.size();
   std::vector<Observation> observations(expected_num_observations);
@@ -354,7 +354,7 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
 }
 
 bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& expected_obs,
-                                    FakeObservationStore* observation_store,
+                                    FakeObservationStore& observation_store,
                                     TestUpdateRecipient* update_recipient) {
   // An ExpectedAggregationParams struct describing the number of Observations
   // for each report ID which are expected to be in the FakeObservationStore
@@ -406,9 +406,9 @@ bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& exp
       return false;
     }
     auto obs_key =
-        std::make_pair(MetricReportId(observation_store->metadata_received[i]->metric_id(),
-                                      observation_store->metadata_received[i]->report_id()),
-                       observation_store->metadata_received[i]->day_index());
+        std::make_pair(MetricReportId(observation_store.metadata_received[i]->metric_id(),
+                                      observation_store.metadata_received[i]->report_id()),
+                       observation_store.metadata_received[i]->day_index());
     if (expected_values.count(obs_key) == 0) {
       return false;
     }
@@ -445,7 +445,7 @@ bool CheckUniqueActivesObservations(const ExpectedUniqueActivesObservations& exp
 bool CheckPerDeviceNumericObservations(
     ExpectedPerDeviceNumericObservations expected_per_device_numeric_obs,
     ExpectedReportParticipationObservations expected_report_participation_obs,
-    FakeObservationStore* observation_store, TestUpdateRecipient* update_recipient) {
+    FakeObservationStore& observation_store, TestUpdateRecipient* update_recipient) {
   // An ExpectedAggregationParams struct describing the number of
   // Observations for each report ID which are expected to be
   // in the FakeObservationStore when this method is called.
@@ -484,10 +484,10 @@ bool CheckPerDeviceNumericObservations(
   for (size_t i = 0; i < observations.size(); i++) {
     if (observations.at(i).has_report_participation()) {
       report_participation_obs.push_back(observations.at(i));
-      report_participation_metadata.push_back(*observation_store->metadata_received[i]);
+      report_participation_metadata.push_back(*observation_store.metadata_received[i]);
     } else if (observations.at(i).has_per_device_numeric()) {
       per_device_numeric_obs.push_back(observations.at(i));
-      per_device_numeric_metadata.push_back(*observation_store->metadata_received[i]);
+      per_device_numeric_metadata.push_back(*observation_store.metadata_received[i]);
     } else {
       return false;
     }

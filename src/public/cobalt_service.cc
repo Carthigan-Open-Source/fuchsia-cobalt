@@ -65,7 +65,7 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
 }
 
 std::unique_ptr<uploader::ShippingManager> NewShippingManager(
-    CobaltConfig *cfg, util::FileSystem &fs, observation_store::ObservationStore *observation_store,
+    CobaltConfig *cfg, util::FileSystem &fs, observation_store::ObservationStore &observation_store,
     DiagnosticsInterface *diagnostics, util::EncryptedMessageMaker *encrypt_to_analyzer,
     const std::unique_ptr<util::EncryptedMessageMaker> &encrypt_to_shuffler) {
   if (cfg->target_pipeline->environment() == system_data::Environment::LOCAL) {
@@ -105,12 +105,11 @@ CobaltService::CobaltService(CobaltConfig cfg)
       observation_store_(NewObservationStore(cfg, *fs_, diagnostics_.get())),
       encrypt_to_analyzer_(GetEncryptToAnalyzer(&cfg)),
       encrypt_to_shuffler_(GetEncryptToShuffler(cfg.target_pipeline.get())),
-      shipping_manager_(NewShippingManager(&cfg, *fs_, observation_store_.get(), diagnostics_.get(),
+      shipping_manager_(NewShippingManager(&cfg, *fs_, *observation_store_, diagnostics_.get(),
                                            encrypt_to_analyzer_.get(), encrypt_to_shuffler_)),
       metadata_builder_(system_data_, cfg.validated_clock, cfg.system_data_cache_path, *fs_),
       logger_encoder_(cfg.client_secret, metadata_builder_),
-      observation_writer_(observation_store_.get(), shipping_manager_.get(),
-                          encrypt_to_analyzer_.get()),
+      observation_writer_(*observation_store_, shipping_manager_.get(), encrypt_to_analyzer_.get()),
       civil_time_converter_(cfg.civil_time_converter ? std::move(cfg.civil_time_converter)
                                                      : std::make_unique<util::UtcTimeConverter>()),
       event_aggregator_manager_(cfg, *fs_, logger_encoder_, observation_writer_, metadata_builder_),
