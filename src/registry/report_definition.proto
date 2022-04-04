@@ -648,11 +648,16 @@ message ReportDefinition {
   double prob_bit_flip = 21;
 
   // The mean number of observations added per index point when performing the
-  // Poisson mechanism encoding for Cobalt reports.
+  // Poisson mechanism encoding for Cobalt reports. Should be set if and only if
+  // `use_poisson_mechanism_for_privacy` is selected.
   //
-  // The value of this field is computed by the registry parser as a function of
-  // other privacy-related fields and an estimate of the user population size.
-  // It should not be set manually in the Cobalt registry.
+  // In the future, the value of this field will be computed by the registry
+  // parser as a function of other privacy-related fields and an estimate of the
+  // user population size. For now, it should be set manually in the Cobalt
+  // registry.
+  //
+  // TODO(fxbug.dev/93951): update this comment once the field is populated by
+  // the registry parser.
   double poisson_mean = 30;
 
   // This field is used to specify that the Poisson mechanism should be used
@@ -660,6 +665,9 @@ message ReportDefinition {
   //
   // This field is temporary as we switch to the Poisson mechanism as the
   // default privacy scheme in Cobalt.
+  //
+  // TODO(fxbug.dev/93951): update this comment once the switch to the Poisson
+  // scheme is complete.
   bool use_poisson_mechanism_for_privacy = 31;
 
   // When reporting numerical values with privacy, the values are mapped to

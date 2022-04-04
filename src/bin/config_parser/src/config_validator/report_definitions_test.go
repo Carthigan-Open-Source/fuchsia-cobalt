@@ -141,6 +141,38 @@ func TestValidateWindowSize(t *testing.T) {
 	}
 }
 
+func TestValidatePoissonFields(t *testing.T) {
+	r := makeValidReport()
+
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.UsePoissonMechanismForPrivacy = true
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted report definition with `use_poisson_mechanism_for_privacy` set but with NO_ADDED_PRIVACY privacy level")
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted report definition with a nontrivial privacy level and `use_poisson_mechanism_for_privacy` set, but without `poisson_mean`")
+	}
+
+	r.UsePoissonMechanismForPrivacy = false
+	r.PoissonMean = 1.0
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted report definition with `poisson_mean` set while `use_poisson_mechanism_for_privacy` was not selected")
+	}
+
+	r.UsePoissonMechanismForPrivacy = true
+	r.PoissonMean = -1.0
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted report definition with negative `poisson_mean`")
+	}
+
+	r.PoissonMean = 1.0
+	if err := validatePoissonFields(r); err != nil {
+		t.Error("Rejected report definition with valid `use_poisson_mechanism_for_privacy` and `poisson_mean` settings")
+	}
+}
+
 func TestValidateMinValueMaxValueNoAddedPrivacy(t *testing.T) {
 	var reportTypes = []config.ReportDefinition_ReportType{
 		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,

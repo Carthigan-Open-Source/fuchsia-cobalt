@@ -234,6 +234,10 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 		reportErrors.addError("privacy_level", fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType))
 	}
 
+	if err := validatePoissonFields(r); err != nil {
+		reportErrors.addError("use_poisson_mechanism_for_privacy or poisson_mean", err)
+	}
+
 	if err := validateMinValueMaxValue(r); err != nil {
 		reportErrors.addError("min_value or max_value", err)
 	}
@@ -492,6 +496,26 @@ func validateWindowSize(r config.ReportDefinition) error {
 func validateLocalPrivacyNoiseLevel(r config.ReportDefinition) error {
 	if r.LocalPrivacyNoiseLevel == config.ReportDefinition_NOISE_LEVEL_UNSET {
 		return fmt.Errorf("No local_privacy_noise_level specified for report of type %s.", r.ReportType)
+	}
+
+	return nil
+}
+
+func validatePoissonFields(r config.ReportDefinition) error {
+	if r.UsePoissonMechanismForPrivacy {
+		if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
+			return fmt.Errorf("use_poisson_mechanism_for_privacy should only be set when privacy_level is not NO_ADDED_PRIVACY")
+		}
+		if r.PoissonMean == 0.0 {
+			return fmt.Errorf("poisson_mean must be set when use_poisson_mechanism_for_privacy is selected")
+		}
+		if r.PoissonMean < 0.0 {
+			return fmt.Errorf("poisson_mean should not be negative")
+		}
+	} else {
+		if r.PoissonMean != 0.0 {
+			return fmt.Errorf("poisson_mean should not be set when use_poisson_mechanism_for_privacy is not selected")
+		}
 	}
 
 	return nil
