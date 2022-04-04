@@ -5,6 +5,7 @@
 #ifndef COBALT_SRC_LIB_UTIL_NAMED_TYPE_H_
 #define COBALT_SRC_LIB_UTIL_NAMED_TYPE_H_
 
+#include <ostream>
 #include <type_traits>
 #include <utility>
 
