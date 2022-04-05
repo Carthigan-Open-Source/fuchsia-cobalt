@@ -52,6 +52,10 @@ public final class GoldenFiltered {
     private TheOtherMetricNameMetricDimension0(int code) {
       this.code = code;
     }
+
+    public int getCode() {
+      return code;
+    }
   }
   public static final int THE_OTHER_METRIC_NAME_METRIC_DIMENSION_0_AN_EVENT = TheOtherMetricNameMetricDimension0.AN_EVENT.code;
   public static final int THE_OTHER_METRIC_NAME_METRIC_DIMENSION_0_ANOTHER_EVENT = TheOtherMetricNameMetricDimension0.ANOTHER_EVENT.code;
@@ -68,6 +72,10 @@ public final class GoldenFiltered {
 
     private EventGroupsMetricDimensionTheFirstGroup(int code) {
       this.code = code;
+    }
+
+    public int getCode() {
+      return code;
     }
   }
   public static final int EVENT_GROUPS_METRIC_DIMENSION_THE_FIRST_GROUP_AN_EVENT = EventGroupsMetricDimensionTheFirstGroup.AN_EVENT.code;
@@ -86,6 +94,10 @@ public final class GoldenFiltered {
 
     private EventGroupsMetricDimensionASecondGroup(int code) {
       this.code = code;
+    }
+
+    public int getCode() {
+      return code;
     }
   }
   public static final int EVENT_GROUPS_METRIC_DIMENSION_A_SECOND_GROUP_THIS = EventGroupsMetricDimensionASecondGroup.THIS.code;
@@ -106,6 +118,10 @@ public final class GoldenFiltered {
     private EventGroupsMetricDimension2(int code) {
       this.code = code;
     }
+
+    public int getCode() {
+      return code;
+    }
   }
   public static final int EVENT_GROUPS_METRIC_DIMENSION_2_THIS_METRIC = EventGroupsMetricDimension2.THIS_METRIC.code;
   public static final int EVENT_GROUPS_METRIC_DIMENSION_2_HAS_NO = EventGroupsMetricDimension2.HAS_NO.code;
@@ -124,6 +140,10 @@ public final class GoldenFiltered {
 
     private MetricMetricDimensionFirst(int code) {
       this.code = code;
+    }
+
+    public int getCode() {
+      return code;
     }
   }
   public static final int METRIC_METRIC_DIMENSION_FIRST_A = MetricMetricDimensionFirst.A.code;
@@ -144,6 +164,10 @@ public final class GoldenFiltered {
     private SecondMetricMetricDimensionFirst(int code) {
       this.code = code;
     }
+
+    public int getCode() {
+      return code;
+    }
   }
   public static final int SECOND_METRIC_METRIC_DIMENSION_FIRST_A = SecondMetricMetricDimensionFirst.A.code;
   public static final int SECOND_METRIC_METRIC_DIMENSION_FIRST_SET = SecondMetricMetricDimensionFirst.SET.code;
@@ -163,6 +187,10 @@ public final class GoldenFiltered {
     private MetricMetricDimensionSecond(int code) {
       this.code = code;
     }
+
+    public int getCode() {
+      return code;
+    }
   }
   public static final int METRIC_METRIC_DIMENSION_SECOND_SOME = MetricMetricDimensionSecond.SOME.code;
   public static final int METRIC_METRIC_DIMENSION_SECOND_MORE = MetricMetricDimensionSecond.MORE.code;
@@ -181,6 +209,10 @@ public final class GoldenFiltered {
 
     private SecondMetricMetricDimensionSecond(int code) {
       this.code = code;
+    }
+
+    public int getCode() {
+      return code;
     }
   }
   public static final int SECOND_METRIC_METRIC_DIMENSION_SECOND_SOME = SecondMetricMetricDimensionSecond.SOME.code;

@@ -56,6 +56,10 @@ func (_ Java) writeEnumEnd(so *sourceOutputter, name ...string) {
 	so.writeLineFmt("    private %s(int code) {", toPascalCase(name...))
 	so.writeLine("      this.code = code;")
 	so.writeLine("    }")
+	so.writeLine("")
+	so.writeLine("    public int getCode() {")
+	so.writeLine("      return code;")
+	so.writeLine("    }")
 	so.writeLine("  }")
 }
 
