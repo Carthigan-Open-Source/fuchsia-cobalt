@@ -67,7 +67,7 @@ if (is_fuchsia_tree) {
 
   fuchsia_unittest_package("cobalt_core_tests") {
     deps = [ ":cobalt_core_unittests" ]
-    manifest = "meta/cobalt_core_tests.cmx"
+    manifest = "meta/cobalt_core_tests.cml"
 
     test_specs = {
       log_settings = {
