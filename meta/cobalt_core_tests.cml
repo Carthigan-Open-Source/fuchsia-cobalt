@@ -2,24 +2,21 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
-    include: [ "syslog/client.shard.cml" ],
+    include: [
+        "//src/sys/test_runners/gtest/default.shard.cml",
+        "inspect/client.shard.cml",
+        "syslog/client.shard.cml",
+    ],
     program: {
-        runner: "elf",
         binary: "test/cobalt_core_tests",
     },
-    capabilities: [
+    use: [
         {
-            protocol: [
-                "isolated-temp",
-            ],
+            storage: "tmp",
+            path: "/tmp",
         },
-    ],
-    expose: [
         {
-            protocol: [
-                "isolated-temp",
-            ],
-            from: "self",
+            protocol: [ "fuchsia.process.Launcher" ],
         },
     ],
 }
