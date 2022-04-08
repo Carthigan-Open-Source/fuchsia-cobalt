@@ -6,6 +6,7 @@
 package source_generator
 
 import (
+	"sort"
 	"strings"
 )
 
@@ -34,7 +35,12 @@ func (_ CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName str
 		so.writeLine("#define " + guard)
 	}
 	so.writeLine("")
-	so.writeLine("#include <cstdint>")
+	so.writeLine("#include <stdint.h>")
+	so.writeLine("")
+	if so.features.shouldGenerateNameMaps() {
+		so.writeLine("#include <map>")
+		so.writeLine("#include <string>")
+	}
 	so.writeLine("#include <vector>")
 	so.writeLine("")
 }
@@ -113,6 +119,22 @@ func (_ CPP) writeConstUint32(so *sourceOutputter, value uint32, name ...string)
 func (_ CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	name = append([]string{"k"}, name...)
 	so.writeLineFmt("const int64_t %s = %d;", toCamelCase(name...), value)
+}
+
+func (_ CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+	name = append([]string{"k"}, name...)
+	var keys []uint32
+	for k := range value {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+
+	so.writeLineFmt("const std::map<std::string, uint32_t> %s = {", toCamelCase(name...))
+	for _, id := range keys {
+		dimensionValue := value[id]
+		so.writeLineFmt("    {\"%s\", %d},", dimensionValue, id)
+	}
+	so.writeLineFmt("};")
 }
 
 func (_ CPP) writeStringConstant(so *sourceOutputter, value string, name ...string) {

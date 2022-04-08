@@ -34,6 +34,7 @@ type outputLanguage interface {
 	writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string)
 	writeConstUint32(so *sourceOutputter, value uint32, name ...string)
 	writeConstInt64(so *sourceOutputter, value int64, name ...string)
+	writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string)
 	writeStringConstant(so *sourceOutputter, value string, name ...string)
 	writeStructBegin(so *sourceOutputter, name ...string)
 	writeStructField(so *sourceOutputter, name, typeName []string)
@@ -62,6 +63,10 @@ func (f *generatorFeatures) isForTesting() bool {
 
 func (f *generatorFeatures) shouldGenerateConfigBase64() bool {
 	return f.enabledFeatures["generate-config-base64"]
+}
+
+func (f *generatorFeatures) shouldGenerateNameMaps() bool {
+	return f.enabledFeatures["generate-dimension-name-maps"]
 }
 
 type sourceOutputter struct {
@@ -226,6 +231,13 @@ func (so *sourceOutputter) writeEnum(entry EnumEntry, projectName string, allEnu
 			if hasGlobalName {
 				prefix = projectNamePrefix
 			}
+
+			if so.features.shouldGenerateNameMaps() {
+				so.writeCommentFmt("String map for %s (%s)", prefix, name.suffix)
+				so.language.writeConstMap(so, entry.events, name.prefix, name.suffix, "name map")
+				so.writeLine("")
+			}
+
 			so.writeCommentFmt("Enum for %s (%s)", prefix, name.suffix)
 			so.language.writeEnumBegin(so, prefix, name.suffix)
 			for _, id := range keys {
@@ -250,6 +262,12 @@ func (so *sourceOutputter) writeEnum(entry EnumEntry, projectName string, allEnu
 			}
 			so.writeCommentFmt("Alias for %s (%s) which has the same event codes", name.prefix, name.suffix)
 			so.language.writeTypeAlias(so, []string{first.prefix, first.suffix}, []string{name.prefix, name.suffix})
+
+			if so.features.shouldGenerateNameMaps() {
+				so.writeCommentFmt("String map for %s (%s)", name.prefix, name.suffix)
+				so.language.writeConstMap(so, entry.events, name.prefix, name.suffix, "name map")
+				so.writeLine("")
+			}
 		}
 
 		for _, id := range keys {

@@ -196,6 +196,12 @@ var cfgTests = []struct {
 	{"golden_for_testing.cb.go", GoOutputFactory("config", "package", []string{"testing"}), false},
 	{"GoldenForTesting.java", JavaOutputFactory("config", []string{}, []string{"testing"}, "golden_for_testing"), false},
 
+	{"golden_with_name_maps.cb.dart", DartOutputFactory("config", []string{"generate-dimension-name-maps"}), false},
+	{"golden_with_name_maps.cb.h", CppOutputFactory("config", []string{}, []string{"generate-dimension-name-maps"}), false},
+	{"golden_with_name_maps.cb.rs", RustOutputFactory("config", []string{}, []string{"generate-dimension-name-maps"}), false},
+	{"golden_with_name_maps.cb.go", GoOutputFactory("config", "package", []string{"generate-dimension-name-maps"}), false},
+	{"GoldenWithNameMaps.java", JavaOutputFactory("config", []string{}, []string{"generate-dimension-name-maps"}, "golden_with_name_maps"), false},
+
 	// JSONOutput() ignores hideOnClients so we only test once
 	{"golden.cb.json", JSONOutputFactory(nil), true},
 }

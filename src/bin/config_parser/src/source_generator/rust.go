@@ -7,6 +7,7 @@ package source_generator
 
 import (
 	"fmt"
+	"sort"
 )
 
 type Rust struct{}
@@ -97,6 +98,21 @@ func (_ Rust) writeConstUint32(so *sourceOutputter, value uint32, name ...string
 
 func (_ Rust) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("pub const %s: i64 = %d;", toUpperSnakeCase(name...), value)
+}
+
+func (_ Rust) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+	var keys []uint32
+	for k := range value {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+
+	so.writeLineFmt("pub const %s: [(&'static str, u32); %d] = [", toUpperSnakeCase(name...), len(keys))
+	for _, id := range keys {
+		dimensionValue := value[id]
+		so.writeLineFmt("    (\"%s\", %d),", dimensionValue, id)
+	}
+	so.writeLineFmt("];")
 }
 
 func (_ Rust) writeStringConstant(so *sourceOutputter, value string, name ...string) {

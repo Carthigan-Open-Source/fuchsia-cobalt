@@ -15,39 +15,8 @@
 
 namespace cobalt::logger {
 namespace {
-const std::map<std::string, uint32_t> project_map = {
-    {"2147483647/205836624", 1},
-    {"1/929352809", 2},
-    {"1/657579885", 3},
-    {"1/7", 4},
-    {"1/2322225253", 5},
-    {"1/4", 6},
-    {"1/5", 7},
-    {"1/3708719327", 8},
-    {"1/4228153068", 9},
-    {"1/2", 10},
-    {"1/2820332838", 11},
-    {"1/1334068210", 12},
-    {"1/3676913920", 13},
-    {"1/285903809", 14},
-    {"1/3142410971", 15},
-    {"1/3509424520", 16},
-    {"1/2165403525", 17},
-    {"1/1", 18},
-    {"1/3", 19},
-    {"1/2550112954", 20},
-    {"1/4247972873", 21},
-    {"1/6", 22},
-    {"1/8", 23},
-    {"1/9", 24},
-    {"1/10", 25},
-    {"1/11", 26},
-    {"1/12", 27},
-    {"1/13", 28},
-    {"1/14", 29},
-    {"1/15", 30},
-    {"1/16", 31},
-};
+const std::map<std::string, uint32_t> project_map =
+    kPerProjectBytesStoredMigratedMetricDimensionProjectsNameMap;
 
 uint32_t GetProjectEventCode(const std::string& project_identifier) {
   auto event_code = project_map.find(project_identifier);

@@ -5,6 +5,10 @@
 // This file implements outputLanguage for Dart
 package source_generator
 
+import (
+	"sort"
+)
+
 type Dart struct{}
 
 func (_ Dart) getCommentPrefix() string { return "//" }
@@ -52,6 +56,21 @@ func (_ Dart) writeConstUint32(so *sourceOutputter, value uint32, name ...string
 func (_ Dart) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeComment("ignore: constant_identifier_names")
 	so.writeLineFmt("const int %s = %d;", toCamelCase(name...), value)
+}
+func (_ Dart) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+	var keys []uint32
+	for k := range value {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+
+	so.writeComment("ignore: constant_identifier_names")
+	so.writeLineFmt("const Map<String, int> %s = {", toCamelCase(name...))
+	for _, id := range keys {
+		dimensionValue := value[id]
+		so.writeLineFmt("    '%s': %d,", dimensionValue, id)
+	}
+	so.writeLineFmt("};")
 }
 
 func (_ Dart) writeStringConstant(so *sourceOutputter, value string, name ...string) {
