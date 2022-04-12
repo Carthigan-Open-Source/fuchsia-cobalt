@@ -3,8 +3,7 @@
 #ifndef COBALT_REGISTRY_THE_CUSTOMER_THE_PROJECT_NS1_NS2_GEN_
 #define COBALT_REGISTRY_THE_CUSTOMER_THE_PROJECT_NS1_NS2_GEN_
 
-#include <stdint.h>
-
+#include <cstdint>
 #include <vector>
 
 namespace ns1::ns2 {

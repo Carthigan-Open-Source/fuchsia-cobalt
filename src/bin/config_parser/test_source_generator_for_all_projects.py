@@ -42,18 +42,12 @@ def main():
       project_id = project['project_id']
       for format in ['cpp', 'rust', 'go', 'dart', 'json']:
         cmd = [
-            CONFIG_PARSER_BIN,
-            '-config_dir',
-            CONFIG_DIR,
-            '-out_format',
-            format,
-            '-privacy_encoding_params_file',
-            PRIVACY_ENCODING_PARAMS_FILE,
-            '-features',
-            'generate-dimension-name-maps',
+            CONFIG_PARSER_BIN, '-config_dir', CONFIG_DIR, '-out_format', format,
+            '-privacy_encoding_params_file', PRIVACY_ENCODING_PARAMS_FILE,
+            '-customer_id',
+            str(customer_id), '-project_id',
+            str(project_id)
         ]
-        cmd.extend(['-customer_id', str(customer_id)])
-        cmd.extend(['-project_id', str(project_id)])
         if format == 'go':
           cmd.append('-go_package')
           cmd.append('%s_%s' %

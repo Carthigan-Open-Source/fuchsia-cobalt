@@ -5,10 +5,6 @@
 // This file implements outputLanguage for Go
 package source_generator
 
-import (
-	"sort"
-)
-
 type Go struct {
 	packageName string
 	currentEnum string
@@ -59,21 +55,6 @@ func (_ *Go) writeConstUint32(so *sourceOutputter, value uint32, name ...string)
 
 func (_ *Go) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("const %s int64 = %d;", toPascalCase(name...), value)
-}
-
-func (_ *Go) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
-	var keys []uint32
-	for k := range value {
-		keys = append(keys, k)
-	}
-	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
-
-	so.writeLineFmt("var %s = map[string]uint32{", toPascalCase(name...))
-	for _, id := range keys {
-		dimensionValue := value[id]
-		so.writeLineFmt("    \"%s\": %d,", dimensionValue, id)
-	}
-	so.writeLineFmt("}")
 }
 
 func (_ *Go) writeStringConstant(so *sourceOutputter, value string, name ...string) {
