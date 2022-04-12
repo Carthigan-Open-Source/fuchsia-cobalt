@@ -4,6 +4,10 @@
 
 visibility = [ "$cobalt_root/*" ]
 
+config("minimizers_cfg") {
+  cflags = [ "-Wno-unused-but-set-variable" ]
+}
+
 source_set("minimizers") {
   sources = [
     "gradient-evaluator.cc",
@@ -14,6 +18,9 @@ source_set("minimizers") {
     "parallel-boosting-with-momentum.h",
   ]
 
-  configs += [ "$cobalt_root:cobalt_config" ]
+  configs += [
+    "$cobalt_root:cobalt_config",
+    ":minimizers_cfg",
+  ]
   deps = [ "$cobalt_root/src/lib/lossmin:eigen-types" ]
 }
