@@ -12,23 +12,25 @@ import (
 	"fmt"
 	"os"
 	"privacy"
+	"strconv"
 	"strings"
 )
 
 var (
-	addFileSuffix     = flag.Bool("add_file_suffix", false, "Append the out_format to the out_file, even if there is only one out_format specified")
-	outFile           = flag.String("output_file", "", "File to which the serialized config should be written. Defaults to stdout. When multiple output formats are specified, it will append the format to the filename")
-	outFilename       = flag.String("out_filename", "", "The base name to use for writing files. Should not be used with output_file.")
-	outDir            = flag.String("out_dir", "", "The directory into which files should be written.")
-	outFormat         = flag.String("out_format", "bin", "Specifies the output formats (separated by ' '). Supports 'bin' (serialized proto), 'go' (a golang package), 'b64' (serialized proto to base 64), 'cpp' (a C++ file containing a variable with a base64-encoded serialized proto) 'dart' (a Dart library), 'json' (a JSON object), and 'rust' (a rust crate)")
-	features          = flag.String("features", "", "A comma separated list of source generator features to enable.")
-	namespace         = flag.String("namespace", "", "When using the 'cpp', 'rust', or 'go' output format, this will specify the period-separated namespace within which the config variable must be placed (this will be transformed into an underscore-separated package name for go).")
-	goPackageName     = flag.String("go_package", "", "When using the 'go' output format, this will specify the package for generated code.")
-	dartOutDir        = flag.String("dart_out_dir", "", "The directory to write dart files to (if different from out_dir)")
-	varName           = flag.String("var_name", "config", "When using the 'cpp' or 'dart' output format, this will specify the variable name to be used in the output.")
-	privacyParamsPath = flag.String("privacy_params_path", "", "For output formats that require an error estimate, this specifies the path to a file containing required privacy parameters.")
-	checkOnly         = flag.Bool("check_only", false, "Only check that the configuration is valid.")
-	allowEmptyOutput  = flag.Bool("allow_empty_output", false, "Relax the requirement that the cobalt registry output not be empty.")
+	addFileSuffix                 = flag.Bool("add_file_suffix", false, "Append the out_format to the out_file, even if there is only one out_format specified")
+	outFile                       = flag.String("output_file", "", "File to which the serialized config should be written. Defaults to stdout. When multiple output formats are specified, it will append the format to the filename")
+	outFilename                   = flag.String("out_filename", "", "The base name to use for writing files. Should not be used with output_file.")
+	outDir                        = flag.String("out_dir", "", "The directory into which files should be written.")
+	outFormat                     = flag.String("out_format", "bin", "Specifies the output formats (separated by ' '). Supports 'bin' (serialized proto), 'go' (a golang package), 'b64' (serialized proto to base 64), 'cpp' (a C++ file containing a variable with a base64-encoded serialized proto) 'dart' (a Dart library), 'json' (a JSON object), and 'rust' (a rust crate)")
+	features                      = flag.String("features", "", "A comma separated list of source generator features to enable.")
+	namespace                     = flag.String("namespace", "", "When using the 'cpp', 'rust', or 'go' output format, this will specify the period-separated namespace within which the config variable must be placed (this will be transformed into an underscore-separated package name for go).")
+	goPackageName                 = flag.String("go_package", "", "When using the 'go' output format, this will specify the package for generated code.")
+	dartOutDir                    = flag.String("dart_out_dir", "", "The directory to write dart files to (if different from out_dir)")
+	varName                       = flag.String("var_name", "config", "When using the 'cpp' or 'dart' output format, this will specify the variable name to be used in the output.")
+	privacyParamsPath             = flag.String("privacy_params_path", "", "For output formats that require an error estimate, this specifies the path to a file containing required privacy parameters.")
+	checkOnly                     = flag.Bool("check_only", false, "Only check that the configuration is valid.")
+	allowEmptyOutput              = flag.Bool("allow_empty_output", false, "Relax the requirement that the cobalt registry output not be empty.")
+	dimensionNameMapsForMetricIds = flag.String("dimension_name_maps_for_metric_ids", "", "A comma separated list of metric_ids for which name maps should be generated")
 )
 
 // checkFlags verifies that the specified flags are compatible with each other.
@@ -57,6 +59,54 @@ func checkFlags() error {
 		}
 	}
 	return nil
+}
+
+type generatorOptions struct {
+	enabledFeatures               map[string]bool
+	dimensionNameMapsForMetricIds map[uint32]bool
+}
+
+func newGeneratorOptions(featuresIn, dimensionNameMapsForMetricIdsIn string) (*generatorOptions, error) {
+	features := strings.Split(featuresIn, ",")
+	enabledFeatures := map[string]bool{}
+	for _, feature := range features {
+		enabledFeatures[feature] = true
+	}
+
+	dimensionNameMapsForMetricIdsList := make([]uint32, 0, len(strings.Split(dimensionNameMapsForMetricIdsIn, ",")))
+	for _, v := range strings.Split(dimensionNameMapsForMetricIdsIn, ",") {
+		if v == "" {
+			continue
+		}
+		i, err := strconv.Atoi(v)
+		if err != nil {
+			return nil, err
+		}
+		dimensionNameMapsForMetricIdsList = append(dimensionNameMapsForMetricIdsList, uint32(i))
+	}
+
+	dimensionNameMapsForMetricIds := map[uint32]bool{}
+	for _, metricId := range dimensionNameMapsForMetricIdsList {
+		dimensionNameMapsForMetricIds[metricId] = true
+	}
+
+	return &generatorOptions{enabledFeatures: enabledFeatures, dimensionNameMapsForMetricIds: dimensionNameMapsForMetricIds}, nil
+}
+
+func (f *generatorOptions) isForTesting() bool {
+	return f.enabledFeatures["testing"]
+}
+
+func (f *generatorOptions) shouldGenerateConfigBase64() bool {
+	return f.enabledFeatures["generate-config-base64"]
+}
+
+func (f *generatorOptions) shouldGenerateNameMaps() bool {
+	return len(f.dimensionNameMapsForMetricIds) > 0
+}
+
+func (f *generatorOptions) shouldGenerateNameMapsFor(metricId uint32) bool {
+	return f.dimensionNameMapsForMetricIds[metricId]
 }
 
 func filenameGeneratorFromFlags() func(string) string {
@@ -96,9 +146,12 @@ func WriteConfigFromFlags(c, filtered *config.CobaltRegistry) error {
 	}
 
 	generateFilename := filenameGeneratorFromFlags()
-	features := strings.Split(*features, ",")
+	generatorOptions, err := newGeneratorOptions(*features, *dimensionNameMapsForMetricIds)
+	if err != nil {
+		return err
+	}
 	for _, format := range parseOutFormatList(*outFormat) {
-		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, features, *outFilename, errorCalc)
+		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, *generatorOptions, *outFilename, errorCalc)
 		if err != nil {
 			return err
 		}

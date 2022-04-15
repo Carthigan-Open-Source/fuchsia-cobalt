@@ -169,32 +169,50 @@ func getConfigFrom(config string, cobalt_version config_parser.CobaltVersion) co
 	return config_parser.MergeConfigs([]config_parser.ProjectConfigData{con})
 }
 
+func newOptionsWithFeatures(features string) generatorOptions {
+	options, _ := newGeneratorOptions(features, "")
+	return *options
+}
+
+func newOptionsWithNameMaps(metricIds string) generatorOptions {
+	options, _ := newGeneratorOptions("", metricIds)
+	return *options
+}
+
 var cfgTests = []struct {
 	goldenFile   string
 	formatter    OutputFormatter
 	hideOnClient bool
 }{
-	{"golden.cb.dart", DartOutputFactory("config", []string{"generate-config-base64"}), false},
-	{"golden.cb.h", CppOutputFactory("config", []string{}, []string{"generate-config-base64"}), false},
-	{"golden.cb.rs", RustOutputFactory("config", []string{}, []string{"generate-config-base64"}), false},
-	{"golden.cb.go", GoOutputFactory("config", "package", []string{"generate-config-base64"}), false},
-	{"Golden.java", JavaOutputFactory("config", []string{}, []string{"generate-config-base64"}, "golden"), false},
+	{"golden.cb.dart", DartOutputFactory("config", newOptionsWithFeatures("generate-config-base64")), false},
+	{"golden.cb.h", CppOutputFactory("config", []string{}, newOptionsWithFeatures("generate-config-base64")), false},
+	{"golden.cb.rs", RustOutputFactory("config", []string{}, newOptionsWithFeatures("generate-config-base64")), false},
+	{"golden.cb.go", GoOutputFactory("config", "package", newOptionsWithFeatures("generate-config-base64")), false},
+	{"Golden.java", JavaOutputFactory("config", []string{}, newOptionsWithFeatures("generate-config-base64"), "golden"), false},
 
-	{"golden_with_ns.cb.h", CppOutputFactory("config", []string{"ns1", "ns2"}, []string{}), false},
-	{"golden_with_ns.cb.rs", RustOutputFactory("config", []string{"ns1", "ns2"}, []string{}), false},
-	{"GoldenWithNs.java", JavaOutputFactory("config", []string{"ns1", "ns2"}, []string{}, "golden_with_ns"), false},
+	{"golden_with_ns.cb.h", CppOutputFactory("config", []string{"ns1", "ns2"}, generatorOptions{}), false},
+	{"golden_with_ns.cb.rs", RustOutputFactory("config", []string{"ns1", "ns2"}, generatorOptions{}), false},
+	{"GoldenWithNs.java", JavaOutputFactory("config", []string{"ns1", "ns2"}, generatorOptions{}, "golden_with_ns"), false},
 
-	{"golden_filtered.cb.dart", DartOutputFactory("config", []string{}), true},
-	{"golden_filtered.cb.h", CppOutputFactory("config", []string{}, []string{}), true},
-	{"golden_filtered.cb.rs", RustOutputFactory("config", []string{}, []string{}), true},
-	{"golden_filtered.cb.go", GoOutputFactory("config", "package", []string{}), true},
-	{"GoldenFiltered.java", JavaOutputFactory("config", []string{}, []string{}, "golden_filtered"), true},
+	{"golden_filtered.cb.dart", DartOutputFactory("config", generatorOptions{}), true},
+	{"golden_filtered.cb.h", CppOutputFactory("config", []string{}, generatorOptions{}), true},
+	{"golden_filtered.cb.rs", RustOutputFactory("config", []string{}, generatorOptions{}), true},
+	{"golden_filtered.cb.go", GoOutputFactory("config", "package", generatorOptions{}), true},
+	{"GoldenFiltered.java", JavaOutputFactory("config", []string{}, generatorOptions{}, "golden_filtered"), true},
 
-	{"golden_for_testing.cb.dart", DartOutputFactory("config", []string{"testing"}), false},
-	{"golden_for_testing.cb.h", CppOutputFactory("config", []string{}, []string{"testing"}), false},
-	{"golden_for_testing.cb.rs", RustOutputFactory("config", []string{}, []string{"testing"}), false},
-	{"golden_for_testing.cb.go", GoOutputFactory("config", "package", []string{"testing"}), false},
-	{"GoldenForTesting.java", JavaOutputFactory("config", []string{}, []string{"testing"}, "golden_for_testing"), false},
+	{"golden_for_testing.cb.dart", DartOutputFactory("config", newOptionsWithFeatures("testing")), false},
+	{"golden_for_testing.cb.h", CppOutputFactory("config", []string{}, newOptionsWithFeatures("testing")), false},
+	{"golden_for_testing.cb.rs", RustOutputFactory("config", []string{}, newOptionsWithFeatures("testing")), false},
+	{"golden_for_testing.cb.go", GoOutputFactory("config", "package", newOptionsWithFeatures("testing")), false},
+	{"GoldenForTesting.java", JavaOutputFactory("config", []string{}, newOptionsWithFeatures("testing"), "golden_for_testing"), false},
+
+	{"golden_with_name_maps.cb.dart", DartOutputFactory("config", newOptionsWithNameMaps("100,200,300,400,500,600,601")), false},
+	{"golden_with_name_maps.cb.h", CppOutputFactory("config", []string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601")), false},
+	{"golden_with_name_maps.cb.rs", RustOutputFactory("config", []string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601")), false},
+	{"golden_with_name_maps.cb.go", GoOutputFactory("config", "package", newOptionsWithNameMaps("100,200,300,400,500,600,601")), false},
+	{"GoldenWithNameMaps.java", JavaOutputFactory("config", []string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601"), "golden_with_name_maps"), false},
+
+	{"golden_with_name_maps_filtered.cb.h", CppOutputFactory("config", []string{}, newOptionsWithNameMaps("300")), false},
 
 	// JSONOutput() ignores hideOnClients so we only test once
 	{"golden.cb.json", JSONOutputFactory(nil), true},

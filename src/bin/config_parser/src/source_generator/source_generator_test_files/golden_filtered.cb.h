@@ -3,7 +3,8 @@
 #ifndef COBALT_REGISTRY_THE_CUSTOMER_THE_PROJECT_GEN_
 #define COBALT_REGISTRY_THE_CUSTOMER_THE_PROJECT_GEN_
 
-#include <cstdint>
+#include <stdint.h>
+
 #include <vector>
 
 const char kCustomerName[] = "the_customer";

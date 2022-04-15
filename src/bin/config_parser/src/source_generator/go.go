@@ -5,6 +5,10 @@
 // This file implements outputLanguage for Go
 package source_generator
 
+import (
+	"sort"
+)
+
 type Go struct {
 	packageName string
 	currentEnum string
@@ -57,6 +61,21 @@ func (_ *Go) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("const %s int64 = %d;", toPascalCase(name...), value)
 }
 
+func (_ *Go) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+	var keys []uint32
+	for k := range value {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+
+	so.writeLineFmt("var %s = map[string]uint32{", toPascalCase(name...))
+	for _, id := range keys {
+		dimensionValue := value[id]
+		so.writeLineFmt("    \"%s\": %d,", dimensionValue, id)
+	}
+	so.writeLineFmt("}")
+}
+
 func (_ *Go) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	so.writeLineFmt("const %s string = \"%s\";", toPascalCase(name...), value)
 }
@@ -87,6 +106,6 @@ func (_ *Go) writeStructEnd(so *sourceOutputter) {
 // varName will be the name of the variable containing the base64-encoded serialized proto.
 // packageName is the name of the go package for the generated code.
 // If forTesting is true, a constant will be generated for each report ID, based on the report's name.
-func GoOutputFactory(varName string, packageName string, features []string) OutputFormatter {
-	return newSourceOutputter(&Go{packageName: packageName}, varName, features).getOutputFormatter()
+func GoOutputFactory(varName string, packageName string, options generatorOptions) OutputFormatter {
+	return newSourceOutputter(&Go{packageName: packageName}, varName, options).getOutputFormatter()
 }

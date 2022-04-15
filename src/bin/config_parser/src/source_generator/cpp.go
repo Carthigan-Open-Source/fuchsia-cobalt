@@ -6,6 +6,7 @@
 package source_generator
 
 import (
+	"sort"
 	"strings"
 )
 
@@ -34,7 +35,12 @@ func (_ CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName str
 		so.writeLine("#define " + guard)
 	}
 	so.writeLine("")
-	so.writeLine("#include <cstdint>")
+	so.writeLine("#include <stdint.h>")
+	so.writeLine("")
+	if so.options.shouldGenerateNameMaps() {
+		so.writeLine("#include <map>")
+		so.writeLine("#include <string>")
+	}
 	so.writeLine("#include <vector>")
 	so.writeLine("")
 }
@@ -115,6 +121,22 @@ func (_ CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("const int64_t %s = %d;", toCamelCase(name...), value)
 }
 
+func (_ CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+	name = append([]string{"k"}, name...)
+	var keys []uint32
+	for k := range value {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+
+	so.writeLineFmt("inline const std::map<std::string, uint32_t> %s = {", toCamelCase(name...))
+	for _, id := range keys {
+		dimensionValue := value[id]
+		so.writeLineFmt("    {\"%s\", %d},", dimensionValue, id)
+	}
+	so.writeLineFmt("};")
+}
+
 func (_ CPP) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	name = append([]string{"k"}, name...)
 	so.writeLineFmt("const char %s[] = \"%s\";", toCamelCase(name...), value)
@@ -150,6 +172,6 @@ func (_ CPP) writeStructEnd(so *sourceOutputter) {
 // varName will be the name of the variable containing the base64-encoded serialized proto.
 // namespace is a list of nested namespaces inside of which the variable will be defined.
 // If forTesting is true, a constant will be generated for each report ID, based on the report's name.
-func CppOutputFactory(varName string, namespace []string, features []string) OutputFormatter {
-	return newSourceOutputterWithNamespaces(CPP{}, varName, namespace, features).getOutputFormatter()
+func CppOutputFactory(varName string, namespace []string, options generatorOptions) OutputFormatter {
+	return newSourceOutputterWithNamespaces(CPP{}, varName, namespace, options).getOutputFormatter()
 }

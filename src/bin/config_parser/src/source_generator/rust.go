@@ -7,6 +7,7 @@ package source_generator
 
 import (
 	"fmt"
+	"sort"
 )
 
 type Rust struct{}
@@ -99,6 +100,21 @@ func (_ Rust) writeConstInt64(so *sourceOutputter, value int64, name ...string) 
 	so.writeLineFmt("pub const %s: i64 = %d;", toUpperSnakeCase(name...), value)
 }
 
+func (_ Rust) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+	var keys []uint32
+	for k := range value {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+
+	so.writeLineFmt("pub const %s: [(&'static str, u32); %d] = [", toUpperSnakeCase(name...), len(keys))
+	for _, id := range keys {
+		dimensionValue := value[id]
+		so.writeLineFmt("    (\"%s\", %d),", dimensionValue, id)
+	}
+	so.writeLineFmt("];")
+}
+
 func (_ Rust) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	so.writeLineFmt("pub const %s: &str = \"%s\";", toUpperSnakeCase(name...), value)
 }
@@ -133,6 +149,6 @@ func (_ Rust) writeStructEnd(so *sourceOutputter) {
 // varName will be the name of the variable containing the base64-encoded serialized proto.
 // namespace is a list of nested namespaces inside of which the variable will be defined.
 // If forTesting is true, a constant will be generated for each report ID, based on the report's name.
-func RustOutputFactory(varName string, namespace []string, features []string) OutputFormatter {
-	return newSourceOutputterWithNamespaces(Rust{}, varName, namespace, features).getOutputFormatter()
+func RustOutputFactory(varName string, namespace []string, options generatorOptions) OutputFormatter {
+	return newSourceOutputterWithNamespaces(Rust{}, varName, namespace, options).getOutputFormatter()
 }

@@ -34,6 +34,7 @@ type outputLanguage interface {
 	writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string)
 	writeConstUint32(so *sourceOutputter, value uint32, name ...string)
 	writeConstInt64(so *sourceOutputter, value int64, name ...string)
+	writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string)
 	writeStringConstant(so *sourceOutputter, value string, name ...string)
 	writeStructBegin(so *sourceOutputter, name ...string)
 	writeStructField(so *sourceOutputter, name, typeName []string)
@@ -43,51 +44,30 @@ type outputLanguage interface {
 
 type OutputFormatter func(c, filtered *config.CobaltRegistry) (outputBytes []byte, err error)
 
-type generatorFeatures struct {
-	enabledFeatures map[string]bool
-}
-
-func newGeneratorFeatures(features []string) generatorFeatures {
-	enabledFeatures := map[string]bool{}
-	for _, feature := range features {
-		enabledFeatures[feature] = true
-	}
-
-	return generatorFeatures{enabledFeatures: enabledFeatures}
-}
-
-func (f *generatorFeatures) isForTesting() bool {
-	return f.enabledFeatures["testing"]
-}
-
-func (f *generatorFeatures) shouldGenerateConfigBase64() bool {
-	return f.enabledFeatures["generate-config-base64"]
-}
-
 type sourceOutputter struct {
 	buffer      *bytes.Buffer
 	language    outputLanguage
 	varName     string
 	namespaces  []string
-	features    generatorFeatures
+	options     generatorOptions
 	outFilename string
 }
 
-func newSourceOutputter(language outputLanguage, varName string, features []string) *sourceOutputter {
-	return newSourceOutputterWithNamespaces(language, varName, []string{}, features)
+func newSourceOutputter(language outputLanguage, varName string, options generatorOptions) *sourceOutputter {
+	return newSourceOutputterWithNamespaces(language, varName, []string{}, options)
 }
 
-func newSourceOutputterWithNamespaces(language outputLanguage, varName string, namespaces []string, features []string) *sourceOutputter {
-	return newSourceOutputterWithNamespacesAndFilename(language, varName, namespaces, features, "")
+func newSourceOutputterWithNamespaces(language outputLanguage, varName string, namespaces []string, options generatorOptions) *sourceOutputter {
+	return newSourceOutputterWithNamespacesAndFilename(language, varName, namespaces, options, "")
 }
 
-func newSourceOutputterWithNamespacesAndFilename(language outputLanguage, varName string, namespaces []string, features []string, outFilename string) *sourceOutputter {
+func newSourceOutputterWithNamespacesAndFilename(language outputLanguage, varName string, namespaces []string, options generatorOptions, outFilename string) *sourceOutputter {
 	return &sourceOutputter{
 		buffer:      new(bytes.Buffer),
 		language:    language,
 		varName:     varName,
 		namespaces:  namespaces,
-		features:    newGeneratorFeatures(features),
+		options:     options,
 		outFilename: outFilename,
 	}
 }
@@ -147,7 +127,7 @@ func (so *sourceOutputter) writeIdConstants(constType string, entries map[string
 		so.language.writeConstUint32(so, id, name, constType, "id")
 	}
 
-	if so.features.isForTesting() {
+	if so.options.isForTesting() {
 		so.writeLine("")
 		so.writeCommentFmt("Index into the list of %ss. Used to look up %ss in the registry proto directly.", constType, constType)
 		for _, name := range keys {
@@ -160,6 +140,7 @@ func (so *sourceOutputter) writeIdConstants(constType string, entries map[string
 
 type EnumName struct {
 	prefix, suffix string
+	addNameMap     bool
 }
 
 type EnumEntry struct {
@@ -226,6 +207,13 @@ func (so *sourceOutputter) writeEnum(entry EnumEntry, projectName string, allEnu
 			if hasGlobalName {
 				prefix = projectNamePrefix
 			}
+
+			if name.addNameMap {
+				so.writeCommentFmt("String map for %s (%s)", prefix, name.suffix)
+				so.language.writeConstMap(so, entry.events, name.prefix, name.suffix, "name map")
+				so.writeLine("")
+			}
+
 			so.writeCommentFmt("Enum for %s (%s)", prefix, name.suffix)
 			so.language.writeEnumBegin(so, prefix, name.suffix)
 			for _, id := range keys {
@@ -250,6 +238,12 @@ func (so *sourceOutputter) writeEnum(entry EnumEntry, projectName string, allEnu
 			}
 			so.writeCommentFmt("Alias for %s (%s) which has the same event codes", name.prefix, name.suffix)
 			so.language.writeTypeAlias(so, []string{first.prefix, first.suffix}, []string{name.prefix, name.suffix})
+
+			if name.addNameMap {
+				so.writeCommentFmt("String map for %s (%s)", name.prefix, name.suffix)
+				so.language.writeConstMap(so, entry.events, name.prefix, name.suffix, "name map")
+				so.writeLine("")
+			}
 		}
 
 		for _, id := range keys {
@@ -317,7 +311,7 @@ func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
 	}
 
 	so.writeIdConstants("Metric", metrics)
-	if so.features.isForTesting() {
+	if so.options.isForTesting() {
 		for _, metric_reports := range reports {
 			so.writeIdConstants("Report", metric_reports)
 		}
@@ -338,7 +332,7 @@ func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
 				found := false
 				for i, e := range enums {
 					if reflect.DeepEqual(e.events, events) && reflect.DeepEqual(e.aliases, md.EventCodeAliases) {
-						enums[i].names = append(enums[i].names, EnumName{prefix: metric.MetricName, suffix: varname})
+						enums[i].names = append(enums[i].names, EnumName{prefix: metric.MetricName, suffix: varname, addNameMap: so.options.shouldGenerateNameMapsFor(metric.Id)})
 						found = true
 						break
 					}
@@ -349,8 +343,9 @@ func (so *sourceOutputter) writeV1Constants(c *config.CobaltRegistry) error {
 						aliases: md.EventCodeAliases,
 						names: []EnumName{
 							{
-								prefix: metric.MetricName,
-								suffix: varname,
+								prefix:     metric.MetricName,
+								suffix:     varname,
+								addNameMap: so.options.shouldGenerateNameMapsFor(metric.Id),
 							},
 						},
 					})
@@ -430,7 +425,7 @@ func (so *sourceOutputter) writeFile(c, filtered *config.CobaltRegistry) error {
 		return err
 	}
 
-	if so.features.shouldGenerateConfigBase64() {
+	if so.options.shouldGenerateConfigBase64() {
 		so.writeComment("The base64 encoding of the bytes of a serialized CobaltRegistry proto message.")
 		so.language.writeStringConstant(so, string(b64Bytes), so.varName)
 	}
@@ -448,7 +443,7 @@ func (so *sourceOutputter) getOutputFormatter() OutputFormatter {
 	}
 }
 
-func getOutputFormatter(format, namespace, goPackageName, varName string, features []string, outFilename string, errorCalculator *privacy.ErrorCalculator) (OutputFormatter, error) {
+func getOutputFormatter(format, namespace, goPackageName, varName string, options generatorOptions, outFilename string, errorCalculator *privacy.ErrorCalculator) (OutputFormatter, error) {
 	namespaceList := []string{}
 	if namespace != "" {
 		namespaceList = strings.Split(namespace, ".")
@@ -459,20 +454,20 @@ func getOutputFormatter(format, namespace, goPackageName, varName string, featur
 	case "b64":
 		return Base64Output, nil
 	case "cpp":
-		return CppOutputFactory(varName, namespaceList, features), nil
+		return CppOutputFactory(varName, namespaceList, options), nil
 	case "dart":
-		return DartOutputFactory(varName, features), nil
+		return DartOutputFactory(varName, options), nil
 	case "go":
 		if goPackageName == "" {
 			return nil, fmt.Errorf("no package name specified for go output formatter")
 		}
-		return GoOutputFactory(varName, goPackageName, features), nil
+		return GoOutputFactory(varName, goPackageName, options), nil
 	case "java":
-		return JavaOutputFactory(varName, namespaceList, features, outFilename), nil
+		return JavaOutputFactory(varName, namespaceList, options, outFilename), nil
 	case "json":
 		return JSONOutputFactory(errorCalculator), nil
 	case "rust":
-		return RustOutputFactory(varName, namespaceList, features), nil
+		return RustOutputFactory(varName, namespaceList, options), nil
 	default:
 		return nil, fmt.Errorf("'%v' is an invalid out_format parameter. 'bin', 'b64', 'cpp', 'dart', 'go', 'java', 'rust', and 'json' are the only valid values for out_format.", format)
 	}

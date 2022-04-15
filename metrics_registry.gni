@@ -29,6 +29,9 @@
 #                 "$cobalt_root/src/algorithms/privacy/data/privacy_encoding_params")
 #                 A file containing precomputed privacy encoding parameters.
 #   allow_empty_output: (default: false) Should we allow the output file to be empty.
+#   features: (default: []) The list of features to enable.
+#   dimension_name_maps_for_metric_ids: (default: []) The list of metric ids for
+#                                       which to generate name maps.
 #
 # Note: Other args are forwarded to dart_library when generate_dart is true.
 #
@@ -153,6 +156,11 @@ template("metrics_registry") {
     allow_empty_output = false
   }
 
+  if (defined(invoker.dimension_name_maps_for_metric_ids)) {
+    dimension_name_maps_for_metric_ids =
+        invoker.dimension_name_maps_for_metric_ids
+  }
+
   out_format = ""
   generated_files = []
   if (generate_binarypb) {
@@ -217,6 +225,13 @@ template("metrics_registry") {
       args += [
         "-features",
         string_join(",", features),
+      ]
+    }
+
+    if (defined(dimension_name_maps_for_metric_ids)) {
+      args += [
+        "-dimension_name_maps_for_metric_ids",
+        string_join(",", dimension_name_maps_for_metric_ids),
       ]
     }
 

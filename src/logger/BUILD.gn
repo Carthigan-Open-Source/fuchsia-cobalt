@@ -14,6 +14,7 @@ metrics_registry("internal_metrics_config") {
   project_id = 205836624
   namespace = "cobalt.logger"
   features = [ "generate-config-base64" ]
+  dimension_name_maps_for_metric_ids = [ "15" ]
 
   generate_cc = true
 }

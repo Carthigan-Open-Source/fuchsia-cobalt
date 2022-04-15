@@ -42,12 +42,18 @@ def main():
       project_id = project['project_id']
       for format in ['cpp', 'rust', 'go', 'dart', 'json']:
         cmd = [
-            CONFIG_PARSER_BIN, '-config_dir', CONFIG_DIR, '-out_format', format,
-            '-privacy_encoding_params_file', PRIVACY_ENCODING_PARAMS_FILE,
-            '-customer_id',
-            str(customer_id), '-project_id',
-            str(project_id)
+            CONFIG_PARSER_BIN,
+            '-config_dir',
+            CONFIG_DIR,
+            '-out_format',
+            format,
+            '-privacy_encoding_params_file',
+            PRIVACY_ENCODING_PARAMS_FILE,
+            '-features',
+            'generate-dimension-name-maps',
         ]
+        cmd.extend(['-customer_id', str(customer_id)])
+        cmd.extend(['-project_id', str(project_id)])
         if format == 'go':
           cmd.append('-go_package')
           cmd.append('%s_%s' %
@@ -60,7 +66,7 @@ def main():
           src = tempfile.NamedTemporaryFile(suffix='.hpp')
           src.write(out1)
           src.flush()
-          compile = subprocess.Popen([CLANG, src.name])
+          compile = subprocess.Popen([CLANG, '-std=c++17', src.name])
         elif format == 'rust':
           src = tempfile.NamedTemporaryFile(
               prefix=project['project_name'], suffix='.rs')
