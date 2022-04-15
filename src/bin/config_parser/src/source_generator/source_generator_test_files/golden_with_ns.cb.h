@@ -8,37 +8,37 @@
 #include <vector>
 
 namespace ns1::ns2 {
-const char kCustomerName[] = "the_customer";
-const uint32_t kCustomerId = 10;
-const char kProjectName[] = "the_project";
-const uint32_t kProjectId = 5;
+inline constexpr char kCustomerName[] = "the_customer";
+inline constexpr uint32_t kCustomerId = 10;
+inline constexpr char kProjectName[] = "the_project";
+inline constexpr uint32_t kProjectId = 5;
 
 // Linear bucket constants for linear buckets
-const int64_t kLinearBucketsIntBucketsFloor = 0;
-const uint32_t kLinearBucketsIntBucketsNumBuckets = 140;
-const uint32_t kLinearBucketsIntBucketsStepSize = 5;
+inline constexpr int64_t kLinearBucketsIntBucketsFloor = 0;
+inline constexpr uint32_t kLinearBucketsIntBucketsNumBuckets = 140;
+inline constexpr uint32_t kLinearBucketsIntBucketsStepSize = 5;
 
 // Exponential bucket constants for exponential buckets report
-const int64_t kExponentialBucketsReportIntBucketsFloor = 0;
-const uint32_t kExponentialBucketsReportIntBucketsNumBuckets = 3;
-const uint32_t kExponentialBucketsReportIntBucketsInitialStep = 2;
-const uint32_t kExponentialBucketsReportIntBucketsStepMultiplier = 2;
+inline constexpr int64_t kExponentialBucketsReportIntBucketsFloor = 0;
+inline constexpr uint32_t kExponentialBucketsReportIntBucketsNumBuckets = 3;
+inline constexpr uint32_t kExponentialBucketsReportIntBucketsInitialStep = 2;
+inline constexpr uint32_t kExponentialBucketsReportIntBucketsStepMultiplier = 2;
 
 // Metric ID Constants
 // the_metric_name
-const uint32_t kTheMetricNameMetricId = 100;
+inline constexpr uint32_t kTheMetricNameMetricId = 100;
 // the_other_metric_name
-const uint32_t kTheOtherMetricNameMetricId = 200;
+inline constexpr uint32_t kTheOtherMetricNameMetricId = 200;
 // event groups
-const uint32_t kEventGroupsMetricId = 300;
+inline constexpr uint32_t kEventGroupsMetricId = 300;
 // linear buckets
-const uint32_t kLinearBucketsMetricId = 400;
+inline constexpr uint32_t kLinearBucketsMetricId = 400;
 // exponential buckets
-const uint32_t kExponentialBucketsMetricId = 500;
+inline constexpr uint32_t kExponentialBucketsMetricId = 500;
 // metric
-const uint32_t kMetricMetricId = 600;
+inline constexpr uint32_t kMetricMetricId = 600;
 // second metric
-const uint32_t kSecondMetricMetricId = 601;
+inline constexpr uint32_t kSecondMetricMetricId = 601;
 
 // Enum for the_other_metric_name (Metric Dimension 0)
 namespace __the_other_metric_name_metric_dimension_0_internal_scope_do_not_use__ {
@@ -49,15 +49,15 @@ enum Enum {
 };
 }  // __the_other_metric_name_metric_dimension_0_internal_scope_do_not_use__
 using TheOtherMetricNameMetricDimension0 = __the_other_metric_name_metric_dimension_0_internal_scope_do_not_use__::Enum;
-const TheOtherMetricNameMetricDimension0 TheOtherMetricNameMetricDimension0_AnEvent = TheOtherMetricNameMetricDimension0::AnEvent;
-const TheOtherMetricNameMetricDimension0 TheOtherMetricNameMetricDimension0_AnotherEvent = TheOtherMetricNameMetricDimension0::AnotherEvent;
-const TheOtherMetricNameMetricDimension0 TheOtherMetricNameMetricDimension0_AThirdEvent = TheOtherMetricNameMetricDimension0::AThirdEvent;
+inline constexpr TheOtherMetricNameMetricDimension0 TheOtherMetricNameMetricDimension0_AnEvent = TheOtherMetricNameMetricDimension0::AnEvent;
+inline constexpr TheOtherMetricNameMetricDimension0 TheOtherMetricNameMetricDimension0_AnotherEvent = TheOtherMetricNameMetricDimension0::AnotherEvent;
+inline constexpr TheOtherMetricNameMetricDimension0 TheOtherMetricNameMetricDimension0_AThirdEvent = TheOtherMetricNameMetricDimension0::AThirdEvent;
 
 // Alias for event groups (Metric Dimension The First Group) which has the same event codes
 using EventGroupsMetricDimensionTheFirstGroup = TheOtherMetricNameMetricDimension0;
-const EventGroupsMetricDimensionTheFirstGroup EventGroupsMetricDimensionTheFirstGroup_AnEvent = EventGroupsMetricDimensionTheFirstGroup::AnEvent;
-const EventGroupsMetricDimensionTheFirstGroup EventGroupsMetricDimensionTheFirstGroup_AnotherEvent = EventGroupsMetricDimensionTheFirstGroup::AnotherEvent;
-const EventGroupsMetricDimensionTheFirstGroup EventGroupsMetricDimensionTheFirstGroup_AThirdEvent = EventGroupsMetricDimensionTheFirstGroup::AThirdEvent;
+inline constexpr EventGroupsMetricDimensionTheFirstGroup EventGroupsMetricDimensionTheFirstGroup_AnEvent = EventGroupsMetricDimensionTheFirstGroup::AnEvent;
+inline constexpr EventGroupsMetricDimensionTheFirstGroup EventGroupsMetricDimensionTheFirstGroup_AnotherEvent = EventGroupsMetricDimensionTheFirstGroup::AnotherEvent;
+inline constexpr EventGroupsMetricDimensionTheFirstGroup EventGroupsMetricDimensionTheFirstGroup_AThirdEvent = EventGroupsMetricDimensionTheFirstGroup::AThirdEvent;
 
 // Enum for the_project (Metric Dimension A second group)
 namespace __the_project_metric_dimension_a_second_group_internal_scope_do_not_use__ {
@@ -71,10 +71,10 @@ enum Enum {
 using TheProjectMetricDimensionASecondGroup = __the_project_metric_dimension_a_second_group_internal_scope_do_not_use__::Enum;
 // Alias for event groups (Metric Dimension A second group) which has the same event codes
 using EventGroupsMetricDimensionASecondGroup = TheProjectMetricDimensionASecondGroup;
-const EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_This = EventGroupsMetricDimensionASecondGroup::This;
-const EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_Is = EventGroupsMetricDimensionASecondGroup::Is;
-const EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_Another = EventGroupsMetricDimensionASecondGroup::Another;
-const EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_Test = EventGroupsMetricDimensionASecondGroup::Test;
+inline constexpr EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_This = EventGroupsMetricDimensionASecondGroup::This;
+inline constexpr EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_Is = EventGroupsMetricDimensionASecondGroup::Is;
+inline constexpr EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_Another = EventGroupsMetricDimensionASecondGroup::Another;
+inline constexpr EventGroupsMetricDimensionASecondGroup EventGroupsMetricDimensionASecondGroup_Test = EventGroupsMetricDimensionASecondGroup::Test;
 
 // Enum for the_project (Metric Dimension 2)
 namespace __the_project_metric_dimension_2_internal_scope_do_not_use__ {
@@ -88,10 +88,10 @@ enum Enum {
 using TheProjectMetricDimension2 = __the_project_metric_dimension_2_internal_scope_do_not_use__::Enum;
 // Alias for event groups (Metric Dimension 2) which has the same event codes
 using EventGroupsMetricDimension2 = TheProjectMetricDimension2;
-const EventGroupsMetricDimension2 EventGroupsMetricDimension2_ThisMetric = EventGroupsMetricDimension2::ThisMetric;
-const EventGroupsMetricDimension2 EventGroupsMetricDimension2_HasNo = EventGroupsMetricDimension2::HasNo;
-const EventGroupsMetricDimension2 EventGroupsMetricDimension2_Name = EventGroupsMetricDimension2::Name;
-const EventGroupsMetricDimension2 EventGroupsMetricDimension2_Alias = EventGroupsMetricDimension2::Alias;
+inline constexpr EventGroupsMetricDimension2 EventGroupsMetricDimension2_ThisMetric = EventGroupsMetricDimension2::ThisMetric;
+inline constexpr EventGroupsMetricDimension2 EventGroupsMetricDimension2_HasNo = EventGroupsMetricDimension2::HasNo;
+inline constexpr EventGroupsMetricDimension2 EventGroupsMetricDimension2_Name = EventGroupsMetricDimension2::Name;
+inline constexpr EventGroupsMetricDimension2 EventGroupsMetricDimension2_Alias = EventGroupsMetricDimension2::Alias;
 
 // Enum for the_project (Metric Dimension First)
 namespace __the_project_metric_dimension_first_internal_scope_do_not_use__ {
@@ -105,17 +105,17 @@ enum Enum {
 using TheProjectMetricDimensionFirst = __the_project_metric_dimension_first_internal_scope_do_not_use__::Enum;
 // Alias for metric (Metric Dimension First) which has the same event codes
 using MetricMetricDimensionFirst = TheProjectMetricDimensionFirst;
-const MetricMetricDimensionFirst MetricMetricDimensionFirst_A = MetricMetricDimensionFirst::A;
-const MetricMetricDimensionFirst MetricMetricDimensionFirst_Set = MetricMetricDimensionFirst::Set;
-const MetricMetricDimensionFirst MetricMetricDimensionFirst_OfEvent = MetricMetricDimensionFirst::OfEvent;
-const MetricMetricDimensionFirst MetricMetricDimensionFirst_Codes = MetricMetricDimensionFirst::Codes;
+inline constexpr MetricMetricDimensionFirst MetricMetricDimensionFirst_A = MetricMetricDimensionFirst::A;
+inline constexpr MetricMetricDimensionFirst MetricMetricDimensionFirst_Set = MetricMetricDimensionFirst::Set;
+inline constexpr MetricMetricDimensionFirst MetricMetricDimensionFirst_OfEvent = MetricMetricDimensionFirst::OfEvent;
+inline constexpr MetricMetricDimensionFirst MetricMetricDimensionFirst_Codes = MetricMetricDimensionFirst::Codes;
 
 // Alias for second metric (Metric Dimension First) which has the same event codes
 using SecondMetricMetricDimensionFirst = TheProjectMetricDimensionFirst;
-const SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_A = SecondMetricMetricDimensionFirst::A;
-const SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_Set = SecondMetricMetricDimensionFirst::Set;
-const SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_OfEvent = SecondMetricMetricDimensionFirst::OfEvent;
-const SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_Codes = SecondMetricMetricDimensionFirst::Codes;
+inline constexpr SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_A = SecondMetricMetricDimensionFirst::A;
+inline constexpr SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_Set = SecondMetricMetricDimensionFirst::Set;
+inline constexpr SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_OfEvent = SecondMetricMetricDimensionFirst::OfEvent;
+inline constexpr SecondMetricMetricDimensionFirst SecondMetricMetricDimensionFirst_Codes = SecondMetricMetricDimensionFirst::Codes;
 
 // Enum for the_project (Metric Dimension Second)
 namespace __the_project_metric_dimension_second_internal_scope_do_not_use__ {
@@ -129,17 +129,17 @@ enum Enum {
 using TheProjectMetricDimensionSecond = __the_project_metric_dimension_second_internal_scope_do_not_use__::Enum;
 // Alias for metric (Metric Dimension Second) which has the same event codes
 using MetricMetricDimensionSecond = TheProjectMetricDimensionSecond;
-const MetricMetricDimensionSecond MetricMetricDimensionSecond_Some = MetricMetricDimensionSecond::Some;
-const MetricMetricDimensionSecond MetricMetricDimensionSecond_More = MetricMetricDimensionSecond::More;
-const MetricMetricDimensionSecond MetricMetricDimensionSecond_Event = MetricMetricDimensionSecond::Event;
-const MetricMetricDimensionSecond MetricMetricDimensionSecond_Codes = MetricMetricDimensionSecond::Codes;
+inline constexpr MetricMetricDimensionSecond MetricMetricDimensionSecond_Some = MetricMetricDimensionSecond::Some;
+inline constexpr MetricMetricDimensionSecond MetricMetricDimensionSecond_More = MetricMetricDimensionSecond::More;
+inline constexpr MetricMetricDimensionSecond MetricMetricDimensionSecond_Event = MetricMetricDimensionSecond::Event;
+inline constexpr MetricMetricDimensionSecond MetricMetricDimensionSecond_Codes = MetricMetricDimensionSecond::Codes;
 
 // Alias for second metric (Metric Dimension Second) which has the same event codes
 using SecondMetricMetricDimensionSecond = TheProjectMetricDimensionSecond;
-const SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_Some = SecondMetricMetricDimensionSecond::Some;
-const SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_More = SecondMetricMetricDimensionSecond::More;
-const SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_Event = SecondMetricMetricDimensionSecond::Event;
-const SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_Codes = SecondMetricMetricDimensionSecond::Codes;
+inline constexpr SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_Some = SecondMetricMetricDimensionSecond::Some;
+inline constexpr SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_More = SecondMetricMetricDimensionSecond::More;
+inline constexpr SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_Event = SecondMetricMetricDimensionSecond::Event;
+inline constexpr SecondMetricMetricDimensionSecond SecondMetricMetricDimensionSecond_Codes = SecondMetricMetricDimensionSecond::Codes;
 
 struct EventGroupsEventCodes {
   EventGroupsMetricDimensionTheFirstGroup the_first_group;

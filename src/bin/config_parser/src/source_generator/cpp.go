@@ -84,7 +84,7 @@ func (_ CPP) writeEnumEnd(so *sourceOutputter, name ...string) {
 func (_ CPP) writeEnumExport(so *sourceOutputter, enumName, name []string) {
 	enum := toPascalCase(enumName...)
 	variant := toPascalCase(name...)
-	so.writeLineFmt("const %s %s_%s = %s::%s;", enum, enum, variant, enum, variant)
+	so.writeLineFmt("inline constexpr %s %s_%s = %s::%s;", enum, enum, variant, enum, variant)
 }
 
 func (_ CPP) writeTypeAlias(so *sourceOutputter, from, to []string) {
@@ -113,12 +113,12 @@ func (_ CPP) writeNamespacesEnd(so *sourceOutputter, namespaces []string, output
 
 func (_ CPP) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	name = append([]string{"k"}, name...)
-	so.writeLineFmt("const uint32_t %s = %d;", toCamelCase(name...), value)
+	so.writeLineFmt("inline constexpr uint32_t %s = %d;", toCamelCase(name...), value)
 }
 
 func (_ CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	name = append([]string{"k"}, name...)
-	so.writeLineFmt("const int64_t %s = %d;", toCamelCase(name...), value)
+	so.writeLineFmt("inline constexpr int64_t %s = %d;", toCamelCase(name...), value)
 }
 
 func (_ CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
@@ -139,7 +139,7 @@ func (_ CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ..
 
 func (_ CPP) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	name = append([]string{"k"}, name...)
-	so.writeLineFmt("const char %s[] = \"%s\";", toCamelCase(name...), value)
+	so.writeLineFmt("inline constexpr char %s[] = \"%s\";", toCamelCase(name...), value)
 }
 
 func (_ CPP) writeStructBegin(so *sourceOutputter, name ...string) {
