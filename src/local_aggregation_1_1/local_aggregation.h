@@ -11,6 +11,7 @@
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/observation_generator.h"
 #include "src/logger/event_record.h"
+#include "src/logger/internal_metrics.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
@@ -35,11 +36,13 @@ class LocalAggregation {
   // |fs|: An instance of util::FileSystem
   // |observation_writer|: An implementation of the ObservationWriter interface.
   // |civil_time_converter|: Converts a `time_point` to a civil time for a given time zone.
+  // |internal_metrics|: A possibly null pointer to an InternalMetrics instance.
   LocalAggregation(const CobaltConfig &cfg,
                    const logger::ProjectContextFactory *global_project_context_factory,
                    system_data::SystemDataInterface &system_data, MetadataBuilder &metadata_builder,
                    util::FileSystem &fs, const logger::ObservationWriter &observation_writer,
-                   util::CivilTimeConverterInterface *civil_time_converter);
+                   util::CivilTimeConverterInterface *civil_time_converter,
+                   logger::InternalMetrics *internal_metrics = nullptr);
 
   // Start should be called when the system is ready to start the background process for generating
   // observations based on the aggregated events.
@@ -81,6 +84,8 @@ class LocalAggregation {
   // 2. The project is over per_project_reserved_bytes, but there is room in the "Slush" storage.
   bool CanStore(lib::ProjectIdentifier project) const;
 
+  bool IsUnderQuota(lib::ProjectIdentifier project) const;
+
   // Returns the size of the "Slush" storage. This should be the total_capacity_bytes minus (number
   // of projects * per_project_reserved_bytes).
   int64_t SlushSize() const;
@@ -95,6 +100,7 @@ class LocalAggregation {
   std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool is_disabled_ = false;
   StorageQuotas storage_quotas_;
+  logger::InternalMetricsPtr internal_metrics_;
 };
 
 }  // namespace cobalt::local_aggregation

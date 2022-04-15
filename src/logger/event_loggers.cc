@@ -287,7 +287,6 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
   if (IsOnePointOne()) {
     status = local_aggregation().AddEvent(*event_record, event_timestamp);
     if (!status.ok()) {
-      LOG(ERROR) << "Error occurred while locally aggregating event: " << status;
       TraceLogFailure(status, *event_record, trace, event_record->metric()->reports(0));
       return status;
     }

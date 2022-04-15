@@ -199,6 +199,26 @@ void InternalMetricsImpl::TrackDiskUsage(StorageClass storage_class, size_t byte
   });
 }
 
+void InternalMetricsImpl::LocalAggregationQuotaEvent(
+    const lib::ProjectIdentifier& project_identifier,
+    LocalAggregationQuotaMetricDimensionEventType event_type) {
+  fields_.lock()->queued_lambdas.emplace_back([this, project_identifier, event_type] {
+    std::ostringstream component;
+    component << project_identifier.customer_id() << '/' << project_identifier.project_id();
+
+    auto status = logger_.LogOccurrence(kLocalAggregationQuotaMetricId, 1,
+                                        {GetProjectEventCode(component.str()), event_type});
+
+    if (!status.ok()) {
+      VLOG(1) << "InternalMetricsImpl::BytesStored: LogInteger() returned status=" << status;
+    }
+
+    if (diagnostics_ != nullptr) {
+      diagnostics_->LocalAggregationQuotaEvent(project_identifier, event_type);
+    }
+  });
+}
+
 void InternalMetricsImpl::Flush() {
   std::vector<std::function<void()>> queued;
   fields_.lock()->queued_lambdas.swap(queued);

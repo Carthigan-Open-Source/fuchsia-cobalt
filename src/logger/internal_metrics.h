@@ -90,6 +90,10 @@ class InternalMetrics {
     TrackDiskUsage(storage_class, bytes, -1);
   }
 
+  virtual void LocalAggregationQuotaEvent(
+      const lib::ProjectIdentifier& project_identifier,
+      LocalAggregationQuotaMetricDimensionEventType event_type) = 0;
+
   // Flush queued internal metrics.
   virtual void Flush() = 0;
 
@@ -133,6 +137,10 @@ class NoOpInternalMetrics : public InternalMetrics {
   // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {}
 
+  void LocalAggregationQuotaEvent(
+      const lib::ProjectIdentifier& project_identifier,
+      LocalAggregationQuotaMetricDimensionEventType event_type) override {}
+
   void Flush() override {}
 
   [[nodiscard]] bool IsRealImpl() const override { return false; }
@@ -168,6 +176,10 @@ class InternalMetricsImpl : public InternalMetrics {
       SetSoftwareDistributionInfoCalledMigratedEventCodes event_codes) override;
 
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override;
+
+  void LocalAggregationQuotaEvent(
+      const lib::ProjectIdentifier& project_identifier,
+      LocalAggregationQuotaMetricDimensionEventType event_type) override;
 
   void Flush() override;
 
@@ -271,6 +283,14 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {
     if (!paused_) {
       wrapped_internal_metrics_->TrackDiskUsage(storage_class, bytes, max_bytes);
+    }
+  }
+
+  void LocalAggregationQuotaEvent(
+      const lib::ProjectIdentifier& project_identifier,
+      LocalAggregationQuotaMetricDimensionEventType event_type) override {
+    if (!paused_) {
+      wrapped_internal_metrics_->LocalAggregationQuotaEvent(project_identifier, event_type);
     }
   }
 

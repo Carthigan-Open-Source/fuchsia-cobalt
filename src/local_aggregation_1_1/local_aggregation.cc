@@ -12,6 +12,7 @@
 #include "src/lib/util/hash.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
+#include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
@@ -27,7 +28,8 @@ LocalAggregation::LocalAggregation(
     const CobaltConfig &cfg, const logger::ProjectContextFactory *global_project_context_factory,
     system_data::SystemDataInterface &system_data, MetadataBuilder &metadata_builder,
     util::FileSystem &fs, const logger::ObservationWriter &observation_writer,
-    util::CivilTimeConverterInterface *civil_time_converter)
+    util::CivilTimeConverterInterface *civil_time_converter,
+    logger::InternalMetrics *internal_metrics)
     : global_project_context_factory_(global_project_context_factory),
       aggregate_storage_(LocalAggregateStorage::New(
           cfg.local_aggregate_store_strategy, cfg.local_aggregate_store_dir, fs,
@@ -38,7 +40,8 @@ LocalAggregation::LocalAggregation(
                              civil_time_converter,
                              cfg.generate_observations_with_current_system_profile,
                              cfg.local_aggregation_backfill_days + 1),
-      storage_quotas_(cfg.storage_quotas) {
+      storage_quotas_(cfg.storage_quotas),
+      internal_metrics_(internal_metrics) {
   CHECK(SlushSize() > 0)
       << "There is no space in slush! The number of cobalt customers * per_project_reserved_bytes "
          "is greater than total_capacity_bytes. Please reduce per_project_reserved_bytes or "
@@ -54,21 +57,28 @@ int64_t LocalAggregation::SlushSize() const {
 }
 
 bool LocalAggregation::CanStore(lib::ProjectIdentifier project) const {
-  size_t project_used = aggregate_storage_->AmountStored(project);
-  if (project_used < storage_quotas_.per_project_reserved_bytes) {
+  if (IsUnderQuota(project)) {
     return true;
   }
   return SlushUsed() < SlushSize();
 }
 
+bool LocalAggregation::IsUnderQuota(lib::ProjectIdentifier project) const {
+  size_t project_used = aggregate_storage_->AmountStored(project);
+  return project_used < storage_quotas_.per_project_reserved_bytes;
+}
+
 Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
                                   const std::chrono::system_clock::time_point &event_timestamp) {
+  using EventType = logger::LocalAggregationQuotaMetricDimensionEventType;
   if (IsDisabled()) {
     return Status::OkStatus();
   }
 
   lib::ProjectIdentifier proj = event_record.project_context()->Identifier();
+
   if (!CanStore(proj)) {
+    internal_metrics_->LocalAggregationQuotaEvent(proj, EventType::Rejected);
     return util::StatusBuilder(StatusCode::RESOURCE_EXHAUSTED,
                                "There is not enough space to add event: ")
         .AppendMsg(event_record)
@@ -78,6 +88,9 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
         .WithContext("SlushSize", SlushSize())
         .Build();
   }
+
+  internal_metrics_->LocalAggregationQuotaEvent(
+      proj, IsUnderQuota(proj) ? EventType::Under : EventType::Over);
 
   CB_ASSIGN_OR_RETURN(LocalAggregateStorage::MetricAggregateRef aggregate,
                       aggregate_storage_->GetMetricAggregate(event_record.MetricIdentifier()));
