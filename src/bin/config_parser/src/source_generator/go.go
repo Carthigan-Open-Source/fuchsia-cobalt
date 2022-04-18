@@ -14,14 +14,14 @@ type Go struct {
 	currentEnum string
 }
 
-func (_ *Go) getCommentPrefix() string { return "//" }
-func (_ *Go) supportsTypeAlias() bool  { return true }
+func (*Go) getCommentPrefix() string { return "//" }
+func (*Go) supportsTypeAlias() bool  { return true }
 
 func (g *Go) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 	so.writeLineFmt("package %s", g.packageName)
 }
 
-func (_ *Go) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (*Go) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }
 
 func (g *Go) writeEnumBegin(so *sourceOutputter, name ...string) {
@@ -35,33 +35,33 @@ func (g *Go) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("  %s_%s = %d", g.currentEnum, toPascalCase(name...), value)
 }
 
-func (_ *Go) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {}
+func (*Go) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {}
 
-func (_ *Go) writeEnumAlias(so *sourceOutputter, name, from, to []string) {}
+func (*Go) writeEnumAlias(so *sourceOutputter, name, from, to []string) {}
 
-func (_ *Go) writeEnumEnd(so *sourceOutputter, name ...string) {
+func (*Go) writeEnumEnd(so *sourceOutputter, name ...string) {
 	so.writeLineFmt(")")
 }
 
-func (_ *Go) writeEnumExport(so *sourceOutputter, enumName, name []string) {}
+func (*Go) writeEnumExport(so *sourceOutputter, enumName, name []string) {}
 
-func (_ *Go) writeTypeAlias(so *sourceOutputter, from, to []string) {
+func (*Go) writeTypeAlias(so *sourceOutputter, from, to []string) {
 	so.writeLineFmt("type %s = %s", toPascalCase(to...), toPascalCase(from...))
 }
 
-func (_ *Go) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {}
+func (*Go) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {}
 
-func (_ *Go) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {}
+func (*Go) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {}
 
-func (_ *Go) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
+func (*Go) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("const %s uint32 = %d;", toPascalCase(name...), value)
 }
 
-func (_ *Go) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
+func (*Go) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("const %s int64 = %d;", toPascalCase(name...), value)
 }
 
-func (_ *Go) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+func (*Go) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	var keys []uint32
 	for k := range value {
 		keys = append(keys, k)
@@ -76,19 +76,19 @@ func (_ *Go) writeConstMap(so *sourceOutputter, value map[uint32]string, name ..
 	so.writeLineFmt("}")
 }
 
-func (_ *Go) writeStringConstant(so *sourceOutputter, value string, name ...string) {
+func (*Go) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	so.writeLineFmt("const %s string = \"%s\";", toPascalCase(name...), value)
 }
 
-func (_ *Go) writeStructBegin(so *sourceOutputter, name ...string) {
+func (*Go) writeStructBegin(so *sourceOutputter, name ...string) {
 	so.writeLineFmt("type %s struct {", toPascalCase(name...))
 }
 
-func (_ *Go) writeStructField(so *sourceOutputter, name, typeName []string) {
+func (*Go) writeStructField(so *sourceOutputter, name, typeName []string) {
 	so.writeLineFmt("  %s %s", toPascalCase(name...), toPascalCase(typeName...))
 }
 
-func (_ *Go) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
+func (*Go) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
 	so.writeLine("}")
 	so.writeLine("")
 	so.writeLineFmt("func (s %s) ToArray() []uint32 {", toPascalCase(structName...))
@@ -99,7 +99,7 @@ func (_ *Go) writeToVectorMethod(so *sourceOutputter, structName []string, field
 	so.writeLine("  }")
 }
 
-func (_ *Go) writeStructEnd(so *sourceOutputter) {
+func (*Go) writeStructEnd(so *sourceOutputter) {
 	so.writeLine("}")
 }
 

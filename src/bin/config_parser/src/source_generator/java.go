@@ -12,8 +12,8 @@ import (
 
 type Java struct{}
 
-func (_ Java) getCommentPrefix() string { return "  //" }
-func (_ Java) supportsTypeAlias() bool  { return false }
+func (Java) getCommentPrefix() string { return "  //" }
+func (Java) supportsTypeAlias() bool  { return false }
 
 func getPackageName(namespaces []string) string {
 	ns := make([]string, len(namespaces))
@@ -23,7 +23,7 @@ func getPackageName(namespaces []string) string {
 	return strings.Join(ns, ".")
 }
 
-func (_ Java) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (Java) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 	if len(namespaces) > 0 {
 		so.writeLineFmt("package %s;", getPackageName(namespaces))
 	}
@@ -36,24 +36,24 @@ func (_ Java) writeExtraHeader(so *sourceOutputter, projectName, customerName st
 	}
 }
 
-func (_ Java) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (Java) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }
 
-func (_ Java) writeEnumBegin(so *sourceOutputter, name ...string) {
+func (Java) writeEnumBegin(so *sourceOutputter, name ...string) {
 	so.writeLineFmt("  public static enum %s {", toPascalCase(name...))
 }
 
-func (_ Java) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
+func (Java) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("    %s(%d),", toUpperSnakeCase(name...), value)
 }
 
-func (_ Java) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {}
+func (Java) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {}
 
-func (_ Java) writeEnumAlias(so *sourceOutputter, name, from, to []string) {
+func (Java) writeEnumAlias(so *sourceOutputter, name, from, to []string) {
 	so.writeLineFmt("    %s(%s.code),", toUpperSnakeCase(to...), toUpperSnakeCase(from...))
 }
 
-func (_ Java) writeEnumEnd(so *sourceOutputter, name ...string) {
+func (Java) writeEnumEnd(so *sourceOutputter, name ...string) {
 	so.writeLine("    ;")
 	so.writeLine("")
 	so.writeLine("    private final int code;")
@@ -68,14 +68,14 @@ func (_ Java) writeEnumEnd(so *sourceOutputter, name ...string) {
 	so.writeLine("  }")
 }
 
-func (_ Java) writeEnumExport(so *sourceOutputter, enumName, name []string) {
+func (Java) writeEnumExport(so *sourceOutputter, enumName, name []string) {
 	variant := toUpperSnakeCase(name...)
 	so.writeLineFmt("  public static final int %s_%s = %s.%s.code;", toUpperSnakeCase(enumName...), variant, toPascalCase(enumName...), variant)
 }
 
-func (_ Java) writeTypeAlias(so *sourceOutputter, from, to []string) {}
+func (Java) writeTypeAlias(so *sourceOutputter, from, to []string) {}
 
-func (_ Java) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
+func (Java) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
 	so.writeLine("")
 	so.writeLine("/** Constants defined in the Cobalt Registry. */")
 	so.writeLine("@SuppressWarnings(\"javadoc\")")
@@ -83,21 +83,21 @@ func (_ Java) writeNamespacesBegin(so *sourceOutputter, namespaces []string, out
 	so.writeLineFmt("public final class %s {", toPascalCase(outputFilename))
 }
 
-func (_ Java) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
+func (Java) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
 	so.writeLine("  /** Private constructor to prevent instantiation of static class. */")
 	so.writeLineFmt("  private %s() {}", toPascalCase(outputFilename))
 	so.writeLine("}")
 }
 
-func (_ Java) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
+func (Java) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("  public static final long %s = %dL;", toUpperSnakeCase(name...), value)
 }
 
-func (_ Java) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
+func (Java) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("  public static final long %s = %dL;", toUpperSnakeCase(name...), value)
 }
 
-func (_ Java) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+func (Java) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 
 	var keys []uint32
 	for k := range value {
@@ -113,19 +113,19 @@ func (_ Java) writeConstMap(so *sourceOutputter, value map[uint32]string, name .
 	so.writeLineFmt("  );")
 }
 
-func (_ Java) writeStringConstant(so *sourceOutputter, value string, name ...string) {
+func (Java) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	so.writeLineFmt("  public static final String %s = \"%s\";", toUpperSnakeCase(name...), value)
 }
 
-func (_ Java) writeStructBegin(so *sourceOutputter, name ...string) {
+func (Java) writeStructBegin(so *sourceOutputter, name ...string) {
 	so.writeLineFmt("  public static class %s {", toPascalCase(name...))
 }
 
-func (_ Java) writeStructField(so *sourceOutputter, name, typeName []string) {
+func (Java) writeStructField(so *sourceOutputter, name, typeName []string) {
 	so.writeLineFmt("    public %s %s;", toPascalCase(typeName...), toCamelCase(name...))
 }
 
-func (_ Java) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
+func (Java) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
 	so.writeLine("")
 	so.writeLine("    public List<Integer> toList() {")
 	so.writeLineFmt("      return Arrays.asList(")
@@ -140,7 +140,7 @@ func (_ Java) writeToVectorMethod(so *sourceOutputter, structName []string, fiel
 	so.writeLine("    }")
 }
 
-func (_ Java) writeStructEnd(so *sourceOutputter) {
+func (Java) writeStructEnd(so *sourceOutputter) {
 	so.writeLine("  }")
 }
 

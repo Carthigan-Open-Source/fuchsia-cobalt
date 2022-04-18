@@ -23,10 +23,10 @@ func getHeaderGuard(projectName, customerName string, namespaces []string) strin
 	return toUpperSnakeCase(base, "gen") + "_"
 }
 
-func (_ CPP) getCommentPrefix() string { return "//" }
-func (_ CPP) supportsTypeAlias() bool  { return true }
+func (CPP) getCommentPrefix() string { return "//" }
+func (CPP) supportsTypeAlias() bool  { return true }
 
-func (_ CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 	if projectName == "" || customerName == "" {
 		so.writeLine("#pragma once")
 	} else {
@@ -45,7 +45,7 @@ func (_ CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName str
 	so.writeLine("")
 }
 
-func (_ CPP) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (CPP) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 	if projectName != "" && customerName != "" {
 		so.writeLine("")
 		so.writeLine("#endif  // " + getHeaderGuard(projectName, customerName, namespaces))
@@ -57,37 +57,37 @@ func enumNamespace(name ...string) string {
 	return "__" + toSnakeCase(name...) + "__"
 }
 
-func (_ CPP) writeEnumBegin(so *sourceOutputter, name ...string) {
+func (CPP) writeEnumBegin(so *sourceOutputter, name ...string) {
 	so.writeLineFmt("namespace %s {", enumNamespace(name...))
 	so.writeLine("enum Enum {")
 }
 
-func (_ CPP) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
+func (CPP) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("  %s = %d,", toPascalCase(name...), value)
 }
 
 // C++ allows duplicate keys in an enum, so nothing needs to be done here.
-func (_ CPP) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {
+func (CPP) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {
 }
 
-func (_ CPP) writeEnumAlias(so *sourceOutputter, name, from, to []string) {
+func (CPP) writeEnumAlias(so *sourceOutputter, name, from, to []string) {
 	so.writeLineFmt("  %s = %s,", toPascalCase(to...), toPascalCase(from...))
 }
 
-func (_ CPP) writeEnumEnd(so *sourceOutputter, name ...string) {
+func (CPP) writeEnumEnd(so *sourceOutputter, name ...string) {
 	so.writeLine("};")
 	so.writeLineFmt("}  // %s", enumNamespace(name...))
 
 	so.writeLineFmt("using %s = %s::Enum;", toPascalCase(name...), enumNamespace(name...))
 }
 
-func (_ CPP) writeEnumExport(so *sourceOutputter, enumName, name []string) {
+func (CPP) writeEnumExport(so *sourceOutputter, enumName, name []string) {
 	enum := toPascalCase(enumName...)
 	variant := toPascalCase(name...)
 	so.writeLineFmt("inline constexpr %s %s_%s = %s::%s;", enum, enum, variant, enum, variant)
 }
 
-func (_ CPP) writeTypeAlias(so *sourceOutputter, from, to []string) {
+func (CPP) writeTypeAlias(so *sourceOutputter, from, to []string) {
 	so.writeLineFmt("using %s = %s;", toPascalCase(to...), toPascalCase(from...))
 }
 
@@ -99,29 +99,29 @@ func getNamespaces(namespaces []string) string {
 	return strings.Join(ns, "::")
 }
 
-func (_ CPP) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
+func (CPP) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		so.writeLineFmt("namespace %s {", getNamespaces(namespaces))
 	}
 }
 
-func (_ CPP) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
+func (CPP) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		so.writeLineFmt("}  // %s", getNamespaces(namespaces))
 	}
 }
 
-func (_ CPP) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
+func (CPP) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	name = append([]string{"k"}, name...)
 	so.writeLineFmt("inline constexpr uint32_t %s = %d;", toCamelCase(name...), value)
 }
 
-func (_ CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
+func (CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	name = append([]string{"k"}, name...)
 	so.writeLineFmt("inline constexpr int64_t %s = %d;", toCamelCase(name...), value)
 }
 
-func (_ CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+func (CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	name = append([]string{"k"}, name...)
 	var keys []uint32
 	for k := range value {
@@ -137,20 +137,20 @@ func (_ CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ..
 	so.writeLineFmt("};")
 }
 
-func (_ CPP) writeStringConstant(so *sourceOutputter, value string, name ...string) {
+func (CPP) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	name = append([]string{"k"}, name...)
 	so.writeLineFmt("inline constexpr char %s[] = \"%s\";", toCamelCase(name...), value)
 }
 
-func (_ CPP) writeStructBegin(so *sourceOutputter, name ...string) {
+func (CPP) writeStructBegin(so *sourceOutputter, name ...string) {
 	so.writeLineFmt("struct %s {", toPascalCase(name...))
 }
 
-func (_ CPP) writeStructField(so *sourceOutputter, name, typeName []string) {
+func (CPP) writeStructField(so *sourceOutputter, name, typeName []string) {
 	so.writeLineFmt("  %s %s;", toPascalCase(typeName...), toSnakeCase(name...))
 }
 
-func (_ CPP) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
+func (CPP) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
 	so.writeLine("")
 	so.writeLineFmt("  [[nodiscard]] std::vector<uint32_t> ToVector() const {")
 	so.writeLine("    return {")
@@ -161,7 +161,7 @@ func (_ CPP) writeToVectorMethod(so *sourceOutputter, structName []string, field
 	so.writeLine("  }")
 }
 
-func (_ CPP) writeStructEnd(so *sourceOutputter) {
+func (CPP) writeStructEnd(so *sourceOutputter) {
 	so.writeLine("};")
 }
 

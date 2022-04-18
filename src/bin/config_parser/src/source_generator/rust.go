@@ -12,12 +12,12 @@ import (
 
 type Rust struct{}
 
-func (_ Rust) getCommentPrefix() string { return "//" }
-func (_ Rust) supportsTypeAlias() bool  { return true }
+func (Rust) getCommentPrefix() string { return "//" }
+func (Rust) supportsTypeAlias() bool  { return true }
 
-func (_ Rust) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (Rust) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }
-func (_ Rust) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
+func (Rust) writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }
 
 // See: https://doc.rust-lang.org/reference/keywords.html
@@ -38,26 +38,26 @@ func escapeIdent(value string) string {
 	return value
 }
 
-func (_ Rust) writeEnumBegin(so *sourceOutputter, name ...string) {
+func (Rust) writeEnumBegin(so *sourceOutputter, name ...string) {
 	so.writeLine("#[derive(Clone, Copy, PartialEq, PartialOrd, Eq, Ord, Debug, Hash)]")
 	so.writeLineFmt("pub enum %s {", toPascalCase(name...))
 }
 
-func (_ Rust) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
+func (Rust) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("  %s = %d,", toPascalCase(name...), value)
 }
 
-func (_ Rust) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {
+func (Rust) writeEnumAliasesBegin(so *sourceOutputter, name ...string) {
 	so.writeLine("}")
 	so.writeLineFmt("impl %s {", toPascalCase(name...))
 }
 
-func (_ Rust) writeEnumAlias(so *sourceOutputter, name, from, to []string) {
+func (Rust) writeEnumAlias(so *sourceOutputter, name, from, to []string) {
 	so.writeLine("  #[allow(non_upper_case_globals)]")
 	so.writeLineFmt("  pub const %s: %s = %s::%s;", toPascalCase(to...), toPascalCase(name...), toPascalCase(name...), toPascalCase(from...))
 }
 
-func (_ Rust) writeEnumEnd(so *sourceOutputter, name ...string) {
+func (Rust) writeEnumEnd(so *sourceOutputter, name ...string) {
 	so.writeLine("}")
 	so.writeLine("")
 	so.writeLineFmt("impl cobalt_client::traits::AsEventCode for %s {", toPascalCase(name...))
@@ -70,13 +70,13 @@ func (_ Rust) writeEnumEnd(so *sourceOutputter, name ...string) {
 
 // We don't alias Enums in rust, since this can easily be accomplished with a
 // use EnumName::*;
-func (_ Rust) writeEnumExport(so *sourceOutputter, enumName, name []string) {}
+func (Rust) writeEnumExport(so *sourceOutputter, enumName, name []string) {}
 
-func (_ Rust) writeTypeAlias(so *sourceOutputter, from, to []string) {
+func (Rust) writeTypeAlias(so *sourceOutputter, from, to []string) {
 	so.writeLineFmt("pub use %s as %s;", toPascalCase(from...), toPascalCase(to...))
 }
 
-func (_ Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
+func (Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		for _, ns := range namespaces {
 			so.writeLineFmt("pub mod %s {", escapeIdent(toSnakeCase(ns)))
@@ -84,7 +84,7 @@ func (_ Rust) writeNamespacesBegin(so *sourceOutputter, namespaces []string, out
 	}
 }
 
-func (_ Rust) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
+func (Rust) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputFilename string) {
 	if len(namespaces) > 0 {
 		for _, _ = range namespaces {
 			so.writeLine("}")
@@ -92,15 +92,15 @@ func (_ Rust) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outpu
 	}
 }
 
-func (_ Rust) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
+func (Rust) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
 	so.writeLineFmt("pub const %s: u32 = %d;", toUpperSnakeCase(name...), value)
 }
 
-func (_ Rust) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
+func (Rust) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("pub const %s: i64 = %d;", toUpperSnakeCase(name...), value)
 }
 
-func (_ Rust) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
+func (Rust) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	var keys []uint32
 	for k := range value {
 		keys = append(keys, k)
@@ -115,20 +115,20 @@ func (_ Rust) writeConstMap(so *sourceOutputter, value map[uint32]string, name .
 	so.writeLineFmt("];")
 }
 
-func (_ Rust) writeStringConstant(so *sourceOutputter, value string, name ...string) {
+func (Rust) writeStringConstant(so *sourceOutputter, value string, name ...string) {
 	so.writeLineFmt("pub const %s: &str = \"%s\";", toUpperSnakeCase(name...), value)
 }
 
-func (_ Rust) writeStructBegin(so *sourceOutputter, name ...string) {
+func (Rust) writeStructBegin(so *sourceOutputter, name ...string) {
 	so.writeLine("#[derive(Clone, Copy, PartialEq, PartialOrd, Eq, Ord, Debug, Hash)]")
 	so.writeLineFmt("pub struct %s {", toPascalCase(name...))
 }
 
-func (_ Rust) writeStructField(so *sourceOutputter, name, typeName []string) {
+func (Rust) writeStructField(so *sourceOutputter, name, typeName []string) {
 	so.writeLineFmt("  pub %s: %s,", escapeIdent(toSnakeCase(name...)), escapeIdent(toPascalCase(typeName...)))
 }
 
-func (_ Rust) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
+func (Rust) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
 	so.writeLine("}")
 	so.writeLine("")
 	so.writeLineFmt("impl cobalt_client::traits::AsEventCodes for %s {", toPascalCase(structName...))
@@ -142,7 +142,7 @@ func (_ Rust) writeToVectorMethod(so *sourceOutputter, structName []string, fiel
 	so.writeLine("  }")
 }
 
-func (_ Rust) writeStructEnd(so *sourceOutputter) {
+func (Rust) writeStructEnd(so *sourceOutputter) {
 	so.writeLine("}")
 }
 
