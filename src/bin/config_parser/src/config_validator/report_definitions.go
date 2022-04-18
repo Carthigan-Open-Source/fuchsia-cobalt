@@ -458,6 +458,9 @@ func validateStringCountsReportDef(r config.ReportDefinition) error {
 	if r.IntBuckets != nil {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
 	}
+	if r.StringBufferMax == 0 {
+		return fmt.Errorf("no string_buffer_max specified for report of type %s.", r.ReportType)
+	}
 
 	return nil
 }
@@ -465,6 +468,9 @@ func validateStringCountsReportDef(r config.ReportDefinition) error {
 func validateUniqueDeviceStringCountsReportDef(r config.ReportDefinition) error {
 	if r.IntBuckets != nil {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
+	}
+	if r.StringBufferMax == 0 {
+		return fmt.Errorf("no string_buffer_max specified for report of type %s.", r.ReportType)
 	}
 
 	return nil

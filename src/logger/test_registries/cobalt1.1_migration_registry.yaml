@@ -101,6 +101,7 @@ metric_definitions:
         id: 103
         report_type: STRING_COUNTS
         privacy_level: NO_ADDED_PRIVACY
+        string_buffer_max: 5
     meta_data: *meta_data
 
   - id: 4

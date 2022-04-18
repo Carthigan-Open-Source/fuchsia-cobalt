@@ -473,6 +473,7 @@ func TestValidateReportDefinitionForStringCounts(t *testing.T) {
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.StringBufferMax = 10
 
 	if err := validateReportDefinition(m, r); err != nil {
 		t.Errorf("Failed validation for valid report of type STRING_COUNTS: %v", err)
@@ -491,6 +492,7 @@ func TestValidateReportDefitionForUniqueDeviceStringCounts(t *testing.T) {
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
 	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+	r.StringBufferMax = 10
 
 	if err := validateReportDefinition(m, r); err != nil {
 		t.Errorf("Failed validation for valid report of type UNIQUE_DEVICE_STRING_COUNTS: %v", err)

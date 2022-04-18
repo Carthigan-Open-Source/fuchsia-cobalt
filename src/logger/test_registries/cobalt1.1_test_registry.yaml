@@ -100,10 +100,12 @@ metric_definitions:
       - report_name: "Component_Histogram"
         id: 1
         report_type: STRING_COUNTS
+        string_buffer_max: 30
         system_profile_selection: SELECT_LAST
       - report_name: "Component_Histogram_Two"
         id: 2
         report_type: STRING_COUNTS
+        string_buffer_max: 30
         system_profile_selection: SELECT_LAST
     meta_data:
       expiration_date: "2021/01/01"
