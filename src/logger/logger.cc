@@ -44,7 +44,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
                EventAggregator& event_aggregator,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
-               util::CivilTimeConverterInterface* civil_time_converter,
+               util::CivilTimeConverterInterface& civil_time_converter,
                std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
                InternalMetrics* internal_metrics)
     : Logger(std::move(project_context), encoder, event_aggregator, local_aggregation,
@@ -57,7 +57,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::ValidatedClockInterface* validated_clock,
-               util::CivilTimeConverterInterface* civil_time_converter,
+               util::CivilTimeConverterInterface& civil_time_converter,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
                std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
                InternalMetrics* internal_metrics)
@@ -74,7 +74,6 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
       enable_replacement_metrics_(enable_replacement_metrics),
       internal_metrics_(internal_metrics) {
   CHECK(project_context_);
-  CHECK(civil_time_converter_);
   if (!validated_clock_) {
     local_validated_clock_ =
         std::make_unique<util::AlwaysAccurateClock>(std::make_unique<util::SystemClock>());

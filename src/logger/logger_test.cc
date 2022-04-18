@@ -118,19 +118,19 @@ class LoggerTest : public util::testing::TestWithFiles {
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
         cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
-        *observation_writer_, civil_time_converter_.get());
+        *observation_writer_, *civil_time_converter_);
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
         *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,
-        *observation_writer_, system_data_, civil_time_converter_.get());
+        *observation_writer_, system_data_, *civil_time_converter_);
 
     std::vector<uint32_t> fake_experiment_ids = {123456789, 987654321};
     logger_ = std::make_unique<Logger>(
         GetTestProject(registry_base64), *encoder_, event_aggregator_mgr_->GetEventAggregator(),
         *local_aggregation_, *observation_writer_, system_data_, validated_clock_.get(),
-        civil_time_converter_.get(), undated_event_manager_, fake_experiment_ids, true,
+        *civil_time_converter_, undated_event_manager_, fake_experiment_ids, true,
         internal_metrics_.get());
   }
 
@@ -1167,7 +1167,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
         cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
-        *observation_writer_, civil_time_converter_.get());
+        *observation_writer_, *civil_time_converter_);
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
 
@@ -1175,7 +1175,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     logger_ = std::make_unique<Logger>(
         GetTestProject(testing::all_report_types::kCobaltRegistryBase64), *encoder_,
         event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_, *observation_writer_,
-        system_data_, civil_time_converter_.get(), empty_experiment_ids, internal_logger_.get());
+        system_data_, *civil_time_converter_, empty_experiment_ids, internal_logger_.get());
   }
 
   void TearDown() override {

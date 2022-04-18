@@ -97,7 +97,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
 
     return std::make_unique<LocalAggregation>(cfg, global_project_context_factory_.get(),
                                               system_data_, *metadata_builder_, fs(),
-                                              *observation_writer_, civil_time_converter_.get());
+                                              *observation_writer_, *civil_time_converter_);
   }
 
   void OverrideRegistry(const std::string& registryBase64) {

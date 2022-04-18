@@ -79,7 +79,7 @@ class Logger : public LoggerInterface {
          local_aggregation::EventAggregator& event_aggregator,
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
-         util::CivilTimeConverterInterface* civil_time_converter,
+         util::CivilTimeConverterInterface& civil_time_converter,
          std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
          InternalMetrics* internal_metrics = nullptr);
 
@@ -129,7 +129,7 @@ class Logger : public LoggerInterface {
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
          util::ValidatedClockInterface* validated_clock,
-         util::CivilTimeConverterInterface* civil_time_converter,
+         util::CivilTimeConverterInterface& civil_time_converter,
          std::weak_ptr<UndatedEventManager> undated_event_manager,
          std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
          InternalMetrics* internal_metrics = nullptr);
@@ -208,7 +208,7 @@ class Logger : public LoggerInterface {
   const system_data::SystemDataInterface& system_data_;
   util::ValidatedClockInterface* validated_clock_;
   std::unique_ptr<util::ValidatedClockInterface> local_validated_clock_;
-  util::CivilTimeConverterInterface* civil_time_converter_;
+  util::CivilTimeConverterInterface& civil_time_converter_;
   std::weak_ptr<UndatedEventManager> undated_event_manager_;
   std::vector<uint32_t> experiment_ids_;
 

@@ -23,7 +23,7 @@ UndatedEventManager::UndatedEventManager(const Encoder& encoder, EventAggregator
                                          local_aggregation::LocalAggregation& local_aggregation,
                                          ObservationWriter& observation_writer,
                                          system_data::SystemDataInterface& system_data,
-                                         util::CivilTimeConverterInterface* civil_time_converter,
+                                         util::CivilTimeConverterInterface& civil_time_converter,
                                          int32_t max_saved_events)
     : encoder_(encoder),
       event_aggregator_(event_aggregator),
@@ -32,7 +32,6 @@ UndatedEventManager::UndatedEventManager(const Encoder& encoder, EventAggregator
       system_data_(system_data),
       civil_time_converter_(civil_time_converter),
       max_saved_events_(max_saved_events) {
-  CHECK(civil_time_converter_);
   steady_clock_ = std::make_unique<util::SteadyClock>();
 }
 

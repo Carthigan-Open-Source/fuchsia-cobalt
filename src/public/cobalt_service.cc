@@ -9,6 +9,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/project_context.h"
@@ -110,14 +111,14 @@ CobaltService::CobaltService(CobaltConfig cfg)
       metadata_builder_(system_data_, cfg.validated_clock, cfg.system_data_cache_path, *fs_),
       logger_encoder_(cfg.client_secret, metadata_builder_),
       observation_writer_(*observation_store_, shipping_manager_.get(), encrypt_to_analyzer_.get()),
-      civil_time_converter_(cfg.civil_time_converter ? std::move(cfg.civil_time_converter)
-                                                     : std::make_unique<util::UtcTimeConverter>()),
+      civil_time_converter_(util::WrapNotNullUniquePtrOrDefault<util::UtcTimeConverter>(
+          std::move(cfg.civil_time_converter))),
       event_aggregator_manager_(cfg, *fs_, logger_encoder_, observation_writer_, metadata_builder_),
       local_aggregation_(cfg, global_project_context_factory_.get(), system_data_,
-                         metadata_builder_, *fs_, observation_writer_, civil_time_converter()),
+                         metadata_builder_, *fs_, observation_writer_, *civil_time_converter_),
       undated_event_manager_(new logger::UndatedEventManager(
           logger_encoder_, event_aggregator_manager_.GetEventAggregator(), local_aggregation_,
-          observation_writer_, system_data_, civil_time_converter())),
+          observation_writer_, system_data_, *civil_time_converter_)),
       validated_clock_(cfg.validated_clock),
       internal_logger_(
           (global_project_context_factory_)
@@ -180,12 +181,12 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
     return std::make_unique<logger::Logger>(
         std::move(project_context), logger_encoder_, event_aggregator_manager_.GetEventAggregator(),
         local_aggregation_, observation_writer_, system_data_, validated_clock_,
-        civil_time_converter(), undated_event_manager_, std::move(experiment_ids),
+        *civil_time_converter_, undated_event_manager_, std::move(experiment_ids),
         enable_replacement_metrics_, metrics);
   }
   return std::make_unique<logger::Logger>(
       std::move(project_context), logger_encoder_, event_aggregator_manager_.GetEventAggregator(),
-      local_aggregation_, observation_writer_, system_data_, civil_time_converter(),
+      local_aggregation_, observation_writer_, system_data_, *civil_time_converter_,
       std::move(experiment_ids), enable_replacement_metrics_, metrics);
 }
 

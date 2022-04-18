@@ -37,7 +37,7 @@ class EventLogger {
               local_aggregation::LocalAggregation& local_aggregation,
               const ObservationWriter& observation_writer,
               const system_data::SystemDataInterface& system_data,
-              util::CivilTimeConverterInterface* civil_time_converter)
+              util::CivilTimeConverterInterface& civil_time_converter)
       : encoder_(encoder),
         event_aggregator_(event_aggregator),
         local_aggregation_(local_aggregation),
@@ -58,7 +58,7 @@ class EventLogger {
       local_aggregation::LocalAggregation& local_aggregation,
       const ObservationWriter& observation_writer,
       const system_data::SystemDataInterface& system_data,
-      util::CivilTimeConverterInterface* civil_time_converter);
+      util::CivilTimeConverterInterface& civil_time_converter);
 
   // Finds the Metric with the given ID. Expects that this has type
   // |expected_metric_type|. If not logs an error and returns.
@@ -156,7 +156,7 @@ class EventLogger {
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;
   const system_data::SystemDataInterface& system_data_;
-  util::CivilTimeConverterInterface* civil_time_converter_;
+  util::CivilTimeConverterInterface& civil_time_converter_;
 };
 
 // Implementation of EventLogger for metrics of type EVENT_OCCURRED.

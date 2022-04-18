@@ -55,7 +55,7 @@ class UndatedEventManager {
                       local_aggregation::LocalAggregation& local_aggregation,
                       ObservationWriter& observation_writer,
                       system_data::SystemDataInterface& system_data,
-                      util::CivilTimeConverterInterface* civil_time_converter,
+                      util::CivilTimeConverterInterface& civil_time_converter,
                       int32_t max_saved_events = kDefaultMaxSavedEvents);
 
   // Saves the fact that an event has occurred.
@@ -89,7 +89,7 @@ class UndatedEventManager {
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;
   const system_data::SystemDataInterface& system_data_;
-  util::CivilTimeConverterInterface* civil_time_converter_;
+  util::CivilTimeConverterInterface& civil_time_converter_;
 
   size_t max_saved_events_;
 

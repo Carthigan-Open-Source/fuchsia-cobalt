@@ -41,7 +41,7 @@ class LocalAggregation {
                    const logger::ProjectContextFactory *global_project_context_factory,
                    system_data::SystemDataInterface &system_data, MetadataBuilder &metadata_builder,
                    util::FileSystem &fs, const logger::ObservationWriter &observation_writer,
-                   util::CivilTimeConverterInterface *civil_time_converter,
+                   util::CivilTimeConverterInterface &civil_time_converter,
                    logger::InternalMetrics *internal_metrics = nullptr);
 
   // Start should be called when the system is ready to start the background process for generating

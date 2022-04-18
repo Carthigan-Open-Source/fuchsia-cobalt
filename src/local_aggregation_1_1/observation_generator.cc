@@ -34,7 +34,7 @@ ObservationGenerator::ObservationGenerator(
     system_data::SystemDataInterface& system_data,
     const logger::ObservationWriter& observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
-    util::CivilTimeConverterInterface* civil_time_converter,
+    util::CivilTimeConverterInterface& civil_time_converter,
     bool generate_observations_with_current_system_profile, uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
@@ -183,7 +183,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
   CB_ASSIGN_OR_RETURN(
       std::vector<util::TimeInfo> to_generate,
       backfill_manager_.CalculateBackfill(procedure.GetLastTimeInfo(report_aggregate), end_time,
-                                          *civil_time_converter_, metric, procedure.IsDaily()));
+                                          civil_time_converter_, metric, procedure.IsDaily()));
 
   // In general, don't generate observations for the hour ID (if hourly) or the day index (if daily)
   // corresponding to the current time. However, if `report` is a daily expedited report, then do
@@ -192,7 +192,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
   // TODO(fxbug.dev/92131): Move this conditional into BackfillManager.
   if (procedure.IsDaily() && procedure.IsExpedited()) {
     CB_ASSIGN_OR_RETURN(util::TimeInfo end_time_info,
-                        util::TimeInfo::FromTimePoint(end_time, *civil_time_converter_, metric));
+                        util::TimeInfo::FromTimePoint(end_time, civil_time_converter_, metric));
     to_generate.push_back(end_time_info);
   }
 

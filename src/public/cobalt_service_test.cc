@@ -7,11 +7,12 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/posix_file_system.h"
+#include "src/public/lib/clock_interfaces.h"
+#include "src/uploader/shipping_manager.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt {
 
-using observation_store::ObservationStore;
 using uploader::ClearcutV1ShippingManager;
 using uploader::ShippingManager;
 
@@ -40,45 +41,48 @@ std::unique_ptr<TargetPipeline> MinClearcutTargetPipeline() {
 
 }  // namespace
 
-class CobaltServiceTest : public ::testing::Test {
- protected:
-  // Gives access to the private getter method shipping_manager() for the
-  // given |cobalt_service|.
-  static ShippingManager* GetShippingManager(CobaltService* cobalt_service) {
-    return cobalt_service->shipping_manager();
+class CobaltServicePeer {
+ public:
+  static bool HasShippingManager(const CobaltService& service, ShippingManager::Impl impl) {
+    return service.shipping_manager_->impl() == impl;
   }
 
-  // Gives access to the private getter method observation_store() for the
-  // given |cobalt_service|.
-  static ObservationStore& GetObservationStore(CobaltService* cobalt_service) {
-    return cobalt_service->observation_store();
+  static bool HasRealInternalMetrics(const CobaltService& service) {
+    if (service.shipping_manager_->impl() == ShippingManager::Impl::CLEARCUTV1) {
+      const auto* clearcut_shipping =
+          static_cast<const ClearcutV1ShippingManager*>(service.shipping_manager_.get());
+      if (!clearcut_shipping->internal_metrics()->IsRealImpl()) {
+        return false;
+      }
+      if (!clearcut_shipping->clearcut_uploader()->internal_metrics()->IsRealImpl()) {
+        return false;
+      }
+    }
+
+    return service.observation_store_->internal_metrics()->IsRealImpl();
   }
 
-  // Gives access to the private getter method civil_time_converter() for the
-  // given |cobalt_service|.
-  static util::CivilTimeConverterInterface* GetCivilTimeConverter(CobaltService* cobalt_service) {
-    return cobalt_service->civil_time_converter();
+  static bool HasCivilTimeConverterInterface(const CobaltService& service) {
+    return service.civil_time_converter_.get() != nullptr;
   }
 };
 
-TEST_F(CobaltServiceTest, CrashesWhenConstructingWithNoGlobalRegistry) {
+TEST(CobaltService, CrashesWhenConstructingWithNoGlobalRegistry) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = nullptr;
   ASSERT_DEATH(CobaltService service(std::move(cfg)), "Cannot initialize store");
 }
 
-TEST_F(CobaltServiceTest, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
+TEST(CobaltService, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   CobaltService service(std::move(cfg));
   EXPECT_FALSE(service.has_internal_logger());
-  ShippingManager* shipping_manager = GetShippingManager(&service);
-  EXPECT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
-  ObservationStore& observation_store = GetObservationStore(&service);
-  EXPECT_FALSE(observation_store.internal_metrics()->IsRealImpl());
+  EXPECT_TRUE(CobaltServicePeer::HasShippingManager(service, ShippingManager::Impl::OTHER));
+  EXPECT_FALSE(CobaltServicePeer::HasRealInternalMetrics(service));
 }
 
-TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
+TEST(CobaltService, CreatesInternalLoggerWithValidRegistry) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   std::string registry_bytes;
@@ -86,15 +90,13 @@ TEST_F(CobaltServiceTest, CreatesInternalLoggerWithValidRegistry) {
   ASSERT_TRUE(cfg.global_registry->ParseFromString(registry_bytes));
   CobaltService service(std::move(cfg));
   EXPECT_TRUE(service.has_internal_logger());
-  ShippingManager* shipping_manager = GetShippingManager(&service);
-  EXPECT_TRUE(shipping_manager->impl() == ShippingManager::Impl::OTHER);
-  ObservationStore& observation_store = GetObservationStore(&service);
-  EXPECT_TRUE(observation_store.internal_metrics()->IsRealImpl());
+  EXPECT_TRUE(CobaltServicePeer::HasShippingManager(service, ShippingManager::Impl::OTHER));
+  EXPECT_TRUE(CobaltServicePeer::HasRealInternalMetrics(service));
 }
 
 // Tests that when a real ClearcutV1ShippingManager is used that it
 // gets a real internal logger to use.
-TEST_F(CobaltServiceTest, CreatesClearcutV1ShippingManager) {
+TEST(CobaltService, CreatesClearcutV1ShippingManager) {
   auto cfg = MinConfigForTesting();
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   cfg.target_pipeline = MinClearcutTargetPipeline();
@@ -103,21 +105,16 @@ TEST_F(CobaltServiceTest, CreatesClearcutV1ShippingManager) {
   ASSERT_TRUE(cfg.global_registry->ParseFromString(registry_bytes));
   CobaltService service(std::move(cfg));
   EXPECT_TRUE(service.has_internal_logger());
-  ShippingManager* shipping_manager = GetShippingManager(&service);
-  ASSERT_TRUE(shipping_manager->impl() == ShippingManager::Impl::CLEARCUTV1);
-  const auto* clearcut_shipping = static_cast<const ClearcutV1ShippingManager*>(shipping_manager);
-  EXPECT_TRUE(clearcut_shipping->internal_metrics()->IsRealImpl());
-  EXPECT_TRUE(clearcut_shipping->clearcut_uploader()->internal_metrics()->IsRealImpl());
-  ObservationStore& observation_store = GetObservationStore(&service);
-  EXPECT_TRUE(observation_store.internal_metrics()->IsRealImpl());
+  ASSERT_TRUE(CobaltServicePeer::HasShippingManager(service, ShippingManager::Impl::CLEARCUTV1));
+  EXPECT_TRUE(CobaltServicePeer::HasRealInternalMetrics(service));
 }
 
-TEST_F(CobaltServiceTest, CreatesDefaultCivilTimeConverter) {
+TEST(CobaltServiceTest, CreatesDefaultCivilTimeConverter) {
   auto cfg = MinConfigForTesting();
-  ASSERT_FALSE(cfg.civil_time_converter);
+  EXPECT_EQ(cfg.civil_time_converter, nullptr);
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   CobaltService service(std::move(cfg));
-  EXPECT_TRUE(GetCivilTimeConverter(&service));
+  EXPECT_TRUE(CobaltServicePeer::HasCivilTimeConverterInterface(service));
 }
 
 }  // namespace cobalt

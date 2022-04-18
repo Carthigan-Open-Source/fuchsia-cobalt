@@ -50,7 +50,7 @@ class ObservationGenerator {
                        system_data::SystemDataInterface& system_data,
                        const logger::ObservationWriter& observation_writer,
                        std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
-                       util::CivilTimeConverterInterface* civil_time_converter,
+                       util::CivilTimeConverterInterface& civil_time_converter,
                        bool generate_observations_with_current_system_profile,
                        uint32_t backfill_manager_days = kDefaultBackfillManagerDays);
 
@@ -114,7 +114,7 @@ class ObservationGenerator {
   std::chrono::seconds generate_obs_interval_;
   BackfillManager backfill_manager_;
   std::unique_ptr<logger::PrivacyEncoder> privacy_encoder_;
-  util::CivilTimeConverterInterface* civil_time_converter_;
+  util::CivilTimeConverterInterface& civil_time_converter_;
   bool generate_observations_with_current_system_profile_;
 
   std::thread worker_thread_;

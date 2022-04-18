@@ -36,7 +36,7 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     EventAggregator& event_aggregator, local_aggregation::LocalAggregation& local_aggregation,
     const ObservationWriter& observation_writer,
     const system_data::SystemDataInterface& system_data,
-    util::CivilTimeConverterInterface* civil_time_converter) {
+    util::CivilTimeConverterInterface& civil_time_converter) {
   switch (metric_type) {
     case MetricDefinition::EVENT_OCCURRED: {
       return std::make_unique<internal::EventOccurredEventLogger>(
@@ -345,7 +345,7 @@ Status EventLogger::FinalizeEvent(EventRecord* event_record,
                                   const std::chrono::system_clock::time_point& event_timestamp) {
   // Compute the day_index and hour ID in the appropriate time zone for the metric's TimeZonePolicy.
   CB_ASSIGN_OR_RETURN(util::TimeInfo event_time,
-                      util::TimeInfo::FromTimePoint(event_timestamp, *civil_time_converter_,
+                      util::TimeInfo::FromTimePoint(event_timestamp, civil_time_converter_,
                                                     *event_record->metric()));
   event_record->event()->set_day_index(event_time.day_index);
   event_record->event()->set_hour_id(event_time.hour_id);
