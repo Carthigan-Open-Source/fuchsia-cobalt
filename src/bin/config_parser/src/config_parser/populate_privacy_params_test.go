@@ -43,9 +43,8 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
 	stringMetric := config.MetricDefinition{
-		MetricName:      "StringMetric",
-		MetricType:      config.MetricDefinition_STRING,
-		StringBufferMax: stringBufferMax,
+		MetricName: "StringMetric",
+		MetricType: config.MetricDefinition_STRING,
 	}
 	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:           "HighPrivacyFleetwideOccurrenceCounts",
@@ -82,11 +81,13 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		MaxCount:             maxCount,
 		EventVectorBufferMax: smallEventVectorBufferMax,
+		StringBufferMax:      stringBufferMax,
 	}
 	noAddedPrivacyStringCountsReport := config.ReportDefinition{
-		ReportName:   "NoAddedPrivacyStringCounts",
-		ReportType:   config.ReportDefinition_STRING_COUNTS,
-		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+		ReportName:      "NoAddedPrivacyStringCounts",
+		ReportType:      config.ReportDefinition_STRING_COUNTS,
+		PrivacyLevel:    config.ReportDefinition_NO_ADDED_PRIVACY,
+		StringBufferMax: stringBufferMax,
 	}
 	unsetPrivacyLevelReport := config.ReportDefinition{
 		ReportName: "UnsetPrivacyFleetwideOccurrenceCounts",
@@ -173,9 +174,8 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		MetricType: config.MetricDefinition_INTEGER,
 	}
 	stringMetric := config.MetricDefinition{
-		MetricName:      "StringMetric",
-		MetricType:      config.MetricDefinition_STRING,
-		StringBufferMax: stringBufferMax,
+		MetricName: "StringMetric",
+		MetricType: config.MetricDefinition_STRING,
 	}
 
 	highPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
@@ -199,6 +199,7 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		EventVectorBufferMax: smallEventVectorBufferMax,
+		StringBufferMax:      stringBufferMax,
 	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
@@ -259,9 +260,8 @@ func TestPopulateStringSketchParams(t *testing.T) {
 	var maxCount uint64 = 100
 
 	stringMetric := config.MetricDefinition{
-		MetricName:      "StringMetric",
-		MetricType:      config.MetricDefinition_STRING,
-		StringBufferMax: stringBufferMax,
+		MetricName: "StringMetric",
+		MetricType: config.MetricDefinition_STRING,
 	}
 	highPrivacyStringCountsReport := config.ReportDefinition{
 		ReportName:           "HighPrivacyStringCounts",
@@ -269,22 +269,26 @@ func TestPopulateStringSketchParams(t *testing.T) {
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		MaxCount:             maxCount,
 		EventVectorBufferMax: smallEventVectorBufferMax,
+		StringBufferMax:      stringBufferMax,
 	}
 	noAddedPrivacyStringCountsReport := config.ReportDefinition{
-		ReportName:   "NoAddedPrivacyStringCounts",
-		ReportType:   config.ReportDefinition_STRING_COUNTS,
-		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+		ReportName:      "NoAddedPrivacyStringCounts",
+		ReportType:      config.ReportDefinition_STRING_COUNTS,
+		PrivacyLevel:    config.ReportDefinition_NO_ADDED_PRIVACY,
+		StringBufferMax: stringBufferMax,
 	}
 	highPrivacyUniqueDeviceStringCountsReport := config.ReportDefinition{
 		ReportName:           "HighPrivacyUniqueDeviceStringCounts",
 		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		EventVectorBufferMax: smallEventVectorBufferMax,
+		StringBufferMax:      stringBufferMax,
 	}
 	noAddedPrivacyUniqueDeviceStringCountsReport := config.ReportDefinition{
-		ReportName:   "NoAddedPrivacyUniqueDeviceStringCounts",
-		ReportType:   config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
-		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+		ReportName:      "NoAddedPrivacyUniqueDeviceStringCounts",
+		ReportType:      config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+		PrivacyLevel:    config.ReportDefinition_NO_ADDED_PRIVACY,
+		StringBufferMax: stringBufferMax,
 	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)

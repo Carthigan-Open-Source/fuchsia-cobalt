@@ -267,14 +267,9 @@ func TestGetSparsityForReport(t *testing.T) {
 		MetricType: config.MetricDefinition_INTEGER_HISTOGRAM,
 		IntBuckets: &buckets,
 	}
-	stringMetricNoStringBufferMax := config.MetricDefinition{
-		MetricName: "StringMetricNoStringBufferMax",
+	stringMetric := config.MetricDefinition{
+		MetricName: "StringMetric",
 		MetricType: config.MetricDefinition_STRING,
-	}
-	stringMetricWithStringBufferMax := config.MetricDefinition{
-		MetricName:      "StringMetricWithStringBufferMax",
-		MetricType:      config.MetricDefinition_STRING,
-		StringBufferMax: stringBufferMax,
 	}
 
 	// Reports
@@ -350,9 +345,21 @@ func TestGetSparsityForReport(t *testing.T) {
 		ReportName:           "StringCounts",
 		ReportType:           config.ReportDefinition_STRING_COUNTS,
 		EventVectorBufferMax: eventVectorBufferMax,
+		StringBufferMax:      stringBufferMax,
+	}
+	stringCountsReportWithNoStringBufferMax := config.ReportDefinition{
+		ReportName:           "StringCountsWithNoStringBufferMax",
+		ReportType:           config.ReportDefinition_STRING_COUNTS,
+		EventVectorBufferMax: eventVectorBufferMax,
 	}
 	uniqueDeviceStringCountsReport := config.ReportDefinition{
 		ReportName:           "UniqueDeviceStringCounts",
+		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+		EventVectorBufferMax: eventVectorBufferMax,
+		StringBufferMax:      stringBufferMax,
+	}
+	uniqueDeviceStringCountsReportWithNoStringBufferMax := config.ReportDefinition{
+		ReportName:           "UniqueDeviceStringCountsWithNoStringBufferMax",
 		ReportType:           config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
 		EventVectorBufferMax: eventVectorBufferMax,
 	}
@@ -392,10 +399,10 @@ func TestGetSparsityForReport(t *testing.T) {
 		{args{&integerHistogramMetric, &fleetwideHistogramsForIntHistogramReport}, true,
 			eventVectorBufferMax * uint64(numLinearBuckets)},
 
-		{args{&stringMetricNoStringBufferMax, &stringCountsReport}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
-		{args{&stringMetricWithStringBufferMax, &stringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
-		{args{&stringMetricNoStringBufferMax, &uniqueDeviceStringCountsReport}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
-		{args{&stringMetricWithStringBufferMax, &uniqueDeviceStringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
+		{args{&stringMetric, &stringCountsReportWithNoStringBufferMax}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
+		{args{&stringMetric, &stringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
+		{args{&stringMetric, &uniqueDeviceStringCountsReportWithNoStringBufferMax}, true, eventVectorBufferMax * numCellsPerHash * numHashes},
+		{args{&stringMetric, &uniqueDeviceStringCountsReport}, true, eventVectorBufferMax * uint64(stringBufferMax) * numHashes},
 
 		// Invalid input:
 		// This report does not have a report type set.

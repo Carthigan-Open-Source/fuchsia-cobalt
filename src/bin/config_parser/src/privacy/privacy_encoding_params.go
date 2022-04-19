@@ -417,8 +417,8 @@ func getNumBucketsPerEventVector(metric *config.MetricDefinition, report *config
 		if err != nil {
 			return numBuckets, err
 		}
-		if metric.StringBufferMax != 0 && int32(metric.StringBufferMax) < numCellsPerHash {
-			numBuckets, err = uint64(metric.StringBufferMax)*uint64(numHashes), nil
+		if report.StringBufferMax != 0 && int32(report.StringBufferMax) < numCellsPerHash {
+			numBuckets, err = uint64(report.StringBufferMax)*uint64(numHashes), nil
 		} else {
 			numBuckets, err = uint64(numCellsPerHash*numHashes), nil
 		}
