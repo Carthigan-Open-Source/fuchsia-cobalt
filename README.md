@@ -128,6 +128,19 @@ This runs the tests from the currently built code (`build` must be run first).
 
 See: [clang-tidy](docs/clang-tidy.md) for an explanation of clang-tidy configuration options.
 
+## Rolling Submodules
+
+  ```./cobaltb.py sync_with_fuchsia --make_commit```
+
+Cobalt Core's standalone build relies on git submodules to load several other
+git repositories, including the Cobalt Registry.  These submodules are not rolled
+automatically, so developers need to occasionally manually roll them to keep the
+libraries and the Cobalt Registry up to date.  The command above will update all
+Cobalt Core submodules to the latest versions used in Fuchsia's integration repo,
+syncs the prebuilts into `cobalt.ensure`, copies over some required files from the
+fuchsia repo, then creates a commit with a description of which submodules were
+updated.
+
 ## Building Cobalt in Fuchsia
 
 If the Cobalt Core checkout is part of a Fuchsia tree, it can also be built
@@ -188,5 +201,3 @@ After creating a change, to upload a patch to your change, do the following:
 ```git commit --amend```
 - Upload the patch to Gerrit:
 ```git push origin HEAD:refs/for/main```
-
-
