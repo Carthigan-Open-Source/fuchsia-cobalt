@@ -434,9 +434,6 @@ func validateString(m config.MetricDefinition) error {
 	if m.StringCandidateFile == "" {
 		return fmt.Errorf("no string_candidate_file specified for metric of type STRING")
 	}
-	if m.StringBufferMax == 0 {
-		return fmt.Errorf("no string_buffer_max specified for metric of type STRING")
-	}
 
 	return nil
 }

@@ -95,7 +95,6 @@ metric_definitions:
     metric_semantics: [USAGE_COUNTING]
     # No metric dimensions defined.
     string_candidate_file: application_names.txt
-    string_buffer_max: 30
     reports:
       - report_name: "Component_Histogram"
         id: 1

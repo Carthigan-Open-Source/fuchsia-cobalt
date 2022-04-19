@@ -46,7 +46,6 @@ type jsonMetric struct {
 	Units               string       `json:"metric_units"`
 	UnitsOther          string       `json:"metric_units_other"`
 	StringCandidateFile string       `json:"string_candidate_file"`
-	StringBufferMax     uint32       `json:"string_buffer_max"`
 	ProtoName           string       `json:"proto_name"`
 	ReplacementMetricId uint32       `json:"replacement_metric_id"`
 	Reports             []jsonReport `json:"reports"`
@@ -212,7 +211,6 @@ func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMet
 		Units:               metric.GetMetricUnits().String(),
 		UnitsOther:          metric.GetMetricUnitsOther(),
 		StringCandidateFile: metric.GetStringCandidateFile(),
-		StringBufferMax:     metric.GetStringBufferMax(),
 		ProtoName:           metric.GetProtoName(),
 		ReplacementMetricId: metric.GetReplacementMetricId(),
 		Reports:             reports,

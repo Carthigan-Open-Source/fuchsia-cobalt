@@ -21,7 +21,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
@@ -81,7 +80,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
@@ -126,7 +124,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
@@ -163,7 +160,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": null
@@ -180,7 +176,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
@@ -223,7 +218,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": null
@@ -246,7 +240,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "string_buffer_max": 0,
               "proto_name": "",
               "replacement_metric_id": 0,
               "reports": null

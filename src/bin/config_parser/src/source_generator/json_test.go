@@ -172,7 +172,6 @@ func TestMakeJSONMetric(t *testing.T) {
 	}
 	metricUnitOther := "test_metric_unit"
 	candidateFile := "test_candidate_file_string"
-	stringBufferMax := uint32(1234)
 	protoName := "test_proto_name"
 	replacementId := uint32(12345)
 
@@ -189,7 +188,6 @@ func TestMakeJSONMetric(t *testing.T) {
 		MetricUnits:         config.MetricUnits_NANOSECONDS,
 		MetricUnitsOther:    metricUnitOther,
 		StringCandidateFile: candidateFile,
-		StringBufferMax:     stringBufferMax,
 		ProtoName:           protoName,
 		ReplacementMetricId: replacementId,
 		Reports:             reports,
@@ -208,7 +206,6 @@ func TestMakeJSONMetric(t *testing.T) {
 		Units:               "NANOSECONDS",
 		UnitsOther:          metricUnitOther,
 		StringCandidateFile: candidateFile,
-		StringBufferMax:     stringBufferMax,
 		ProtoName:           protoName,
 		ReplacementMetricId: replacementId,
 		Reports:             emptyReports,

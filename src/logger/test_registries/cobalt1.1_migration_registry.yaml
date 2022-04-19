@@ -93,7 +93,6 @@ metric_definitions:
     metric_name: event_component_count_new
     metric_type: STRING
     string_candidate_file: file
-    string_buffer_max: 5
     metric_semantics: [USAGE_COUNTING]
     metric_dimensions: *dimensions
     reports:

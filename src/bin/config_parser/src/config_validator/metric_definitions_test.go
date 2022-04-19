@@ -511,12 +511,6 @@ func TestStringMetrics(t *testing.T) {
 	if err := validateMetricDefinition(m); err == nil {
 		t.Error("Accepted STRING metric definition with string_candidate_file not set.")
 	}
-
-	m = makeValidStringMetric()
-	m.StringBufferMax = 0
-	if err := validateMetricDefinition(m); err == nil {
-		t.Error("Accepted STRING metric definition with string_buffer_max not set.")
-	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -945,7 +939,6 @@ func makeValidIntegerHistogramMetric() config.MetricDefinition {
 func makeValidStringMetric() config.MetricDefinition {
 	m := makeValidCobalt11BaseMetric(config.MetricDefinition_STRING)
 	m.StringCandidateFile = "some_file"
-	m.StringBufferMax = 10
 	return m
 }
 
