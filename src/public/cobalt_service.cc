@@ -10,7 +10,6 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/not_null.h"
-#include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/project_context.h"
 #include "src/observation_store/file_observation_store.h"
@@ -38,10 +37,6 @@ std::unique_ptr<observation_store::ObservationStore> NewObservationStore(
 }
 
 std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *cfg) {
-  if (cfg->target_pipeline->environment() == system_data::Environment::LOCAL) {
-    return util::EncryptedMessageMaker::MakeUnencrypted();
-  }
-
   if (cfg->target_pipeline->analyzer_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForObservations(
                *cfg->target_pipeline->analyzer_encryption_key())
@@ -53,10 +48,6 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *
 
 std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
     TargetPipelineInterface *pipeline) {
-  if (pipeline->environment() == system_data::Environment::LOCAL) {
-    return util::EncryptedMessageMaker::MakeUnencrypted();
-  }
-
   if (pipeline->shuffler_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForEnvelopes(*pipeline->shuffler_encryption_key())
         .ConsumeValueOrDie();
@@ -70,7 +61,7 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
     DiagnosticsInterface *diagnostics, util::EncryptedMessageMaker *encrypt_to_analyzer,
     const std::unique_ptr<util::EncryptedMessageMaker> &encrypt_to_shuffler) {
   if (cfg->target_pipeline->environment() == system_data::Environment::LOCAL) {
-    return std::make_unique<uploader::LocalShippingManager>(observation_store,
+    return std::make_unique<uploader::LocalShippingManager>(observation_store, encrypt_to_analyzer,
                                                             cfg->local_shipping_manager_path, fs);
   }
 

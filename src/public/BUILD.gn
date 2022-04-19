@@ -67,7 +67,6 @@ source_set("cobalt_service") {
     ":diagnostics_interface",
     "$cobalt_root/src/local_aggregation:event_aggregator_mgr",
     "$cobalt_root/src/local_aggregation_1_1:local_aggregation",
-    "$cobalt_root/src/local_aggregation_1_1/aggregation_procedures",
     "$cobalt_root/src/logger",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/logger:undated_event_manager",

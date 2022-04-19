@@ -333,30 +333,9 @@ class ClearcutV1ShippingManager : public ShippingManager {
 // A concrete subclass of ShippingManager for capturing data locally to a file.
 class LocalShippingManager : public ShippingManager {
  public:
-  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
-                                std::string output_file_path, util::FileSystem& fs);
-
-  // DEPRECATED: Use non-owned FileSystem
-  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
-                                std::string output_file_path,
-                                std::unique_ptr<util::FileSystem> owned_fs)
-      : LocalShippingManager(observation_store, std::move(output_file_path), *owned_fs) {
-    owned_fs_ = std::move(owned_fs);
-  }
-
-  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
-                                util::EncryptedMessageMaker* encrypt_to_analyzer,
-                                std::string output_file_path, util::FileSystem& fs);
-
-  // DEPRECATED: Use non-owned FileSystem
-  explicit LocalShippingManager(observation_store::ObservationStore& observation_store,
-                                util::EncryptedMessageMaker* encrypt_to_analyzer,
-                                std::string output_file_path,
-                                std::unique_ptr<util::FileSystem> owned_fs)
-      : LocalShippingManager(observation_store, encrypt_to_analyzer, std::move(output_file_path),
-                             *owned_fs) {
-    owned_fs_ = std::move(owned_fs);
-  }
+  LocalShippingManager(observation_store::ObservationStore& observation_store,
+                       util::EncryptedMessageMaker* encrypt_to_analyzer,
+                       std::string output_file_path, util::FileSystem& fs);
 
   // The destructor will stop the worker thread and wait for it to stop
   // before exiting.

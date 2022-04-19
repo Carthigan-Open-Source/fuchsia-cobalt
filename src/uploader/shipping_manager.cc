@@ -482,10 +482,6 @@ void ShippingManager::WaitUntilWorkerWaitingIdleDevice(std::chrono::seconds max_
 }
 
 LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& observation_store,
-                                           std::string output_file_path, util::FileSystem& fs)
-    : LocalShippingManager(observation_store, nullptr, std::move(output_file_path), fs) {}
-
-LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& observation_store,
                                            util::EncryptedMessageMaker* encrypt_to_analyzer,
                                            std::string output_file_path, util::FileSystem& fs)
     : ShippingManager({std::chrono::seconds::zero(), std::chrono::seconds::zero()},

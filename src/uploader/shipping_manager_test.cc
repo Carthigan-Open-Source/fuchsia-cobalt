@@ -786,13 +786,14 @@ class LocalShippingManagerTest : public ::testing::Test {
  public:
   LocalShippingManagerTest()
       : observation_store_(kMaxBytesPerObservation, kMaxBytesPerEnvelope, kMaxBytesTotal),
+        encrypt_to_analyzer_(EncryptedMessageMaker::MakeUnencrypted()),
         test_file_name_(GetTestFileName(test_file_base)) {}
 
  protected:
   void SetUp() override {
     fs_.Delete(test_file_name_);
-    shipping_manager_ =
-        std::make_unique<LocalShippingManager>(observation_store_, test_file_name_, fs_);
+    shipping_manager_ = std::make_unique<LocalShippingManager>(
+        observation_store_, encrypt_to_analyzer_.get(), test_file_name_, fs_);
     shipping_manager_->Start();
   }
 
@@ -822,6 +823,7 @@ class LocalShippingManagerTest : public ::testing::Test {
 
  private:
   MemoryObservationStore observation_store_;
+  std::unique_ptr<EncryptedMessageMaker> encrypt_to_analyzer_;
 
  protected:
   std::string test_file_name_;
