@@ -350,9 +350,9 @@ metric_definitions:
   metric_semantics: [USAGE_COUNTING]
   # No metric dimensions defined.
   string_candidate_file: application_names.txt
-  string_buffer_max: 30
   reports:
     - report_name: "NewComponent_Histogram"
       id: 1
       report_type: STRING_COUNTS
+      string_buffer_max: 30
   meta_data: *meta_data

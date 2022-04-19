@@ -16,7 +16,7 @@ class StringHistogramAggregationProcedure : public HourlyAggregationProcedure {
   explicit StringHistogramAggregationProcedure(const MetricDefinition &metric,
                                                const ReportDefinition &report)
       : HourlyAggregationProcedure(metric, report),
-        string_buffer_max_(metric.string_buffer_max()) {}
+        string_buffer_max_(report.string_buffer_max()) {}
 
   void UpdateAggregateData(const logger::EventRecord &event_record, AggregateData &aggregate_data,
                            AggregationPeriodBucket &bucket) override;

@@ -494,7 +494,6 @@ TEST_F(PrivacyEncoderTest, StringCounts) {
   // |metric_def| has 2 valid event vectors.
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::STRING);
-  metric_def.set_string_buffer_max(10);
   MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(max_event_code);
@@ -503,6 +502,7 @@ TEST_F(PrivacyEncoderTest, StringCounts) {
   ReportDefinition report_def;
   report_def.set_max_count(max_count);
   report_def.set_num_index_points(num_index_points);
+  report_def.set_string_buffer_max(10);
 
   // Prepare a StringHistogramObservation with 2 IndexHistograms:
   // - with event vector {0}: ("blobfs", count = 1), ("thinfs", count = 2)
@@ -572,7 +572,6 @@ TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
   // |metric_def| has 2 valid event vectors.
   MetricDefinition metric_def;
   metric_def.set_metric_type(MetricDefinition::STRING);
-  metric_def.set_string_buffer_max(10);
   MetricDefinition::MetricDimension *metric_dim = metric_def.add_metric_dimensions();
   metric_dim->set_dimension("dimension 0");
   metric_dim->set_max_event_code(max_event_code);
@@ -581,6 +580,7 @@ TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
   ReportDefinition report_def;
   report_def.set_max_count(max_count);
   report_def.set_num_index_points(num_index_points);
+  report_def.set_string_buffer_max(10);
 
   // Prepare a StringHistogramObservation with 1 IndexHistogram containing two string counts
   // such that the sum of the counts is greater than `max_count`.

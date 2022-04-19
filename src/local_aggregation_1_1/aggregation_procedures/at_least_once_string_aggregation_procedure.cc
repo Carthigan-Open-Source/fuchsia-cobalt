@@ -21,7 +21,7 @@ AtLeastOnceStringAggregationProcedure::AtLeastOnceStringAggregationProcedure(
     const MetricDefinition &metric, const ReportDefinition &report)
     : AggregationProcedure(metric, report),
       is_expedited_(report.expedited_sending()),
-      string_buffer_max_(metric.string_buffer_max()) {}
+      string_buffer_max_(report.string_buffer_max()) {}
 
 void AtLeastOnceStringAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData &aggregate_data,

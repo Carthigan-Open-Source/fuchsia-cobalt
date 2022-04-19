@@ -49,9 +49,9 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     current_report_index_ = report_index;
 
     const MetricDefinition& metric = GetMetricDef(current_metric_id_);
-    current_string_buffer_max_ = metric.string_buffer_max();
     const ReportDefinition& report = metric.reports(current_report_index_);
     current_event_vector_buffer_max_ = report.event_vector_buffer_max();
+    current_string_buffer_max_ = report.string_buffer_max();
 
     auto agg_or = AggregationProcedure::Get(metric, report);
     EXPECT_TRUE(agg_or.ok());

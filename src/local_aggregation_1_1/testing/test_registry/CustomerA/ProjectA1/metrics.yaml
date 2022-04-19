@@ -276,7 +276,6 @@ metric_definitions:
     metric_type: STRING
     metric_semantics: [LATENCY]
     string_candidate_file: "candidates.txt"
-    string_buffer_max: 5
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
@@ -286,6 +285,7 @@ metric_definitions:
         report_type: STRING_COUNTS
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
+        string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
       - id: 2
         report_name: "unique_device_string_counts_report_1_day"
@@ -293,6 +293,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_1_DAY
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
+        string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
       - id: 3
         report_name: "unique_device_string_counts_report_7_days"
@@ -300,6 +301,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
+        string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
 
   - id: 5
@@ -380,7 +382,6 @@ metric_definitions:
     metric_type: STRING
     metric_semantics: [LATENCY]
     string_candidate_file: "candidates.txt"
-    string_buffer_max: 5
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
@@ -392,6 +393,7 @@ metric_definitions:
         expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
+        string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
       - id: 2
         report_name: "unique_device_string_counts_report_7_days"
@@ -400,6 +402,7 @@ metric_definitions:
         expedited_sending: true
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
+        string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
 
   - id: 7
