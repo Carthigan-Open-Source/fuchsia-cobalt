@@ -65,6 +65,7 @@ type jsonReport struct {
 	CandidateFile                        string    `json:"candidate_file"`
 	CandidateList                        []string  `json:"candidate_list"`
 	EventVectorBufferMax                 uint64    `json:"event_vector_buffer_max"`
+	StringBufferMax                      uint32    `json:"string_buffer_max"`
 	SystemProfileField                   []string  `json:"system_profile_field"`
 	AggregationType                      string    `json:"aggregation_type"`
 	WindowSize                           []string  `json:"window_size"`
@@ -161,6 +162,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		CandidateFile:                        report.GetCandidateFile(),
 		CandidateList:                        report.GetCandidateList(),
 		EventVectorBufferMax:                 report.GetEventVectorBufferMax(),
+		StringBufferMax:                      report.GetStringBufferMax(),
 		SystemProfileField:                   systemProfileField,
 		AggregationType:                      report.GetAggregationType().String(),
 		WindowSize:                           windowSize,

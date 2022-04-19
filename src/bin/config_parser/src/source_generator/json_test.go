@@ -102,6 +102,7 @@ func TestMakeJSONReport(t *testing.T) {
 	systemProfile := []config.SystemProfileField{config.SystemProfileField_OS, config.SystemProfileField_ARCH}
 	aggregationPercentile := uint32(80)
 	eventVectorBufferMax := uint64(10)
+	stringBufferMax := uint32(1234)
 
 	r := config.ReportDefinition{
 		ReportName:                           name,
@@ -112,6 +113,7 @@ func TestMakeJSONReport(t *testing.T) {
 		CandidateFile:                        candidateFile,
 		CandidateList:                        candidateList,
 		EventVectorBufferMax:                 eventVectorBufferMax,
+		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   systemProfile,
 		AggregationType:                      config.ReportDefinition_SUM,
 		WindowSize:                           []config.WindowSize{config.WindowSize_WINDOW_7_DAYS},
@@ -136,6 +138,7 @@ func TestMakeJSONReport(t *testing.T) {
 		CandidateFile:                        candidateFile,
 		CandidateList:                        candidateList,
 		EventVectorBufferMax:                 eventVectorBufferMax,
+		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   []string{"OS", "ARCH"},
 		AggregationType:                      "SUM",
 		WindowSize:                           []string{"WINDOW_7_DAYS"},
