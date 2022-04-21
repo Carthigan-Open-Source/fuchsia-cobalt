@@ -1,6 +1,14 @@
 // Copyright 2020 The Fuchsia Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+//
+// Populates privacy parameters for reports that use the RAPPOR encoding scheme.
+//
+// Reports that use the Poisson encoding scheme must manually specify privacy
+// encoding parameters.
+//
+// TODO(fxbug.dev/93951): update this comment once Poisson encoding parameters are
+// populated by the registry parser.
 
 package privacy
 

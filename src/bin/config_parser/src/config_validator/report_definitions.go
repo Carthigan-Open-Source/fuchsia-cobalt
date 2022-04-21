@@ -235,7 +235,7 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 	}
 
 	if err := validatePoissonFields(r); err != nil {
-		reportErrors.addError("use_poisson_mechanism_for_privacy or poisson_mean", err)
+		reportErrors.addError("use_poisson_mechanism_for_privacy, poisson_mean, num_index_points, or string_sketch_params", err)
 	}
 
 	if err := validateMinValueMaxValue(r); err != nil {
@@ -517,6 +517,14 @@ func validatePoissonFields(r config.ReportDefinition) error {
 		}
 		if r.PoissonMean < 0.0 {
 			return fmt.Errorf("poisson_mean should not be negative")
+		}
+		if r.NumIndexPoints == 0 {
+			return fmt.Errorf("num_index_points must be set when use_poisson_mechanism_for_privacy is selected")
+		}
+		if r.ReportType == config.ReportDefinition_STRING_COUNTS || r.ReportType == config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS {
+			if r.GetStringSketchParams() == nil {
+				return fmt.Errorf("string_sketch_params must be set for string reports when use_poisson_mechanism_for_privacy is selected")
+			}
 		}
 	} else {
 		if r.PoissonMean != 0.0 {

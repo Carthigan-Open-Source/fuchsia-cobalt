@@ -290,6 +290,12 @@ func TestPopulateStringSketchParams(t *testing.T) {
 		PrivacyLevel:    config.ReportDefinition_NO_ADDED_PRIVACY,
 		StringBufferMax: stringBufferMax,
 	}
+	poissonReport := config.ReportDefinition{
+		ReportName:                    "PoissonMechanismReport",
+		ReportType:                    config.ReportDefinition_STRING_COUNTS,
+		PrivacyLevel:                  config.ReportDefinition_HIGH_PRIVACY,
+		UsePoissonMechanismForPrivacy: true,
+	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
@@ -312,9 +318,11 @@ func TestPopulateStringSketchParams(t *testing.T) {
 		// These reports should have the default sketch params.
 		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{true, 5, 10}},
 		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, expectedParams{true, 5, 10}},
-		// These reports have no added privacy, so sketch params should not be populated..
+		// These reports have no added privacy, so sketch params should not be populated.
 		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{false, 0, 0}},
 		{args{&stringMetric, &noAddedPrivacyUniqueDeviceStringCountsReport}, expectedParams{false, 0, 0}},
+		// This report uses the Poisson mechanism, so sketch params should not be populated.
+		{args{&stringMetric, &poissonReport}, expectedParams{false, 0, 0}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)
@@ -363,6 +371,14 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		MetricType: config.MetricDefinition_OCCURRENCE,
 		Reports:    []*config.ReportDefinition{&cobalt11Report},
 	}
+	poissonReport := config.ReportDefinition{
+		ReportName:                    "PoissonMechanismReport",
+		ReportType:                    config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyLevel:                  config.ReportDefinition_HIGH_PRIVACY,
+		UsePoissonMechanismForPrivacy: true,
+		PoissonMean:                   20,
+		NumIndexPoints:                25,
+	}
 
 	c := ProjectConfigData{}
 	c.ProjectConfigFile = &config.ProjectConfigFile{MetricDefinitions: []*config.MetricDefinition{&cobalt10Metric, &cobalt11Metric}}
@@ -371,6 +387,9 @@ func TestPopulateParamsForConfig(t *testing.T) {
 	if err != nil {
 		t.Errorf("Failed precondition: failed to create PrivacyEncodingParamsCalculator. Error: %v", err)
 	}
+
+	// Expect poissonReport to be unchanged by `populateParamsForConfig`.
+	poissonReportBefore := poissonReport
 
 	err = populateParamsForConfig(calc, &c)
 	if err != nil {
@@ -386,5 +405,18 @@ func TestPopulateParamsForConfig(t *testing.T) {
 	if cobalt11Report.NumIndexPoints != cobalt11ReportExpectedNumIndexPoints {
 		t.Errorf("Incorrect NumIndexPoints for report %s. Expected %d, got %d",
 			cobalt11Report.ReportName, cobalt11ReportExpectedNumIndexPoints, cobalt11Report.NumIndexPoints)
+	}
+
+	if poissonReport.PoissonMean != poissonReportBefore.PoissonMean {
+		t.Errorf("Expected that report %s would be unchanged by parameter calculation. Expected `poisson_mean` = %f, got %f",
+			poissonReport.ReportName, poissonReportBefore.PoissonMean, poissonReport.PoissonMean)
+	}
+	if poissonReport.NumIndexPoints != poissonReportBefore.NumIndexPoints {
+		t.Errorf("Expected that report %s would be unchanged by parameter calculation. Expected `num_index_points` = %d, got %d",
+			poissonReport.ReportName, poissonReportBefore.NumIndexPoints, poissonReport.NumIndexPoints)
+	}
+	if poissonReport.ProbBitFlip != poissonReportBefore.ProbBitFlip {
+		t.Errorf("Expected that report %s would be unchanged by parameter calculation. Expected `prob_bit_flip` = %f, got %f",
+			poissonReport.ReportName, poissonReportBefore.ProbBitFlip, poissonReport.ProbBitFlip)
 	}
 }

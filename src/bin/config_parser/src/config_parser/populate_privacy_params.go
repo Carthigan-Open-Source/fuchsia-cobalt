@@ -52,6 +52,15 @@ func populateParamsForReport(calc *privacy.PrivacyEncodingParamsCalculator, metr
 		return nil
 	}
 
+	// Reports that use the Poisson encoding scheme must manually specify privacy
+	// encoding parameters.
+	//
+	// TODO(fxbug.dev/93951): update this comment once Poisson encoding parameters are
+	// populated by the registry parser.
+	if report.UsePoissonMechanismForPrivacy {
+		return nil
+	}
+
 	params, err := calc.GetPrivacyEncodingParamsForReport(metric, report)
 	if err != nil {
 		return err

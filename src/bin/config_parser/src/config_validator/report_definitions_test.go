@@ -143,6 +143,7 @@ func TestValidateWindowSize(t *testing.T) {
 
 func TestValidatePoissonFields(t *testing.T) {
 	r := makeValidReport()
+	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_COUNTS
 
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
 	r.UsePoissonMechanismForPrivacy = true
@@ -168,8 +169,37 @@ func TestValidatePoissonFields(t *testing.T) {
 	}
 
 	r.PoissonMean = 1.0
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted report definition with `use_poisson_mechanism_for_privacy` set but `num_index_points` unset")
+	}
+
+	r.NumIndexPoints = 1
 	if err := validatePoissonFields(r); err != nil {
-		t.Error("Rejected report definition with valid `use_poisson_mechanism_for_privacy` and `poisson_mean` settings")
+		t.Error("Rejected report definition with `use_poisson_mechanism_for_privacy` and valid privacy settings")
+	}
+
+	stringSketchParams := config.StringSketchParameters{
+		NumCellsPerHash: 10,
+		NumHashes:       5,
+	}
+
+	r.ReportType = config.ReportDefinition_STRING_COUNTS
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted STRING_COUNTS report definition with `use_poisson_mechanism_for_privacy` set but `string_sketch_params` unset")
+	}
+	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
+	if err := validatePoissonFields(r); err == nil {
+		t.Error("Accepted UNIQUE_DEVICE_STRING_COUNTS report definition with `use_poisson_mechanism_for_privacy` set but `string_sketch_params` unset")
+	}
+
+	r.StringSketchParams = &stringSketchParams
+	r.ReportType = config.ReportDefinition_STRING_COUNTS
+	if err := validatePoissonFields(r); err != nil {
+		t.Error("Rejected STRING_COUNTS report definition with `use_poisson_mechanism_for_privacy` and valid privacy settings")
+	}
+	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
+	if err := validatePoissonFields(r); err != nil {
+		t.Error("Rejected UNIQUE_DEVICE_STRING_COUTNS report definition with `use_poisson_mechanism_for_privacy` and valid privacy settings")
 	}
 }
 
