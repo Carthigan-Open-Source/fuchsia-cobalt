@@ -2,6 +2,7 @@
 
 #include "src/algorithms/privacy/count_min.h"
 #include "src/algorithms/privacy/numeric_encoding.h"
+#include "src/algorithms/privacy/poisson.h"
 #include "src/algorithms/privacy/rappor.h"
 #include "src/algorithms/random/random.h"
 #include "src/lib/client/cpp/buckets_config.h"
@@ -246,7 +247,7 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
 
   double p = report_def.prob_bit_flip();
   if (p < 0 || p > 1) {
-    return Status(StatusCode::INVALID_ARGUMENT, "prob_bit_flip is not between 0 and 1");
+    return Status(StatusCode::INVALID_ARGUMENT, "prob_bit_flip is not between 0 and 1.");
   }
 
   for (auto index : indices) {
@@ -255,7 +256,15 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
     }
   }
 
-  return ApplyRapporNoise(indices, max_index, Probability(p), secure_gen_.get());
+  std::vector<uint64_t> with_rappor_noise =
+      ApplyRapporNoise(indices, max_index, Probability(p), secure_gen_.get());
+
+  double lambda = report_def.poisson_mean();
+  if (lambda < 0) {
+    return Status(StatusCode::INVALID_ARGUMENT, "poisson_mean is negative.");
+  }
+  return ApplyPoissonNoise(with_rappor_noise, max_index, PoissonParameter(lambda),
+                           secure_gen_.get());
 }
 
 lib::statusor::StatusOr<std::vector<uint64_t>>

@@ -483,6 +483,7 @@ source_set("privacy_encoder") {
     ":event_vector_index",
     "$cobalt_root/src/algorithms/privacy:count_min",
     "$cobalt_root/src/algorithms/privacy:numeric_encoding",
+    "$cobalt_root/src/algorithms/privacy:poisson",
     "$cobalt_root/src/algorithms/privacy:rappor",
     "$cobalt_root/src/algorithms/random:random",
     "$cobalt_root/src/lib/client/cpp:buckets_config",
