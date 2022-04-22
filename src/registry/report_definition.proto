@@ -520,7 +520,8 @@ message ReportDefinition {
     // (See report_row.proto)
     //
     // ReportDefinition fields particular to this type:
-    //    candidate_file
+    //   - candidate_file
+    //   - string_buffer_max
     STRING_COUNTS = 20;
 
     // For each system_profile SP, each event_vector EV, and each string value
@@ -548,6 +549,7 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - candidate_file
     //   - local_aggregation_period
+    //   - string_buffer_max
     //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
     //     uniqueness, REPORT_ALL may be useful in some cases)
     UNIQUE_DEVICE_STRING_COUNTS = 21;
@@ -892,17 +894,16 @@ message ReportDefinition {
   // observations.
   uint64 event_vector_buffer_max = 26;
 
-  // This field will soon replace the `string_buffer_max` field of MetricDefinition
-  // as a required field for reports of type STRING_COUNTS. Do not use it yet.
-  //
   // The maximum number of distinct strings that Cobalt must keep in its in-memory buffer
-  // on any single device. During local aggregation for reports of type STRING_COUNTS,
-  // Cobalt will keep track of this many distinct strings per aggregation period. The report's
-  // project will be charged against a resource budget for this value so project owners are
-  // encouraged to set this as small as possible. A STRING metric includes a file of candidate
-  // strings that may contain many thousands of strings. But it is expected that any one device
-  // will log only a few of these strings per day. We may set string_buffer_max to a relatively
-  // small number, say 20.
+  // on any single device. During local aggregation for reports of type STRING_COUNTS and
+  // UNIQUE_DEVICE_STRING_COUNTS, Cobalt will keep track of this many distinct strings per
+  // aggregation period. The report's project will be charged against a resource budget for this
+  // value so project owners are encouraged to set this as small as possible. A STRING metric
+  // includes a file of candidate strings that may contain many thousands of strings. But it is
+  // expected that any one device will log only a few of these strings per day. We may set
+  // string_buffer_max to a relatively small number, say 20.
+  //
+  // This is a required field for reports of type STRING_COUNTS and UNIQUE_DEVICE_STRING_COUNTS.
   uint32 string_buffer_max = 28;
 
   // For reports of type UNIQUE_DEVICE_COUNTS, send observations as soon as the

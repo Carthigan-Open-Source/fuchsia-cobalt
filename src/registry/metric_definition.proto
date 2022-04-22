@@ -32,8 +32,8 @@ option go_package = "src/registry;config";
 //
 // Next ID: 27
 message MetricDefinition {
-  reserved 6, 7, 9, 17;
-  reserved "event_codes", "max_event_code", "parts", "event_code_buffer_max";
+  reserved 6, 7, 9, 17, 21;
+  reserved "event_codes", "max_event_code", "parts", "event_code_buffer_max", "string_buffer_max";
 
   // Unique name for this Metric within its owning project.
   // The name must obey the syntax of a C variable name and must have length
@@ -253,7 +253,6 @@ message MetricDefinition {
     // - metric_dimensions (0 or more)
     // - metric_semantics (required)
     // - string_candidate_file. (required)
-    // - string_buffer_max (required)
     STRING = 11;
 
     // Allows users of Cobalt to define custom Metrics with custom semantics and
@@ -360,20 +359,6 @@ message MetricDefinition {
   // Specifies a list of pre-defined semantic categories for the metric.
   // This should augment the description given in the comments.
   repeated MetricSemantics metric_semantics = 20;
-
-  // The maximum number of distinct strings that Cobalt must
-  // keep in its in-memory buffer on any single device.
-  // During local aggregation for metrics of type STRING, Cobalt will keep track
-  // of this many distinct strings per aggregation period. The metric's project
-  // will be charged against a resource budget for this value so project owners
-  // are encouraged to set this as small as possible. A STRING metric
-  // includes a file of candidate strings that may contain many thousands
-  // of strings. But it is expected that any one device will log only a few of
-  // these strings per day. We may set string_buffer_max to a relatively
-  // small number, say 20.
-  //
-  // This is a required field for metrics of type STRING.
-  uint32 string_buffer_max = 21;
 
   // The path to a list of candidate strings for a metric of type STRING.
   //
