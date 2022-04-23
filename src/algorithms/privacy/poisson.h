@@ -37,7 +37,7 @@ std::vector<uint64_t> ApplyPoissonNoise(const std::vector<uint64_t>& indices, ui
 // encoded with a Poisson noise parameter of |lambda|, estimate the true count. The estimated true
 // count is not clipped to the valid range. The returned value can be negative or in excess of
 // num_contributions.
-double DebiasPoissonCount(uint64_t raw_count, uint64_t num_contributions, PoissonParameter lambda);
+double DebiasPoissonCount(double raw_count, uint64_t num_contributions, PoissonParameter lambda);
 
 }  // namespace cobalt
 

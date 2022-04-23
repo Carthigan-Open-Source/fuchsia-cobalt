@@ -38,8 +38,8 @@ std::vector<uint64_t> ApplyPoissonNoise(const std::vector<uint64_t>& indices, ui
   return with_noise;
 }
 
-double DebiasPoissonCount(uint64_t raw_count, uint64_t num_contributions, PoissonParameter lambda) {
-  return (static_cast<double>(raw_count) - lambda.get() * static_cast<double>(num_contributions));
+double DebiasPoissonCount(double raw_count, uint64_t num_contributions, PoissonParameter lambda) {
+  return (raw_count - lambda.get() * static_cast<double>(num_contributions));
 }
 
 }  // namespace cobalt

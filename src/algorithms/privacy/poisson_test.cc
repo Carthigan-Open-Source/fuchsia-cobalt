@@ -51,7 +51,7 @@ TEST_F(PoissonNoiseTest, NumIndicesChanged) {
 
 TEST_F(PoissonNoiseTest, DebiasPoissonCountPIsZero) {
   PoissonParameter lambda(0.0);
-  uint64_t raw_count = 500;
+  double raw_count = 500.0;
   uint64_t num_contributions = 1000;
 
   EXPECT_THAT(DebiasPoissonCount(raw_count, num_contributions, lambda),
@@ -60,7 +60,7 @@ TEST_F(PoissonNoiseTest, DebiasPoissonCountPIsZero) {
 
 TEST_F(PoissonNoiseTest, DebiasPoissonCountNegativeEstimate) {
   PoissonParameter lambda(0.25);
-  uint64_t raw_count = 500;
+  double raw_count = 500.0;
   uint64_t num_contributions = 10000;
 
   EXPECT_THAT(DebiasPoissonCount(raw_count, num_contributions, lambda), DoubleNear(-2000, 0.001));
@@ -68,7 +68,7 @@ TEST_F(PoissonNoiseTest, DebiasPoissonCountNegativeEstimate) {
 
 TEST_F(PoissonNoiseTest, DebiasPoissonCount) {
   PoissonParameter lambda(0.1);
-  uint64_t raw_count = 2000;
+  double raw_count = 2000.0;
   uint64_t num_contributions = 10000;
 
   EXPECT_THAT(DebiasPoissonCount(raw_count, num_contributions, lambda), DoubleNear(1000, 0.001));

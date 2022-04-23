@@ -35,7 +35,7 @@ std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uin
 // Korolova, "RAPPOR: Randomized Aggregatable Privacy-Preserving Ordinal Response" section 4, taking
 // f = 1.) The estimated true count is not clipped to the valid range. The returned value can be
 // negative or in excess of num_contributions.
-double DebiasRapporCount(uint64_t raw_count, uint64_t num_contributions, Probability p);
+double DebiasRapporCount(double raw_count, uint64_t num_contributions, Probability p);
 
 }  // namespace cobalt
 

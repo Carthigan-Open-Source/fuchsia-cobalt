@@ -23,9 +23,8 @@ std::vector<uint64_t> ApplyRapporNoise(const std::vector<uint64_t>& indices, uin
   return std::vector<uint64_t>(index_set.begin(), index_set.end());
 }
 
-double DebiasRapporCount(uint64_t raw_count, uint64_t num_contributions, Probability p) {
-  return (static_cast<double>(raw_count) - p.get() * static_cast<double>(num_contributions)) /
-         (1.0 - 2 * p.get());
+double DebiasRapporCount(double raw_count, uint64_t num_contributions, Probability p) {
+  return (raw_count - p.get() * static_cast<double>(num_contributions)) / (1.0 - 2 * p.get());
 }
 
 }  // namespace cobalt

@@ -60,16 +60,15 @@ TEST_F(RapporNoiseTest, NumIndicesChanged) {
 
 TEST_F(RapporNoiseTest, DebiasRapporCountPIsZero) {
   Probability p(0.0);
-  uint64_t raw_count = 500;
+  double raw_count = 500.0;
   uint64_t num_contributions = 1000;
 
-  EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p),
-              DoubleNear(static_cast<double>(raw_count), 0.001));
+  EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p), DoubleNear(raw_count, 0.001));
 }
 
 TEST_F(RapporNoiseTest, DebiasRapporCountNegativeEstimate) {
   Probability p(0.25);
-  uint64_t raw_count = 500;
+  double raw_count = 500.0;
   uint64_t num_contributions = 10000;
 
   EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p), DoubleNear(-4000, 0.001));
@@ -77,7 +76,7 @@ TEST_F(RapporNoiseTest, DebiasRapporCountNegativeEstimate) {
 
 TEST_F(RapporNoiseTest, DebiasRapporCount) {
   Probability p(0.1);
-  uint64_t raw_count = 2000;
+  double raw_count = 2000.0;
   uint64_t num_contributions = 10000;
 
   EXPECT_THAT(DebiasRapporCount(raw_count, num_contributions, p), DoubleNear(1250, 0.001));
