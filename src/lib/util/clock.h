@@ -6,6 +6,7 @@
 #define COBALT_SRC_LIB_UTIL_CLOCK_H_
 
 #include <chrono>
+#include <functional>
 #include <iomanip>
 #include <optional>
 #include <queue>
