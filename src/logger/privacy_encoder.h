@@ -50,6 +50,11 @@ class PrivacyEncoder {
   static lib::statusor::StatusOr<uint64_t> MaxIndexForReport(const MetricDefinition &metric_def,
                                                              const ReportDefinition &report_def);
 
+  // Returns the number of histogram buckets associated to an IntegerBuckets, including the
+  // underflow and overflow buckets.
+  static lib::statusor::StatusOr<uint32_t> GetNumHistogramBuckets(
+      const IntegerBuckets &int_buckets);
+
   // The number of sketch cells per hash function in CountMin sketch for a StringCounts or a
   // UniqueDeviceStringCounts report |report_def|. Currently hard-coded to 10. Returns an error
   // status if |report_def| is not of type StringCounts or UniqueDeviceStringCounts.

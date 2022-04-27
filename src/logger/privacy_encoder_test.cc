@@ -174,6 +174,31 @@ TEST_F(PrivacyEncoderTest, MakePrivateObservationsNullObservation) {
   ASSERT_TRUE(status_or.ok());
 }
 
+TEST_F(PrivacyEncoderTest, GetNumHistogramBuckets) {
+  IntegerBuckets int_buckets;
+
+  LinearIntegerBuckets linear;
+  linear.set_floor(0);
+  linear.set_num_buckets(10);
+  *int_buckets.mutable_linear() = linear;
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t num_buckets,
+                          PrivacyEncoder::GetNumHistogramBuckets(int_buckets));
+  // Expect 10 bounded buckets plus an underflow and an overflow bucket.
+  EXPECT_EQ(num_buckets, 12u);
+
+  ExponentialIntegerBuckets exp;
+  exp.set_floor(0);
+  exp.set_num_buckets(5);
+  *int_buckets.mutable_exponential() = exp;
+  CB_ASSERT_OK_AND_ASSIGN(num_buckets, PrivacyEncoder::GetNumHistogramBuckets(int_buckets));
+  // Expect 5 bounded buckets plus an underflow and an overflow bucket.
+  EXPECT_EQ(num_buckets, 7u);
+
+  // Expect an error status if the IntegerBuckets has no defined buckets.
+  int_buckets.Clear();
+  ASSERT_FALSE(PrivacyEncoder::GetNumHistogramBuckets(int_buckets).ok());
+}
+
 TEST_F(PrivacyEncoderTest, GetNumCountMinMethodsSucceed) {
   std::vector<ReportDefinition::ReportType> report_types = {
       ReportDefinition::STRING_COUNTS,

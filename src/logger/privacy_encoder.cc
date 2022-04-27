@@ -17,23 +17,6 @@ namespace {
 const size_t kNumCountMinCellsPerHash = 10;
 const size_t kNumCountMinHashes = 5;
 
-// Returns the number of histogram buckets associated to an IntegerBuckets, including the underflow
-// and overflow buckets.
-lib::statusor::StatusOr<uint32_t> GetNumIntegerBuckets(const IntegerBuckets &int_buckets) {
-  uint32_t num_buckets = 2;
-  switch (int_buckets.buckets_case()) {
-    case IntegerBuckets::kExponential:
-      num_buckets += int_buckets.exponential().num_buckets();
-      break;
-    case IntegerBuckets::kLinear:
-      num_buckets += int_buckets.linear().num_buckets();
-      break;
-    default:
-      return Status(StatusCode::INVALID_ARGUMENT, "invalid IntegerBuckets type.");
-  }
-  return num_buckets;
-}
-
 }  // namespace
 
 PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> secure_gen,
@@ -97,7 +80,7 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
     case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
       lib::statusor::StatusOr<uint32_t> num_buckets =
-          GetNumIntegerBuckets(report_def.int_buckets());
+          GetNumHistogramBuckets(report_def.int_buckets());
       if (!num_buckets.ok()) {
         return num_buckets;
       }
@@ -105,14 +88,14 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     }
     case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
       lib::statusor::StatusOr<uint32_t> num_buckets =
-          GetNumIntegerBuckets(report_def.int_buckets());
+          GetNumHistogramBuckets(report_def.int_buckets());
       switch (metric_def.metric_type()) {
         case MetricDefinition::INTEGER: {
-          num_buckets = GetNumIntegerBuckets(report_def.int_buckets());
+          num_buckets = GetNumHistogramBuckets(report_def.int_buckets());
           break;
         }
         case MetricDefinition::INTEGER_HISTOGRAM: {
-          num_buckets = GetNumIntegerBuckets(metric_def.int_buckets());
+          num_buckets = GetNumHistogramBuckets(metric_def.int_buckets());
           break;
         }
         default:
@@ -140,6 +123,22 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     default:
       return Status(StatusCode::UNIMPLEMENTED, "this is not yet implemented");
   }
+}
+
+lib::statusor::StatusOr<uint32_t> PrivacyEncoder::GetNumHistogramBuckets(
+    const IntegerBuckets &int_buckets) {
+  uint32_t num_buckets = 2;
+  switch (int_buckets.buckets_case()) {
+    case IntegerBuckets::kExponential:
+      num_buckets += int_buckets.exponential().num_buckets();
+      break;
+    case IntegerBuckets::kLinear:
+      num_buckets += int_buckets.linear().num_buckets();
+      break;
+    default:
+      return Status(StatusCode::INVALID_ARGUMENT, "invalid IntegerBuckets type");
+  }
+  return num_buckets;
 }
 
 lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinCellsPerHash(
