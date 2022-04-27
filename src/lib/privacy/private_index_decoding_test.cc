@@ -87,33 +87,6 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsEventVectorInvalid) {
   EXPECT_FALSE(status.ok());
 }
 
-TEST_F(PrivateIndexDecodingTest, DecodeAsIntegerValid) {
-  std::vector<uint32_t> event_vector;
-  int64_t integer_value;
-  // Check that the minimum private index is decoded correctly.
-  Status status = DecodePrivateIndexAsInteger(0, metric_dimensions_, kMinValue, kMaxValue,
-                                              kNumIndexPoints, &event_vector, &integer_value);
-  ASSERT_TRUE(status.ok());
-  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
-  EXPECT_EQ(integer_value, kMinValue);
-
-  // Check that the maximum private index is decoded correctly.
-  status = DecodePrivateIndexAsInteger(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,
-                                       kMaxValue, kNumIndexPoints, &event_vector, &integer_value);
-  ASSERT_TRUE(status.ok());
-  EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
-  EXPECT_EQ(integer_value, kMaxValue);
-}
-
-TEST_F(PrivateIndexDecodingTest, DecodeAsIntegerInvalid) {
-  std::vector<uint32_t> event_vector;
-  int64_t integer_value;
-  Status status =
-      DecodePrivateIndexAsInteger(MaxIndexForNumericValue() + 1, metric_dimensions_, kMinValue,
-                                  kMaxValue, kNumIndexPoints, &event_vector, &integer_value);
-  EXPECT_FALSE(status.ok());
-}
-
 TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleValid) {
   std::vector<uint32_t> event_vector;
   double double_value;
@@ -155,14 +128,14 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleInvalid) {
 TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidSum) {
   std::vector<uint32_t> event_vector;
   SumOrCount sum_or_count;
-  // Check that the minimum private index that corresponds to sum is decoded correctly.
+  // Check that the minimum private index that corresponds to a sum is decoded correctly.
   Status status =
       DecodePrivateIndexAsSumOrCount(0, metric_dimensions_, kMinValue, kMaxValue, kMaxCount,
                                      kNumIndexPoints, &event_vector, &sum_or_count);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
   EXPECT_EQ(sum_or_count.type, SumOrCount::SUM);
-  EXPECT_EQ(sum_or_count.sum, kMinValue);
+  EXPECT_THAT(sum_or_count.sum, DoubleEq(static_cast<double>(kMinValue)));
 
   // Check that the maximum private index that corresponds to a sum is decoded correctly.
   status = DecodePrivateIndexAsSumOrCount(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,
@@ -171,7 +144,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidSum) {
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
   EXPECT_EQ(sum_or_count.type, SumOrCount::SUM);
-  EXPECT_EQ(sum_or_count.sum, kMaxValue);
+  EXPECT_THAT(sum_or_count.sum, DoubleEq(static_cast<double>(kMaxValue)));
 }
 
 TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidCount) {
@@ -184,7 +157,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidCount) {
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
   EXPECT_EQ(sum_or_count.type, SumOrCount::COUNT);
-  EXPECT_EQ(sum_or_count.count, 0u);
+  EXPECT_THAT(sum_or_count.count, DoubleEq(0.0));
 
   // Check that the maximum private index that corresponds to a count is decoded correctly.
   status =
@@ -193,7 +166,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountValidCount) {
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
   EXPECT_EQ(sum_or_count.type, SumOrCount::COUNT);
-  EXPECT_EQ(sum_or_count.count, kMaxCount);
+  EXPECT_THAT(sum_or_count.count, DoubleEq(static_cast<double>(kMaxCount)));
 }
 
 TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountInvalid) {
@@ -206,6 +179,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountInvalid) {
   EXPECT_FALSE(status.ok());
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleValidSum) {
   std::vector<uint32_t> event_vector;
   SumOrCountDouble sum_or_count;
@@ -228,6 +202,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleValidSum) {
   EXPECT_THAT(sum_or_count.sum, DoubleEq(static_cast<double>(kMaxValue)));
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleValidCount) {
   std::vector<uint32_t> event_vector;
   SumOrCountDouble sum_or_count;
@@ -250,6 +225,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleValidCount) {
   EXPECT_THAT(sum_or_count.count, DoubleEq(static_cast<double>(kMaxCount)));
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST_F(PrivateIndexDecodingTest, DecodeAsSumOrCountDoubleInvalid) {
   std::vector<uint32_t> event_vector;
   SumOrCountDouble sum_or_count;
@@ -292,7 +268,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexInvalid) {
 TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountValid) {
   std::vector<uint32_t> event_vector;
   uint32_t bucket_index;
-  uint64_t bucket_count;
+  double bucket_count;
   // Check that the minimum private index is decoded correctly.
   Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
       0, metric_dimensions_, kMaxBucketIndex, kMaxCount, kNumIndexPoints, &event_vector,
@@ -300,7 +276,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountValid) {
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
   EXPECT_EQ(bucket_index, 0u);
-  EXPECT_EQ(bucket_count, 0u);
+  EXPECT_THAT(bucket_count, DoubleEq(0.0));
 
   // Check that the maximum private index is decoded correctly.
   status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
@@ -309,13 +285,13 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountValid) {
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({2, 300, 10}));
   EXPECT_EQ(bucket_index, kMaxBucketIndex);
-  EXPECT_EQ(bucket_count, kMaxCount);
+  EXPECT_THAT(bucket_count, DoubleEq(static_cast<double>(kMaxCount)));
 }
 
 TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountInvalid) {
   std::vector<uint32_t> event_vector;
   uint32_t bucket_index;
-  uint64_t bucket_count;
+  double bucket_count;
 
   Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
       MaxIndexForHistogramBucketAndCount() + 1, metric_dimensions_, kMaxBucketIndex, kMaxCount,
@@ -323,6 +299,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountInvalid) {
   ASSERT_FALSE(status.ok());
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountDoubleValid) {
   std::vector<uint32_t> event_vector;
   uint32_t bucket_index;
@@ -346,6 +323,7 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountDoubleValid
   EXPECT_THAT(bucket_count, DoubleEq(static_cast<double>(kMaxCount)));
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountDoubleInvalid) {
   std::vector<uint32_t> event_vector;
   uint32_t bucket_index;

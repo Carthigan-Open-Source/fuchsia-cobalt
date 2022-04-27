@@ -120,30 +120,28 @@ TEST(NumericEncodingTest, DoubleFromIndex) {
   }
 }
 
-TEST(NumericEncodingTest, IntegerFromIndex) {
-  int64_t min_value = -4;
-  int64_t max_value = 6;
-  uint64_t num_index_points = 6u;
-
-  int64_t expected = min_value;
-  for (uint64_t index = 0u; index <= num_index_points; index++) {
-    EXPECT_EQ(IntegerFromIndex(index, min_value, max_value, num_index_points), expected);
-    expected += 2;
-  }
-}
-
 TEST(NumericEncodingTest, CountFromIndex) {
+  // The approximate counts are all integers.
   uint64_t max_count = 10u;
   uint64_t num_index_points = 6u;
-
-  uint64_t expected = 0u;
+  double expected = 0.0;
 
   for (uint64_t index = num_index_points; index < 2 * num_index_points; index++) {
-    EXPECT_EQ(CountFromIndex(index, max_count, num_index_points), expected);
-    expected += 2;
+    EXPECT_THAT(CountFromIndex(index, max_count, num_index_points), DoubleEq(expected));
+    expected += 2.0;
+  }
+
+  // The approximate counts are not all integers.
+  num_index_points = 5u;
+  expected = 0.0;
+
+  for (uint64_t index = num_index_points; index < 2 * num_index_points; index++) {
+    EXPECT_THAT(CountFromIndex(index, max_count, num_index_points), DoubleEq(expected));
+    expected += 2.5;
   }
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST(NumericEncodingTest, CountAsDoubleFromIndex) {
   // The approximate counts are all integers.
   uint64_t max_count = 10u;
@@ -166,30 +164,53 @@ TEST(NumericEncodingTest, CountAsDoubleFromIndex) {
 }
 
 TEST(NumericEncodingTest, HistogramBucketAndCountFromIndex) {
+  // The approximate counts are all integers.
   uint64_t max_count = 10u;
   uint64_t num_index_points = 6u;
   uint64_t num_buckets = 10u;
 
-  uint64_t expected_bucket_count = 0u;
+  double expected_bucket_count = 0.0;
   uint64_t expected_bucket_index = 0u;
 
   for (uint64_t index = 0u; index < num_index_points * num_buckets; ++index) {
-    uint64_t bucket_count;
+    double bucket_count;
     uint32_t bucket_index;
 
     HistogramBucketAndCountFromIndex(index, max_count, num_index_points, &bucket_index,
                                      &bucket_count);
     EXPECT_EQ(bucket_index, expected_bucket_index);
-    EXPECT_EQ(bucket_count, expected_bucket_count);
+    EXPECT_THAT(bucket_count, DoubleEq(expected_bucket_count));
 
-    expected_bucket_count += 2;
-    if (expected_bucket_count > max_count) {
-      expected_bucket_count = 0;
+    expected_bucket_count += 2.0;
+    if (expected_bucket_count > static_cast<double>(max_count)) {
+      expected_bucket_count = 0.0;
+      ++expected_bucket_index;
+    }
+  }
+
+  // The approximate counts are not all integers.
+  num_index_points = 5u;
+  expected_bucket_count = 0.0;
+  expected_bucket_index = 0u;
+
+  for (uint64_t index = 0u; index < num_index_points * num_buckets; ++index) {
+    double bucket_count;
+    uint32_t bucket_index;
+
+    HistogramBucketAndCountFromIndex(index, max_count, num_index_points, &bucket_index,
+                                     &bucket_count);
+    EXPECT_EQ(bucket_index, expected_bucket_index);
+    EXPECT_THAT(bucket_count, DoubleEq(expected_bucket_count));
+
+    expected_bucket_count += 2.5;
+    if (expected_bucket_count > static_cast<double>(max_count)) {
+      expected_bucket_count = 0.0;
       ++expected_bucket_index;
     }
   }
 }
 
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
 TEST(NumericEncodingTest, HistogramBucketAndCountAsDoubleFromIndex) {
   // The approximate counts are all integers.
   uint64_t max_count = 10u;

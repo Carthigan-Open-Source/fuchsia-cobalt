@@ -41,21 +41,25 @@ uint64_t HistogramBucketAndCountToIndex(uint32_t bucket_index, uint64_t bucket_c
 double DoubleFromIndex(uint64_t index, double min_value, double max_value,
                        uint64_t num_index_points);
 
-// See DoubleFromIndex.
-int64_t IntegerFromIndex(uint64_t index, int64_t min_value, int64_t max_value,
-                         uint64_t num_index_points);
+// Decodes an |index| that was encoded with CountToIndex, as a double representing an approximate
+// count.
+double CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
 
-// Decodes an |index| that was encoded with CountToIndex.
-uint64_t CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
-
+// DEPRECATED: Rename to CountFromIndex() is in progress.
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
+//
 // Decodes an |index| that was encoded with CountToIndex, as a double representing an approximate
 // count.
 double CountAsDoubleFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
 
-// Decodes an |index| that was encoded with HistogramBucketAndCountToIndex.
+// Decodes an |index| that was encoded with HistogramBucketAndCountToIndex, decoding the count value
+// as a double.
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
-                                      uint32_t* bucket_index, uint64_t* bucket_count);
+                                      uint32_t* bucket_index, double* bucket_count);
 
+// DEPRECATED: Rename to HistogramBucketAndCountFromIndex() is in progress.
+// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
+//
 // Decodes an |index| that was encoded with HistogramBucketAndCountToIndex, decoding the count value
 // as a double.
 void HistogramBucketAndCountAsDoubleFromIndex(uint64_t index, uint64_t max_count,
