@@ -45,26 +45,10 @@ double DoubleFromIndex(uint64_t index, double min_value, double max_value,
 // count.
 double CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
 
-// DEPRECATED: Rename to CountFromIndex() is in progress.
-// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
-//
-// Decodes an |index| that was encoded with CountToIndex, as a double representing an approximate
-// count.
-double CountAsDoubleFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points);
-
 // Decodes an |index| that was encoded with HistogramBucketAndCountToIndex, decoding the count value
 // as a double.
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
                                       uint32_t* bucket_index, double* bucket_count);
-
-// DEPRECATED: Rename to HistogramBucketAndCountFromIndex() is in progress.
-// TODO(fxbug.dev/95956): Remove once users have switched to the new name.
-//
-// Decodes an |index| that was encoded with HistogramBucketAndCountToIndex, decoding the count value
-// as a double.
-void HistogramBucketAndCountAsDoubleFromIndex(uint64_t index, uint64_t max_count,
-                                              uint64_t num_index_points, uint32_t* bucket_index,
-                                              double* bucket_count);
 
 // ValueAndEventVectorIndicesToIndex uniquely maps a |value_index|, |event_vector_index| pair to a
 // single index.

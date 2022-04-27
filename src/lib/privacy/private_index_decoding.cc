@@ -78,20 +78,6 @@ cobalt::Status DecodePrivateIndexAsSumOrCount(
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count) {
-  SumOrCountDouble sum_or_count_double;
-  CB_RETURN_IF_ERROR(DecodePrivateIndexAsSumOrCountDouble(index, metric_dimensions, min_value,
-                                                          max_value, max_count, num_index_points,
-                                                          event_vector, &sum_or_count_double));
-  CB_ASSIGN_OR_RETURN(*sum_or_count, SumOrCount::FromSumOrCountDouble(sum_or_count_double));
-  return Status::OkStatus();
-}
-
-cobalt::Status DecodePrivateIndexAsSumOrCountDouble(
-    uint64_t index,
-    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
-    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
-    std::vector<uint32_t>* event_vector, SumOrCountDouble* sum_or_count) {
   uint64_t event_vector_index = 0;
   uint64_t value_index = 0;
   ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
@@ -107,8 +93,8 @@ cobalt::Status DecodePrivateIndexAsSumOrCountDouble(
         !validate_value_index.ok()) {
       return validate_value_index;
     }
-    (*sum_or_count).type = SumOrCountDouble::COUNT;
-    (*sum_or_count).count = CountAsDoubleFromIndex(value_index, max_count, num_index_points);
+    (*sum_or_count).type = SumOrCount::COUNT;
+    (*sum_or_count).count = CountFromIndex(value_index, max_count, num_index_points);
     return Status::OkStatus();
   }
 
@@ -116,7 +102,7 @@ cobalt::Status DecodePrivateIndexAsSumOrCountDouble(
       !validate_value_index.ok()) {
     return validate_value_index;
   }
-  (*sum_or_count).type = SumOrCountDouble::SUM;
+  (*sum_or_count).type = SumOrCount::SUM;
   (*sum_or_count).sum = DoubleFromIndex(value_index, static_cast<double>(min_value),
                                         static_cast<double>(max_value), num_index_points);
   return Status::OkStatus();
@@ -152,17 +138,6 @@ Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, uint32_t* bucket_index, double* bucket_count) {
-  return DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
-      index, metric_dimensions, max_bucket_index, max_count, num_index_points, event_vector,
-      bucket_index, bucket_count);
-}
-
-Status DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
-    uint64_t index,
-    const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
-    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
-    std::vector<uint32_t>* event_vector, uint32_t* bucket_index, double* bucket_count) {
   uint64_t event_vector_index = 0;
   uint64_t value_index = 0;
   ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
@@ -173,8 +148,8 @@ Status DecodePrivateIndexAsHistogramBucketIndexAndCountDouble(
     return decode_event_vector_index;
   }
 
-  HistogramBucketAndCountAsDoubleFromIndex(value_index, max_count, num_index_points, bucket_index,
-                                           bucket_count);
+  HistogramBucketAndCountFromIndex(value_index, max_count, num_index_points, bucket_index,
+                                   bucket_count);
   if (Status validate_bucket_index =
           ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
       !validate_bucket_index.ok()) {
