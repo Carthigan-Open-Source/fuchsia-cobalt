@@ -61,6 +61,7 @@ metric_definitions:
   - report_name: the_report
     id: 10
     report_type: CUSTOM_RAW_DUMP
+    experiment_id: [48954961, 48954962]
   - report_name: the_other_report
     id: 20
     report_type: NUMERIC_AGGREGATION

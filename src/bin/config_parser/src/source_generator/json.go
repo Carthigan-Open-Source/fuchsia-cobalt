@@ -71,6 +71,7 @@ type jsonReport struct {
 	LocalAggregationPeriod               int32     `json:"local_aggregation_period"`
 	LocalAggregationProcedure            string    `json:"local_aggregation_procedure"`
 	LocalAggregationProcedurePercentileN uint32    `json:"local_aggregation_procedure_percentile_n"`
+	ExperimentId                         []int64   `json:"experiment_id"`
 }
 
 type jsonErrorEstimate struct {
@@ -168,6 +169,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		LocalAggregationPeriod:               int32(report.GetLocalAggregationPeriod()),
 		LocalAggregationProcedure:            report.GetLocalAggregationProcedure().String(),
 		LocalAggregationProcedurePercentileN: report.GetLocalAggregationProcedurePercentileN(),
+		ExperimentId:                         report.GetExperimentId(),
 	}
 }
 

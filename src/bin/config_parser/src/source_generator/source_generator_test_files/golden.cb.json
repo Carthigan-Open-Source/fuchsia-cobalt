@@ -41,7 +41,11 @@
                   "window_size": null,
                   "local_aggregation_period": 0,
                   "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
-                  "local_aggregation_procedure_percentile_n": 0
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": [
+                    48954961,
+                    48954962
+                  ]
                 },
                 {
                   "name": "the_other_report",
@@ -60,7 +64,8 @@
                   "window_size": null,
                   "local_aggregation_period": 0,
                   "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
-                  "local_aggregation_procedure_percentile_n": 0
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
                 }
               ]
             },
@@ -100,7 +105,8 @@
                   "window_size": null,
                   "local_aggregation_period": 0,
                   "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
-                  "local_aggregation_procedure_percentile_n": 0
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
                 }
               ]
             },
@@ -144,7 +150,8 @@
                   "window_size": null,
                   "local_aggregation_period": 0,
                   "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
-                  "local_aggregation_procedure_percentile_n": 0
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
                 }
               ]
             },
@@ -196,7 +203,8 @@
                   "window_size": null,
                   "local_aggregation_period": 0,
                   "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
-                  "local_aggregation_procedure_percentile_n": 0
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
                 }
               ]
             },
