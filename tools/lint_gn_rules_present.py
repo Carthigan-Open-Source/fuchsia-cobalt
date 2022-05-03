@@ -17,13 +17,6 @@ from tools import get_files
 cobalt_root = os.path.abspath(
     os.path.join(os.path.join(os.path.dirname(__file__), '..')))
 
-ALLOW_ABSENCE = [
-    # TODO(fxbug.dev/93229): Remove these once StatusOr move is done.
-    'src/lib/statusor/statusor.h',  # Symlink to file in src/public/lib/statusor/
-    'src/lib/statusor/status_macros.h',  # Symlink to file in src/public/lib/statusor/
-    'src/lib/statusor/statusor_internals.h',  # Symlink to file in src/public/lib/statusor/
-]
-
 def main():
   out_path = os.path.join(cobalt_root, 'out')
   p = subprocess.Popen(

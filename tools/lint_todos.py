@@ -18,10 +18,6 @@ cobalt_root = os.path.abspath(
 
 VALID_FORMATS = 'TODO(fxbug.dev/12345): With a colon if a message is present'
 SKIP_VALIDATION = [
-     # TODO(fxbug.dev/93229): Remove statusor symlink files once StatusOr move is done.
-    'src/lib/statusor/statusor.h',  # Symlink to file in src/public/lib/statusor/
-    'src/lib/statusor/status_macros.h',  # Symlink to file in src/public/lib/statusor/
-    'src/lib/statusor/statusor_internals.h',  # Symlink to file in src/public/lib/statusor/
     'src/public/lib/statusor/statusor.h',  # Copied from external source
     'src/pb/report_row.proto',  # Copied from external source
 ]
