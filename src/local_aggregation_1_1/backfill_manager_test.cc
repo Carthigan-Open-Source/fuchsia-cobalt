@@ -55,9 +55,9 @@ TEST(BackfillManager, HourlyBackfill) {
                           TimeInfo::FromTimePoint(start_time, converter, metric));
   ASSERT_EQ(last_time_info.hour_id, 10001);
 
-  CB_ASSERT_OK_AND_ASSIGN(
-      std::vector<TimeInfo> backfill,
-      manager.CalculateBackfill(last_time_info, end_time, converter, metric, false));
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
+                          manager.CalculateBackfill(last_time_info, end_time, converter, metric,
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({10003, 10005, 10007, 10009, 10011}));
 }
 
@@ -72,10 +72,10 @@ TEST(BackfillManager, HourlyBackfillEdgecase) {
   std::chrono::system_clock::time_point end_time(
       std::chrono::hours(896489 / util::kHourIdsPerHour + 1));
 
-  CB_ASSERT_OK_AND_ASSIGN(
-      std::vector<TimeInfo> backfill,
-      manager.CalculateBackfill(start, end_time, converter,
-                                MetricWithTimeZonePolicy(MetricDefinition::UTC), false));
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
+                          manager.CalculateBackfill(start, end_time, converter,
+                                                    MetricWithTimeZonePolicy(MetricDefinition::UTC),
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
 
   std::vector<uint32_t> hour_sequence = ToHourIds(backfill);
   EXPECT_EQ(hour_sequence[hour_sequence.size() - 1], 896489);
@@ -92,9 +92,10 @@ TEST(BackfillManager, HourlyBackstopDayAligned) {
   std::chrono::system_clock::time_point end_time(
       std::chrono::hours(util::kNumHoursPerDay * (kStartDayIndex + 2)));
 
-  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
-                          manager.CalculateBackfill(TimeInfo::FromHourId(kStartHourId), end_time,
-                                                    converter, metric, false));
+  CB_ASSERT_OK_AND_ASSIGN(
+      std::vector<TimeInfo> backfill,
+      manager.CalculateBackfill(TimeInfo::FromHourId(kStartHourId), end_time, converter, metric,
+                                /*is_daily=*/false, /*is_expedited=*/false));
 
   std::vector<uint32_t> hour_sequence = ToHourIds(backfill);
   ASSERT_EQ(hour_sequence.size(), 24);
@@ -114,7 +115,8 @@ TEST(BackfillManager, HourlyBackstopDayUnaligned) {
   CB_ASSERT_OK_AND_ASSIGN(
       std::vector<TimeInfo> backfill,
       manager.CalculateBackfill(TimeInfo::FromHourId(kStartHourId), end_time, converter,
-                                MetricWithTimeZonePolicy(MetricDefinition::UTC), false));
+                                MetricWithTimeZonePolicy(MetricDefinition::UTC), /*is_daily=*/false,
+                                /*is_expedited=*/false));
 
   std::vector<uint32_t> hour_sequence = ToHourIds(backfill);
   ASSERT_EQ(*hour_sequence.rbegin(), util::TimePointToHourIdUtc(end_time) - 2);
@@ -133,8 +135,29 @@ TEST(BackfillManager, DailyBackfill) {
   CB_ASSERT_OK_AND_ASSIGN(
       std::vector<TimeInfo> backfill,
       manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex), end_time, converter,
-                                MetricWithTimeZonePolicy(MetricDefinition::UTC), true));
+                                MetricWithTimeZonePolicy(MetricDefinition::UTC), /*is_daily=*/true,
+                                /*is_expedited=*/false));
   EXPECT_EQ(ToDayIndices(backfill), std::vector<uint32_t>({10002, 10003, 10004, 10005, 10006}));
+}
+
+TEST(BackfillManager, DailyBackfillExpedited) {
+  BackfillManager manager(2);
+  util::UtcTimeConverter converter;
+
+  const uint32_t kStartDayIndex = 10001;
+  const uint32_t kNumPastDays = 2;
+  std::chrono::system_clock::time_point end_time(
+      std::chrono::hours(util::kNumHoursPerDay * (kStartDayIndex + kNumPastDays + 1)));
+
+  CB_ASSERT_OK_AND_ASSIGN(
+      std::vector<TimeInfo> backfill,
+      manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex), end_time, converter,
+                                MetricWithTimeZonePolicy(MetricDefinition::UTC), /*is_daily=*/true,
+                                /*is_expedited=*/true));
+
+  // Expect day indices for the 2 past days in addition to the day index of `end_time`.
+  ASSERT_EQ(util::TimePointToDayIndexUtc(end_time), 10004);
+  EXPECT_EQ(ToDayIndices(backfill), std::vector<uint32_t>({10002, 10003, 10004}));
 }
 
 TEST(BackfillManager, DailyBackstop) {
@@ -149,7 +172,8 @@ TEST(BackfillManager, DailyBackstop) {
   CB_ASSERT_OK_AND_ASSIGN(
       std::vector<TimeInfo> backfill,
       manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex), end_time, converter,
-                                MetricWithTimeZonePolicy(MetricDefinition::UTC), true));
+                                MetricWithTimeZonePolicy(MetricDefinition::UTC), /*is_daily=*/true,
+                                /*is_expedited=*/false));
 
   std::vector<uint32_t> day_sequence = ToDayIndices(backfill);
   ASSERT_EQ(day_sequence.size(), 10);
@@ -174,9 +198,9 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZone) {
                           TimeInfo::FromTimePoint(start_time, converter, metric));
   ASSERT_EQ(start_time_info.hour_id, 10001);
 
-  CB_ASSERT_OK_AND_ASSIGN(
-      std::vector<TimeInfo> backfill,
-      manager.CalculateBackfill(start_time_info, end_time, converter, metric, false));
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
+                          manager.CalculateBackfill(start_time_info, end_time, converter, metric,
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({10003, 10005, 10007, 10009, 10011}));
 }
 
@@ -197,9 +221,9 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZoneUtcOffset) {
                           TimeInfo::FromTimePoint(start_time, converter, metric));
   ASSERT_EQ(start_time_info.hour_id, 10017);
 
-  CB_ASSERT_OK_AND_ASSIGN(
-      std::vector<TimeInfo> backfill,
-      manager.CalculateBackfill(start_time_info, end_time, converter, metric, false));
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
+                          manager.CalculateBackfill(start_time_info, end_time, converter, metric,
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({10019, 10021, 10023, 10025, 10027}));
 }
 
@@ -239,9 +263,9 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZoneEarlyBackstop) {
   ASSERT_EQ(end_time_info.hour_id, 4805);
   ASSERT_EQ(end_time_info.day_index, 100);
 
-  CB_ASSERT_OK_AND_ASSIGN(
-      std::vector<TimeInfo> backfill,
-      manager.CalculateBackfill(start_time_info, end_time, converter, metric, false));
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
+                          manager.CalculateBackfill(start_time_info, end_time, converter, metric,
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({4801, 4803}));
 }
 
@@ -263,9 +287,9 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZoneDst) {
                           TimeInfo::FromTimePoint(start_time, converter, metric));
   ASSERT_EQ(start_time_info.hour_id, 10000);
 
-  CB_ASSERT_OK_AND_ASSIGN(
-      std::vector<TimeInfo> backfill,
-      manager.CalculateBackfill(start_time_info, end_time, converter, metric, false));
+  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
+                          manager.CalculateBackfill(start_time_info, end_time, converter, metric,
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({10002, 10004, 10006, 10008, 10010}));
 }
 
@@ -294,7 +318,7 @@ TEST(BackfillManager, HourlyBackfillWithDstStart) {
 
   CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
                           manager.CalculateBackfill(start_time_info, end_time, converter, metric,
-                                                    /*is_daily=*/false));
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   // The first hour ID in the backfill period is odd (not DST) and the remainder are even (DST).
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({10003, 10006, 10008, 10010, 10012}));
 }
@@ -324,7 +348,7 @@ TEST(BackfillManager, HourlyBackfillWithDstEnd) {
 
   CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
                           manager.CalculateBackfill(start_time_info, end_time, converter, metric,
-                                                    /*is_daily=*/false));
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
   // The first hour ID in the backfill period is even (DST) and the remainder are odd (not DST).
   EXPECT_EQ(ToHourIds(backfill), std::vector<uint32_t>({10004, 10005, 10007, 10009, 10011}));
 }
@@ -351,7 +375,7 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstStart) {
                           TimeInfo::FromTimePoint(start_time, converter, metric));
   CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
                           manager.CalculateBackfill(last_time_info, end_time, converter, metric,
-                                                    /*is_daily=*/false));
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
 
   // Generate all possible hour IDs from the start to end of the time window.
   std::set<uint32_t> hour_ids;
@@ -388,7 +412,7 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstEnd) {
                           TimeInfo::FromTimePoint(start_time, converter, metric));
   CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
                           manager.CalculateBackfill(last_time_info, end_time, converter, metric,
-                                                    /*is_daily=*/false));
+                                                    /*is_daily=*/false, /*is_expedited=*/false));
 
   // Generate all possible hour IDs from the start to end of the time window.
   std::set<uint32_t> hour_ids;
@@ -416,7 +440,9 @@ TEST(BackfillManager, DailyBackfillOtherTimeZone) {
   CB_ASSERT_OK_AND_ASSIGN(
       std::vector<TimeInfo> backfill,
       manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex), end_time, converter,
-                                MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE), true));
+                                MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE),
+                                /*is_daily=*/true,
+                                /*is_expedited=*/false));
   EXPECT_EQ(ToDayIndices(backfill), std::vector<uint32_t>({10002, 10003, 10004, 10005, 10006}));
 }
 
@@ -438,9 +464,10 @@ TEST(BackfillManager, DailyBackfillShiftedOtherTimeZone) {
                           util::TimePointToDayIndex(end_time, converter, metric));
   ASSERT_EQ(end_day_index, 10006);
 
-  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
-                          manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex),
-                                                    end_time, converter, metric, true));
+  CB_ASSERT_OK_AND_ASSIGN(
+      std::vector<TimeInfo> backfill,
+      manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex), end_time, converter, metric,
+                                /*is_daily=*/true, /*is_expedited=*/false));
   // Since the day index of `end_time` is 10006, only return 4 day indices (instead of 5 as would be
   // expected for UTC).
   EXPECT_EQ(ToDayIndices(backfill), std::vector<uint32_t>({10002, 10003, 10004, 10005}));
@@ -464,9 +491,10 @@ TEST(BackfillManager, DailyBackstopOtherTimeZone) {
                           util::TimePointToDayIndex(end_time, converter, metric));
   ASSERT_EQ(end_day_index, 10006);
 
-  CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
-                          manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex),
-                                                    end_time, converter, metric, true));
+  CB_ASSERT_OK_AND_ASSIGN(
+      std::vector<TimeInfo> backfill,
+      manager.CalculateBackfill(TimeInfo::FromDayIndex(kStartDayIndex), end_time, converter, metric,
+                                /*is_daily=*/true, /*is_expedited=*/false));
   // Only the previous day index, 10005, is permitted by the 2-day backfill window.
   EXPECT_EQ(ToDayIndices(backfill), std::vector<uint32_t>({10005}));
 }

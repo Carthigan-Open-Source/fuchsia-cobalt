@@ -18,22 +18,24 @@ namespace cobalt::local_aggregation {
 class BackfillManager {
  public:
   // |total_backfill_window| The maximum number of past days (with respect to UTC) to generate
-  // daily/hourly observations for. In addition, for hourly procedures, the BackfillManager may
-  // return TimeInfos for previous hours of the current day.
+  // daily/hourly observations for. In addition, the BackfillManager may return TimeInfos for
+  // previous hours of the current day for hourly reports, and will return a TimeInfo for the
+  // current day for expedited daily reports.
   explicit BackfillManager(uint32_t total_backfill_window);
 
   // CalculateBackfill returns a list of TimeInfos corresponding to aggregation periods for which
   // observations have not yet been generated.
   //
   // |last_time_info|        The last `TimeInfo` for which an observation has been generated.
-  // |end_time|              The most recent time to consider (inclusive).
+  // |end_time|              The time at which observation generation was most recently requested.
   // |civil_time_converter|  Converts time points into civil times for a given time zone.
   // |metric|                The metric definition associated with the observations.
   // |is_daily|              If true, we should generate daily TimeInfos, otherwise generate hourly.
+  // |is_expedited|          If true, generate a TimeInfo for the day of |end_time|.
   [[nodiscard]] lib::statusor::StatusOr<std::vector<util::TimeInfo>> CalculateBackfill(
       util::TimeInfo last_time_info, std::chrono::system_clock::time_point end_time,
       const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric,
-      bool is_daily) const;
+      bool is_daily, bool is_expedited) const;
 
  private:
   // The number of days in the past for which we should generate observations.

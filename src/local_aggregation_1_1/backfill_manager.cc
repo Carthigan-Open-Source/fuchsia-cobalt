@@ -24,7 +24,7 @@ BackfillManager::BackfillManager(uint32_t total_backfill_window)
 lib::statusor::StatusOr<std::vector<TimeInfo>> BackfillManager::CalculateBackfill(
     TimeInfo last_time_info, time_point end_time,
     const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric,
-    bool is_daily) const {
+    bool is_daily, bool is_expedited) const {
   // Calculate the end day index and hour ID with respect to the time zone specified in `metric`.
   CB_ASSIGN_OR_RETURN(TimeInfo end_info,
                       TimeInfo::FromTimePoint(end_time, civil_time_converter, metric));
@@ -47,6 +47,9 @@ lib::statusor::StatusOr<std::vector<TimeInfo>> BackfillManager::CalculateBackfil
     uint32_t start_day_index = std::max(last_time_info.day_index + 1, backstop_day_index);
     for (uint32_t i = start_day_index; i < end_info.day_index; ++i) {
       backfill.push_back(TimeInfo::FromDayIndex(i));
+    }
+    if (is_expedited) {
+      backfill.push_back(end_info);
     }
   } else {
     time_point time = end_time - util::kOneHour;
