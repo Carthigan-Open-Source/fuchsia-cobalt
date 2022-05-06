@@ -149,8 +149,9 @@ CalendarDate DayIndexToCalendarDate(uint32_t day_index);
 // containing that date.
 uint32_t DayIndexToWeekIndex(uint32_t day_index);
 
-// Given a day index, returns the hour identifier for the start of that day.
-uint32_t DayIndexToHourId(uint32_t day_index);
+// Given a day index, returns the hour identifier for the start of that day, assuming that DST is
+// not in force.
+uint32_t DayIndexToHourIdNoDst(uint32_t day_index);
 
 // Given an hour identifier, returns the index of the Cobalt day containing that hour.
 uint32_t HourIdToDayIndex(uint32_t hour_id);

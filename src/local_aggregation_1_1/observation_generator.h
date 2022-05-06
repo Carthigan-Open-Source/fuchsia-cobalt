@@ -11,6 +11,7 @@
 #include "src/lib/util/clock.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/backfill_manager.h"
+#include "src/local_aggregation_1_1/civil_time_manager.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/privacy_encoder.h"
@@ -86,7 +87,7 @@ class ObservationGenerator {
   // ReportAggregate, returning a Status::OK if all observations were generated.
   Status GenerateObservationsForReportAggregate(
       const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate& report_aggregate,
-      AggregationProcedure& procedure, std::chrono::system_clock::time_point end_time,
+      AggregationProcedure& procedure, CivilTimeManager* civil_time_mgr,
       const MetricDefinition& metric, const logger::MetricRef& metric_ref,
       const ReportDefinition& report);
 

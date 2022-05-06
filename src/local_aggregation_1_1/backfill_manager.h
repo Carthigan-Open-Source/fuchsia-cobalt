@@ -6,6 +6,7 @@
 #define COBALT_SRC_LOCAL_AGGREGATION_1_1_BACKFILL_MANAGER_H_
 
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation_1_1/civil_time_manager.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/statusor/statusor.h"
@@ -27,15 +28,14 @@ class BackfillManager {
   // observations have not yet been generated.
   //
   // |last_time_info|        The last `TimeInfo` for which an observation has been generated.
-  // |end_time|              The time at which observation generation was most recently requested.
-  // |civil_time_converter|  Converts time points into civil times for a given time zone.
+  // |civil_time_mgr|        Converts the end time of the observation generation interval, as well
+  //                         as earlier hourly time points, into civil times for a given time zone.
   // |metric|                The metric definition associated with the observations.
   // |is_daily|              If true, we should generate daily TimeInfos, otherwise generate hourly.
   // |is_expedited|          If true, generate a TimeInfo for the day of |end_time|.
   [[nodiscard]] lib::statusor::StatusOr<std::vector<util::TimeInfo>> CalculateBackfill(
-      util::TimeInfo last_time_info, std::chrono::system_clock::time_point end_time,
-      const util::CivilTimeConverterInterface& civil_time_converter, const MetricDefinition& metric,
-      bool is_daily, bool is_expedited) const;
+      util::TimeInfo last_time_info, CivilTimeManager* civil_time_mgr,
+      const MetricDefinition& metric, bool is_daily, bool is_expedited) const;
 
  private:
   // The number of days in the past for which we should generate observations.

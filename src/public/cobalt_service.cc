@@ -265,7 +265,7 @@ Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_ut
   // the time passed to `GenerateAggregatedObservations` must belong to the following day. Use the
   // first hour of the day after `final_day_index_utc` to generate observations.
   status = local_aggregation_.GenerateAggregatedObservations(util::FromUnixSeconds(
-      util::HourIdToUnixSeconds(util::DayIndexToHourId(final_day_index_utc + 1))));
+      util::HourIdToUnixSeconds(util::DayIndexToHourIdNoDst(final_day_index_utc + 1))));
 
   if (!status.ok()) {
     LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: " << status;

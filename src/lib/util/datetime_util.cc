@@ -220,7 +220,7 @@ uint32_t DayIndexToWeekIndex(uint32_t day_index) {
   return (day_index + 4) / kDaysPerWeek;
 }
 
-uint32_t DayIndexToHourId(uint32_t day_index) { return day_index * kHourIdsPerDay; }
+uint32_t DayIndexToHourIdNoDst(uint32_t day_index) { return day_index * util::kHourIdsPerDay + 1; }
 uint32_t HourIdToDayIndex(uint32_t hour_id) { return (hour_id / kHourIdsPerDay); }
 
 uint32_t CalendarDateToWeekIndex(const CalendarDate& calendar_date) {
@@ -278,14 +278,14 @@ std::chrono::system_clock::time_point FromUnixSeconds(int64_t seconds) {
 TimeInfo TimeInfo::FromHourId(uint32_t hour_id) {
   TimeInfo data;
   data.hour_id = hour_id;
-  data.day_index = util::HourIdToDayIndex(data.hour_id);
+  data.day_index = HourIdToDayIndex(data.hour_id);
   return data;
 }
 
 TimeInfo TimeInfo::FromDayIndex(uint32_t day_index) {
   TimeInfo data;
   data.day_index = day_index;
-  data.hour_id = util::DayIndexToHourId(data.day_index);
+  data.hour_id = DayIndexToHourIdNoDst(day_index);
   return data;
 }
 

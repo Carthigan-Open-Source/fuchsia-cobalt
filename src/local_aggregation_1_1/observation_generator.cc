@@ -104,12 +104,10 @@ Status ObservationGenerator::GenerateObservations(
   return Status::OkStatus();
 }
 
-// TODO(fxbug.dev/92131): Cache `TimeInfo`s corresponding to `system_time` in the time zones
-// used by each metric, and consider precomputing and caching `TimeInfo`s for at least one hour
-// in the past.
 Status ObservationGenerator::GenerateObservationsOnce(
     std::chrono::system_clock::time_point system_time) {
-  util::TimeInfo utc_time_info = util::TimeInfo::FromTimePointUtc(system_time);
+  CivilTimeManager civil_time_mgr(system_time, civil_time_converter_);
+  util::TimeInfo utc_time_info = civil_time_mgr.GetInitialUtc();
   LOG(INFO) << "Generating aggregated observations for periods ending before system time: "
             << std::chrono::system_clock::to_time_t(system_time) << " (day index "
             << utc_time_info.day_index << ", hour ID " << utc_time_info.hour_id << " in UTC)";
@@ -139,8 +137,9 @@ Status ObservationGenerator::GenerateObservationsOnce(
             ReportAggregate& report_aggregate =
                 aggregate.aggregate()->mutable_by_report_id()->at(report.id());
 
-            Status status = GenerateObservationsForReportAggregate(
-                aggregate, report_aggregate, *procedure, system_time, *metric, metric_ref, report);
+            Status status = GenerateObservationsForReportAggregate(aggregate, report_aggregate,
+                                                                   *procedure, &civil_time_mgr,
+                                                                   *metric, metric_ref, report);
 
             if (!status.ok()) {
               generation_errors.push_back(status);
@@ -172,7 +171,7 @@ Status ObservationGenerator::GenerateObservationsOnce(
 
 Status ObservationGenerator::GenerateObservationsForReportAggregate(
     const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate& report_aggregate,
-    AggregationProcedure& procedure, std::chrono::system_clock::time_point end_time,
+    AggregationProcedure& procedure, CivilTimeManager* civil_time_mgr,
     const MetricDefinition& metric, const logger::MetricRef& metric_ref,
     const ReportDefinition& report) {
   SystemProfile current_filtered_system_profile;
@@ -180,11 +179,10 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
                                          &current_filtered_system_profile);
   std::map<uint64_t, SystemProfile> system_profile_cache;
 
-  CB_ASSIGN_OR_RETURN(
-      std::vector<util::TimeInfo> to_generate,
-      backfill_manager_.CalculateBackfill(procedure.GetLastTimeInfo(report_aggregate), end_time,
-                                          civil_time_converter_, metric, procedure.IsDaily(),
-                                          procedure.IsExpedited()));
+  CB_ASSIGN_OR_RETURN(std::vector<util::TimeInfo> to_generate,
+                      backfill_manager_.CalculateBackfill(
+                          procedure.GetLastTimeInfo(report_aggregate), civil_time_mgr, metric,
+                          procedure.IsDaily(), procedure.IsExpedited()));
 
   for (util::TimeInfo time_info : to_generate) {
     CB_ASSIGN_OR_RETURN(std::vector<ObservationAndSystemProfile> observations,
