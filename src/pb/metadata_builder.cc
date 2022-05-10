@@ -190,10 +190,6 @@ SystemProfile MetadataBuilder::GetSystemProfile(const MetricDefinition& metric,
   if (profile) {
     return *profile.value();
   }
-  LOG(ERROR) << "There is no viable snapshot stored in MetadataBuilder. This could be caused "
-                "by system_profile_cache_dir not being provided. For report: "
-             << metric.customer_name() << "." << metric.project_name() << "."
-             << metric.metric_name() << "." << report.report_name();
   return system_data_.system_profile();
 }
 
