@@ -69,7 +69,9 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
       cfg->target_pipeline->TakeClearcutUploader();
   if (!clearcut_uploader) {
     clearcut_uploader = std::make_unique<lib::clearcut::ClearcutUploader>(
-        cfg->target_pipeline->clearcut_endpoint(), cfg->target_pipeline->TakeHttpClient());
+        cfg->target_pipeline->clearcut_endpoint(),
+        util::WrapNotNullUniquePtrOrDefault<lib::EmptyHTTPClient>(
+            cfg->target_pipeline->TakeHttpClient()));
   }
 
   auto shipping_manager = std::make_unique<uploader::ClearcutV1ShippingManager>(

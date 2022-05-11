@@ -81,6 +81,14 @@ class HTTPClient {
   virtual ~HTTPClient() = default;
 };
 
+class EmptyHTTPClient : public HTTPClient {
+ public:
+  StatusOr<HTTPResponse> PostSync(HTTPRequest request,
+                                  std::chrono::steady_clock::time_point deadline) override {
+    return Status::OkStatus();
+  }
+};
+
 }  // namespace cobalt::lib
 
 #endif  // COBALT_SRC_PUBLIC_LIB_HTTP_CLIENT_H_

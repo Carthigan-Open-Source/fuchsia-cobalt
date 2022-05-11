@@ -12,6 +12,7 @@
 
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/util/clock.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/sleeper.h"
 #include "src/logging.h"
 
@@ -83,16 +84,14 @@ class FakeHttpClient : public HTTPClient {
 class UploaderTest : public ::testing::Test {
  protected:
   void DoSetUp(int64_t upload_timeout_millis) {
-    auto unique_client = std::make_unique<FakeHttpClient>();
-    client = unique_client.get();
-    auto unique_clock = std::make_unique<IncrementingSteadyClock>(kFakeClockIncrement);
-    fake_clock = unique_clock.get();
-    auto unique_sleeper = std::make_unique<FakeSleeper>();
-    fake_sleeper = unique_sleeper.get();
+    client = new FakeHttpClient();
+    fake_clock = new IncrementingSteadyClock(kFakeClockIncrement);
+    fake_sleeper = new FakeSleeper();
     fake_sleeper->set_incrementing_steady_clock(fake_clock);
     uploader = std::make_unique<ClearcutUploader>(
-        kFakeClearcutURL, std::move(unique_client), upload_timeout_millis,
-        kInitialBackoffMillisForTest, std::move(unique_clock), std::move(unique_sleeper));
+        kFakeClearcutURL, util::TESTONLY_TakeRawPointer(client), upload_timeout_millis,
+        kInitialBackoffMillisForTest, util::TESTONLY_TakeRawPointer(fake_clock),
+        util::TESTONLY_TakeRawPointer(fake_sleeper));
   }
 
   void SetUp() override { DoSetUp(kUploadTimeoutMillis); }

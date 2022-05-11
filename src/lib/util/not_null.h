@@ -95,9 +95,9 @@ constexpr NotNullUniquePtr<U> WrapNotNullUniquePtrOrDefault(std::unique_ptr<U>&&
   return NotNullUniquePtr<U>(std::make_unique<T>(std::forward<Args>(args)...));
 }
 
-// TESTONLY_TakeRawPointer is a hack to allow a test to keep a reference to a pointer while passing
-// a NotNullUniquePtr to another class. It is currently only used in testing Cobalt 1.0 local
-// aggregation and is not the preferred solution.
+// TESTONLY_TakeRawPointer takes a (possible null) pointer to an object of type T. If the pointer is
+// non-null, it will return a NotNullUniquePtr<T> that takes ownership of the provided pointer.
+// Otherwise it will CHECK-fail.
 template <typename T>
 constexpr NotNullUniquePtr<T> TESTONLY_TakeRawPointer(T* other) {
   CHECK(other) << "Expected non-null other in TESTONLY_TakeRawPointer";
@@ -166,8 +166,8 @@ class PinnedUniquePtr {
 
   // Access the contained ptr. Guaranteed never to return null.
   [[nodiscard]] T* get() const noexcept { return ptr_.get(); }
-  T* operator->() { return ptr_.operator->(); }
-  T& operator*() { return ptr_.operator*(); }
+  T* operator->() const noexcept { return ptr_.operator->(); }
+  T& operator*() const noexcept { return ptr_.operator*(); }
 
  private:
   std::unique_ptr<T> ptr_;

@@ -11,6 +11,7 @@
 
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/util/clock.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/sleeper.h"
 #include "src/logger/internal_metrics.h"
 #include "src/public/lib/http_client.h"
@@ -68,13 +69,13 @@ class ClearcutUploader : public ClearcutUploaderInterface {
   // steady_clock: Optionally replace the system steady clock. Mostly useful for tests.
   //
   // sleeper: Optionally replace the system sleep. Mostly useful for tests.
-  ClearcutUploader(std::string url, std::unique_ptr<HTTPClient> client,
+  ClearcutUploader(std::string url, util::NotNullUniquePtr<HTTPClient> client,
                    int64_t upload_timeout_millis = 0,
                    int64_t initial_backoff_millis = kInitialBackoffMillis,
-                   std::unique_ptr<cobalt::util::SteadyClockInterface> steady_clock =
-                       std::make_unique<cobalt::util::SteadyClock>(),
-                   std::unique_ptr<cobalt::util::SleeperInterface> sleeper =
-                       std::make_unique<cobalt::util::Sleeper>());
+                   util::NotNullUniquePtr<cobalt::util::SteadyClockInterface> steady_clock =
+                       util::MakeNotNullUniquePtr<cobalt::util::SteadyClock>(),
+                   util::NotNullUniquePtr<cobalt::util::SleeperInterface> sleeper =
+                       util::MakeNotNullUniquePtr<cobalt::util::Sleeper>());
 
   Status UploadEvents(LogRequest *log_request, int32_t max_retries) override;
 
@@ -83,12 +84,12 @@ class ClearcutUploader : public ClearcutUploaderInterface {
   Status TryUploadEvents(LogRequest *log_request, std::chrono::steady_clock::time_point deadline);
 
   const std::string url_;
-  const std::unique_ptr<HTTPClient> client_;
+  const util::PinnedUniquePtr<HTTPClient> client_;
   const std::chrono::milliseconds upload_timeout_;
   const std::chrono::milliseconds initial_backoff_;
 
-  const std::unique_ptr<cobalt::util::SteadyClockInterface> steady_clock_;
-  const std::unique_ptr<cobalt::util::SleeperInterface> sleeper_;
+  const util::PinnedUniquePtr<cobalt::util::SteadyClockInterface> steady_clock_;
+  const util::PinnedUniquePtr<cobalt::util::SleeperInterface> sleeper_;
 
   friend class UploaderTest;
 

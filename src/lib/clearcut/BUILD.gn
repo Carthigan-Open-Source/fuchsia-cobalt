@@ -23,6 +23,7 @@ source_set("clearcut") {
     ":clearcut_proto",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/util:clock",
+    "$cobalt_root/src/lib/util:not_null",
     "$cobalt_root/src/lib/util:sleeper",
     "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/public/lib:http_client",

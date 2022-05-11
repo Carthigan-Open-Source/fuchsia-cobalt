@@ -20,11 +20,11 @@ using cobalt::util::SleeperInterface;
 using cobalt::util::SteadyClockInterface;
 
 ClearcutUploader::ClearcutUploader(
-    std::string url, std::unique_ptr<HTTPClient> client,
+    std::string url, util::NotNullUniquePtr<HTTPClient> client,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t upload_timeout_millis, int64_t initial_backoff_millis,
-    std::unique_ptr<SteadyClockInterface> steady_clock,
-    std::unique_ptr<cobalt::util::SleeperInterface> sleeper)
+    util::NotNullUniquePtr<SteadyClockInterface> steady_clock,
+    util::NotNullUniquePtr<cobalt::util::SleeperInterface> sleeper)
     : url_(std::move(url)),
       client_(std::move(client)),
       upload_timeout_(std::chrono::milliseconds(upload_timeout_millis)),
@@ -33,10 +33,7 @@ ClearcutUploader::ClearcutUploader(
       sleeper_(std::move(sleeper)),
       pause_uploads_until_(steady_clock_->now())  // Set this to now() so that we
                                                   // can immediately upload.
-{
-  CHECK(steady_clock_);
-  CHECK(sleeper_);
-}
+{}
 
 Status ClearcutUploader::UploadEvents(LogRequest* log_request, int32_t max_retries) {
   int32_t i = 0;

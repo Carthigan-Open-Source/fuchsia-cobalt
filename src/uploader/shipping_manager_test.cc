@@ -14,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/clearcut/clearcut.pb.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/internal_metrics.h"
@@ -138,13 +139,12 @@ class ShippingManagerTest : public ::testing::Test {
             std::unique_ptr<FakeActivityListener> listener = nullptr,
             DiagnosticsInterface* diagnostics = nullptr) {
     UploadScheduler upload_scheduler(schedule_interval, min_interval);
-    auto http_client = std::make_unique<FakeHTTPClient>();
-    http_client_ = http_client.get();
+    http_client_ = new FakeHTTPClient();
     shipping_manager_ = std::make_unique<ClearcutV1ShippingManager>(
         upload_scheduler, observation_store_, encrypt_to_shuffler_.get(),
         encrypt_to_analyzer_.get(),
-        std::make_unique<lib::clearcut::ClearcutUploader>("https://test.com",
-                                                          std::move(http_client)),
+        std::make_unique<lib::clearcut::ClearcutUploader>(
+            "https://test.com", util::TESTONLY_TakeRawPointer(http_client_)),
         std::move(listener), diagnostics,
         /*log_source_id=*/11, /*max_attempts_per_upload=*/1);
     shipping_manager_->Start();
