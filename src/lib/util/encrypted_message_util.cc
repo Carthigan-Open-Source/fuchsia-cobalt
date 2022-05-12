@@ -75,8 +75,7 @@ EncryptedMessageMaker::MakeForEnvelopes(const std::string& cobalt_encryption_key
                                              kShufflerContextInfo,
                                              cobalt_encryption_key.key_index());
 #else
-  std::unique_ptr<EncryptedMessageMaker> maker(new UnencryptedMessageMaker());
-  return maker;
+  return Status(StatusCode::UNIMPLEMENTED, "EncryptedMessageMaker: Cobalt was built without Tink.");
 #endif
 }
 
@@ -97,8 +96,7 @@ EncryptedMessageMaker::MakeForObservations(const std::string& cobalt_encryption_
                                              kAnalyzerContextInfo,
                                              cobalt_encryption_key.key_index());
 #else
-  std::unique_ptr<EncryptedMessageMaker> maker(new UnencryptedMessageMaker());
-  return maker;
+  return Status(StatusCode::UNIMPLEMENTED, "EncryptedMessageMaker: Cobalt was built without Tink.");
 #endif
 }
 
