@@ -31,6 +31,7 @@
 #include "src/public/lib/http_client.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/report_spec.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/system_data.h"
 #include "src/uploader/shipping_manager.h"
@@ -59,6 +60,13 @@ namespace cobalt {
 class CobaltService : public CobaltServiceInterface {
  public:
   explicit CobaltService(CobaltConfig cfg);
+
+  static lib::statusor::StatusOr<std::unique_ptr<CobaltService>> Create(CobaltConfig cfg);
+
+  CobaltService(const CobaltService &) = delete;
+  CobaltService(CobaltService &&) = delete;
+  CobaltService &operator=(const CobaltService &) = delete;
+  CobaltService &operator=(CobaltService &&) = delete;
 
   // NewLogger returns a new instance of a Logger object based on the provided |project_context|.
   std::unique_ptr<logger::LoggerInterface> NewLogger(

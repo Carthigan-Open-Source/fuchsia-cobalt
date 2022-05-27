@@ -18,6 +18,8 @@
 #include "src/pb/metadata_builder.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/status_macros.h"
+#include "src/public/lib/statusor/statusor.h"
 #include "src/system_data/configuration_data.h"
 #include "src/uploader/shipping_manager.h"
 
@@ -85,6 +87,10 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
 }
 
 }  // namespace
+
+lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(CobaltConfig cfg) {
+  return std::make_unique<CobaltService>(std::move(cfg));
+}
 
 CobaltService::CobaltService(CobaltConfig cfg)
     : enable_replacement_metrics_(cfg.enable_replacement_metrics),
