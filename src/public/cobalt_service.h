@@ -59,8 +59,6 @@ namespace cobalt {
 //
 class CobaltService : public CobaltServiceInterface {
  public:
-  explicit CobaltService(CobaltConfig cfg);
-
   static lib::statusor::StatusOr<std::unique_ptr<CobaltService>> Create(CobaltConfig cfg);
 
   CobaltService(const CobaltService &) = delete;
@@ -79,6 +77,8 @@ class CobaltService : public CobaltServiceInterface {
                                                      std::vector<uint32_t> experiment_ids) override;
 
  private:
+  explicit CobaltService(CobaltConfig cfg);
+
   std::unique_ptr<logger::Logger> NewLogger(std::unique_ptr<logger::ProjectContext> project_context,
                                             bool include_internal_logger,
                                             std::vector<uint32_t> experiment_ids);

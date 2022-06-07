@@ -89,7 +89,7 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
 }  // namespace
 
 lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(CobaltConfig cfg) {
-  return std::make_unique<CobaltService>(std::move(cfg));
+  return std::unique_ptr<CobaltService>(new CobaltService(std::move(cfg)));
 }
 
 CobaltService::CobaltService(CobaltConfig cfg)
