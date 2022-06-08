@@ -50,7 +50,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // |global_project_context_factory|: The current global registry.
   DelayedLocalAggregateStorage(
       std::string filename, util::FileSystem &fs,
-      const logger::ProjectContextFactory *global_project_context_factory,
+      const logger::ProjectContextFactory &global_project_context_factory,
       MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes,
       std::chrono::milliseconds writeback_frequency = kDefaultWritebackFrequency);
 
@@ -120,7 +120,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   void Run();
 
   util::ConsistentProtoStore proto_store_;
-  const logger::ProjectContextFactory *global_project_context_factory_;
+  const logger::ProjectContextFactory &global_project_context_factory_;
   MetadataBuilder &metadata_builder_;
   logger::InternalMetricsPtr internal_metrics_;
 

@@ -73,8 +73,8 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<DelayedLocalAggregateStorage>(
-        local_aggregation_store_path(), fs(), global_project_context_factory_.get(),
-        *metadata_builder_, per_project_reserved_bytes, writeback_delay);
+        local_aggregation_store_path(), fs(), *global_project_context_factory_, *metadata_builder_,
+        per_project_reserved_bytes, writeback_delay);
   }
 
  protected:
@@ -732,7 +732,7 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
     MetadataBuilder metadata_builder(system_data, &validated_clock, system_data_cache_path(), fs());
     metadata_builder.SnapshotSystemData();
     DelayedLocalAggregateStorage storage(local_aggregation_store_path(), fs(),
-                                         &global_project_context_factory, metadata_builder, 0,
+                                         global_project_context_factory, metadata_builder, 0,
                                          std::chrono::milliseconds(100));
 
     StatusOr<MetricAggregateRef> agg_or =

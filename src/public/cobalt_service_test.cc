@@ -67,10 +67,11 @@ class CobaltServicePeer {
   }
 };
 
-TEST(CobaltService, CrashesWhenConstructingWithNoGlobalRegistry) {
+TEST(CobaltService, FailsConstructionWithNoGlobalRegistry) {
   CobaltConfig cfg = MinConfigForTesting();
   cfg.global_registry = nullptr;
-  ASSERT_DEATH(CobaltService::Create(std::move(cfg)), "Cannot initialize store");
+  ASSERT_EQ(CobaltService::Create(std::move(cfg)).status().error_code(),
+            StatusCode::INVALID_ARGUMENT);
 }
 
 TEST(CobaltService, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {

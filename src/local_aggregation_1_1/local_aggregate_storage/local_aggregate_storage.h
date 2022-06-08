@@ -108,7 +108,7 @@ class LocalAggregateStorage {
   // used.
   static std::unique_ptr<LocalAggregateStorage> New(
       StorageStrategy strategy, std::string base_directory, util::FileSystem &fs,
-      const logger::ProjectContextFactory *global_project_context_factory,
+      const logger::ProjectContextFactory &global_project_context_factory,
       MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes);
 
   // MigrateStoredData updates the existing data in the metric to reflect changes that have

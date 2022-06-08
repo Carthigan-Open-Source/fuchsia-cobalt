@@ -52,7 +52,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   // |global_project_context_factory|: The current global registry.
   ImmediateLocalAggregateStorage(
       std::string base_directory, util::FileSystem &fs,
-      const logger::ProjectContextFactory *global_project_context_factory,
+      const logger::ProjectContextFactory &global_project_context_factory,
       MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes);
 
   // Disable copy and assignment
@@ -105,7 +105,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   const std::string base_directory_;
   util::FileSystem &fs_;
   util::ConsistentProtoStore proto_store_;
-  const logger::ProjectContextFactory *global_project_context_factory_;
+  const logger::ProjectContextFactory &global_project_context_factory_;
   MetadataBuilder &metadata_builder_;
   std::map<lib::MetricIdentifier, MetricAggregate> aggregates_;
   FilteredSystemProfiles filtered_system_profiles_;

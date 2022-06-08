@@ -28,7 +28,7 @@ constexpr std::chrono::milliseconds kMaxShutdownDelay = std::chrono::seconds(4);
 
 DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
     std::string filename, util::FileSystem& fs,
-    const logger::ProjectContextFactory* global_project_context_factory,
+    const logger::ProjectContextFactory& global_project_context_factory,
     MetadataBuilder& metadata_builder, int64_t per_project_reserved_bytes,
     std::chrono::milliseconds writeback_frequency)
     : LocalAggregateStorage(per_project_reserved_bytes),
@@ -86,7 +86,7 @@ void DelayedLocalAggregateStorage::DeleteOutdatedMetrics() {
   for (auto [customer_id, customer] : aggregates_.by_customer_id()) {
     for (auto [project_id, project] : customer.by_project_id()) {
       std::unique_ptr<logger::ProjectContext> ctx =
-          global_project_context_factory_->NewProjectContext(
+          global_project_context_factory_.NewProjectContext(
               lib::CustomerIdentifier(customer_id).ForProject(project_id));
       if (!ctx) {
         LOG(WARNING) << "Found customer/project that is not present in the registry: ("
@@ -127,7 +127,7 @@ void DelayedLocalAggregateStorage::MigrateStoredData() {
   for (auto& [customer_id, customer] : *aggregates_.mutable_by_customer_id()) {
     for (auto& [project_id, project] : *customer.mutable_by_project_id()) {
       std::unique_ptr<logger::ProjectContext> ctx =
-          global_project_context_factory_->NewProjectContext(
+          global_project_context_factory_.NewProjectContext(
               lib::CustomerIdentifier(customer_id).ForProject(project_id));
       if (!ctx) {
         // This shouldn't happen since DeleteOutdatedMetrics() is called before MigrateStoredData().
@@ -279,7 +279,7 @@ DelayedLocalAggregateStorage::GetMetricAggregate(lib::MetricIdentifier metric) {
   }
 
   std::unique_ptr<logger::ProjectContext> ctx =
-      global_project_context_factory_->NewProjectContext(metric.project());
+      global_project_context_factory_.NewProjectContext(metric.project());
   if (!ctx) {
     return util::StatusBuilder(StatusCode::NOT_FOUND, "Project (")
         .AppendMsg(metric.project())

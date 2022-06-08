@@ -117,7 +117,7 @@ class LoggerTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
+        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
@@ -1166,7 +1166,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
+        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();

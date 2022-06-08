@@ -25,7 +25,7 @@
 namespace cobalt::local_aggregation {
 
 LocalAggregation::LocalAggregation(
-    const CobaltConfig &cfg, const logger::ProjectContextFactory *global_project_context_factory,
+    const CobaltConfig &cfg, const logger::ProjectContextFactory &global_project_context_factory,
     system_data::SystemDataInterface &system_data, MetadataBuilder &metadata_builder,
     util::FileSystem &fs, const logger::ObservationWriter &observation_writer,
     util::CivilTimeConverterInterface &civil_time_converter,
@@ -53,7 +53,7 @@ int64_t LocalAggregation::SlushUsed() const { return aggregate_storage_->SlushUs
 int64_t LocalAggregation::SlushSize() const {
   return storage_quotas_.total_capacity_bytes -
          (storage_quotas_.per_project_reserved_bytes *
-          static_cast<int64_t>(global_project_context_factory_->ListProjects().size()));
+          static_cast<int64_t>(global_project_context_factory_.ListProjects().size()));
 }
 
 bool LocalAggregation::CanStore(lib::ProjectIdentifier project) const {

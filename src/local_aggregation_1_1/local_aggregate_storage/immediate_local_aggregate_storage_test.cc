@@ -71,7 +71,7 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_folder(), fs(), global_project_context_factory_.get(), *metadata_builder_,
+        test_folder(), fs(), *global_project_context_factory_, *metadata_builder_,
         per_project_reserved_bytes);
   }
 
@@ -717,7 +717,7 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_subfolder(), fs(), global_project_context_factory_.get(), *metadata_builder_, 0);
+        test_subfolder(), fs(), *global_project_context_factory_, *metadata_builder_, 0);
   }
 
  protected:

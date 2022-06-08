@@ -77,7 +77,8 @@ class CobaltService : public CobaltServiceInterface {
                                                      std::vector<uint32_t> experiment_ids) override;
 
  private:
-  explicit CobaltService(CobaltConfig cfg);
+  explicit CobaltService(CobaltConfig cfg,
+                         logger::ProjectContextFactory &&global_project_context_factory);
 
   std::unique_ptr<logger::Logger> NewLogger(std::unique_ptr<logger::ProjectContext> project_context,
                                             bool include_internal_logger,
@@ -163,7 +164,7 @@ class CobaltService : public CobaltServiceInterface {
 
   std::unique_ptr<util::FileSystem> fs_;
   system_data::SystemData system_data_;
-  std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
+  logger::ProjectContextFactory global_project_context_factory_;
   std::unique_ptr<DiagnosticsInterface> diagnostics_;
   std::unique_ptr<observation_store::ObservationStore> observation_store_;
   std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_analyzer_;

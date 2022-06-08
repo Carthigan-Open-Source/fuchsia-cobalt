@@ -19,7 +19,7 @@ namespace cobalt::local_aggregation {
 
 ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
     std::string base_directory, util::FileSystem &fs,
-    const logger::ProjectContextFactory *global_project_context_factory,
+    const logger::ProjectContextFactory &global_project_context_factory,
     MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes)
     : LocalAggregateStorage(per_project_reserved_bytes),
       base_directory_(std::move(base_directory)),
@@ -27,9 +27,6 @@ ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
       proto_store_(fs_),
       global_project_context_factory_(global_project_context_factory),
       metadata_builder_(metadata_builder) {
-  CHECK(global_project_context_factory_)
-      << "No global_project_context_factory provided. Cannot initialize store!";
-
   std::string filtered_system_profiles_file =
       absl::StrCat(base_directory_, "/", kFilteredSystemProfilesFile);
   if (fs_.FileExists(filtered_system_profiles_file)) {
@@ -84,7 +81,7 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
         continue;
       }
 
-      auto project_context = global_project_context_factory_->NewProjectContext(
+      auto project_context = global_project_context_factory_.NewProjectContext(
           lib::CustomerIdentifier(customer_id).ForProject(project_id));
       if (!project_context) {
         LOG(WARNING) << "Found customer/project that is not present in the registry: ("
@@ -117,7 +114,7 @@ void ImmediateLocalAggregateStorage::DeleteOutdatedMetrics() {
 }
 
 void ImmediateLocalAggregateStorage::MigrateStoredData() {
-  for (const auto &project : global_project_context_factory_->ListProjects()) {
+  for (const auto &project : global_project_context_factory_.ListProjects()) {
     std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
     if (!fs_.FileExists(customer_dir)) {
       continue;
@@ -127,7 +124,7 @@ void ImmediateLocalAggregateStorage::MigrateStoredData() {
       continue;
     }
     std::unique_ptr<logger::ProjectContext> ctx =
-        global_project_context_factory_->NewProjectContext(project);
+        global_project_context_factory_.NewProjectContext(project);
     for (lib::MetricIdentifier metric : ctx->ListMetrics()) {
       std::string metric_file = absl::StrCat(project_dir, "/", metric.metric_id());
       if (!fs_.FileExists(metric_file)) {
@@ -174,7 +171,7 @@ void ImmediateLocalAggregateStorage::InitializePersistentStore() {
   if (!fs_.FileExists(base_directory_)) {
     fs_.MakeDirectory(base_directory_);
   }
-  for (const auto &project : global_project_context_factory_->ListProjects()) {
+  for (const auto &project : global_project_context_factory_.ListProjects()) {
     std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
     if (!fs_.FileExists(customer_dir)) {
       fs_.MakeDirectory(customer_dir);
@@ -186,7 +183,7 @@ void ImmediateLocalAggregateStorage::InitializePersistentStore() {
     }
 
     std::unique_ptr<logger::ProjectContext> ctx =
-        global_project_context_factory_->NewProjectContext(project);
+        global_project_context_factory_.NewProjectContext(project);
     for (lib::MetricIdentifier metric_identifier : ctx->ListMetrics()) {
       std::string metric_file = absl::StrCat(project_dir, "/", metric_identifier.metric_id());
       if (!fs_.FileExists(metric_file)) {
@@ -211,7 +208,7 @@ ImmediateLocalAggregateStorage::GetMetricAggregate(lib::MetricIdentifier metric)
   // Try to read the file (if the customer_id/project_id/metric_id tuple actually exists in the
   // registry)
   std::unique_ptr<logger::ProjectContext> ctx =
-      global_project_context_factory_->NewProjectContext(metric.project());
+      global_project_context_factory_.NewProjectContext(metric.project());
   if (!ctx) {
     return util::StatusBuilder(StatusCode::NOT_FOUND, "Project (")
         .AppendMsg(metric.project())
@@ -294,7 +291,7 @@ Status ImmediateLocalAggregateStorage::GarbageCollection() {
   std::set<uint64_t> system_profiles_in_use;
 
   // Find the hashes of all the system_profiles that are currently in use in the aggregate data.
-  for (const auto &project : global_project_context_factory_->ListProjects()) {
+  for (const auto &project : global_project_context_factory_.ListProjects()) {
     std::string customer_dir = absl::StrCat(base_directory_, "/", project.customer_id());
     if (!fs_.FileExists(customer_dir)) {
       continue;
@@ -304,7 +301,7 @@ Status ImmediateLocalAggregateStorage::GarbageCollection() {
       continue;
     }
     std::unique_ptr<logger::ProjectContext> ctx =
-        global_project_context_factory_->NewProjectContext(project);
+        global_project_context_factory_.NewProjectContext(project);
     for (lib::MetricIdentifier metric : ctx->ListMetrics()) {
       MetricAggregate *metric_aggregate;
       // Load the data for the metric. Either from the in-memory map, or the file system.

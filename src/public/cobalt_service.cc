@@ -12,6 +12,7 @@
 #include "src/lib/util/not_null.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/project_context.h"
+#include "src/logger/project_context_factory.h"
 #include "src/observation_store/file_observation_store.h"
 #include "src/observation_store/memory_observation_store.h"
 #include "src/observation_store/observation_store.h"
@@ -89,18 +90,22 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
 }  // namespace
 
 lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(CobaltConfig cfg) {
-  return std::unique_ptr<CobaltService>(new CobaltService(std::move(cfg)));
+  if (!cfg.global_registry) {
+    return Status(StatusCode::INVALID_ARGUMENT, "CobaltService requires a global registry");
+  }
+
+  logger::ProjectContextFactory global_project_context_factory(std::move(cfg.global_registry));
+  return std::unique_ptr<CobaltService>(
+      new CobaltService(std::move(cfg), std::move(global_project_context_factory)));
 }
 
-CobaltService::CobaltService(CobaltConfig cfg)
+CobaltService::CobaltService(CobaltConfig cfg,
+                             logger::ProjectContextFactory &&global_project_context_factory)
     : enable_replacement_metrics_(cfg.enable_replacement_metrics),
       fs_(std::move(cfg.file_system)),
       system_data_(cfg.product_name, cfg.board_name_suggestion, cfg.release_stage, cfg.version,
                    cfg.build_type, cfg.experiment_tokens, cfg.experiment_ids),
-      global_project_context_factory_(
-          cfg.global_registry
-              ? std::make_unique<logger::ProjectContextFactory>(std::move(cfg.global_registry))
-              : nullptr),
+      global_project_context_factory_(std::move(global_project_context_factory)),
       diagnostics_(std::move(cfg.diagnostics)),
       observation_store_(NewObservationStore(cfg, *fs_, diagnostics_.get())),
       encrypt_to_analyzer_(GetEncryptToAnalyzer(&cfg)),
@@ -113,16 +118,14 @@ CobaltService::CobaltService(CobaltConfig cfg)
       civil_time_converter_(util::WrapNotNullUniquePtrOrDefault<util::UtcTimeConverter>(
           std::move(cfg.civil_time_converter))),
       event_aggregator_manager_(cfg, *fs_, logger_encoder_, observation_writer_, metadata_builder_),
-      local_aggregation_(cfg, global_project_context_factory_.get(), system_data_,
-                         metadata_builder_, *fs_, observation_writer_, *civil_time_converter_),
+      local_aggregation_(cfg, global_project_context_factory_, system_data_, metadata_builder_,
+                         *fs_, observation_writer_, *civil_time_converter_),
       undated_event_manager_(new logger::UndatedEventManager(
           logger_encoder_, event_aggregator_manager_.GetEventAggregator(), local_aggregation_,
           observation_writer_, system_data_, *civil_time_converter_)),
       validated_clock_(cfg.validated_clock),
       internal_logger_(
-          (global_project_context_factory_)
-              ? NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false, {})
-              : nullptr),
+          NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false, {})),
       internal_metrics_(
           logger::InternalMetrics::NewWithLogger(internal_logger_.get(), diagnostics_.get())),
       start_worker_threads_(cfg.start_worker_threads) {
@@ -160,9 +163,7 @@ std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
 std::unique_ptr<logger::Logger> CobaltService::NewLogger(uint32_t customer_id, uint32_t project_id,
                                                          bool include_internal_logger,
                                                          std::vector<uint32_t> experiment_ids) {
-  CHECK(global_project_context_factory_)
-      << "No global_registry provided. NewLogger with customer/project id is not supported";
-  return NewLogger(global_project_context_factory_->NewProjectContext(
+  return NewLogger(global_project_context_factory_.NewProjectContext(
                        lib::CustomerIdentifier(customer_id).ForProject(project_id)),
                    include_internal_logger, std::move(experiment_ids));
 }

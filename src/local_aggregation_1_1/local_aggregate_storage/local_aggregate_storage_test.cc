@@ -62,9 +62,9 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
-    storage_ = LocalAggregateStorage::New(
-        LocalAggregateStorage::StorageStrategy::Immediate, test_folder(), fs(),
-        global_project_context_factory_.get(), *metadata_builder_, per_project_reserved_bytes);
+    storage_ = LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Immediate,
+                                          test_folder(), fs(), *global_project_context_factory_,
+                                          *metadata_builder_, per_project_reserved_bytes);
   }
 
  protected:

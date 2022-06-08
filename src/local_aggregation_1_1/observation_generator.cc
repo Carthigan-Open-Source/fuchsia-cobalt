@@ -30,7 +30,7 @@ const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
 
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage& aggregate_storage,
-    const logger::ProjectContextFactory* global_project_context_factory,
+    const logger::ProjectContextFactory& global_project_context_factory,
     system_data::SystemDataInterface& system_data,
     const logger::ObservationWriter& observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
@@ -112,10 +112,9 @@ Status ObservationGenerator::GenerateObservationsOnce(
             << std::chrono::system_clock::to_time_t(system_time) << " (day index "
             << utc_time_info.day_index << ", hour ID " << utc_time_info.hour_id << " in UTC)";
   std::vector<Status> generation_errors;
-  for (lib::ProjectIdentifier project_identifier :
-       global_project_context_factory_->ListProjects()) {
+  for (lib::ProjectIdentifier project_identifier : global_project_context_factory_.ListProjects()) {
     std::unique_ptr<logger::ProjectContext> project =
-        global_project_context_factory_->NewProjectContext(project_identifier);
+        global_project_context_factory_.NewProjectContext(project_identifier);
 
     for (lib::MetricIdentifier metric_identifier : project->ListMetrics()) {
       const MetricDefinition* metric = project->GetMetric(metric_identifier);

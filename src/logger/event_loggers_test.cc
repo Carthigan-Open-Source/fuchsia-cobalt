@@ -120,7 +120,7 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     event_aggregator_mgr_ = std::make_unique<TestEventAggregatorManager>(
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
+        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
     project_context_ = GetTestProject(registry_base64);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
@@ -1510,7 +1510,7 @@ class EventLoggersAddEventTest : public util::testing::TestWithFiles {
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
+        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
   }
 
@@ -1754,14 +1754,13 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
     event_aggregator_mgr_->GetEventAggregator().UpdateAggregationConfigs(*project_context_);
     local_aggregation_ = std::make_unique<LocalAggregation>(
-        cfg, project_context_factory_.get(), system_data_, *metadata_builder_, fs(),
+        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
   }
 
   local_aggregation::ImmediateLocalAggregateStorage GetLocalAggregateStorage() {
-    return local_aggregation::ImmediateLocalAggregateStorage(local_aggregation_store_path(), fs(),
-                                                             project_context_factory_.get(),
-                                                             *metadata_builder_, 0);
+    return local_aggregation::ImmediateLocalAggregateStorage(
+        local_aggregation_store_path(), fs(), *project_context_factory_, *metadata_builder_, 0);
   }
 
   local_aggregation::ReportAggregate GetReportAggregate(
