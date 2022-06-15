@@ -113,7 +113,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
       return status;
     }
 
-    response = response_or.ConsumeValueOrDie();
+    response = std::move(response_or).value();
   }
 
   constexpr auto kHttpOk = 200;

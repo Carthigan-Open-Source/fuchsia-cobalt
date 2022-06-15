@@ -20,7 +20,7 @@ namespace cobalt::local_aggregation {
 class SelectMostCommonAggregationProcedureTest : public testing::TestAggregationProcedure {
  protected:
   std::unique_ptr<logger::EventRecord> GetEventRecord(uint32_t metric_id) {
-    return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).ValueOrDie();
+    return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).value();
   }
 
   std::unique_ptr<SelectMostCommonAggregationProcedure> GetProcedure(uint32_t metric_id,
@@ -122,7 +122,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReportNo
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 0u);
 }
@@ -149,7 +149,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation1DayReport) 
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -196,7 +196,7 @@ TEST_F(SelectMostCommonAggregationProcedureTest, GenerateObservation7DaysReport)
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);

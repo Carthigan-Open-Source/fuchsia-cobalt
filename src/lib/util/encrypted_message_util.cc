@@ -64,7 +64,7 @@ EncryptedMessageMaker::MakeForEnvelopes(const std::string& cobalt_encryption_key
   if (!cobalt_encryption_key_or_result.ok()) {
     return cobalt_encryption_key_or_result.status();
   }
-  auto cobalt_encryption_key = cobalt_encryption_key_or_result.ValueOrDie();
+  auto cobalt_encryption_key = cobalt_encryption_key_or_result.value();
 
   if (cobalt_encryption_key.purpose() != cobalt::CobaltEncryptionKey::SHUFFLER) {
     return Status(StatusCode::INVALID_ARGUMENT, "EncryptedMessageMaker: Expected a shuffler key.");
@@ -85,7 +85,7 @@ EncryptedMessageMaker::MakeForObservations(const std::string& cobalt_encryption_
   if (!cobalt_encryption_key_or_result.ok()) {
     return cobalt_encryption_key_or_result.status();
   }
-  auto cobalt_encryption_key = cobalt_encryption_key_or_result.ValueOrDie();
+  auto cobalt_encryption_key = cobalt_encryption_key_or_result.value();
 
   if (cobalt_encryption_key.purpose() != cobalt::CobaltEncryptionKey::ANALYZER) {
     return Status(StatusCode::INVALID_ARGUMENT, "EncryptedMessageMaker: Expected an analyzer key.");

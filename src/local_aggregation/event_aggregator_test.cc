@@ -184,8 +184,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
                                const MetricReportId& metric_report_id, uint32_t day_index,
                                uint32_t event_code, LoggedActivity* logged_activity = nullptr) {
     auto event_record =
-        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
-            .ValueOrDie();
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first).value();
     event_record->event()->set_day_index(day_index);
     event_record->event()->mutable_event_occurred_event()->set_event_code(event_code);
     auto status = event_aggregator_mgr_->GetEventAggregator().AddUniqueActivesEvent(
@@ -213,8 +212,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
                                      const std::string& component, uint32_t event_code,
                                      int64_t count, LoggedValues* logged_values = nullptr) {
     auto event_record =
-        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
-            .ValueOrDie();
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first).value();
     event_record->event()->set_day_index(day_index);
     EventCountEvent* event_count_event = event_record->event()->mutable_event_count_event();
     event_count_event->set_component(component);
@@ -245,8 +243,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
                                       const std::string& component, uint32_t event_code,
                                       int64_t micros, LoggedValues* logged_values = nullptr) {
     auto event_record =
-        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
-            .ValueOrDie();
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first).value();
     event_record->event()->set_day_index(day_index);
     ElapsedTimeEvent* elapsed_time_event = event_record->event()->mutable_elapsed_time_event();
     elapsed_time_event->set_component(component);
@@ -277,8 +274,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
                                     const std::string& component, uint32_t event_code, float fps,
                                     LoggedValues* logged_values = nullptr) {
     auto event_record =
-        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
-            .ValueOrDie();
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first).value();
     event_record->event()->set_day_index(day_index);
     FrameRateEvent* frame_rate_event = event_record->event()->mutable_frame_rate_event();
     frame_rate_event->set_component(component);
@@ -311,8 +307,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
                                       const std::vector<uint32_t>& event_codes, int64_t bytes,
                                       LoggedValues* logged_values = nullptr) {
     auto event_record =
-        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first)
-            .ValueOrDie();
+        EventRecord::MakeEventRecord(std::move(project_context), metric_report_id.first).value();
     event_record->event()->set_day_index(day_index);
     MemoryUsageEvent* memory_usage_event = event_record->event()->mutable_memory_usage_event();
     memory_usage_event->set_component(component);
@@ -942,7 +937,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
   auto bad_event_record = EventRecord::MakeEventRecord(
                               noise_free_project_context,
                               logger::testing::unique_actives_noise_free::kEventsOccurredMetricId)
-                              .ValueOrDie();
+                              .value();
   bad_event_record->event()->set_day_index(CurrentDayIndex());
   bad_event_record->event()->mutable_event_occurred_event()->set_event_code(0u);
   EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
@@ -957,7 +952,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
   auto bad_event_record2 =
       EventRecord::MakeEventRecord(unique_actives_project_context,
                                    logger::testing::unique_actives::kFeaturesActiveMetricId)
-          .ValueOrDie();
+          .value();
   bad_event_record2->event()->mutable_event_count_event();
   EXPECT_EQ(
       StatusCode::INVALID_ARGUMENT,
@@ -973,7 +968,7 @@ TEST_F(EventAggregatorTest, LogBadEvents) {
       EventRecord::MakeEventRecord(
           noise_free_project_context,
           logger::testing::per_device_numeric_stats::kConnectionFailuresMetricReportId.first)
-          .ValueOrDie();
+          .value();
   bad_event_record3->event()->mutable_event_occurred_event();
   EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             event_aggregator_mgr_->GetEventAggregator()

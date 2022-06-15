@@ -186,7 +186,7 @@ class StatusAdaptorForMacros {
   ASSERT_TRUE(statusor.status().ok())                        /*NOLINT*/   \
       << "status:" << statusor.status().error_code() << ", " /*NOLINT*/   \
       << statusor.status().error_message();                  /* NOLINT */ \
-  lhs = std::move(statusor.ValueOrDie())                     /* NOLINT */
+  lhs = std::move(statusor.value())                          /* NOLINT */
 
 #define CB_STATUS_MACROS_CONCAT_NAME(x, y) CB_STATUS_MACROS_CONCAT_IMPL(x, y)
 #define CB_STATUS_MACROS_CONCAT_IMPL(x, y) x##y
@@ -199,6 +199,6 @@ class StatusAdaptorForMacros {
   if (!statusor.ok()) {       /* NOLINT */             \
     return statusor.status(); /* NOLINT */             \
   }                                                    \
-  lhs = std::move(statusor.ValueOrDie()) /* NOLINT */
+  lhs = std::move(statusor.value()) /* NOLINT */
 
 #endif  // COBALT_SRC_PUBLIC_LIB_STATUSOR_STATUS_MACROS_H_

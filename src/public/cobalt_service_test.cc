@@ -77,7 +77,7 @@ TEST(CobaltService, FailsConstructionWithNoGlobalRegistry) {
 TEST(CobaltService, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {
   CobaltConfig cfg = MinConfigForTesting();
   cfg.global_registry = std::make_unique<CobaltRegistry>();
-  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).ValueOrDie();
+  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).value();
   EXPECT_FALSE(service->has_internal_logger());
   EXPECT_TRUE(CobaltServicePeer::HasShippingManager(*service, ShippingManager::Impl::OTHER));
   EXPECT_FALSE(CobaltServicePeer::HasRealInternalMetrics(*service));
@@ -89,7 +89,7 @@ TEST(CobaltService, CreatesInternalLoggerWithValidRegistry) {
   std::string registry_bytes;
   ASSERT_TRUE(absl::Base64Unescape(cobalt::logger::kConfig, &registry_bytes));
   ASSERT_TRUE(cfg.global_registry->ParseFromString(registry_bytes));
-  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).ValueOrDie();
+  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).value();
   EXPECT_TRUE(service->has_internal_logger());
   EXPECT_TRUE(CobaltServicePeer::HasShippingManager(*service, ShippingManager::Impl::OTHER));
   EXPECT_TRUE(CobaltServicePeer::HasRealInternalMetrics(*service));
@@ -104,7 +104,7 @@ TEST(CobaltService, CreatesClearcutV1ShippingManager) {
   std::string registry_bytes;
   ASSERT_TRUE(absl::Base64Unescape(cobalt::logger::kConfig, &registry_bytes));
   ASSERT_TRUE(cfg.global_registry->ParseFromString(registry_bytes));
-  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).ValueOrDie();
+  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).value();
   EXPECT_TRUE(service->has_internal_logger());
   ASSERT_TRUE(CobaltServicePeer::HasShippingManager(*service, ShippingManager::Impl::CLEARCUTV1));
   EXPECT_TRUE(CobaltServicePeer::HasRealInternalMetrics(*service));
@@ -114,7 +114,7 @@ TEST(CobaltServiceTest, CreatesDefaultCivilTimeConverter) {
   CobaltConfig cfg = MinConfigForTesting();
   EXPECT_EQ(cfg.civil_time_converter, nullptr);
   cfg.global_registry = std::make_unique<CobaltRegistry>();
-  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).ValueOrDie();
+  std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).value();
   EXPECT_TRUE(CobaltServicePeer::HasCivilTimeConverterInterface(*service));
 }
 

@@ -251,7 +251,7 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
   if (lib::statusor::StatusOr<std::reference_wrapper<AggregateData>> aggregate_data =
           GetAggregateData(event_record, bucket, system_profile_hash, system_time);
       aggregate_data.ok()) {
-    UpdateAggregateData(event_record, aggregate_data.ConsumeValueOrDie(), bucket);
+    UpdateAggregateData(event_record, aggregate_data.value(), bucket);
   }
 }
 
@@ -282,7 +282,7 @@ void AggregationProcedure::MergeSystemProfileAggregates(SystemProfileAggregate &
     // A non-OK status here means that there is no room in event_vector_buffer_max_ for the event
     // codes.
     if (data.ok()) {
-      MergeAggregateData(data.ValueOrDie(), aggregate_data.data());
+      MergeAggregateData(data.value(), aggregate_data.data());
     }
   }
 }

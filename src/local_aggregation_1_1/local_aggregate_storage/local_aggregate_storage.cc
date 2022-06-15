@@ -88,7 +88,7 @@ bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket
                << metric_definition.id() << "-" << report_def.id() << ": " << procedure_or.status();
     return false;
   }
-  std::unique_ptr<AggregationProcedure> procedure = procedure_or.ConsumeValueOrDie();
+  std::unique_ptr<AggregationProcedure> procedure = std::move(procedure_or).value();
   if (procedure == nullptr) {
     // This is a non cobalt 1.1 report type, should be silently ignored.
     return false;

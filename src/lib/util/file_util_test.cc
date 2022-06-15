@@ -27,14 +27,14 @@ TEST(ReadTextFile, ReadFile) {
   cobalt::util::Path path(absl::StrCat(kTestFilesDir, kDeadbeefFile));
   auto read_result = cobalt::util::ReadTextFile(path);
   ASSERT_TRUE(read_result.ok());
-  EXPECT_EQ(read_result.ValueOrDie(), "deadbeef\n");
+  EXPECT_EQ(read_result.value(), "deadbeef\n");
 }
 
 TEST(ReadTextFile, ReadEmptyFile) {
   cobalt::util::Path path(absl::StrCat(kTestFilesDir, kEmptyFile));
   auto read_result = cobalt::util::ReadTextFile(path);
   ASSERT_TRUE(read_result.ok());
-  EXPECT_EQ(read_result.ValueOrDie(), "");
+  EXPECT_EQ(read_result.value(), "");
 }
 
 TEST(ReadTextFile, ReadNonExistentFile) {
@@ -47,7 +47,7 @@ TEST(ReadNonEmptyTextFile, ReadFile) {
   cobalt::util::Path path(absl::StrCat(kTestFilesDir, kDeadbeefFile));
   auto read_result = cobalt::util::ReadNonEmptyTextFile(path);
   ASSERT_TRUE(read_result.ok());
-  EXPECT_EQ(read_result.ValueOrDie(), "deadbeef\n");
+  EXPECT_EQ(read_result.value(), "deadbeef\n");
 }
 
 TEST(ReadNonEmptyTextFile, ReadEmptyFile) {
@@ -66,7 +66,7 @@ TEST(ReadHexFile, ReadHexFile) {
   cobalt::util::Path path(absl::StrCat(kTestFilesDir, kDeadbeefFile));
   auto read_result = cobalt::util::ReadHexFile(path);
   ASSERT_TRUE(read_result.ok());
-  EXPECT_EQ(read_result.ValueOrDie(), kDeadbeef);
+  EXPECT_EQ(read_result.value(), kDeadbeef);
 }
 
 TEST(ReadHexFile, ReadEmptyFile) {

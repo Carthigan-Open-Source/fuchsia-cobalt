@@ -132,7 +132,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
         aggregate_storage_->GetMetricAggregate(kProjectIdentifier.ForMetric(metric_id));
     EXPECT_TRUE(metric_aggregate_or.ok());
 
-    return metric_aggregate_or.ConsumeValueOrDie();
+    return std::move(metric_aggregate_or).value();
   }
 
   std::shared_ptr<const logger::ProjectContext> GetProjectContext() {

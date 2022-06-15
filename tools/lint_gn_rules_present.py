@@ -17,6 +17,11 @@ from tools import get_files
 cobalt_root = os.path.abspath(
     os.path.join(os.path.join(os.path.dirname(__file__), '..')))
 
+# When moving files into or out of src/public it is often done using symbolic
+# links. Since both copies of the file won't be in a build file, add one of them
+# to this list to allow this test to pass.
+ALLOW_ABSENCE = []
+
 def main():
   out_path = os.path.join(cobalt_root, 'out')
   p = subprocess.Popen(

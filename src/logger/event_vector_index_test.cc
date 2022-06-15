@@ -101,11 +101,11 @@ TEST(EventCodeToIndexForDimensionTest, ConsecutiveNoMaxEventCode) {
   uint64_t index = 1u;
   auto status_or_index = EventCodeToIndexForDimension(event_code, dimension);
   ASSERT_TRUE(status_or_index.ok());
-  EXPECT_EQ(status_or_index.ValueOrDie(), index);
+  EXPECT_EQ(status_or_index.value(), index);
 
   auto status_or_event_code = EventCodeFromIndexForDimension(index, dimension);
   ASSERT_TRUE(status_or_event_code.ok());
-  EXPECT_EQ(status_or_event_code.ValueOrDie(), event_code);
+  EXPECT_EQ(status_or_event_code.value(), event_code);
 }
 
 // Test EventCodeToIndexForDimension() when the metric dimension has no
@@ -123,11 +123,11 @@ TEST(EventCodeToIndexForDimensionTest, NotConsecutiveNoMaxEventCode) {
   uint64_t index = 1u;
   auto status_or_index = EventCodeToIndexForDimension(event_code, dimension);
   ASSERT_TRUE(status_or_index.ok());
-  EXPECT_EQ(status_or_index.ValueOrDie(), index);
+  EXPECT_EQ(status_or_index.value(), index);
 
   auto status_or_event_code = EventCodeFromIndexForDimension(index, dimension);
   ASSERT_TRUE(status_or_event_code.ok());
-  EXPECT_EQ(status_or_event_code.ValueOrDie(), event_code);
+  EXPECT_EQ(status_or_event_code.value(), event_code);
 }
 
 // Test EventCodeToIndexForDimension() when the metric dimension has a
@@ -144,11 +144,11 @@ TEST(EventCodeToIndexForDimensionTest, MaxEventCode) {
   uint64_t index = 8u;
   auto status_or_index = EventCodeToIndexForDimension(event_code, dimension);
   ASSERT_TRUE(status_or_index.ok());
-  EXPECT_EQ(status_or_index.ValueOrDie(), index);
+  EXPECT_EQ(status_or_index.value(), index);
 
   auto status_or_event_code = EventCodeFromIndexForDimension(index, dimension);
   ASSERT_TRUE(status_or_event_code.ok());
-  EXPECT_EQ(status_or_event_code.ValueOrDie(), event_code);
+  EXPECT_EQ(status_or_event_code.value(), event_code);
 }
 
 // Test that EventCodeToIndexForDimension() returns an error status when the
@@ -248,13 +248,13 @@ TEST(EventVectorToIndexTest, WorksWithValidEventCodes) {
         auto status_or_index_event_vector = EventVectorToIndex(event_vector, metric_def);
         ASSERT_TRUE(status_or_index_event_vector.ok());
 
-        uint64_t index = status_or_index_event_vector.ValueOrDie();
+        uint64_t index = status_or_index_event_vector.value();
         EXPECT_EQ(index, expected) << EventVectorAsString(event_vector);
 
         auto status_or_event_code_event_vector =
             EventVectorFromIndex(index, metric_def.metric_dimensions());
         ASSERT_TRUE(status_or_event_code_event_vector.ok());
-        EXPECT_EQ(status_or_event_code_event_vector.ValueOrDie(), event_vector);
+        EXPECT_EQ(status_or_event_code_event_vector.value(), event_vector);
         expected++;
       }
     }

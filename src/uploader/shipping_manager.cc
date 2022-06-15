@@ -500,7 +500,7 @@ std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
 
   auto ofs = fs_.NewProtoOutputStream(output_file_path_, /*append=*/true);
   if (ofs.ok()) {
-    auto proto_output_stream = std::move(ofs.ValueOrDie());
+    auto proto_output_stream = std::move(ofs.value());
     if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(envelope,
                                                                     proto_output_stream.get())) {
       VLOG(4) << name() << ": Unable to write Envelope to local file: " << output_file_path_;

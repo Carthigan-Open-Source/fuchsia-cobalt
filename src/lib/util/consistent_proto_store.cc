@@ -93,9 +93,11 @@ Status ConsistentProtoStore::Read(const std::string &primary_filename, MessageLi
   auto override_filename = absl::StrCat(primary_filename, kOverrideSuffix);
 
   {
-    auto istream_or = fs_.NewProtoInputStream(override_filename);
+    lib::statusor::StatusOr<FileSystem::ProtoInputStreamPtr> istream_or =
+        fs_.NewProtoInputStream(override_filename);
     if (istream_or.ok()) {
-      auto istream = istream_or.ConsumeValueOrDie();
+      std::unique_ptr<google::protobuf::io::ZeroCopyInputStream> istream =
+          std::move(istream_or).value();
       if (proto->ParseFromZeroCopyStream(istream.get())) {
         return Status::OkStatus();
       }

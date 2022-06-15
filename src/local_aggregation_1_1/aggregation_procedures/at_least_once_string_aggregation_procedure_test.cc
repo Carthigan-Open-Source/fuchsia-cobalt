@@ -232,7 +232,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport)
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -275,7 +275,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport)
   time_info.day_index++;
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   EXPECT_EQ(observations.size(), 0u);
 }
 
@@ -325,7 +325,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -379,7 +379,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
   // Check that calling observation generation again for the same day generates no observation.
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
   EXPECT_EQ(observations[0].observation, nullptr);
@@ -388,7 +388,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
   time_info.day_index++;
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   EXPECT_EQ(observations.size(), 0u);
 
   // Check that obsolete aggregates get cleaned up the next day.
@@ -449,7 +449,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
         procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-    std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+    std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
     ASSERT_EQ(observations.size(), 1u);
     EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -508,7 +508,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
   EXPECT_EQ(observations.size(), 0u);
 }
 
@@ -607,7 +607,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -659,7 +659,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   time_info.day_index = kDayIndexDay2 + 7;
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   EXPECT_EQ(observations.size(), 0u);
 }
 
@@ -716,7 +716,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
         procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-    std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+    std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
     ASSERT_EQ(observations.size(), 1u);
     EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -768,7 +768,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     // Check that calling observation generation again for the same day generates no observation.
     observations_or = procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-    observations = observations_or.ConsumeValueOrDie();
+    observations = std::move(observations_or).value();
     ASSERT_EQ(observations.size(), 1u);
     EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
     EXPECT_EQ(observations[0].observation, nullptr);
@@ -779,7 +779,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
   EXPECT_EQ(observations.size(), 0u);
 }
 
@@ -909,7 +909,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -946,7 +946,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   // though a string has not been observed due to the string buffer max being reached.
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);

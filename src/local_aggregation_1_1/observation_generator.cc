@@ -124,7 +124,7 @@ Status ObservationGenerator::GenerateObservationsOnce(
         generation_errors.push_back(aggregate_or.status());
         continue;
       }
-      LocalAggregateStorage::MetricAggregateRef aggregate = std::move(aggregate_or.ValueOrDie());
+      LocalAggregateStorage::MetricAggregateRef aggregate = std::move(aggregate_or.value());
       logger::MetricRef metric_ref = project->RefMetric(metric);
 
       for (const ReportDefinition& report : metric->reports()) {

@@ -482,7 +482,7 @@ TEST_F(AggregationProcedureTest, GenerateHourlyObservation) {
                                                         aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -518,7 +518,7 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservation) {
           util::TimeInfo::FromDayIndex(kFinalDayIndex), aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -555,7 +555,7 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectLast) {
           util::TimeInfo::FromDayIndex(kFinalDayIndex), aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, second_system_profile_hash);
@@ -593,7 +593,7 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectFirst) {
           util::TimeInfo::FromDayIndex(kFinalDayIndex), aggregate);
 
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, first_system_profile_hash);

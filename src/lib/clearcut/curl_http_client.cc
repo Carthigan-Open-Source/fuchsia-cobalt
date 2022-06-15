@@ -22,14 +22,14 @@ CurlHTTPClient::CurlHTTPClient() {
 
 StatusOr<HTTPResponse> CurlHTTPClient::PostSync(HTTPRequest request,
                                                 std::chrono::steady_clock::time_point deadline) {
-  auto handle_or = CurlHandle::Init();
+  StatusOr<std::unique_ptr<CurlHandle>> handle_or = CurlHandle::Init();
   if (!handle_or.ok()) {
     return handle_or.status();
   }
-  auto handle = handle_or.ConsumeValueOrDie();
-  auto timeout_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                        deadline - std::chrono::steady_clock::now())
-                        .count();
+  std::unique_ptr<CurlHandle> handle = std::move(handle_or).value();
+  int64_t timeout_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                           deadline - std::chrono::steady_clock::now())
+                           .count();
   handle->SetTimeout(timeout_ms);
   handle->SetHeaders(request.headers);
   return handle->Post(request.url, request.body);

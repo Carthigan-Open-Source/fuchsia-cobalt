@@ -84,7 +84,7 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
       if (!num_buckets.ok()) {
         return num_buckets;
       }
-      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.ValueOrDie()) - 1;
+      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.value()) - 1;
     }
     case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
       lib::statusor::StatusOr<uint32_t> num_buckets =
@@ -102,7 +102,7 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
           return Status(StatusCode::INVALID_ARGUMENT,
                         "invalid metric type with FLEETWIDE_HISTOGRAMS report.");
       }
-      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.ValueOrDie() *
+      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.value() *
               report_def.num_index_points()) -
              1;
     }

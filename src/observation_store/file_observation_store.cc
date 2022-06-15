@@ -199,7 +199,7 @@ bool FileObservationStore::FinalizeActiveFile(
 
   auto filesize = fs_.FileSize(active_file_name_);
   if (filesize.ok()) {
-    if (filesize.ConsumeValueOrDie() == 0) {
+    if (filesize.value() == 0) {
       // File exists, but is empty. Let's just delete it instead of renaming.
       fs_.Delete(active_file_name_);
       return false;
@@ -255,7 +255,7 @@ google::protobuf::io::ZeroCopyOutputStream *FileObservationStore::GetActiveFile(
                              << stream_or.status().error_message();
       return nullptr;
     }
-    f->active_file = stream_or.ConsumeValueOrDie();
+    f->active_file = std::move(stream_or).value();
   }
   return f->active_file.get();
 }
@@ -319,7 +319,7 @@ std::unique_ptr<ObservationStore::EnvelopeHolder> FileObservationStore::TakeNext
     }
   }
 
-  auto oldest_file_name = oldest_file_name_or.ConsumeValueOrDie();
+  auto oldest_file_name = oldest_file_name_or.value();
   fields->files_taken.insert(oldest_file_name);
   return std::make_unique<FileEnvelopeHolder>(fs_, *this, root_directory_, oldest_file_name);
 }
@@ -392,7 +392,7 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
                  << "` failed with error: " << iis_or.status().error_message();
       continue;
     }
-    auto iis = iis_or.ConsumeValueOrDie();
+    auto iis = std::move(iis_or).value();
 
     bool clean_eof;
     while (

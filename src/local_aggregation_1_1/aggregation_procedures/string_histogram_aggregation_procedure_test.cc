@@ -160,7 +160,7 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   // Should only generate for kEndHourId
   ASSERT_EQ(observations.size(), 1u);
@@ -220,7 +220,7 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   // Should only generate for kEndHourId
   ASSERT_EQ(observations.size(), 1u);

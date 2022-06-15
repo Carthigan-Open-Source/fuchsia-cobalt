@@ -165,17 +165,17 @@ TEST_F(LocalAggregationTest, AddEventWorks) {
 
   ASSERT_THAT(fs().ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
                                           kProjectId))
-                  .ConsumeValueOrDie(),
+                  .value(),
               Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
 
-  auto record = logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId)
-                    .ValueOrDie();
+  auto record =
+      logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId).value();
   record->event()->mutable_occurrence_event();
   aggregation->AddEvent(*record, mock_clock_->now());
 
   ASSERT_THAT(fs().ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
                                           kProjectId))
-                  .ConsumeValueOrDie(),
+                  .value(),
               Contains(absl::StrCat(kOccurrenceMetricMetricId)));
 }
 
@@ -186,18 +186,18 @@ TEST_F(LocalAggregationTest, DisableWorks) {
   // Check that the no data is present.
   ASSERT_THAT(fs().ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
                                           kProjectId))
-                  .ConsumeValueOrDie(),
+                  .value(),
               Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
 
-  auto record = logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId)
-                    .ValueOrDie();
+  auto record =
+      logger::EventRecord::MakeEventRecord(GetProjectContext(), kOccurrenceMetricMetricId).value();
   record->event()->mutable_occurrence_event();
   aggregation->AddEvent(*record, mock_clock_->now());
 
   // Check that the data still isn't present.
   ASSERT_THAT(fs().ListFiles(absl::StrCat(local_aggregation_store_path(), "/", kCustomerId, "/",
                                           kProjectId))
-                  .ConsumeValueOrDie(),
+                  .value(),
               Not(Contains(absl::StrCat(kOccurrenceMetricMetricId))));
 }
 
@@ -220,7 +220,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   // 10 minutes later, 4 events occur.
   mock_clock_->increment_by(std::chrono::minutes(10));
   std::unique_ptr<logger::EventRecord> record =
-      logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).ValueOrDie();
+      logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).value();
   record->event()->mutable_occurrence_event()->set_count(1);
   std::chrono::system_clock::time_point now = mock_clock_->now();
   CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index, cobalt::util::TimePointToDayIndex(
@@ -482,7 +482,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   // 10 minutes later, 4 events occur.
   mock_clock_->increment_by(std::chrono::minutes(10));
   std::unique_ptr<logger::EventRecord> record =
-      logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).ValueOrDie();
+      logger::EventRecord::MakeEventRecord(project_context, kOccurrenceMetricMetricId).value();
   record->event()->mutable_occurrence_event()->set_count(1);
   std::chrono::system_clock::time_point now = mock_clock_->now();
   CB_ASSERT_OK_AND_ASSIGN(uint32_t day_index, cobalt::util::TimePointToDayIndex(
@@ -640,7 +640,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   system_time += std::chrono::minutes(10);
   std::unique_ptr<logger::EventRecord> record =
       logger::EventRecord::MakeEventRecord(project_context, kExpeditedOccurrenceMetricMetricId)
-          .ValueOrDie();
+          .value();
   record->event()->mutable_occurrence_event()->set_count(1);
   record->event()->mutable_occurrence_event()->add_event_code(
       ExpeditedOccurrenceMetricMetricDimensionFirstDimension_Code45);
@@ -848,7 +848,7 @@ TEST_F(LocalAggregationTest, StorageQuotasWork) {
 
   auto record =
       logger::EventRecord::MakeEventRecord(GetProjectContext(), kIntegerHistogramMetricMetricId)
-          .ValueOrDie();
+          .value();
   ::cobalt::HistogramBucket* bucket =
       record->event()->mutable_integer_histogram_event()->add_buckets();
   bucket->set_count(100);
@@ -911,7 +911,7 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
     auto record = logger::EventRecord::MakeEventRecord(
                       project_context,
                       report_all_test::with_select_last_set::kOccurrenceMetricReportAllMetricId)
-                      .ValueOrDie();
+                      .value();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
     CB_ASSERT_OK_AND_ASSIGN(day_index, cobalt::util::TimePointToDayIndex(
@@ -934,7 +934,7 @@ TEST_F(LocalAggregationTest, MigrateToReportAll) {
     auto record = logger::EventRecord::MakeEventRecord(
                       project_context,
                       report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId)
-                      .ValueOrDie();
+                      .value();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
     CB_ASSERT_OK_AND_ASSIGN(day_index, cobalt::util::TimePointToDayIndex(
@@ -983,7 +983,7 @@ TEST_F(LocalAggregationTest, MigrateFromReportAll) {
     auto record = logger::EventRecord::MakeEventRecord(
                       project_context,
                       report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId)
-                      .ValueOrDie();
+                      .value();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
     CB_ASSERT_OK_AND_ASSIGN(
@@ -1004,7 +1004,7 @@ TEST_F(LocalAggregationTest, MigrateFromReportAll) {
     auto record = logger::EventRecord::MakeEventRecord(
                       project_context,
                       report_all_test::with_select_last_set::kOccurrenceMetricReportAllMetricId)
-                      .ValueOrDie();
+                      .value();
     record->event()->mutable_occurrence_event()->set_count(1);
     std::chrono::system_clock::time_point now = mock_clock_->now();
     CB_ASSERT_OK_AND_ASSIGN(
@@ -1044,7 +1044,7 @@ TEST_F(LocalAggregationTest, ReportAllWorks) {
   auto record =
       logger::EventRecord::MakeEventRecord(
           project_context, report_all_test::with_report_all_set::kOccurrenceMetricReportAllMetricId)
-          .ValueOrDie();
+          .value();
   record->event()->mutable_occurrence_event()->set_count(1);
   std::chrono::system_clock::time_point now = mock_clock_->now();
   CB_ASSERT_OK_AND_ASSIGN(

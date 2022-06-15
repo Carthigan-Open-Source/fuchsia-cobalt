@@ -72,7 +72,7 @@ lib::statusor::StatusOr<std::string> ReadNonEmptyTextFile(const Path& file_path)
     return read_file_result;
   }
 
-  if (read_file_result.ValueOrDie().empty()) {
+  if (read_file_result.value().empty()) {
     return util::StatusBuilder(StatusCode::FAILED_PRECONDITION, "File was empty")
         .WithContexts(file_path)
         .Build();
@@ -91,7 +91,7 @@ lib::statusor::StatusOr<std::string> ReadHexFile(const Path& file_path) {
     return read_file_result;
   }
 
-  auto hex = absl::StripAsciiWhitespace(read_file_result.ValueOrDie());
+  auto hex = absl::StripAsciiWhitespace(read_file_result.value());
   if (hex.size() % 2 == 1) {
     return util::StatusBuilder(StatusCode::FAILED_PRECONDITION, "Hex file has invalid size")
         .WithContexts(file_path)
@@ -114,7 +114,7 @@ std::string ReadHexFileOrDefault(const Path& file_path, const std::string& defau
     return default_string;
   }
 
-  return read_hex_file_result.ValueOrDie();
+  return read_hex_file_result.value();
 }
 
 std::string ReadHexFileOrDefault(const std::string& file_path, const std::string& default_string) {

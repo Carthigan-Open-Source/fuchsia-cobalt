@@ -113,7 +113,7 @@ TEST_F(PrivacyEncoderTest, MaybeMakePrivateObservationsNoAddedPrivacyReport) {
   auto status_or = GetPrivacyEncoder()->MaybeMakePrivateObservations(std::move(observation),
                                                                      metric_def, report_def);
   ASSERT_TRUE(status_or.ok());
-  auto observations = std::move(status_or.ValueOrDie());
+  auto observations = std::move(status_or.value());
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].get(), expected);
 }
@@ -125,7 +125,7 @@ TEST_F(PrivacyEncoderTest, MaybeMakePrivateObservationsNoAddedPrivacyReportNoAgg
   lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>> status_or =
       GetPrivacyEncoder()->MaybeMakePrivateObservations(nullptr, metric_def, report_def);
   ASSERT_TRUE(status_or.ok());
-  std::vector<std::unique_ptr<Observation>> observations = status_or.ConsumeValueOrDie();
+  std::vector<std::unique_ptr<Observation>> observations = std::move(status_or).value();
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].get(), nullptr);
 }
@@ -251,7 +251,7 @@ TEST_F(PrivacyEncoderTest, UniqueDeviceCount) {
 
   auto status_or_indices = PrepareIndexVectorForUniqueDeviceCount(observation, metric_def);
   ASSERT_TRUE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+  EXPECT_EQ(status_or_indices.value(), expected_indices);
 }
 
 TEST_F(PrivacyEncoderTest, UniqueDeviceCountInvalidObservationType) {
@@ -295,7 +295,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceInteger) {
   lib::statusor::StatusOr<std::vector<uint64_t>> status_or_indices =
       PrepareIndexVectorForPerDeviceIntegerReport(observation, metric_def, report_def);
   ASSERT_TRUE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+  EXPECT_EQ(status_or_indices.value(), expected_indices);
 }
 
 TEST_F(PrivacyEncoderTest, PerDeviceIntegerInvalidObservationType) {
@@ -334,7 +334,7 @@ TEST_F(PrivacyEncoderTest, FleetwideMeans) {
   auto status_or_indices =
       PrepareIndexVectorForFleetwideMeansReport(observation, metric_def, report_def);
   ASSERT_TRUE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+  EXPECT_EQ(status_or_indices.value(), expected_indices);
 }
 
 TEST_F(PrivacyEncoderTest, FleetwideMeansInvalidObservationType) {
@@ -386,7 +386,7 @@ TEST_F(PrivacyEncoderTest, PerDeviceHistograms) {
   auto status_or_indices =
       PrepareIndexVectorForPerDeviceHistogramsReport(observation, metric_def, report_def);
   ASSERT_TRUE(status_or_indices.ok());
-  EXPECT_EQ(status_or_indices.ValueOrDie(), expected_indices);
+  EXPECT_EQ(status_or_indices.value(), expected_indices);
 }
 
 TEST_F(PrivacyEncoderTest, PerDeviceHistogramsInvalidObservationType) {
@@ -452,7 +452,7 @@ TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerMetric) {
   lib::statusor::StatusOr<std::vector<uint64_t>> indices =
       PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def, report_def);
   ASSERT_TRUE(indices.ok());
-  EXPECT_EQ(indices.ValueOrDie(), expected_indices);
+  EXPECT_EQ(indices.value(), expected_indices);
 }
 
 TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerHistogramMetric) {
@@ -506,7 +506,7 @@ TEST_F(PrivacyEncoderTest, FleetwideHistogramsIntegerHistogramMetric) {
   lib::statusor::StatusOr<std::vector<uint64_t>> indices =
       PrepareIndexVectorForFleetwideHistogramsReport(observation, metric_def, report_def);
   ASSERT_TRUE(indices.ok());
-  EXPECT_EQ(indices.ValueOrDie(), expected_indices);
+  EXPECT_EQ(indices.value(), expected_indices);
 }
 
 TEST_F(PrivacyEncoderTest, StringCounts) {
@@ -763,7 +763,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceCount) {
   ASSERT_TRUE(status_or.ok());
 
   uint64_t expected_max_index = max_event_code;
-  EXPECT_EQ(status_or.ValueOrDie(), expected_max_index);
+  EXPECT_EQ(status_or.value(), expected_max_index);
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
@@ -789,7 +789,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceInteger) {
     auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
     ASSERT_TRUE(status_or.ok());
 
-    EXPECT_EQ(expected_max_index, status_or.ValueOrDie());
+    EXPECT_EQ(expected_max_index, status_or.value());
   }
 }
 
@@ -809,7 +809,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideMeans) {
   ASSERT_TRUE(status_or.ok());
 
   uint64_t expected_max_index = (max_event_code + 1) * num_index_points * 2 - 1;
-  EXPECT_EQ(status_or.ValueOrDie(), expected_max_index);
+  EXPECT_EQ(status_or.value(), expected_max_index);
 }
 
 TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceHistogram) {
@@ -848,7 +848,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportPerDeviceHistogram) {
                                   << max_index.status().error_code() << ", "
                                   << max_index.status().error_message();
 
-      EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
+      EXPECT_EQ(expected_max_index, max_index.value());
     }
   }
 }
@@ -888,7 +888,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerMetric) {
                                 << max_index.status().error_code() << ", "
                                 << max_index.status().error_message();
 
-    EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
+    EXPECT_EQ(expected_max_index, max_index.value());
   }
 }
 
@@ -927,7 +927,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportFleetwideHistogramsIntegerHistogramM
                                 << max_index.status().error_code() << ", "
                                 << max_index.status().error_message();
 
-    EXPECT_EQ(expected_max_index, max_index.ValueOrDie());
+    EXPECT_EQ(expected_max_index, max_index.value());
   }
 }
 

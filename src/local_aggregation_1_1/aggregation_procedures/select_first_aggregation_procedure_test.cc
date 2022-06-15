@@ -20,7 +20,7 @@ namespace cobalt::local_aggregation {
 class SelectFirstAggregationProcedureTest : public testing::TestAggregationProcedure {
  protected:
   std::unique_ptr<logger::EventRecord> GetEventRecord(uint32_t metric_id) {
-    return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).ValueOrDie();
+    return logger::EventRecord::MakeEventRecord(GetProjectContext(), metric_id).value();
   }
 
   std::unique_ptr<SelectFirstAggregationProcedure> GetProcedure(uint32_t metric_id,
@@ -138,7 +138,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -157,7 +157,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReport) {
   time_info.day_index++;
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   ASSERT_EQ(observations.size(), 0u);
 }
 
@@ -181,7 +181,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReportExpedit
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -206,7 +206,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReportExpedit
   // Check that calling observation generation again for the same day generates no observation.
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
   EXPECT_EQ(observations[0].observation, nullptr);
@@ -215,7 +215,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation1DayReportExpedit
   time_info.day_index++;
   observations_or = procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  observations = observations_or.ConsumeValueOrDie();
+  observations = std::move(observations_or).value();
   ASSERT_EQ(observations.size(), 0u);
 
   // Check that obsolete aggregates get cleaned up the next day.
@@ -249,7 +249,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
     lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
         procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-    std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+    std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
     ASSERT_EQ(observations.size(), 1u);
     EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -286,7 +286,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReport) {
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
   ASSERT_EQ(observations.size(), 0u);
 }
 
@@ -316,7 +316,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReportExpedi
     lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
         procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-    std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+    std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
 
     ASSERT_EQ(observations.size(), 1u);
     EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
@@ -350,7 +350,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReportExpedi
     // Check that calling observation generation again for the same day generates no observation.
     observations_or = procedure->GenerateObservations(time_info, report_aggregate);
     ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-    observations = observations_or.ConsumeValueOrDie();
+    observations = std::move(observations_or).value();
     ASSERT_EQ(observations.size(), 1u);
     EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
     EXPECT_EQ(observations[0].observation, nullptr);
@@ -361,7 +361,7 @@ TEST_F(SelectFirstAggregationProcedureTest, GenerateObservation7DaysReportExpedi
   lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
       procedure->GenerateObservations(time_info, report_aggregate);
   ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
-  std::vector<ObservationAndSystemProfile> observations = observations_or.ConsumeValueOrDie();
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
   ASSERT_EQ(observations.size(), 0u);
 }
 

@@ -191,7 +191,7 @@ void ImmediateLocalAggregateStorage::InitializePersistentStore() {
         UpdateProjectSizeBy(metric_identifier.project(), 0);
       } else {
         UpdateProjectSizeBy(metric_identifier.project(),
-                            static_cast<int64_t>(fs_.FileSize(metric_file).ValueOrDie()));
+                            static_cast<int64_t>(fs_.FileSize(metric_file).value()));
       }
     }
   }

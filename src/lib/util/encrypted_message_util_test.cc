@@ -112,7 +112,7 @@ TEST_F(EncryptedMessageMakerTest, EncryptObservation) {
                                                 CobaltEncryptionKey::ANALYZER);
   auto encrypted_message_maker_or_status = EncryptedMessageMaker::MakeForObservations(key_bytes);
   EXPECT_TRUE(encrypted_message_maker_or_status.ok());
-  auto maker = std::move(encrypted_message_maker_or_status.ValueOrDie());
+  auto maker = std::move(encrypted_message_maker_or_status.value());
 
   // Build an observation.
   std::string obs_id = "obs_id";
@@ -144,7 +144,7 @@ TEST_F(EncryptedMessageMakerTest, EncryptEnvelope) {
                                                 CobaltEncryptionKey::SHUFFLER);
   auto encrypted_message_maker_or_status = EncryptedMessageMaker::MakeForEnvelopes(key_bytes);
   EXPECT_TRUE(encrypted_message_maker_or_status.ok());
-  auto maker = std::move(encrypted_message_maker_or_status.ValueOrDie());
+  auto maker = std::move(encrypted_message_maker_or_status.value());
 
   // Build an envelope proto.
   uint32_t metric_id = 25;

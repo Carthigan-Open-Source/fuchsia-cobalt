@@ -142,7 +142,7 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   // Create an event and save it.
   auto event_record = EventRecord::MakeEventRecord(
                           project_context, testing::all_report_types::kErrorOccurredMetricId)
-                          .ValueOrDie();
+                          .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
 
@@ -179,7 +179,7 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   // Create an event and save it.
   auto event_record = EventRecord::MakeEventRecord(
                           project_context, testing::all_report_types::kErrorOccurredMetricId)
-                          .ValueOrDie();
+                          .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -212,7 +212,7 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   // Create an event and save it.
   auto event_record = EventRecord::MakeEventRecord(
                           project_context, testing::all_report_types::kErrorOccurredMetricId)
-                          .ValueOrDie();
+                          .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -247,25 +247,25 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   // Create some events and save them. These will be dropped
   auto event_record =
       EventRecord::MakeEventRecord(project_context, testing::all_report_types::kDeviceBootsMetricId)
-          .ValueOrDie();
+          .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(1);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
                                               testing::all_report_types::kErrorOccurredMetricId)
-                     .ValueOrDie();
+                     .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(99);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
                                               testing::all_report_types::kFeaturesActiveMetricId)
-                     .ValueOrDie();
+                     .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(98);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
                                               testing::all_report_types::kErrorOccurredMetricId)
-                     .ValueOrDie();
+                     .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(97);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -276,7 +276,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
     mock_steady_clock_->increment_by(std::chrono::hours(24));
     event_record = EventRecord::MakeEventRecord(project_context,
                                                 testing::all_report_types::kErrorOccurredMetricId)
-                       .ValueOrDie();
+                       .value();
     event_record->event()->mutable_event_occurred_event()->set_event_code(i);
     ASSERT_NE(nullptr, event_record->metric());
     ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -323,7 +323,7 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   // Create an event and try to save it.
   auto event_record = EventRecord::MakeEventRecord(
                           project_context, testing::all_report_types::kErrorOccurredMetricId)
-                          .ValueOrDie();
+                          .value();
   event_record->event()->mutable_event_occurred_event()->set_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
 

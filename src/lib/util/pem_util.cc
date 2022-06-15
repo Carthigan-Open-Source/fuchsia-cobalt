@@ -22,7 +22,7 @@ bool PemUtil::ReadTextFile(const std::string& file_path, std::string* file_conte
     return false;
   }
 
-  *file_contents = result.ValueOrDie();
+  *file_contents = result.value();
   return true;
 }
 

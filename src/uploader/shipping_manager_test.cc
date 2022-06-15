@@ -810,8 +810,8 @@ class LocalShippingManagerTest : public ::testing::Test {
     int observation_count = 0;
     Envelope envelope;
     bool clean_eof = false;
-    while (google::protobuf::util::ParseDelimitedFromZeroCopyStream(
-        &envelope, ifs.ValueOrDie().get(), &clean_eof)) {
+    while (google::protobuf::util::ParseDelimitedFromZeroCopyStream(&envelope, ifs.value().get(),
+                                                                    &clean_eof)) {
       for (const auto& batch : envelope.batch()) {
         observation_count += batch.encrypted_observation_size();
       }

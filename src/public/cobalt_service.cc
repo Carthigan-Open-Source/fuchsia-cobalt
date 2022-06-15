@@ -43,7 +43,7 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *
   if (cfg->target_pipeline->analyzer_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForObservations(
                *cfg->target_pipeline->analyzer_encryption_key())
-        .ConsumeValueOrDie();
+        .value();
   }
 
   return util::EncryptedMessageMaker::MakeUnencrypted();
@@ -53,7 +53,7 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
     TargetPipelineInterface *pipeline) {
   if (pipeline->shuffler_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForEnvelopes(*pipeline->shuffler_encryption_key())
-        .ConsumeValueOrDie();
+        .value();
   }
 
   return util::EncryptedMessageMaker::MakeUnencrypted();

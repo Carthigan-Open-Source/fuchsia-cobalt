@@ -24,7 +24,7 @@ void ReadKey(const std::string& filename, std::string* key_bytes) {
   auto key_bytes_result = cobalt::util::ReadNonEmptyTextFile(path);
   ASSERT_TRUE(key_bytes_result.ok());
 
-  *key_bytes = key_bytes_result.ValueOrDie();
+  *key_bytes = key_bytes_result.value();
 }
 
 // Encrypt some non-empty proto using the supplied EncryptedMessageMaker.
@@ -44,7 +44,7 @@ TEST(KeysTests, TestShufflerCobaltEncryptionDevKey) {
   ASSERT_TRUE(maker_result.ok());
 
   cobalt::EncryptedMessage encrypted_message;
-  EncryptSomething(maker_result.ValueOrDie().get(), &encrypted_message);
+  EncryptSomething(maker_result.value().get(), &encrypted_message);
 
   EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 1u);
@@ -58,7 +58,7 @@ TEST(KeysTests, TestAnalyzerCobaltEncryptionDevKey) {
   ASSERT_TRUE(maker_result.ok());
 
   cobalt::EncryptedMessage encrypted_message;
-  EncryptSomething(maker_result.ValueOrDie().get(), &encrypted_message);
+  EncryptSomething(maker_result.value().get(), &encrypted_message);
 
   EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 2u);
@@ -71,7 +71,7 @@ TEST(KeysTests, TestShufflerCobaltEncryptionProdKey) {
   ASSERT_TRUE(maker_result.ok());
 
   cobalt::EncryptedMessage encrypted_message;
-  EncryptSomething(maker_result.ValueOrDie().get(), &encrypted_message);
+  EncryptSomething(maker_result.value().get(), &encrypted_message);
 
   EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 3u);
@@ -85,7 +85,7 @@ TEST(KeysTests, TestAnalyzerCobaltEncryptionProdKey) {
   ASSERT_TRUE(maker_result.ok());
 
   cobalt::EncryptedMessage encrypted_message;
-  EncryptSomething(maker_result.ValueOrDie().get(), &encrypted_message);
+  EncryptSomething(maker_result.value().get(), &encrypted_message);
 
   EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 4u);

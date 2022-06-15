@@ -43,7 +43,7 @@ Status DecodePrivateIndexAsEventVector(
   lib::statusor::StatusOr<std::vector<uint32_t>> decoded_event_vector =
       logger::EventVectorFromIndex(index, metric_dimensions);
   if (decoded_event_vector.ok()) {
-    *event_vector = decoded_event_vector.ValueOrDie();
+    *event_vector = decoded_event_vector.value();
     return Status::OkStatus();
   }
   return decoded_event_vector.status();

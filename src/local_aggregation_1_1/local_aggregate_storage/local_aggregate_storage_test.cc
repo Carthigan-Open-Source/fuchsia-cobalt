@@ -104,7 +104,7 @@ TEST_F(LocalAggregateStorageTest, MigrateDailyReportAllToSelectLast) {
                                          .ForProject(kProjectId)
                                          .ForMetric(kOccurrenceMetricMetricId));
     ASSERT_TRUE(agg_or.ok());
-    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+    MetricAggregateRef agg = std::move(agg_or).value();
 
     ReportAggregate& report_agg =
         (*agg.aggregate()
@@ -133,9 +133,9 @@ TEST_F(LocalAggregateStorageTest, MigrateDailyReportAllToSelectLast) {
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
-                  .ConsumeValueOrDie(),
-              Contains("1"));
+  ASSERT_THAT(
+      fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId)).value(),
+      Contains("1"));
 
   // Reload the storage, triggering a migration.
   ReplaceRegistry();
@@ -145,7 +145,7 @@ TEST_F(LocalAggregateStorageTest, MigrateDailyReportAllToSelectLast) {
                                        .ForProject(kProjectId)
                                        .ForMetric(kOccurrenceMetricMetricId));
   ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
-  MetricAggregateRef migrated_metric_agg = agg_or.ConsumeValueOrDie();
+  MetricAggregateRef migrated_metric_agg = std::move(agg_or).value();
   const ReportAggregate& report_agg = migrated_metric_agg.aggregate()->by_report_id().at(
       kOccurrenceMetricUniqueDeviceCountsReport7DaysReportId);
   ASSERT_TRUE(report_agg.daily().by_day_index().contains(day_index));
@@ -180,7 +180,7 @@ TEST_F(LocalAggregateStorageTest, MigrateHourlyReportAllToSelectFirst) {
                                          .ForProject(kProjectId)
                                          .ForMetric(kOccurrenceMetricMetricId));
     ASSERT_TRUE(agg_or.ok());
-    MetricAggregateRef agg = agg_or.ConsumeValueOrDie();
+    MetricAggregateRef agg = std::move(agg_or).value();
 
     ReportAggregate& report_agg =
         (*agg.aggregate()->mutable_by_report_id())[kOccurrenceMetricHourlyDeviceHistogramsReportId];
@@ -208,9 +208,9 @@ TEST_F(LocalAggregateStorageTest, MigrateHourlyReportAllToSelectFirst) {
     ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
   }  // Scope ensures the first MetricAggregateRef gets deleted before another one is created.
 
-  ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId))
-                  .ConsumeValueOrDie(),
-              Contains("1"));
+  ASSERT_THAT(
+      fs().ListFiles(absl::StrCat(test_folder(), "/", kCustomerId, "/", kProjectId)).value(),
+      Contains("1"));
 
   // Reload the storage, triggering a migration.
   ReplaceRegistry();
@@ -220,7 +220,7 @@ TEST_F(LocalAggregateStorageTest, MigrateHourlyReportAllToSelectFirst) {
                                        .ForProject(kProjectId)
                                        .ForMetric(kOccurrenceMetricMetricId));
   ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
-  MetricAggregateRef migrated_metric_agg = agg_or.ConsumeValueOrDie();
+  MetricAggregateRef migrated_metric_agg = std::move(agg_or).value();
   const ReportAggregate& report_agg = migrated_metric_agg.aggregate()->by_report_id().at(
       kOccurrenceMetricHourlyDeviceHistogramsReportId);
   ASSERT_TRUE(report_agg.hourly().by_hour_id().contains(hour_id));

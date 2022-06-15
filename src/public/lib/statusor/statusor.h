@@ -146,6 +146,7 @@ class StatusOr : private internal_statusor::StatusOrData<T>,
 
   // Returns this->status().ok()
   [[nodiscard]] bool ok() const { return this->status_.ok(); }
+  operator bool() const { return ok(); }  // NOLINT(google-explicit-constructor)
 
   [[nodiscard]] const T& ValueOr(const T& other) const {
     if (ok()) {
@@ -156,7 +157,7 @@ class StatusOr : private internal_statusor::StatusOrData<T>,
 
   [[nodiscard]] T ConsumeValueOr(T other) {
     if (ok()) {
-      return ConsumeValueOrDie();
+      return std::move(value());
     }
     return other;
   }
@@ -186,12 +187,42 @@ class StatusOr : private internal_statusor::StatusOrData<T>,
   // warnings about possible uses of the statusor object after the move.
   // C++ style guide waiver for ref-qualified overloads granted in cl/143176389
   // See go/ref-qualifiers for more details on such overloads.
-  [[nodiscard]] const T& ValueOrDie() const&;
-  [[nodiscard]] T& ValueOrDie() &;
-  [[nodiscard]] const T&& ValueOrDie() const&&;
-  [[nodiscard]] T&& ValueOrDie() &&;
+  [[nodiscard]] [[deprecated("Use value()")]] const T& ValueOrDie() const&;
+  [[nodiscard]] [[deprecated("Use value()")]] T& ValueOrDie() &;
+  [[nodiscard]] [[deprecated("Use value()")]] const T&& ValueOrDie() const&&;
+  [[nodiscard]] [[deprecated("Use value()")]] T&& ValueOrDie() &&;
+  [[nodiscard]] [[deprecated("Use std::move(value())")]] T ConsumeValueOrDie() {
+    return std::move(ValueOrDie());
+  }
 
-  [[nodiscard]] T ConsumeValueOrDie() { return std::move(ValueOrDie()); }
+  // StatusOr<T>::value()
+  //
+  // absl::StatusOr compatible versions of ValueOrDie and value.
+  [[nodiscard]] const T& value() const&;
+  T& value() &;
+  [[nodiscard]] const T&& value() const&&;
+  T&& value() &&;
+
+  // Returns a reference to the current value.
+  //
+  // REQUIRES: this->ok() == true, otherwise the behavior is undefined.
+  //
+  // Use this->ok() or `operator bool()` to verify that there is a current
+  // value. Alternatively, see value() for a similar API that guarantees
+  // CHECK-failing if there is no current value.
+  [[nodiscard]] const T& operator*() const&;
+  T& operator*() &;
+  [[nodiscard]] const T&& operator*() const&&;
+  T&& operator*() &&;
+
+  // Returns a pointer to the current value.
+  //
+  // REQUIRES: this->ok() == true, otherwise the behavior is undefined.
+  //
+  // Use this->ok() or `operator bool()` to verify that there is a current
+  // value.
+  [[nodiscard]] const T* operator->() const;
+  T* operator->();
 
   // Ignores any errors. This method does nothing except potentially suppress
   // complaints from any tools that are checking that errors are not dropped on
@@ -271,6 +302,30 @@ Status StatusOr<T>::status() && {
 }
 
 template <typename T>
+const T& StatusOr<T>::value() const& {
+  this->EnsureOk();
+  return this->data_;
+}
+
+template <typename T>
+T& StatusOr<T>::value() & {
+  this->EnsureOk();
+  return this->data_;
+}
+
+template <typename T>
+const T&& StatusOr<T>::value() const&& {
+  this->EnsureOk();
+  return std::move(this->data_);
+}
+
+template <typename T>
+T&& StatusOr<T>::value() && {
+  this->EnsureOk();
+  return std::move(this->data_);
+}
+
+template <typename T>
 const T& StatusOr<T>::ValueOrDie() const& {
   this->EnsureOk();
   return this->data_;
@@ -292,6 +347,42 @@ template <typename T>
 T&& StatusOr<T>::ValueOrDie() && {
   this->EnsureOk();
   return std::move(this->data_);
+}
+
+template <typename T>
+const T* StatusOr<T>::operator->() const {
+  this->EnsureOk();
+  return &this->data_;
+}
+
+template <typename T>
+T* StatusOr<T>::operator->() {
+  this->EnsureOk();
+  return &this->data_;
+}
+
+template <typename T>
+const T& StatusOr<T>::operator*() const& {
+  this->EnsureOk();
+  return this->data_;
+}
+
+template <typename T>
+T& StatusOr<T>::operator*() & {
+  this->EnsureOk();
+  return this->data_;
+}
+
+template <typename T>
+const T&& StatusOr<T>::operator*() const&& {
+  this->EnsureOk();
+  return this->data_;
+}
+
+template <typename T>
+T&& StatusOr<T>::operator*() && {
+  this->EnsureOk();
+  return this->data_;
 }
 
 template <typename T>

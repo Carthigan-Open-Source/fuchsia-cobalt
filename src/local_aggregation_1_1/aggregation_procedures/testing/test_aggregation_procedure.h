@@ -55,7 +55,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
     auto agg_or = AggregationProcedure::Get(metric, report);
     EXPECT_TRUE(agg_or.ok());
-    return std::move(agg_or.ValueOrDie());
+    return std::move(agg_or).value();
   }
 
   std::unique_ptr<logger::EventRecord> MakeEventRecord(util::TimeInfo time_info) {
@@ -63,7 +63,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
                       global_project_context_factory_->NewProjectContext(
                           lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId)),
                       current_metric_id_)
-                      .ValueOrDie();
+                      .value();
 
     record->event()->set_day_index(time_info.day_index);
     record->event()->set_hour_id(time_info.hour_id);
