@@ -102,70 +102,93 @@ func TestHasIntBuckets(t *testing.T) {
 
 // Tests int_buckets validation.
 func TestValidateIntBuckets(t *testing.T) {
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS)
+
 	// Test that an IntBuckets without a linear or exponential bucket defined returns an error.
 	bucket := config.IntegerBuckets{}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("Uninitialized int_buckets should return an error.")
 	}
 
 	// Test that an empty Linear bucket config returns an error.
 	bucket.Buckets = &config.IntegerBuckets_Linear{}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("int_buckets with an empty linear_bucket should return an error.")
 	}
 
 	// Test that a Linear bucket config with invalid num_buckets returns an error.
 	linear := &config.LinearIntegerBuckets{Floor: 0, NumBuckets: 0, StepSize: 10}
 	bucket.Buckets = &config.IntegerBuckets_Linear{Linear: linear}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("A linear_bucket with 0 num_buckets should return an error.")
 	}
 
 	// Test that a Linear bucket config with invalid step_size returns an error.
 	linear = &config.LinearIntegerBuckets{Floor: 0, NumBuckets: 10, StepSize: 0}
 	bucket.Buckets = &config.IntegerBuckets_Linear{Linear: linear}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("A linear_bucket with 0 step_size should return an error.")
 	}
 
 	// Test that a valid Linear bucket config passes.
 	linear = &config.LinearIntegerBuckets{Floor: 0, NumBuckets: 20, StepSize: 10}
 	bucket.Buckets = &config.IntegerBuckets_Linear{Linear: linear}
-	if err := validateIntBuckets(bucket); err != nil {
+	if err := validateIntBuckets(bucket, r); err != nil {
 		t.Errorf("Rejected a valid linear int_config: %v", err)
 	}
 
 	// Test that an empty Exponential bucket config returns an error.
 	bucket.Buckets = &config.IntegerBuckets_Exponential{}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("int_buckets with an empty exponential_bucket should return an error.")
 	}
 
 	// Test that an Exponential bucket config with invalid num_buckets returns an error.
 	exponential := &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 0, InitialStep: 10, StepMultiplier: 2}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("An exponential_bucket with 0 num_buckets should return an error.")
 	}
 
 	// Test that an Exponential bucket config with invalid initial_step returns an error.
 	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 10, InitialStep: 0, StepMultiplier: 2}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("An exponential_bucket with 0 initial_step should return an error.")
 	}
 
 	// Test that an Exponential bucket config with invalid step_multiplier returns an error.
 	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 20, InitialStep: 2, StepMultiplier: 0}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
-	if err := validateIntBuckets(bucket); err == nil {
+	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("An exponential_bucket with 0 step_multipier should return an error.")
 	}
 
 	// Test that a valid Exponential bucket config passes.
 	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 30, InitialStep: 2, StepMultiplier: 2}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
-	if err := validateIntBuckets(bucket); err != nil {
+	if err := validateIntBuckets(bucket, r); err != nil {
 		t.Errorf("Rejected a valid exponential int_config: %v", err)
+	}
+
+	// Test that sparse_output can be set on reports with no additional privacy.
+	linear = &config.LinearIntegerBuckets{Floor: 0, NumBuckets: 20, StepSize: 10}
+	bucket.Buckets = &config.IntegerBuckets_Linear{Linear: linear}
+	bucket.SparseOutput = true
+	if err := validateIntBuckets(bucket, r); err != nil {
+		t.Errorf("Rejected a valid sparse_output setting on a report with no privacy setting: %v", err)
+	}
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	if err := validateIntBuckets(bucket, r); err != nil {
+		t.Errorf("Rejected a valid sparse_output setting on a report with no added privacy: %v", err)
+	}
+	// Test that sparse_output can NOT be set on reports WITH additional privacy.
+	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	if err := validateIntBuckets(bucket, r); err == nil {
+		t.Errorf("An int_bucket with sparse_output on a report with low privacy should return an error.")
+	}
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	if err := validateIntBuckets(bucket, r); err == nil {
+		t.Errorf("An int_bucket with sparse_output on a report with high privacy should return an error.")
 	}
 }

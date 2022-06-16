@@ -55,16 +55,16 @@ func validateIntBucketsForReport(m config.MetricDefinition, r config.ReportDefin
 
 	if r.IntBuckets != nil {
 		// If it exists, the report bucket config takes priority.
-		return validateIntBuckets(*r.IntBuckets)
+		return validateIntBuckets(*r.IntBuckets, r)
 	} else if m.IntBuckets != nil {
-		return validateIntBuckets(*m.IntBuckets)
+		return validateIntBuckets(*m.IntBuckets, r)
 	}
 
 	return nil
 }
 
 // Validate the fields in an int_buckets.
-func validateIntBuckets(bucket config.IntegerBuckets) error {
+func validateIntBuckets(bucket config.IntegerBuckets, r config.ReportDefinition) error {
 	if bucket_value := bucket.GetLinear(); bucket_value != nil {
 		if bucket_value.NumBuckets < 1 {
 			return fmt.Errorf("Linear bucket must set a num_buckets greater than or equal to 1.")
@@ -84,6 +84,10 @@ func validateIntBuckets(bucket config.IntegerBuckets) error {
 		}
 	} else {
 		return fmt.Errorf("int_config must define either a linear or exponential bucket definition.")
+	}
+
+	if bucket.SparseOutput && r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN && r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
+		return fmt.Errorf("int_config can not have sparse_output set if additional privacy is enabled on the report.")
 	}
 
 	return nil

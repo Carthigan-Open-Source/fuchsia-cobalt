@@ -1101,6 +1101,12 @@ message IntegerBuckets {
     ExponentialIntegerBuckets exponential = 1;
     LinearIntegerBuckets linear = 2;
   }
+
+  // If set to true, empty buckets will not be added to the report data such
+  // that all histograms contain a row for every bucket. Buckets with a zero
+  // count may still occur if data is logged that contains a zero count. This
+  // field can not be set on reports with added privacy.
+  bool sparse_output = 3;
 }
 
 message StringSketchParameters {
