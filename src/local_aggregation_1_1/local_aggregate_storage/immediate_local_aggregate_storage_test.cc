@@ -183,7 +183,10 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldMetrics) {
   StatusOr<MetricAggregateRef> agg_or =
       storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
-  agg_or.value().Save();
+  {
+    MetricAggregateRef metric_agg = std::move(agg_or).value();
+    metric_agg.Save();
+  }
 
   ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).value(), Contains("1"));
 
@@ -200,7 +203,10 @@ TEST_F(ImmediateLocalAggregateStorageTest, CleansUpOldProjects) {
   StatusOr<MetricAggregateRef> agg_or =
       storage_->GetMetricAggregate(lib::CustomerIdentifier(123).ForProject(100).ForMetric(1));
   ASSERT_TRUE(agg_or.ok());
-  agg_or.value().Save();
+  {
+    MetricAggregateRef metric_agg = std::move(agg_or).value();
+    metric_agg.Save();
+  }
 
   ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123")).value(), Contains("100"));
   ASSERT_THAT(fs().ListFiles(absl::StrCat(test_folder(), "/123/100")).value(), Contains("1"));
