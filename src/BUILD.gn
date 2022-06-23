@@ -26,10 +26,7 @@ source_set("logging") {
   sources = [ "logging.h" ]
 
   if (is_fuchsia_tree) {
-    public_deps = [
-      "//sdk/lib/syslog/cpp",
-      "//sdk/lib/syslog/cpp:backend_legacy",
-    ]
+    public_deps = [ "//sdk/lib/syslog/cpp" ]
   } else {
     public_deps = [ "//third_party/glog" ]
   }

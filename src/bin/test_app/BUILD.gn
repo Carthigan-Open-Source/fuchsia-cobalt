@@ -13,10 +13,6 @@ executable("test_app") {
     ":lib",
     "$cobalt_root/src/pb",
   ]
-
-  if (is_fuchsia_tree) {
-    deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
-  }
 }
 
 source_set("lib") {

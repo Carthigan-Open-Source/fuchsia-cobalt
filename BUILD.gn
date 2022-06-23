@@ -26,7 +26,6 @@ config("cobalt_config") {
   if (is_fuchsia_tree) {
     include_dirs += [
       "//sdk/lib/syslog/cpp",
-      "//sdk/lib/syslog/cpp:backend_legacy",
       "//zircon/system/ulib/syslog/include",
     ]
   }
@@ -51,10 +50,7 @@ test("cobalt_core_unittests") {
   ]
 
   if (is_fuchsia_tree) {
-    deps += [
-      "//sdk/lib/syslog/cpp:backend_legacy",
-      "//src/lib/fxl/test:gtest_main",
-    ]
+    deps += [ "//src/lib/fxl/test:gtest_main" ]
   } else {
     deps += [ "//third_party/googletest:gtest_main" ]
   }

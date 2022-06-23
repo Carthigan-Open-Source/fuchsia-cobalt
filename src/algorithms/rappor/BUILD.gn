@@ -97,10 +97,7 @@ test("rappor_tests") {
     "//third_party/googletest:gtest",
   ]
   if (is_fuchsia_tree) {
-    deps += [
-      "//sdk/lib/syslog/cpp:backend_legacy",
-      "//src/lib/fxl/test:gtest_main",
-    ]
+    deps += [ "//src/lib/fxl/test:gtest_main" ]
   } else {
     deps += [ "//third_party/googletest:gtest_main" ]
   }

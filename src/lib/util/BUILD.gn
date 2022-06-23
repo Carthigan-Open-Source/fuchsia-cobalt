@@ -146,10 +146,6 @@ test("file_util_test") {
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/googletest:gtest",
   ]
-
-  if (is_fuchsia_tree) {
-    deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
-  }
 }
 
 copy("file_util_test_files") {

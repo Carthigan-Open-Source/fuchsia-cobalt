@@ -38,10 +38,6 @@ test("keys_tests") {
     "//build/config:no_exceptions",
     "//build/config:no_rtti",
   ]
-
-  if (is_fuchsia_tree) {
-    deps += [ "//sdk/lib/syslog/cpp:backend_legacy" ]
-  }
 }
 
 group("tests") {
