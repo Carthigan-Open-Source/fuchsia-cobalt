@@ -80,6 +80,18 @@ message SystemProfile {
   // "0.20200114.1.1".
   string system_version = 8;
 
+  // This is a string representing the version of the app sending information.
+  // The use and format is application-specific. The main anticipated use of
+  // this field is for experiments and debugging. I.e. to figure out if an
+  // issue is version-specific or not.
+  //
+  // The value '<unset>' means the system did not notify Cobalt of the current
+  // app_version.
+  //
+  // The value '<unknown>' means the system explicitly notified Cobalt it did
+  // not know the app_version.
+  string app_version = 14;
+
   // This is a string representation of the current channel. It is an arbitrary
   // string that depends on the system. For example on Fuchsia some possible
   // values are "qa-daily" and "fishfood".
@@ -89,7 +101,6 @@ message SystemProfile {
   //
   // The value '<unknown>' means the system explicitly notified Cobalt it did
   // not know the channel.
-
   string channel = 9;
 
   // This is a string representation of the current realm. Realm is a software-
