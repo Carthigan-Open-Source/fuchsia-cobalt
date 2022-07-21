@@ -7,10 +7,8 @@
 #include <memory>
 #include <string>
 
-#include "google/protobuf/repeated_field.h"
 #include "src/logger/event_loggers.h"
 #include "src/logger/event_record.h"
-#include "src/logging.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
@@ -102,7 +100,8 @@ Status Logger::LogEvent(uint32_t metric_id, uint32_t event_code) {
       case MetricDefinition::OCCURRENCE: {
         replacement_status =
             LogOccurrence(replacement_event_record->metric()->id(), 1, {event_code});
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
@@ -143,7 +142,8 @@ Status Logger::LogEventCount(
       case MetricDefinition::OCCURRENCE: {
         replacement_status =
             LogOccurrence(replacement_event_record->metric()->id(), count, event_codes);
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
@@ -153,7 +153,8 @@ Status Logger::LogEventCount(
         for (int i = 0; i < count; i++) {
           replacement_status =
               LogString(replacement_event_record->metric()->id(), component, event_codes);
-          if (!replacement_status.ok()) {
+          if (!replacement_status.ok() &&
+              replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
             LOG(WARNING) << "Failed to log replacement metric "
                          << replacement_event_record->FullMetricName() << " for metric "
                          << event_record->FullMetricName() << ": " << replacement_status;
@@ -164,7 +165,8 @@ Status Logger::LogEventCount(
       case MetricDefinition::INTEGER: {
         replacement_status =
             LogInteger(replacement_event_record->metric()->id(), count, event_codes);
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
@@ -231,7 +233,8 @@ Status Logger::LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& e
         }
         replacement_status =
             LogInteger(replacement_event_record->metric()->id(), converted_value, event_codes);
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
@@ -272,7 +275,8 @@ Status Logger::LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& eve
             replacement_event_record->metric()->id(),
             static_cast<int64_t>(std::round(fps * 1000.0)),  // NOLINT readability-magic-numbers
             event_codes);
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
@@ -313,7 +317,8 @@ Status Logger::LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& e
       case MetricDefinition::INTEGER: {
         replacement_status =
             LogInteger(replacement_event_record->metric()->id(), bytes, event_codes);
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
@@ -356,7 +361,8 @@ Status Logger::LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& 
         histogram_copy->CopyFrom(*histogram.get());
         replacement_status = LogIntegerHistogram(replacement_event_record->metric()->id(),
                                                  std::move(histogram_copy), event_codes);
-        if (!replacement_status.ok()) {
+        if (!replacement_status.ok() &&
+            replacement_status.error_code() != StatusCode::RESOURCE_EXHAUSTED) {
           LOG(WARNING) << "Failed to log replacement metric "
                        << replacement_event_record->FullMetricName() << " for metric "
                        << event_record->FullMetricName() << ": " << replacement_status;
