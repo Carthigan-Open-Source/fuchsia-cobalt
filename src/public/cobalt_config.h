@@ -186,8 +186,8 @@ struct CobaltConfig {
   // Cobalt.
   std::unique_ptr<util::FileSystem> file_system;
 
-  // |use_memory_observation_store|: If true, the ObservaitonStore used will be memory backed intead
-  // of file backed.
+  // |use_memory_observation_store|: If true, the ObservationStore used will be memory backed
+  // instead of file backed.
   bool use_memory_observation_store = false;
 
   // These three values are provided to the ObservationStore.
@@ -195,14 +195,14 @@ struct CobaltConfig {
   // |max_bytes_per_event|: Attempting to log an event that is larger than this value will result in
   // an error code kObservationTooBig. (See observation_store.h)
   //
-  // |max_bytes_per_envelope|: When pooling together Observaitons into an Envelope, the
+  // |max_bytes_per_envelope|: When pooling together Observations into an Envelope, the
   // ObservationStore will try not to form envelopes larger than this size. This value is used to
   // avoid sending messages over HTTP that are too large. (see observation_store.h)
   //
   // |max_bytes_total|: This is the maximum size of the Observations in the ObservationStore. If the
   // size of the accumulated Observation data reaches this value, then ObservationStore will not
   // accept any more Observations, resulting in an error code of kStoreFull. (See
-  // observaiton_store.h)
+  // observation_store.h)
   //
   // REQUIRED:
   // 0 <= max_bytes_per_event <= max_bytes_per_envelope <= max_bytes_total

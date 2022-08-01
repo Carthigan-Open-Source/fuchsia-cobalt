@@ -94,6 +94,7 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
   report.add_experiment_id(2);
   report.add_system_profile_field(SystemProfileField::BOARD_NAME);
   report.add_system_profile_field(SystemProfileField::PRODUCT_NAME);
+  report.add_system_profile_field(SystemProfileField::APP_VERSION);
   report.add_system_profile_field(SystemProfileField::CHANNEL);
   report.add_system_profile_field(SystemProfileField::EXPERIMENT_IDS);
   report.add_system_profile_field(SystemProfileField::EXPERIMENT_TOKENS);
@@ -109,6 +110,8 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
   EXPECT_EQ(metadata->system_profile().board_name(), system_data_->system_profile().board_name());
   EXPECT_EQ(metadata->system_profile().product_name(),
             system_data_->system_profile().product_name());
+  EXPECT_EQ(metadata->system_profile().app_version(),
+            system_data_->system_profile().app_version());
   EXPECT_EQ(metadata->system_profile().channel(), system_data_->channel());
 
   // Only the one experiment ID listed in the report should be included.

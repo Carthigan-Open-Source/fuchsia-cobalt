@@ -104,6 +104,7 @@ SystemData::SystemData(const std::string& product_name, const std::string& board
   system_profile_.set_board_name(board_name_suggestion);
   system_profile_.set_system_version(version);
   system_profile_.set_build_type(build_type);
+  system_profile_.set_app_version("<unset>");
   system_profile_.set_realm("<unset>");
   system_profile_.set_channel("<unset>");
 
@@ -116,6 +117,11 @@ SystemData::SystemData(const std::string& product_name, const std::string& board
   }
 
   PopulateSystemProfile();
+}
+
+void SystemData::SetAppVersion(const std::string& app_version) {
+  system_profile_.set_app_version(app_version);
+  NotifyChange();
 }
 
 void SystemData::SetChannel(const std::string& channel) {

@@ -125,6 +125,8 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     EXPECT_EQ(metadata->day_index(), day_index) << " for observation: " << observation_num;
     EXPECT_EQ(metadata->system_profile().system_version(), system_version)
         << " for observation: " << observation_num;
+    EXPECT_EQ(metadata->system_profile().app_version(), "")
+        << " for observation: " << observation_num;
     EXPECT_EQ(metadata->system_profile().product_name(), "")
         << " for observation: " << observation_num;
     observation_store::StoredObservation* stored_observation =

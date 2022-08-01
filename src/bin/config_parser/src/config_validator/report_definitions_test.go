@@ -6,6 +6,7 @@ package config_validator
 
 import (
 	"config"
+	"math"
 	"testing"
 )
 
@@ -79,6 +80,59 @@ func TestDifferentReportId(t *testing.T) {
 
 	if err := validateReportDefinition(m, r); err != nil {
 		t.Error("Reject report with different report id.")
+	}
+}
+
+func TestValidateReportHasNoAppVersionField(t *testing.T) {
+	r := makeValidReport()
+
+	r.SystemProfileField = []config.SystemProfileField{
+		config.SystemProfileField_CHANNEL, config.SystemProfileField_APP_VERSION,
+		config.SystemProfileField_REALM}
+	if err := validateReportHasNoAppVersionField(r); err == nil {
+		t.Error("Did not detect app_version field.")
+	}
+
+	r.SystemProfileField = []config.SystemProfileField{
+		config.SystemProfileField_CHANNEL, config.SystemProfileField_REALM}
+	if err := validateReportHasNoAppVersionField(r); err != nil {
+		t.Error("Detected app_version field - although there was none.")
+	}
+}
+
+func TestNoAppVersionFieldOnFuchsiaErrorCase(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	r := makeValidReport()
+
+	m.CustomerId = math.MaxInt32
+	r.SystemProfileField = []config.SystemProfileField{
+		config.SystemProfileField_APP_VERSION}
+	if err := validateReportDefinitionForMetric(m, r); err == nil {
+		t.Error("Accepted report with set app_version field on Fuchsia.")
+	}
+}
+
+func TestNoAppVersionFieldOnFuchsiaNoFuchsiaCase(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	r := makeValidReport()
+
+	m.CustomerId = 3
+	r.SystemProfileField = []config.SystemProfileField{
+		config.SystemProfileField_APP_VERSION}
+	if err := validateReportDefinitionForMetric(m, r); err != nil {
+		t.Error("Didn't accept app_version field, although it wasn't Fuchsia.")
+	}
+}
+
+func TestNoAppVersionFieldOnFuchsiaNoAppVersionField(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	r := makeValidReport()
+
+	m.CustomerId = 1
+	r.SystemProfileField = []config.SystemProfileField{
+		config.SystemProfileField_CHANNEL}
+	if err := validateReportDefinitionForMetric(m, r); err != nil {
+		t.Error("Did not accept ordinary report.")
 	}
 }
 

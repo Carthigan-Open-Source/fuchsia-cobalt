@@ -14,7 +14,7 @@ metric_definitions:
       report_name: ErrorCountsByType
       id: 1
       report_type: SIMPLE_OCCURRENCE_COUNT
-      system_profile_field: [BOARD_NAME, PRODUCT_NAME, CHANNEL, REALM]
+      system_profile_field: [BOARD_NAME, PRODUCT_NAME, CHANNEL, REALM, APP_VERSION]
 
 - id: 2
   metric_name: ReadCacheHits

@@ -231,6 +231,9 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
       case SystemProfileField::SYSTEM_VERSION:
         profile_out->set_system_version(profile_in.system_version());
         break;
+      case SystemProfileField::APP_VERSION:
+        profile_out->set_app_version(profile_in.app_version());
+        break;
       case SystemProfileField::CHANNEL:
         profile_out->set_channel(profile_in.channel());
         break;

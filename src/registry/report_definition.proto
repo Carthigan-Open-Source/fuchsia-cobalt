@@ -1006,6 +1006,7 @@ enum SystemProfileField {
   BOARD_NAME = 2;
   PRODUCT_NAME = 3;
   SYSTEM_VERSION = 4;
+  APP_VERSION = 10;
   CHANNEL = 5;
   REALM = 6;
   BUILD_TYPE = 7;

@@ -80,13 +80,15 @@ EventValuesPtr NewCustomEvent(std::vector<std::string> dimension_names,
 
 void CheckSystemProfile(const Encoder::Result& result, SystemProfile::OS expected_os,
                         SystemProfile::ARCH expected_arch, const std::string& expected_board_name,
-                        const std::string& expected_product, const std::string& expected_channel,
-                        const std::string& expected_realm) {
+                        const std::string& expected_product,
+                        const std::string& expected_app_version,
+                        const std::string& expected_channel, const std::string& expected_realm) {
   EXPECT_TRUE(result.metadata->has_system_profile());
   EXPECT_EQ(expected_os, result.metadata->system_profile().os());
   EXPECT_EQ(expected_arch, result.metadata->system_profile().arch());
   EXPECT_EQ(expected_board_name, result.metadata->system_profile().board_name());
   EXPECT_EQ(expected_product, result.metadata->system_profile().product_name());
+  EXPECT_EQ(expected_app_version, result.metadata->system_profile().app_version());
   EXPECT_EQ(expected_channel, result.metadata->system_profile().channel());
   EXPECT_EQ(expected_realm, result.metadata->system_profile().realm());
 }
@@ -199,7 +201,8 @@ TEST_F(EncoderTest, EncodeBasicRapporObservation) {
     CheckResult(result, kExpectedMetricId, registry::kErrorOccurredErrorCountsByTypeReportId,
                 day_index);
     CheckSystemProfile(result, SystemProfile::UNKNOWN_OS, SystemProfile::UNKNOWN_ARCH,
-                       "Testing Board", "Testing Product", "Testing Channel", "Testing Realm");
+                       "Testing Board", "Testing Product", "Testing App Version", "Testing Channel",
+                       "Testing Realm");
     ASSERT_TRUE(result.observation->has_basic_rappor());
     EXPECT_FALSE(result.observation->basic_rappor().data().empty());
   }
@@ -221,7 +224,8 @@ TEST_F(EncoderTest, EncodeIntegerEventObservation) {
   CheckResult(result, kExpectedMetricId, registry::kReadCacheHitsReadCacheHitCountsReportId,
               kDayIndex);
   // In the SystemProfile only the OS should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::UNKNOWN_ARCH, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::UNKNOWN_ARCH, "", "", "", "",
+                     "");
   ASSERT_TRUE(result.observation->has_numeric_event());
   const IntegerEventObservation& obs = result.observation->numeric_event();
   EXPECT_EQ(kEventCode, obs.event_code());
@@ -247,7 +251,8 @@ TEST_F(EncoderTest, MultipleEventCodes) {
   CheckResult(result, kExpectedMetricId, registry::kMultiEventCodeTestMultiEventCodeCountsReportId,
               kDayIndex);
   // In the SystemProfile only the OS should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::UNKNOWN_ARCH, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::UNKNOWN_ARCH, "", "", "", "",
+                     "");
   ASSERT_TRUE(result.observation->has_numeric_event());
   const IntegerEventObservation& obs = result.observation->numeric_event();
   auto codes = config::UnpackEventCodes(obs.event_code());
@@ -276,7 +281,7 @@ TEST_F(EncoderTest, EncodeHistogramObservation) {
   CheckResult(result, kExpectedMetricId,
               registry::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
   ASSERT_TRUE(result.observation->has_histogram());
   const HistogramObservation& obs = result.observation->histogram();
   EXPECT_EQ(kEventCode, obs.event_code());
@@ -307,7 +312,7 @@ TEST_F(EncoderTest, EncodeCustomObservation) {
   CheckResult(result, kExpectedMetricId,
               registry::kModuleInstallsModuleInstallsDetailedDataReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
   ASSERT_TRUE(result.observation->has_custom());
   const CustomObservation& obs = result.observation->custom();
   for (auto i = 0u; i < values.size(); i++) {
@@ -331,7 +336,7 @@ TEST_F(EncoderTest, EncodeSerializedCustomObservation) {
   CheckResult(result, kExpectedMetricId,
               registry::kModuleInstallsModuleInstallsDetailedDataReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
   ASSERT_TRUE(result.observation->has_custom());
   const CustomObservation& obs = result.observation->custom();
   EXPECT_EQ(serialized_proto, obs.serialized_proto());
@@ -352,7 +357,8 @@ TEST_F(EncoderTest, EncodeUniqueActivesObservation) {
   CheckResult(result_active, kExpectedMetricId,
               registry::kDeviceBootsDeviceBootsUniqueDevicesReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result_active, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result_active, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "",
+                     "");
   ASSERT_TRUE(result_active.observation->has_unique_actives());
   auto active_obs = result_active.observation->unique_actives();
   ASSERT_EQ(OnDeviceAggregationWindow::kDays, active_obs.aggregation_window().units_case());
@@ -368,7 +374,7 @@ TEST_F(EncoderTest, EncodeUniqueActivesObservation) {
   CheckResult(result_inactive, kExpectedMetricId,
               registry::kDeviceBootsDeviceBootsUniqueDevicesReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result_inactive, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "",
+  CheckSystemProfile(result_inactive, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "",
                      "");
   ASSERT_TRUE(result_inactive.observation->has_unique_actives());
   auto inactive_obs = result_inactive.observation->unique_actives();
@@ -397,7 +403,7 @@ TEST_F(EncoderTest, EncodePerDeviceNumericObservation) {
   CheckResult(result, kExpectedMetricId,
               registry::kConnectionFailuresConnectionFailuresPerDeviceCountReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
   ASSERT_TRUE(result.observation->has_per_device_numeric());
   const auto& per_device_numeric_obs = result.observation->per_device_numeric();
   ASSERT_EQ(OnDeviceAggregationWindow::kDays,
@@ -429,7 +435,7 @@ TEST_F(EncoderTest, EncodePerDeviceNumericHistogramObservation) {
   CheckResult(result, kExpectedMetricId,
               registry::kConnectionFailuresConnectionFailuresPerDeviceHistogramReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
   ASSERT_TRUE(result.observation->has_per_device_histogram());
   auto per_device_histogram_obs = result.observation->per_device_histogram();
   ASSERT_EQ(OnDeviceAggregationWindow::kDays,
@@ -455,7 +461,7 @@ TEST_F(EncoderTest, EncodeReportParticipationObservation) {
   CheckResult(result, kExpectedMetricId,
               registry::kConnectionFailuresConnectionFailuresPerDeviceCountReportId, kDayIndex);
   // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "");
+  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
   ASSERT_TRUE(result.observation->has_report_participation());
 }
 
