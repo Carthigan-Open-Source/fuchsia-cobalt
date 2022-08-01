@@ -90,11 +90,16 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
 }  // namespace
 
 lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(CobaltConfig cfg) {
-  if (!cfg.global_registry) {
-    return Status(StatusCode::INVALID_ARGUMENT, "CobaltService requires a global registry");
+  lib::statusor::StatusOr<util::NotNullUniquePtr<CobaltRegistry>> global_registry =
+      util::WrapNotNullUniquePtr(std::move(cfg.global_registry));
+  if (!global_registry.ok()) {
+    return util::StatusBuilder(global_registry.status())
+        .SetCode(StatusCode::INVALID_ARGUMENT)
+        .AppendMsg(": CobaltService requires a non-null global_registry")
+        .Build();
   }
 
-  logger::ProjectContextFactory global_project_context_factory(std::move(cfg.global_registry));
+  logger::ProjectContextFactory global_project_context_factory(std::move(global_registry.value()));
   return std::unique_ptr<CobaltService>(
       new CobaltService(std::move(cfg), std::move(global_project_context_factory)));
 }

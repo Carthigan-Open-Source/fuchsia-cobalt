@@ -120,7 +120,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
   }
 
   void SetRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
-    project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(std::move(registry)).value());
     aggregate_storage_ = LocalAggregateStorage::New(
         LocalAggregateStorage::StorageStrategy::Immediate, local_aggregation_store_path(), fs(),
         *project_context_factory_, *metadata_builder_, 0);

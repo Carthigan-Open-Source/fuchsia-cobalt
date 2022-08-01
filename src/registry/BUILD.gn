@@ -69,6 +69,7 @@ source_set("project_configs") {
   deps = [ "$cobalt_root/src/public/lib:registry_identifiers" ]
   public_deps = [
     "$cobalt_root/src:logging",
+    "$cobalt_root/src/lib/util:not_null",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "//third_party/abseil-cpp/absl/strings",
   ]

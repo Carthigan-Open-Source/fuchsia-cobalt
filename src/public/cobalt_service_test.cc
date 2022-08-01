@@ -4,6 +4,7 @@
 
 #include "src/public/cobalt_service.h"
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include "src/lib/util/posix_file_system.h"
@@ -70,8 +71,11 @@ class CobaltServicePeer {
 TEST(CobaltService, FailsConstructionWithNoGlobalRegistry) {
   CobaltConfig cfg = MinConfigForTesting();
   cfg.global_registry = nullptr;
-  ASSERT_EQ(CobaltService::Create(std::move(cfg)).status().error_code(),
-            StatusCode::INVALID_ARGUMENT);
+  lib::statusor::StatusOr<std::unique_ptr<CobaltService>> service =
+      CobaltService::Create(std::move(cfg));
+  ASSERT_EQ(service.status().error_code(), StatusCode::INVALID_ARGUMENT);
+  ASSERT_THAT(service.status().error_message(),
+              testing::HasSubstr("CobaltService requires a non-null global_registry"));
 }
 
 TEST(CobaltService, DoesNotCreateInternalLoggerWithEmptyGlobalRegistry) {

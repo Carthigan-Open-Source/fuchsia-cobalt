@@ -11,6 +11,7 @@
 #include <tuple>
 #include <utility>
 
+#include "src/lib/util/not_null.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
@@ -55,8 +56,11 @@ class ProjectConfigs {
   static std::unique_ptr<ProjectConfigs> CreateFromCobaltRegistryProto(
       std::unique_ptr<CobaltRegistry> cobalt_registry);
 
+  static std::unique_ptr<ProjectConfigs> CreateFromNotNullCobaltRegistryProto(
+      util::NotNullUniquePtr<CobaltRegistry> cobalt_registry);
+
   // Constructs a ProjectConfigs that contains the data from |cobalt_registry|.
-  explicit ProjectConfigs(std::unique_ptr<CobaltRegistry> cobalt_registry);
+  explicit ProjectConfigs(util::NotNullUniquePtr<CobaltRegistry> cobalt_registry);
 
   // Returns the CustomerConfig for the customer with the given ID, or
   // nullptr if there is no such customer.
@@ -109,7 +113,7 @@ class ProjectConfigs {
   std::vector<lib::ProjectIdentifier> ListProjects();
 
  private:
-  std::unique_ptr<CobaltRegistry> cobalt_registry_;
+  util::PinnedUniquePtr<CobaltRegistry> cobalt_registry_;
 
   std::map<std::string, const CustomerConfig*> customers_by_name_;
 

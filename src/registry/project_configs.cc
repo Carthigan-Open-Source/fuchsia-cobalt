@@ -4,6 +4,7 @@
 
 #include "src/registry/project_configs.h"
 
+#include "src/lib/util/not_null.h"
 #include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
@@ -32,10 +33,22 @@ std::unique_ptr<ProjectConfigs> ProjectConfigs::CreateFromCobaltRegistryBytes(
 
 std::unique_ptr<ProjectConfigs> ProjectConfigs::CreateFromCobaltRegistryProto(
     std::unique_ptr<CobaltRegistry> cobalt_registry) {
+  lib::statusor::StatusOr<util::NotNullUniquePtr<CobaltRegistry>> registry =
+      util::WrapNotNullUniquePtr(std::move(cobalt_registry));
+  if (!registry.ok()) {
+    LOG(ERROR) << "Null cobalt registry provided to CreateFromCobaltRegistryProto: "
+               << registry.status();
+    return nullptr;
+  }
+  return std::make_unique<ProjectConfigs>(std::move(registry.value()));
+}
+
+std::unique_ptr<ProjectConfigs> ProjectConfigs::CreateFromNotNullCobaltRegistryProto(
+    util::NotNullUniquePtr<CobaltRegistry> cobalt_registry) {
   return std::make_unique<ProjectConfigs>(std::move(cobalt_registry));
 }
 
-ProjectConfigs::ProjectConfigs(std::unique_ptr<CobaltRegistry> cobalt_registry)
+ProjectConfigs::ProjectConfigs(util::NotNullUniquePtr<CobaltRegistry> cobalt_registry)
     : cobalt_registry_(std::move(cobalt_registry)) {
   is_empty_ = cobalt_registry_->customers_size() == 0;
   is_single_project_ = false;

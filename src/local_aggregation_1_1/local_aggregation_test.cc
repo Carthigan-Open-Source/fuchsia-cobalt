@@ -12,6 +12,7 @@
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
 #include "src/lib/util/clock.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/testing/report_all_test_registry_with_report_all_set.cb.h"
 #include "src/local_aggregation_1_1/testing/report_all_test_registry_with_select_last_set.cb.h"
@@ -70,8 +71,8 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
  private:
   void SetUp() override {
     TestWithFiles::SetUp();
-    global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(GetRegistry(kCobaltRegistryBase64));
+    global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(GetRegistry(kCobaltRegistryBase64)).value());
     mock_clock_ =
         std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->set_time(kStartingTimePoint);
@@ -101,8 +102,8 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
   }
 
   void OverrideRegistry(const std::string& registryBase64) {
-    global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(GetRegistry(registryBase64));
+    global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(GetRegistry(registryBase64)).value());
   }
 
   std::shared_ptr<const logger::ProjectContext> GetProjectContext() {

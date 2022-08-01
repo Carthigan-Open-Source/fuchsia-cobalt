@@ -307,7 +307,10 @@ source_set("named_type") {
 
 source_set("not_null") {
   sources = [ "not_null.h" ]
-  public_deps = [ "$cobalt_root/src:logging" ]
+  public_deps = [
+    "$cobalt_root/src:logging",
+    "$cobalt_root/src/public/lib/statusor",
+  ]
 }
 
 group("tests") {

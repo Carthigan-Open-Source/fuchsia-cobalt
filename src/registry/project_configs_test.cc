@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include "src/lib/util/not_null.h"
 #include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
@@ -81,9 +82,11 @@ std::unique_ptr<CobaltRegistry> NewTestRegistry() {
 // specified number of customers and projects-per-customer.
 std::unique_ptr<ProjectConfigs> NewProjectConfigs(size_t num_customers,
                                                   size_t num_projects_per_customer) {
-  return std::make_unique<ProjectConfigs>(NewTestRegistry(
-      num_customers,
-      [num_projects_per_customer](uint32_t /*unused*/) { return num_projects_per_customer; }));
+  return std::make_unique<ProjectConfigs>(
+      util::WrapNotNullUniquePtr(NewTestRegistry(num_customers, [num_projects_per_customer](
+                                                                    uint32_t /*unused*/) {
+        return num_projects_per_customer;
+      })).value());
 }
 
 }  // namespace
@@ -173,7 +176,7 @@ class ProjectConfigsTest : public ::testing::Test {
 
 // Test GetCustomerConfig by id.
 TEST_F(ProjectConfigsTest, GetCustomerConfigById) {
-  ProjectConfigs project_configs(NewTestRegistry());
+  ProjectConfigs project_configs(util::WrapNotNullUniquePtr(NewTestRegistry()).value());
   const CustomerConfig* customer;
 
   customer = project_configs.GetCustomerConfig(lib::CustomerIdentifier(1));
@@ -191,7 +194,7 @@ TEST_F(ProjectConfigsTest, GetCustomerConfigById) {
 
 // Test GetProjectConfig by id.
 TEST_F(ProjectConfigsTest, GetProjectConfigById) {
-  ProjectConfigs project_configs(NewTestRegistry());
+  ProjectConfigs project_configs(util::WrapNotNullUniquePtr(NewTestRegistry()).value());
   const ProjectConfig* project;
 
   project = project_configs.GetProjectConfig(lib::CustomerIdentifier(1).ForProject(1));
@@ -213,7 +216,7 @@ TEST_F(ProjectConfigsTest, GetProjectConfigById) {
 
 // Test GetMetricDefintion.
 TEST_F(ProjectConfigsTest, GetMetricDefinitionById) {
-  ProjectConfigs project_configs(NewTestRegistry());
+  ProjectConfigs project_configs(util::WrapNotNullUniquePtr(NewTestRegistry()).value());
   const MetricDefinition* metric;
 
   metric =
@@ -244,7 +247,7 @@ TEST_F(ProjectConfigsTest, GetMetricDefinitionById) {
 
 // Test GetReportDefinition.
 TEST_F(ProjectConfigsTest, GetReportDefinitionById) {
-  ProjectConfigs project_configs(NewTestRegistry());
+  ProjectConfigs project_configs(util::WrapNotNullUniquePtr(NewTestRegistry()).value());
   const ReportDefinition* report;
 
   report = project_configs.GetReportDefinition(
@@ -281,7 +284,7 @@ TEST_F(ProjectConfigsTest, GetReportDefinitionById) {
 // Tests using a ProjectConfigs constructed directly from a
 // CobaltRegistry
 TEST_F(ProjectConfigsTest, ConstructForCobaltRegistry) {
-  ProjectConfigs project_configs(NewTestRegistry());
+  ProjectConfigs project_configs(util::WrapNotNullUniquePtr(NewTestRegistry()).value());
   EXPECT_TRUE(CheckProjectConfigs(project_configs));
 }
 

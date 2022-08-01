@@ -6,6 +6,7 @@
 
 #include <utility>
 
+#include "src/lib/util/not_null.h"
 #include "src/logging.h"
 #include "src/registry/project_configs.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
@@ -16,13 +17,14 @@ namespace {
 
 // Always returns a valid pointer to a CobaltRegistry. If the bytes could not
 // be parsed then the CobaltRegistry is empty.
-std::unique_ptr<CobaltRegistry> ParseRegistryBytes(const std::string& cobalt_registry_bytes) {
+util::NotNullUniquePtr<CobaltRegistry> ParseRegistryBytes(
+    const std::string& cobalt_registry_bytes) {
   // Attempt to deserialize a CobaltRegistry.
   auto cobalt_registry = std::make_unique<CobaltRegistry>();
   if (!cobalt_registry->ParseFromString(cobalt_registry_bytes)) {
     LOG(ERROR) << "Unable to parse a CobaltRegistry from the provided bytes.";
   }
-  return cobalt_registry;
+  return util::WrapNotNullUniquePtrOrDefault<CobaltRegistry>(std::move(cobalt_registry));
 }
 }  // namespace
 
@@ -39,10 +41,10 @@ std::unique_ptr<ProjectContextFactory> ProjectContextFactory::CreateFromCobaltRe
 ProjectContextFactory::ProjectContextFactory(const std::string& cobalt_registry_bytes)
     : ProjectContextFactory(ParseRegistryBytes(cobalt_registry_bytes)) {}
 
-ProjectContextFactory::ProjectContextFactory(std::unique_ptr<CobaltRegistry> cobalt_registry) {
-  CHECK(cobalt_registry);
+ProjectContextFactory::ProjectContextFactory(
+    util::NotNullUniquePtr<CobaltRegistry> cobalt_registry) {
   project_configs_ =
-      config::ProjectConfigs::CreateFromCobaltRegistryProto(std::move(cobalt_registry));
+      config::ProjectConfigs::CreateFromNotNullCobaltRegistryProto(std::move(cobalt_registry));
 }
 
 std::unique_ptr<ProjectContext> ProjectContextFactory::NewProjectContext(

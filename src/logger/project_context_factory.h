@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 
+#include "src/lib/util/not_null.h"
 #include "src/logger/project_context.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/metric_definition.pb.h"
@@ -58,9 +59,8 @@ class ProjectContextFactory {
   explicit ProjectContextFactory(const std::string& cobalt_registry_bytes);
 
   // Constructs a ProjectContextFactory containing the given CobaltRegistry.
-  // |cobalt_registry| must not be null.
   // Invoke is_valid() to determine if the CobbaltRegistry is valid
-  explicit ProjectContextFactory(std::unique_ptr<CobaltRegistry> cobalt_registry);
+  explicit ProjectContextFactory(util::NotNullUniquePtr<CobaltRegistry> cobalt_registry);
 
   // Returns true if the factory's CobaltRegistry exists (meaning we were
   // able to parse the |cobalt_regsitry_bytes| passed to the constructor)

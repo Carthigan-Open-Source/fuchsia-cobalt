@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logging.h"
@@ -52,8 +53,8 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
                        int64_t per_project_reserved_bytes = 0) {
     system_data_.ResetChangeCallbacks();
     system_data_.SetVersion("100");
-    global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(std::move(registry)).value());
     mock_clock_ =
         std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->increment_by(std::chrono::hours(24 * 100));

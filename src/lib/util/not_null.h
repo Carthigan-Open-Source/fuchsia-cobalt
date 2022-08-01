@@ -10,11 +10,9 @@
 #include <type_traits>
 
 #include "src/logging.h"
+#include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
-
-template <class T>
-class PinnedUniquePtr;
 
 // NotNullUniquePtr is a wrapper around std::unique_ptr<T> that guarantees that the contained type
 // is non-null at construction time.
@@ -38,6 +36,10 @@ class NotNullUniquePtr {
 
   template <typename U>
   friend constexpr NotNullUniquePtr<U> TESTONLY_TakeRawPointer(U* other);
+
+  template <typename U>
+  friend constexpr lib::statusor::StatusOr<NotNullUniquePtr<U>> WrapNotNullUniquePtr(
+      std::unique_ptr<U>&& other);
 
   // PinnedUniquePtr is move-constructed from a NotNullUniquePtr, and thus needs to access the
   // contained ptr_.
@@ -102,6 +104,19 @@ template <typename T>
 constexpr NotNullUniquePtr<T> TESTONLY_TakeRawPointer(T* other) {
   CHECK(other) << "Expected non-null other in TESTONLY_TakeRawPointer";
   return NotNullUniquePtr<T>(std::unique_ptr<T>(other));
+}
+
+/// WrapNotNullUniquePtr takes a (possible null) pointer to an object of type T. If the pointer is
+/// non-null, it will return a NotNullUniquePtr<T> that takes ownership of the provided pointer.
+/// Otherwise it will return a non-OK status.
+template <typename T>
+constexpr lib::statusor::StatusOr<NotNullUniquePtr<T>> WrapNotNullUniquePtr(
+    std::unique_ptr<T>&& other) {
+  if (other) {
+    return NotNullUniquePtr<T>(std::move(other));
+  }
+  return Status(StatusCode::FAILED_PRECONDITION,
+                "Pointer provided to WrapNotNullUniquePtr is null");
 }
 
 // PinnedUniquePtr is a wrapper around std::unique_ptr<T> that guarantees that the held pointer is

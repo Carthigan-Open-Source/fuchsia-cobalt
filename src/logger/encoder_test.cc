@@ -12,6 +12,7 @@
 #include <google/protobuf/repeated_field.h>
 #include <gtest/gtest.h>
 
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/aggregation_utils.h"
 #include "src/logger/project_context.h"
@@ -116,7 +117,8 @@ class EncoderTest : public util::testing::TestWithFiles {
 
     auto cobalt_registry = std::make_unique<CobaltRegistry>();
     ASSERT_TRUE(PopulateCobaltRegistry(cobalt_registry.get()));
-    ProjectContextFactory project_context_factory(std::move(cobalt_registry));
+    ProjectContextFactory project_context_factory(
+        util::WrapNotNullUniquePtr(std::move(cobalt_registry)).value());
     ASSERT_TRUE(project_context_factory.is_single_project());
     project_context_ = project_context_factory.TakeSingleProjectContext();
     system_data_ = std::make_unique<FakeSystemData>();

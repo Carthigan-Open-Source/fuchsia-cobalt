@@ -18,6 +18,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
@@ -269,7 +270,8 @@ std::unique_ptr<ProjectContextFactory> LoadCobaltRegistry(const std::string& reg
   google::protobuf::io::IstreamInputStream registry_file_input(&registry_file_stream);
   CHECK(cobalt_registry->ParseFromZeroCopyStream(&registry_file_input))
       << "Could not parse the cobalt registry pb file: " << registry_pb_path;
-  return std::make_unique<ProjectContextFactory>(std::move(cobalt_registry));
+  return std::make_unique<ProjectContextFactory>(
+      util::WrapNotNullUniquePtr(std::move(cobalt_registry)).ValueOrDie());
 }
 
 // Given a |line| of text, breaks it into tokens separated by white space.

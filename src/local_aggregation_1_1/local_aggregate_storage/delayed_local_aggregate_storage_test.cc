@@ -12,6 +12,7 @@
 
 #include "absl/strings/escaping.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
@@ -62,8 +63,8 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
     storage_ = nullptr;
     system_data_.ResetChangeCallbacks();
     system_data_.SetVersion("100");
-    global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(std::move(registry)).value());
     mock_clock_ =
         std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
@@ -722,7 +723,8 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
     system_data::FakeSystemData system_data;
     system_data.ResetChangeCallbacks();
     system_data.SetVersion("100");
-    logger::ProjectContextFactory global_project_context_factory(GetRegistry());
+    logger::ProjectContextFactory global_project_context_factory(
+        util::WrapNotNullUniquePtr(GetRegistry()).value());
     util::IncrementingSystemClock mock_clock(std::chrono::system_clock::duration(0));
     mock_clock.increment_by(std::chrono::hours(24 * 100));
     util::FakeValidatedClock validated_clock(&mock_clock);

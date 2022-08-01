@@ -12,6 +12,7 @@
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
@@ -60,8 +61,8 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
                        size_t per_project_reserved_bytes = 0) {
     system_data_.ResetChangeCallbacks();
     system_data_.SetVersion("100");
-    global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(std::move(registry)).value());
     mock_clock_ =
         std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
@@ -694,8 +695,8 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
   void ReplaceRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
     system_data_.ResetChangeCallbacks();
     system_data_.SetVersion("100");
-    global_project_context_factory_ =
-        std::make_unique<logger::ProjectContextFactory>(std::move(registry));
+    global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
+        util::WrapNotNullUniquePtr(std::move(registry)).value());
     mock_clock_ =
         std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->increment_by(std::chrono::hours(24 * 100));

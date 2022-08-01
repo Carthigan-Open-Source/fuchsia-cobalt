@@ -81,7 +81,10 @@ source_set("project_context_factory") {
     "//third_party/abseil-cpp/absl/strings",
   ]
 
-  public_deps = [ ":project_context" ]
+  public_deps = [
+    ":project_context",
+    "$cobalt_root/src/lib/util:not_null",
+  ]
 }
 
 source_set("encoder") {

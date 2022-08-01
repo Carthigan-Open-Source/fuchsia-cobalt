@@ -116,7 +116,8 @@ class TestAppTest : public ::testing::Test {
   void SetUp() override {
     auto cobalt_registry = std::make_unique<CobaltRegistry>();
     ASSERT_TRUE(PopulateCobaltRegistry(cobalt_registry.get()));
-    ProjectContextFactory project_context_factory(std::move(cobalt_registry));
+    ProjectContextFactory project_context_factory(
+        util::WrapNotNullUniquePtr(std::move(cobalt_registry)).value());
     ASSERT_TRUE(project_context_factory.is_single_project());
     project_context_ = project_context_factory.TakeSingleProjectContext();
     test_app_ =
