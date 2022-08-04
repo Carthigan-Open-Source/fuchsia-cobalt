@@ -128,7 +128,8 @@ message SystemProfile {
   // ids.
   repeated ExperimentToken experiment_tokens = 12;
 
-  // A list of experiments that are active on the device.
+  // A list of experiments that are active on the device sorted in increasing
+  // order and with no duplicates.
   //
   // This field should only contain experiments specified in the report
   // definition associated with this system profile.
