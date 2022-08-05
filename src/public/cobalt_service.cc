@@ -10,6 +10,7 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/not_null.h"
+#include "src/lib/util/posix_file_system.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
@@ -28,18 +29,18 @@ namespace cobalt {
 
 namespace {
 
-std::unique_ptr<observation_store::ObservationStore> NewObservationStore(
+util::NotNullUniquePtr<observation_store::ObservationStore> NewObservationStore(
     const CobaltConfig &cfg, util::FileSystem &fs, DiagnosticsInterface *diagnostics) {
   if (cfg.use_memory_observation_store) {
-    return std::make_unique<observation_store::MemoryObservationStore>(
+    return util::MakeNotNullUniquePtr<observation_store::MemoryObservationStore>(
         cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total);
   }
-  return std::make_unique<observation_store::FileObservationStore>(
+  return util::MakeNotNullUniquePtr<observation_store::FileObservationStore>(
       cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total, fs, diagnostics,
       cfg.observation_store_directory, "V1 FileObservationStore");
 }
 
-std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *cfg) {
+util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *cfg) {
   if (cfg->target_pipeline->analyzer_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForObservations(
                *cfg->target_pipeline->analyzer_encryption_key())
@@ -49,7 +50,7 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *
   return util::EncryptedMessageMaker::MakeUnencrypted();
 }
 
-std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
+util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToShuffler(
     TargetPipelineInterface *pipeline) {
   if (pipeline->shuffler_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForEnvelopes(*pipeline->shuffler_encryption_key())
@@ -59,13 +60,13 @@ std::unique_ptr<util::EncryptedMessageMaker> GetEncryptToShuffler(
   return util::EncryptedMessageMaker::MakeUnencrypted();
 }
 
-std::unique_ptr<uploader::ShippingManager> NewShippingManager(
+util::NotNullUniquePtr<uploader::ShippingManager> NewShippingManager(
     CobaltConfig *cfg, util::FileSystem &fs, observation_store::ObservationStore &observation_store,
     DiagnosticsInterface *diagnostics, util::EncryptedMessageMaker *encrypt_to_analyzer,
-    const std::unique_ptr<util::EncryptedMessageMaker> &encrypt_to_shuffler) {
+    const util::PinnedUniquePtr<util::EncryptedMessageMaker> &encrypt_to_shuffler) {
   if (cfg->target_pipeline->environment() == system_data::Environment::LOCAL) {
-    return std::make_unique<uploader::LocalShippingManager>(observation_store, encrypt_to_analyzer,
-                                                            cfg->local_shipping_manager_path, fs);
+    return util::MakeNotNullUniquePtr<uploader::LocalShippingManager>(
+        observation_store, encrypt_to_analyzer, cfg->local_shipping_manager_path, fs);
   }
 
   std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut_uploader =
@@ -77,14 +78,12 @@ std::unique_ptr<uploader::ShippingManager> NewShippingManager(
             cfg->target_pipeline->TakeHttpClient()));
   }
 
-  auto shipping_manager = std::make_unique<uploader::ClearcutV1ShippingManager>(
+  return {util::MakeNotNullUniquePtr<uploader::ClearcutV1ShippingManager>(
       uploader::UploadScheduler(cfg->upload_schedule_cfg), observation_store,
       encrypt_to_shuffler.get(), encrypt_to_analyzer, std::move(clearcut_uploader),
       std::move(cfg->activity_listener), diagnostics,
       system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
-      cfg->target_pipeline->clearcut_max_retries(), cfg->api_key);
-
-  return std::move(shipping_manager);
+      cfg->target_pipeline->clearcut_max_retries(), cfg->api_key)};
 }
 
 }  // namespace
@@ -107,7 +106,7 @@ lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(Co
 CobaltService::CobaltService(CobaltConfig cfg,
                              logger::ProjectContextFactory &&global_project_context_factory)
     : enable_replacement_metrics_(cfg.enable_replacement_metrics),
-      fs_(std::move(cfg.file_system)),
+      fs_(util::WrapNotNullUniquePtrOrDefault<util::PosixFileSystem>(std::move(cfg.file_system))),
       system_data_(cfg.product_name, cfg.board_name_suggestion, cfg.release_stage, cfg.version,
                    cfg.build_type, cfg.experiment_tokens, cfg.experiment_ids),
       global_project_context_factory_(std::move(global_project_context_factory)),

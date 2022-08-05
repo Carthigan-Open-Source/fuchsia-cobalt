@@ -11,8 +11,9 @@
 
 namespace cobalt::util {
 
-lib::statusor::StatusOr<std::unique_ptr<EncryptedMessageMaker>> MakeHybridTinkEncryptedMessageMaker(
-    const std::string& public_keyset_bytes, const std::string& context_info, uint32_t key_index);
+lib::statusor::StatusOr<util::NotNullUniquePtr<EncryptedMessageMaker>>
+MakeHybridTinkEncryptedMessageMaker(const std::string& public_keyset_bytes,
+                                    const std::string& context_info, uint32_t key_index);
 
 // HybridTinkEncryptedMessageMaker is an implementation of
 // EncryptedMessageMaker. See EncryptedMessage::HYBRID_TINK for details.

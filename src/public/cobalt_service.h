@@ -162,25 +162,29 @@ class CobaltService : public CobaltServiceInterface {
 
   const bool enable_replacement_metrics_;
 
-  std::unique_ptr<util::FileSystem> fs_;
+  util::PinnedUniquePtr<util::FileSystem> fs_;
   system_data::SystemData system_data_;
   logger::ProjectContextFactory global_project_context_factory_;
-  std::unique_ptr<DiagnosticsInterface> diagnostics_;
-  std::unique_ptr<observation_store::ObservationStore> observation_store_;
-  std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_analyzer_;
-  std::unique_ptr<util::EncryptedMessageMaker> encrypt_to_shuffler_;
-  std::unique_ptr<uploader::ShippingManager> shipping_manager_;
+  std::unique_ptr<DiagnosticsInterface>
+      diagnostics_;  // Null if no DiagnosticsInterface is provided.
+  util::PinnedUniquePtr<observation_store::ObservationStore> observation_store_;
+  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_to_analyzer_;
+  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_to_shuffler_;
+  util::PinnedUniquePtr<uploader::ShippingManager> shipping_manager_;
   MetadataBuilder metadata_builder_;
   logger::Encoder logger_encoder_;
   logger::ObservationWriter observation_writer_;
   util::PinnedUniquePtr<util::CivilTimeConverterInterface> civil_time_converter_;
   local_aggregation::EventAggregatorManager event_aggregator_manager_;
   local_aggregation::LocalAggregation local_aggregation_;
-  std::shared_ptr<logger::UndatedEventManager> undated_event_manager_;
+  std::shared_ptr<logger::UndatedEventManager>
+      undated_event_manager_;  // Null after the system clock becomes accurate.
   util::ValidatedClockInterface *validated_clock_;
-  std::unique_ptr<logger::LoggerInterface> internal_logger_;
-  std::unique_ptr<logger::InternalMetrics> internal_metrics_;
-  std::unique_ptr<util::SystemClockInterface> system_clock_;
+  std::unique_ptr<logger::LoggerInterface>
+      internal_logger_;  // Null if the internal metrics are not in the config.
+  util::PinnedUniquePtr<logger::InternalMetrics> internal_metrics_;
+  std::unique_ptr<util::SystemClockInterface>
+      system_clock_;  // Null until system clock is accurate.
   bool start_worker_threads_;
 };
 

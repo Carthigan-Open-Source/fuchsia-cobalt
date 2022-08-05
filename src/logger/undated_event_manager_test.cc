@@ -77,7 +77,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
-    observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
+    observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted().Unwrap();
     observation_writer_ = std::make_unique<ObservationWriter>(
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
@@ -100,7 +100,8 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
         *observation_writer_, *civil_time_converter_);
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
-    internal_metrics_ = logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr);
+    internal_metrics_ =
+        logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr).Unwrap();
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
         *encoder_, event_aggregator_mgr_->GetEventAggregator(), *local_aggregation_,

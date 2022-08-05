@@ -95,7 +95,7 @@ class EventAggregatorTest : public util::testing::TestWithFiles {
     MakeTestFolder();
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
-    observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted();
+    observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted().Unwrap();
     observation_writer_ = std::make_unique<ObservationWriter>(
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =

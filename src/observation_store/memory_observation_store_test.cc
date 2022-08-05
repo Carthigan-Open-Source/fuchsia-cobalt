@@ -48,7 +48,7 @@ class MemoryObservationStoreTest : public ::testing::Test {
 
  protected:
   std::unique_ptr<MemoryObservationStore> store_;
-  std::unique_ptr<util::EncryptedMessageMaker> encrypt_;
+  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_;
 };
 
 }  // namespace

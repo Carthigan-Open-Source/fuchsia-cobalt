@@ -73,6 +73,10 @@ class NotNullUniquePtr {
   NotNullUniquePtr(NotNullUniquePtr<U>&& other)  // NOLINT(google-explicit-constructor)
       : ptr_(std::move(other.ptr_)) {}
 
+  // Unwrap removes the inner unique_ptr from the NotNullUniquePtr. The NotNullUniquePtr is no
+  // longer valid after this call and must not be used again.
+  std::unique_ptr<T> Unwrap() && { return std::move(ptr_); }
+
  private:
   std::unique_ptr<T> ptr_;
 };

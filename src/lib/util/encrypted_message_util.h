@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "google/protobuf/message_lite.h"
+#include "src/lib/util/not_null.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/public/lib/statusor/statusor.h"
 
@@ -43,20 +44,20 @@ class EncryptedMessageMaker {
   // Make an UnencryptedMessageMaker.
   // Message will be serialized, but not encrypted: they will be sent in plain
   // text. This scheme must never be used in production Cobalt.
-  static std::unique_ptr<EncryptedMessageMaker> MakeUnencrypted();
+  static util::NotNullUniquePtr<EncryptedMessageMaker> MakeUnencrypted();
 
   // Make an EncryptedMessageMaker to encrypt Envelopes.
   // Messages will be encrypted using the scheme corresponding to the key
   // that is passed in. |cobalt_encryption_key_bytes| is a serialized
   // cobalt::CobaltEncryptionKey protobuf message.
-  static lib::statusor::StatusOr<std::unique_ptr<EncryptedMessageMaker>> MakeForEnvelopes(
+  static lib::statusor::StatusOr<util::NotNullUniquePtr<EncryptedMessageMaker>> MakeForEnvelopes(
       const std::string& cobalt_encryption_key_bytes);
 
   // Make an EncryptedMessageMaker to encrypt Observations.
   // Messages will be encrypted using the scheme corresponding to the key
   // that is passed in. |cobalt_encryption_key_bytes| is a serialized
   // cobalt::CobaltEncryptionKey protobuf message.
-  static lib::statusor::StatusOr<std::unique_ptr<EncryptedMessageMaker>> MakeForObservations(
+  static lib::statusor::StatusOr<util::NotNullUniquePtr<EncryptedMessageMaker>> MakeForObservations(
       const std::string& cobalt_encryption_key_bytes);
 
   virtual ~EncryptedMessageMaker() = default;

@@ -65,6 +65,7 @@ source_set("cobalt_service") {
     ":cobalt_config",
     ":cobalt_service_interface",
     ":diagnostics_interface",
+    "$cobalt_root/src/lib/util:posix_file_system",
     "$cobalt_root/src/local_aggregation:event_aggregator_mgr",
     "$cobalt_root/src/local_aggregation_1_1:local_aggregation",
     "$cobalt_root/src/logger",

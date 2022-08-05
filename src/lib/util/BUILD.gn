@@ -63,6 +63,7 @@ source_set("encrypted_message_util") {
   ]
 
   public_deps = [
+    ":not_null",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/pb",

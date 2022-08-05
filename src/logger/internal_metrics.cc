@@ -32,12 +32,12 @@ uint32_t GetProjectEventCode(const std::string& project_identifier) {
 
 }  // namespace
 
-std::unique_ptr<InternalMetrics> InternalMetrics::NewWithLogger(LoggerInterface* logger,
-                                                                DiagnosticsInterface* diagnostics) {
+util::NotNullUniquePtr<InternalMetrics> InternalMetrics::NewWithLogger(
+    LoggerInterface* logger, DiagnosticsInterface* diagnostics) {
   if (logger) {
-    return std::make_unique<InternalMetricsImpl>(*logger, diagnostics);
+    return util::MakeNotNullUniquePtr<InternalMetricsImpl>(*logger, diagnostics);
   }
-  return std::make_unique<NoOpInternalMetrics>();
+  return util::MakeNotNullUniquePtr<NoOpInternalMetrics>();
 }
 
 InternalMetricsImpl::InternalMetricsImpl(LoggerInterface& logger, DiagnosticsInterface* diagnostics)

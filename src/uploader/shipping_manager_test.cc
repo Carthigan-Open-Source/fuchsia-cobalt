@@ -168,8 +168,8 @@ class ShippingManagerTest : public ::testing::Test {
   }
 
  private:
-  std::unique_ptr<EncryptedMessageMaker> encrypt_to_shuffler_;
-  std::unique_ptr<EncryptedMessageMaker> encrypt_to_analyzer_;
+  util::PinnedUniquePtr<EncryptedMessageMaker> encrypt_to_shuffler_;
+  util::PinnedUniquePtr<EncryptedMessageMaker> encrypt_to_analyzer_;
   MemoryObservationStore observation_store_;
   system_data::FakeSystemData system_data_;
 
@@ -276,7 +276,7 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
   Init(kMaxSeconds, std::chrono::seconds::zero());
 
   FakeLogger logger;
-  auto metrics = logger::InternalMetrics::NewWithLogger(&logger, nullptr);
+  auto metrics = logger::InternalMetrics::NewWithLogger(&logger, nullptr).Unwrap();
   shipping_manager_->ResetInternalMetrics(metrics.get());
 
   EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
@@ -334,7 +334,7 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
   Init(kMaxSeconds, std::chrono::seconds::zero());
 
   FakeLogger logger;
-  auto metrics = logger::InternalMetrics::NewWithLogger(&logger, nullptr);
+  auto metrics = logger::InternalMetrics::NewWithLogger(&logger, nullptr).Unwrap();
   shipping_manager_->ResetInternalMetrics(metrics.get());
 
   EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
@@ -823,7 +823,7 @@ class LocalShippingManagerTest : public ::testing::Test {
 
  private:
   MemoryObservationStore observation_store_;
-  std::unique_ptr<EncryptedMessageMaker> encrypt_to_analyzer_;
+  util::PinnedUniquePtr<EncryptedMessageMaker> encrypt_to_analyzer_;
 
  protected:
   std::string test_file_name_;

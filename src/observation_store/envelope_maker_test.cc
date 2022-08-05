@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include "src/lib/util/not_null.h"
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/public/lib/status_codes.h"
@@ -189,7 +190,7 @@ class EnvelopeMakerTest : public ::testing::Test {
 
  protected:
   std::unique_ptr<EnvelopeMaker> envelope_maker_;
-  std::unique_ptr<util::EncryptedMessageMaker> encrypt_;
+  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_;
 };
 
 // We perform DoTest() three times with a Clear() between each turn.

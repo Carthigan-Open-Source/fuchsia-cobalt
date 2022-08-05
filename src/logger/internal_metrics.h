@@ -9,6 +9,7 @@
 #include <queue>
 #include <string>
 
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
@@ -31,8 +32,8 @@ class InternalMetrics {
   // |diagnostics|: The implementation to send diagnostic information about the
   // functioning of the Cobalt Core library. If null, no diagnostic information
   // will be sent.
-  static std::unique_ptr<InternalMetrics> NewWithLogger(LoggerInterface* logger,
-                                                        DiagnosticsInterface* diagnostics);
+  static util::NotNullUniquePtr<InternalMetrics> NewWithLogger(LoggerInterface* logger,
+                                                               DiagnosticsInterface* diagnostics);
 
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) and
   // (cobalt_internal::metrics::per_project_logger_calls_made_migrated) are

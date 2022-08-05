@@ -82,7 +82,7 @@ class FileObservationStoreTest : public ::testing::Test {
   PosixFileSystem fs_;
   std::string test_dir_name_;
   std::unique_ptr<FileObservationStore> store_;
-  std::unique_ptr<util::EncryptedMessageMaker> encrypt_;
+  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_;
 };
 
 }  // namespace

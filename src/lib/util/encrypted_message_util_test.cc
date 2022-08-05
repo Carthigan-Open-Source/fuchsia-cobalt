@@ -45,7 +45,7 @@ TEST(EncryptedMessageUtilTest, NoEncryption) {
   observation.set_random_id(obs_id);
 
   // Make an EncryptedMessageMaker that uses the NONE encryption scheme.
-  auto maker = EncryptedMessageMaker::MakeUnencrypted();
+  util::PinnedUniquePtr<EncryptedMessageMaker> maker(EncryptedMessageMaker::MakeUnencrypted());
   // Encrypt the dummy observation.
   EncryptedMessage encrypted_message;
   EXPECT_TRUE(maker->Encrypt(observation, &encrypted_message));
@@ -112,7 +112,8 @@ TEST_F(EncryptedMessageMakerTest, EncryptObservation) {
                                                 CobaltEncryptionKey::ANALYZER);
   auto encrypted_message_maker_or_status = EncryptedMessageMaker::MakeForObservations(key_bytes);
   EXPECT_TRUE(encrypted_message_maker_or_status.ok());
-  auto maker = std::move(encrypted_message_maker_or_status.value());
+  util::PinnedUniquePtr<EncryptedMessageMaker> maker(
+      std::move(encrypted_message_maker_or_status).value());
 
   // Build an observation.
   std::string obs_id = "obs_id";
@@ -144,7 +145,8 @@ TEST_F(EncryptedMessageMakerTest, EncryptEnvelope) {
                                                 CobaltEncryptionKey::SHUFFLER);
   auto encrypted_message_maker_or_status = EncryptedMessageMaker::MakeForEnvelopes(key_bytes);
   EXPECT_TRUE(encrypted_message_maker_or_status.ok());
-  auto maker = std::move(encrypted_message_maker_or_status.value());
+  util::PinnedUniquePtr<EncryptedMessageMaker> maker(
+      std::move(encrypted_message_maker_or_status).value());
 
   // Build an envelope proto.
   uint32_t metric_id = 25;
