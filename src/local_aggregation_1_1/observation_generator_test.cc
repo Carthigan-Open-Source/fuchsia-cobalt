@@ -252,12 +252,13 @@ TEST_P(HourlyObservationGeneratorTest, GeneratesHourlyObservations) {
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
   std::string last_contribution_id;
-  uint32_t selected_id = params.report_id;
+  uint32_t metric_id = params.metric_id;
+  uint32_t report_id = params.report_id;
   TestObservationStoreWriter test_writer(
-      [&last_metadata, &last_observation, &last_contribution_id, &selected_id](
+      [&last_metadata, &last_observation, &last_contribution_id, &metric_id, &report_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == selected_id) {
+        if (metadata->metric_id() == metric_id && metadata->report_id() == report_id) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -336,8 +337,9 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
       [&last_metadata, &last_observation, &last_contribution_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() ==
-            kOccurrenceOtherTzMetricFleetwideOccurrenceCountsReportReportId) {
+        if (metadata->metric_id() == kOccurrenceOtherTzMetricMetricId &&
+            metadata->report_id() ==
+                kOccurrenceOtherTzMetricFleetwideOccurrenceCountsReportReportId) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -448,8 +450,9 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstEnd) {
       [&last_metadata, &last_observation, &last_contribution_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() ==
-            kOccurrenceOtherTzMetricFleetwideOccurrenceCountsReportReportId) {
+        if (metadata->metric_id() == kOccurrenceOtherTzMetricMetricId &&
+            metadata->report_id() ==
+                kOccurrenceOtherTzMetricFleetwideOccurrenceCountsReportReportId) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -573,12 +576,13 @@ TEST_P(DailyObservationGeneratorTest, GeneratesDailyObservations) {
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
   std::string last_contribution_id;
-  uint32_t selected_id = params.report_id;
+  uint32_t metric_id = params.metric_id;
+  uint32_t report_id = params.report_id;
   TestObservationStoreWriter test_writer(
-      [&last_metadata, &last_observation, &last_contribution_id, &selected_id](
+      [&last_metadata, &last_observation, &last_contribution_id, &metric_id, &report_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == selected_id) {
+        if (metadata->metric_id() == metric_id && metadata->report_id() == report_id) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -660,7 +664,8 @@ TEST_F(ObservationGeneratorTest, GeneratesNoObservationsForNoAggregateData) {
       [&last_metadata, &last_observation](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
+        if (metadata->metric_id() == kOccurrenceMetricMetricId &&
+            metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -717,7 +722,8 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpectedDespiteFail
       [&last_metadata, &last_observation, &last_contribution_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
+        if (metadata->metric_id() == kOccurrenceMetricMetricId &&
+            metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -813,7 +819,8 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsWithReportAllAsExpect
       [&last_metadata, &last_observation, &last_contribution_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
+        if (metadata->metric_id() == kOccurrenceMetricMetricId &&
+            metadata->report_id() == kOccurrenceMetricUniqueDeviceCountsReport1DayReportId) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -881,7 +888,8 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservations) {
       [&observations, &metadatas, &contribution_count](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == kOccurrenceMetricFleetwideOccurrenceCountsReportReportId) {
+        if (metadata->metric_id() == kOccurrenceMetricMetricId &&
+            metadata->report_id() == kOccurrenceMetricFleetwideOccurrenceCountsReportReportId) {
           metadatas.push_back(*metadata);
           if (observation->has_unencrypted()) {
             observations.push_back(observation->unencrypted());
@@ -937,7 +945,8 @@ TEST_F(ObservationGeneratorTest, GeneratesPrivateObservationsForNoObservation) {
       [&observations, &metadatas, &contribution_count](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == kOccurrenceMetricFleetwideOccurrenceCountsReportReportId) {
+        if (metadata->metric_id() == kOccurrenceMetricMetricId &&
+            metadata->report_id() == kOccurrenceMetricFleetwideOccurrenceCountsReportReportId) {
           metadatas.push_back(*metadata);
           if (observation->has_unencrypted()) {
             observations.push_back(observation->unencrypted());
@@ -998,12 +1007,13 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsFallbackToCurr
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
   std::string last_contribution_id;
-  uint32_t selected_id = params.report_id;
+  uint32_t metric_id = params.metric_id;
+  uint32_t report_id = params.report_id;
   TestObservationStoreWriter test_writer(
-      [&last_metadata, &last_observation, &last_contribution_id, &selected_id](
+      [&last_metadata, &last_observation, &last_contribution_id, &metric_id, &report_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == selected_id) {
+        if (metadata->metric_id() == metric_id && metadata->report_id() == report_id) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -1066,12 +1076,13 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsWithCurrentSys
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
   std::string last_contribution_id;
-  uint32_t selected_id = params.report_id;
+  uint32_t metric_id = params.metric_id;
+  uint32_t report_id = params.report_id;
   TestObservationStoreWriter test_writer(
-      [&last_metadata, &last_observation, &last_contribution_id, &selected_id](
+      [&last_metadata, &last_observation, &last_contribution_id, &metric_id, &report_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == selected_id) {
+        if (metadata->metric_id() == metric_id && metadata->report_id() == report_id) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -1144,12 +1155,13 @@ TEST_P(SystemProfileObservationGeneratorTest,
   std::unique_ptr<ObservationMetadata> last_metadata;
   std::unique_ptr<Observation> last_observation;
   std::string last_contribution_id;
-  uint32_t selected_id = params.report_id;
+  uint32_t metric_id = params.metric_id;
+  uint32_t report_id = params.report_id;
   TestObservationStoreWriter test_writer(
-      [&last_metadata, &last_observation, &last_contribution_id, &selected_id](
+      [&last_metadata, &last_observation, &last_contribution_id, &metric_id, &report_id](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() == selected_id) {
+        if (metadata->metric_id() == metric_id && metadata->report_id() == report_id) {
           last_metadata = std::move(metadata);
           if (observation->has_unencrypted()) {
             last_observation = std::unique_ptr<Observation>(observation->release_unencrypted());
@@ -1332,8 +1344,9 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservations) {
       [&observations, &metadatas, &contribution_count](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() ==
-            privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+        if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+            metadata->report_id() ==
+                privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
           metadatas.push_back(*metadata);
           if (observation->has_unencrypted()) {
             observations.push_back(observation->unencrypted());
@@ -1390,8 +1403,9 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsForNoOb
       [&observations, &metadatas, &contribution_count](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() ==
-            privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+        if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+            metadata->report_id() ==
+                privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
           metadatas.push_back(*metadata);
           if (observation->has_unencrypted()) {
             observations.push_back(observation->unencrypted());
@@ -1420,6 +1434,57 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsForNoOb
               system_data_.system_profile().system_version());
     EXPECT_EQ(metadata.system_profile().board_name(), "");
   }
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsInitialBackfill) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+            metadata->report_id() ==
+                privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+  // Initially 3 observations should be generated for the backstop backfill.
+  EXPECT_EQ(observations.size(), 3);
+  EXPECT_EQ(contribution_count, 3);
+  for (const Observation& obs : observations) {
+    EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
+    EXPECT_EQ(obs.observation_type_case(), Observation::ObservationTypeCase::kReportParticipation);
+  }
+  EXPECT_EQ(metadatas.size(), 3);
+  for (const ObservationMetadata& metadata : metadatas) {
+    EXPECT_EQ(metadata.customer_id(), kCustomerId);
+    // Current system profile is used.
+    EXPECT_EQ(metadata.system_profile().system_version(),
+              system_data_.system_profile().system_version());
+    EXPECT_EQ(metadata.system_profile().board_name(), "");
+  }
+  EXPECT_EQ(metadatas[0].day_index(), start_day_index - 2);
+  EXPECT_EQ(metadatas[1].day_index(), start_day_index - 1);
+  EXPECT_EQ(metadatas[2].day_index(), start_day_index);
 }
 
 TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservations) {
@@ -1460,8 +1525,9 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservations) {
         [&observations, &metadatas, &contribution_count](
             std::unique_ptr<observation_store::StoredObservation> observation,
             std::unique_ptr<ObservationMetadata> metadata) {
-          if (metadata->report_id() ==
-              privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+          if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+              metadata->report_id() ==
+                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
             metadatas.push_back(*metadata);
             if (observation->has_unencrypted()) {
               observations.push_back(observation->unencrypted());
@@ -1503,8 +1569,9 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservations) {
       [&observations, &metadatas, &contribution_count](
           std::unique_ptr<observation_store::StoredObservation> observation,
           std::unique_ptr<ObservationMetadata> metadata) {
-        if (metadata->report_id() ==
-            privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+        if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+            metadata->report_id() ==
+                privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
           metadatas.push_back(*metadata);
           if (observation->has_unencrypted()) {
             observations.push_back(observation->unencrypted());
@@ -1562,8 +1629,110 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsForNoO
         [&observations, &metadatas, &contribution_count](
             std::unique_ptr<observation_store::StoredObservation> observation,
             std::unique_ptr<ObservationMetadata> metadata) {
-          if (metadata->report_id() ==
-              privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+          if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+              metadata->report_id() ==
+                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+            metadatas.push_back(*metadata);
+            if (observation->has_unencrypted()) {
+              observations.push_back(observation->unencrypted());
+            }
+            if (!observation->contribution_id().empty()) {
+              contribution_count++;
+            }
+          }
+        });
+
+    logger::ObservationWriter observation_writer(test_writer, nullptr);
+    ConstructObservationGenerator(observation_writer, *converter);
+    GenerateObservationsOnce(
+        util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1 + i)));
+
+    EXPECT_EQ(observations.size(), 1) << " day " << i;
+    EXPECT_EQ(contribution_count, 1) << " day " << i;
+    EXPECT_EQ(observations[0].random_id().size(), kRandomIdSize) << " day " << i;
+    EXPECT_EQ(observations[0].observation_type_case(),
+              Observation::ObservationTypeCase::kReportParticipation)
+        << " day " << i;
+    EXPECT_EQ(metadatas.size(), 1) << " day " << i;
+    for (const ObservationMetadata& metadata : metadatas) {
+      EXPECT_EQ(metadata.customer_id(), kCustomerId) << " day " << i;
+      EXPECT_EQ(metadata.day_index(), start_day_index + i) << " day " << i;
+      // Current system profile is used.
+      EXPECT_EQ(metadata.system_profile().system_version(),
+                system_data_.system_profile().system_version())
+          << " day " << i;
+      EXPECT_EQ(metadata.system_profile().board_name(), "") << " day " << i;
+    }
+  }
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsInitialBackfill) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  {
+    std::vector<Observation> observations;
+    std::vector<ObservationMetadata> metadatas;
+    int contribution_count = 0;
+    TestObservationStoreWriter test_writer(
+        [&observations, &metadatas, &contribution_count](
+            std::unique_ptr<observation_store::StoredObservation> observation,
+            std::unique_ptr<ObservationMetadata> metadata) {
+          if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+              metadata->report_id() ==
+                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+            metadatas.push_back(*metadata);
+            if (observation->has_unencrypted()) {
+              observations.push_back(observation->unencrypted());
+            }
+            if (!observation->contribution_id().empty()) {
+              contribution_count++;
+            }
+          }
+        });
+
+    logger::ObservationWriter observation_writer(test_writer, nullptr);
+    ConstructObservationGenerator(observation_writer, *converter);
+    GenerateObservationsOnce(
+        util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+    // Initially 3 observations should be generated for the backstop backfill.
+    EXPECT_EQ(observations.size(), 3);
+    EXPECT_EQ(contribution_count, 3);
+    for (const Observation& obs : observations) {
+      EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
+      EXPECT_EQ(obs.observation_type_case(),
+                Observation::ObservationTypeCase::kReportParticipation);
+    }
+    EXPECT_EQ(metadatas.size(), 3);
+    for (const ObservationMetadata& metadata : metadatas) {
+      EXPECT_EQ(metadata.customer_id(), kCustomerId);
+      // Current system profile is used.
+      EXPECT_EQ(metadata.system_profile().system_version(),
+                system_data_.system_profile().system_version());
+      EXPECT_EQ(metadata.system_profile().board_name(), "");
+    }
+    EXPECT_EQ(metadatas[0].day_index(), start_day_index - 2);
+    EXPECT_EQ(metadatas[1].day_index(), start_day_index - 1);
+    EXPECT_EQ(metadatas[2].day_index(), start_day_index);
+  }
+
+  // After the initial backfill, ReportParticipation observations should be generated for all days,
+  // even after the week.
+  for (int i = 1; i <= 10; i++) {
+    std::vector<Observation> observations;
+    std::vector<ObservationMetadata> metadatas;
+    int contribution_count = 0;
+    TestObservationStoreWriter test_writer(
+        [&observations, &metadatas, &contribution_count](
+            std::unique_ptr<observation_store::StoredObservation> observation,
+            std::unique_ptr<ObservationMetadata> metadata) {
+          if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+              metadata->report_id() ==
+                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
             metadatas.push_back(*metadata);
             if (observation->has_unencrypted()) {
               observations.push_back(observation->unencrypted());

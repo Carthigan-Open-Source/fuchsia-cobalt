@@ -132,17 +132,15 @@ Status ObservationGenerator::GenerateObservationsOnce(
                             AggregationProcedure::Get(*metric, report));
 
         if (procedure) {
-          if (aggregate.aggregate()->mutable_by_report_id()->count(report.id())) {
-            ReportAggregate& report_aggregate =
-                aggregate.aggregate()->mutable_by_report_id()->at(report.id());
+          ReportAggregate& report_aggregate =
+              (*aggregate.aggregate()->mutable_by_report_id())[report.id()];
 
-            Status status = GenerateObservationsForReportAggregate(aggregate, report_aggregate,
-                                                                   *procedure, &civil_time_mgr,
-                                                                   *metric, metric_ref, report);
+          Status status =
+              GenerateObservationsForReportAggregate(aggregate, report_aggregate, *procedure,
+                                                     &civil_time_mgr, *metric, metric_ref, report);
 
-            if (!status.ok()) {
-              generation_errors.push_back(status);
-            }
+          if (!status.ok()) {
+            generation_errors.push_back(status);
           }
         }
       }
