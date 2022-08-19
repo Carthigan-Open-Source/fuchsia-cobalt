@@ -5,6 +5,7 @@
 #include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_string_aggregation_procedure.h"
 
 #include <map>
+#include <optional>
 #include <set>
 #include <tuple>
 
@@ -142,36 +143,39 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
 }
 
 void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(
-    ReportAggregate &aggregate, util::TimeInfo info, uint64_t system_profile_hash) const {
-  std::map<uint64_t, std::vector<AggregateDataToGenerate>> data_to_generate =
-      GetAggregateDataToGenerate(info, aggregate);
-  auto data_to_generate_it = data_to_generate.find(system_profile_hash);
-  if (data_to_generate_it == data_to_generate.end()) {
-    // This shouldn't happen, since the storage is locked during observation generation, so the
-    // return value of GetAggregateDataToGenerate should not have changed from the call in
-    // GenerateObservations.
-    LOG(ERROR) << "Failed to find the aggregate data for observations that were committed with a "
-                  "SystemProfile hash of: "
-               << system_profile_hash;
-  } else {
-    std::vector<AggregateDataToGenerate> buckets = std::move(data_to_generate_it->second);
-    const std::set<std::vector<uint32_t>> &event_vectors =
-        SelectEventVectorsForObservation(buckets);
-    for (AggregateDataToGenerate &bucket : buckets) {
-      for (EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
-        std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
-                                           aggregate_data.event_codes().end());
-        if (!(event_vectors.count(event_vector) > 0)) {
-          continue;
-        }
-
-        for (auto &[index, unique_string] :
-             *aggregate_data.mutable_data()->mutable_unique_strings()->mutable_unique_strings()) {
-          if (unique_string.last_day_index() >= info.day_index) {
+    ReportAggregate &aggregate, util::TimeInfo info,
+    std::optional<uint64_t> system_profile_hash) const {
+  if (system_profile_hash.has_value()) {
+    std::map<uint64_t, std::vector<AggregateDataToGenerate>> data_to_generate =
+        GetAggregateDataToGenerate(info, aggregate);
+    auto data_to_generate_it = data_to_generate.find(*system_profile_hash);
+    if (data_to_generate_it == data_to_generate.end()) {
+      // This shouldn't happen, since the storage is locked during observation generation, so the
+      // return value of GetAggregateDataToGenerate should not have changed from the call in
+      // GenerateObservations.
+      LOG(ERROR) << "Failed to find the aggregate data for observations that were committed with a "
+                    "SystemProfile hash of: "
+                 << *system_profile_hash;
+    } else {
+      std::vector<AggregateDataToGenerate> buckets = std::move(data_to_generate_it->second);
+      const std::set<std::vector<uint32_t>> &event_vectors =
+          SelectEventVectorsForObservation(buckets);
+      for (AggregateDataToGenerate &bucket : buckets) {
+        for (EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
+          std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
+                                             aggregate_data.event_codes().end());
+          if (!(event_vectors.count(event_vector) > 0)) {
             continue;
           }
 
-          unique_string.set_last_day_index(info.day_index);
+          for (auto &[index, unique_string] :
+               *aggregate_data.mutable_data()->mutable_unique_strings()->mutable_unique_strings()) {
+            if (unique_string.last_day_index() >= info.day_index) {
+              continue;
+            }
+
+            unique_string.set_last_day_index(info.day_index);
+          }
         }
       }
     }

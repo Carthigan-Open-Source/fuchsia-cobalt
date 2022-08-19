@@ -5,6 +5,7 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_AT_LEAST_ONCE_AGGREGATION_PROCEDURE_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_AT_LEAST_ONCE_AGGREGATION_PROCEDURE_H_
 
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -30,7 +31,7 @@ class AtLeastOnceAggregationProcedure : public AggregationProcedure {
   // Call observation generation more frequently so that data can be sent as soon as possible.
   [[nodiscard]] bool IsExpedited() const override { return is_expedited_; }
   void ObservationsCommitted(ReportAggregate &aggregate, util::TimeInfo info,
-                             uint64_t system_profile_hash) const override;
+                             std::optional<uint64_t> system_profile_hash) const override;
 
   lib::statusor::StatusOr<std::unique_ptr<Observation>> GenerateSingleObservation(
       const std::vector<AggregateDataToGenerate> &buckets,

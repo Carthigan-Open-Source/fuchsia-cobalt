@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
+#include "src/algorithms/random/random.h"
 #include "src/algorithms/random/test_secure_random.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
@@ -19,6 +20,7 @@
 #include "src/local_aggregation_1_1/local_aggregate_storage/immediate_local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation_1_1/local_aggregation.pb.h"
+#include "src/local_aggregation_1_1/testing/test_privacy_registry.cb.h"
 #include "src/local_aggregation_1_1/testing/test_registry.cb.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/internal_metrics.h"
@@ -52,9 +54,9 @@ const lib::ProjectIdentifier kProjectIdentifier =
 
 namespace {
 
-std::unique_ptr<CobaltRegistry> GetRegistry() {
+std::unique_ptr<CobaltRegistry> GetRegistry(const std::string& registryBase64) {
   std::string bytes;
-  if (!absl::Base64Unescape(kCobaltRegistryBase64, &bytes)) {
+  if (!absl::Base64Unescape(registryBase64, &bytes)) {
     LOG(ERROR) << "Unable to decode Base64 String";
     return nullptr;
   }
@@ -119,7 +121,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     SetRegistry();
   }
 
-  void SetRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry()) {
+  void SetRegistry(std::unique_ptr<CobaltRegistry> registry = GetRegistry(kCobaltRegistryBase64)) {
     project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
         util::WrapNotNullUniquePtr(std::move(registry)).value());
     aggregate_storage_ = LocalAggregateStorage::New(
@@ -725,11 +727,11 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpectedDespiteFail
       });
 
   // Set the MetricType to an invalid type.
-  SetRegistry(
-      testing::MutateProject(GetRegistry(), kCustomerId, kProjectId, [](ProjectConfig* project) {
-        project->mutable_metrics(kOccurrenceMetricMetricIndex)
-            ->set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
-      }));
+  SetRegistry(testing::MutateProject(GetRegistry(kCobaltRegistryBase64), kCustomerId, kProjectId,
+                                     [](ProjectConfig* project) {
+                                       project->mutable_metrics(kOccurrenceMetricMetricIndex)
+                                           ->set_metric_type(MetricDefinition::INTEGER_HISTOGRAM);
+                                     }));
 
   logger::ObservationWriter observation_writer(test_writer, nullptr);
   ConstructObservationGenerator(observation_writer, std::make_unique<FakePrivacyEncoder>(false),
@@ -768,8 +770,8 @@ TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsAsExpectedDespiteFail
 }
 
 TEST_F(ObservationGeneratorTest, GeneratesDailyObservationsWithReportAllAsExpected) {
-  SetRegistry(
-      testing::MutateProject(GetRegistry(), kCustomerId, kProjectId, [](ProjectConfig* project) {
+  SetRegistry(testing::MutateProject(
+      GetRegistry(kCobaltRegistryBase64), kCustomerId, kProjectId, [](ProjectConfig* project) {
         project->mutable_metrics(kOccurrenceMetricMetricIndex)
             ->mutable_reports(kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex)
             ->set_system_profile_selection(SystemProfileSelectionPolicy::REPORT_ALL);
@@ -1268,6 +1270,331 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
   for (uint32_t i = starting_time_info.hour_id; i < starting_time_info.hour_id + kMaxHourOffset;
        i += 4) {
     GenerateObservationsOnce(util::FromUnixSeconds(util::HourIdToUnixSeconds(i + 1)));
+  }
+}
+
+// Test class for tests that use the real privacy generator.
+class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
+ public:
+  void SetUp() override {
+    ObservationGeneratorTest::SetUp();
+    SetRegistry(GetRegistry(privacy::kCobaltRegistryBase64));
+  }
+
+  void ConstructObservationGenerator(
+      const logger::ObservationWriter& observation_writer,
+      util::CivilTimeConverterInterface& civil_time_converter,
+      bool generate_observations_with_current_system_profile = false) {
+    std::unique_ptr<logger::PrivacyEncoder> privacy_encoder =
+        std::make_unique<logger::PrivacyEncoder>(
+            std::make_unique<TestSecureRandomNumberGenerator>(0),
+            std::make_unique<RandomNumberGenerator>(0));
+    observation_generator_ = std::make_unique<ObservationGenerator>(
+        *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
+        std::move(privacy_encoder), civil_time_converter,
+        generate_observations_with_current_system_profile);
+  }
+};
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservations) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  SystemProfile system_profile;
+  system_profile.set_os(SystemProfile::FUCHSIA);
+  system_profile.set_system_version("100");
+  uint64_t system_profile_hash = util::Farmhash64(system_profile.SerializeAsString());
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId];
+    report->mutable_daily()->set_last_day_index(start_day_index - 1);
+    SystemProfileAggregate* system_profile_agg =
+        (*report->mutable_daily()->mutable_by_day_index())[start_day_index]
+            .add_system_profile_aggregates();
+    system_profile_agg->set_system_profile_hash(system_profile_hash);
+    system_profile_agg->add_by_event_code()
+        ->mutable_data()
+        ->mutable_at_least_once()
+        ->set_at_least_once(true);
+    aggregate.StoreFilteredSystemProfile(system_profile_hash, system_profile);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() ==
+            privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+  EXPECT_EQ(observations.size(), 2);
+  EXPECT_EQ(contribution_count, 1);
+  for (const Observation& obs : observations) {
+    EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
+  }
+  EXPECT_EQ(observations[0].observation_type_case(),
+            Observation::ObservationTypeCase::kPrivateIndex);
+  EXPECT_EQ(observations[1].observation_type_case(),
+            Observation::ObservationTypeCase::kReportParticipation);
+  EXPECT_EQ(metadatas.size(), 2);
+  for (const ObservationMetadata& metadata : metadatas) {
+    EXPECT_EQ(metadata.customer_id(), kCustomerId);
+    EXPECT_EQ(metadata.day_index(), start_day_index);
+    // Stored data's system profile is used.
+    EXPECT_EQ(metadata.system_profile().system_version(), system_profile.system_version());
+    EXPECT_EQ(metadata.system_profile().board_name(), "");
+  }
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsForNoObservation) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId];
+    report->mutable_daily()->set_last_day_index(start_day_index - 1);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() ==
+            privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+  EXPECT_EQ(observations.size(), 1);
+  EXPECT_EQ(contribution_count, 1);
+  EXPECT_EQ(observations[0].random_id().size(), kRandomIdSize);
+  EXPECT_EQ(observations[0].observation_type_case(),
+            Observation::ObservationTypeCase::kReportParticipation);
+  EXPECT_EQ(metadatas.size(), 1);
+  for (const ObservationMetadata& metadata : metadatas) {
+    EXPECT_EQ(metadata.customer_id(), kCustomerId);
+    EXPECT_EQ(metadata.day_index(), start_day_index);
+    // Current system profile is used.
+    EXPECT_EQ(metadata.system_profile().system_version(),
+              system_data_.system_profile().system_version());
+    EXPECT_EQ(metadata.system_profile().board_name(), "");
+  }
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservations) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  SystemProfile system_profile;
+  system_profile.set_os(SystemProfile::FUCHSIA);
+  system_profile.set_system_version("100");
+  uint64_t system_profile_hash = util::Farmhash64(system_profile.SerializeAsString());
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId];
+    report->mutable_daily()->set_last_day_index(start_day_index - 1);
+    SystemProfileAggregate* system_profile_agg =
+        (*report->mutable_daily()->mutable_by_day_index())[start_day_index]
+            .add_system_profile_aggregates();
+    system_profile_agg->set_system_profile_hash(system_profile_hash);
+    system_profile_agg->add_by_event_code()
+        ->mutable_data()
+        ->mutable_at_least_once()
+        ->set_at_least_once(true);
+    aggregate.StoreFilteredSystemProfile(system_profile_hash, system_profile);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  // Private and Report participation observations generated for every day of the week.
+  for (int i = 0; i < 7; i++) {
+    std::vector<Observation> observations;
+    std::vector<ObservationMetadata> metadatas;
+    int contribution_count = 0;
+    TestObservationStoreWriter test_writer(
+        [&observations, &metadatas, &contribution_count](
+            std::unique_ptr<observation_store::StoredObservation> observation,
+            std::unique_ptr<ObservationMetadata> metadata) {
+          if (metadata->report_id() ==
+              privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+            metadatas.push_back(*metadata);
+            if (observation->has_unencrypted()) {
+              observations.push_back(observation->unencrypted());
+            }
+            if (!observation->contribution_id().empty()) {
+              contribution_count++;
+            }
+          }
+        });
+
+    logger::ObservationWriter observation_writer(test_writer, nullptr);
+    ConstructObservationGenerator(observation_writer, *converter);
+    GenerateObservationsOnce(
+        util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1 + i)));
+
+    EXPECT_EQ(observations.size(), 2);
+    EXPECT_EQ(contribution_count, 1);
+    for (const Observation& obs : observations) {
+      EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
+    }
+    EXPECT_EQ(observations[0].observation_type_case(),
+              Observation::ObservationTypeCase::kPrivateIndex);
+    EXPECT_EQ(observations[1].observation_type_case(),
+              Observation::ObservationTypeCase::kReportParticipation);
+    EXPECT_EQ(metadatas.size(), 2);
+    for (const ObservationMetadata& metadata : metadatas) {
+      EXPECT_EQ(metadata.customer_id(), kCustomerId);
+      EXPECT_EQ(metadata.day_index(), start_day_index + i);
+      // Stored data's system profile is used.
+      EXPECT_EQ(metadata.system_profile().system_version(), system_profile.system_version());
+      EXPECT_EQ(metadata.system_profile().board_name(), "");
+    }
+  }
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->report_id() ==
+            privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(
+      util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1 + 7)));
+
+  // Only Report participation observation generated after the week is over.
+  EXPECT_EQ(observations.size(), 1);
+  EXPECT_EQ(contribution_count, 1);
+  EXPECT_EQ(observations[0].random_id().size(), kRandomIdSize);
+  EXPECT_EQ(observations[0].observation_type_case(),
+            Observation::ObservationTypeCase::kReportParticipation);
+  EXPECT_EQ(metadatas.size(), 1);
+  for (const ObservationMetadata& metadata : metadatas) {
+    EXPECT_EQ(metadata.customer_id(), kCustomerId);
+    EXPECT_EQ(metadata.day_index(), start_day_index + 7);
+    // Current system profile is used.
+    EXPECT_EQ(metadata.system_profile().system_version(),
+              system_data_.system_profile().system_version());
+    EXPECT_EQ(metadata.system_profile().board_name(), "");
+  }
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsForNoObservation) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId];
+    report->mutable_daily()->set_last_day_index(start_day_index - 1);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  // ReportParticipation observations should be generated for all days, even after the week.
+  for (int i = 0; i <= 10; i++) {
+    std::vector<Observation> observations;
+    std::vector<ObservationMetadata> metadatas;
+    int contribution_count = 0;
+    TestObservationStoreWriter test_writer(
+        [&observations, &metadatas, &contribution_count](
+            std::unique_ptr<observation_store::StoredObservation> observation,
+            std::unique_ptr<ObservationMetadata> metadata) {
+          if (metadata->report_id() ==
+              privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+            metadatas.push_back(*metadata);
+            if (observation->has_unencrypted()) {
+              observations.push_back(observation->unencrypted());
+            }
+            if (!observation->contribution_id().empty()) {
+              contribution_count++;
+            }
+          }
+        });
+
+    logger::ObservationWriter observation_writer(test_writer, nullptr);
+    ConstructObservationGenerator(observation_writer, *converter);
+    GenerateObservationsOnce(
+        util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1 + i)));
+
+    EXPECT_EQ(observations.size(), 1) << " day " << i;
+    EXPECT_EQ(contribution_count, 1) << " day " << i;
+    EXPECT_EQ(observations[0].random_id().size(), kRandomIdSize) << " day " << i;
+    EXPECT_EQ(observations[0].observation_type_case(),
+              Observation::ObservationTypeCase::kReportParticipation)
+        << " day " << i;
+    EXPECT_EQ(metadatas.size(), 1) << " day " << i;
+    for (const ObservationMetadata& metadata : metadatas) {
+      EXPECT_EQ(metadata.customer_id(), kCustomerId) << " day " << i;
+      EXPECT_EQ(metadata.day_index(), start_day_index + i) << " day " << i;
+      // Current system profile is used.
+      EXPECT_EQ(metadata.system_profile().system_version(),
+                system_data_.system_profile().system_version())
+          << " day " << i;
+      EXPECT_EQ(metadata.system_profile().board_name(), "") << " day " << i;
+    }
   }
 }
 

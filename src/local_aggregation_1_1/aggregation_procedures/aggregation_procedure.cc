@@ -6,6 +6,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_aggregation_procedure.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/at_least_once_string_aggregation_procedure.h"
@@ -401,7 +402,7 @@ AggregationProcedure::GenerateObservations(const util::TimeInfo &time_info,
 
 void AggregationProcedure::ObservationsCommitted(ReportAggregate &aggregate,
                                                  util::TimeInfo time_info,
-                                                 uint64_t system_profile_hash) const {
+                                                 std::optional<uint64_t> system_profile_hash) const {
   util::TimeInfo delete_before = GetStartTimeInfo(time_info);
 
   // Clean up aggregates that will never be used again.

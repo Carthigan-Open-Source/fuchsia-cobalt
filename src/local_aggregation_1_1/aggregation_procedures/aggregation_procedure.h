@@ -6,6 +6,7 @@
 #define COBALT_SRC_LOCAL_AGGREGATION_1_1_AGGREGATION_PROCEDURES_AGGREGATION_PROCEDURE_H_
 
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -128,9 +129,13 @@ class AggregationProcedure {
     return util::TimeInfo::FromHourId(aggregate.hourly().last_hour_id());
   }
 
-  // Record that the observations generated from a previous call to GeneratedObservation, have been
-  // stored. This will clean up any aggregate data that is no longer needed, and update the last
+  // Record that the observation generation from a previous call to GenerateObservations is done.
+  // This will clean up any aggregate data that is no longer needed, and update the last
   // time info data so that future aggregation runs don't try to regenerate it.
+  //
+  // If |system_profile_hash| is set, then it identifies the System Profile of the observations that
+  // have been stored. If it is not set, then GenerateObservations returned no observations for the
+  // |time_info|.
   //
   // Note: This function should maintain only the minimum amount of data required to generate future
   // observations. If the ReportAggregate contains data points that cannot be useful for any future
@@ -138,7 +143,7 @@ class AggregationProcedure {
   // an earlier hour_id or day_index will never be passed and the data associated with that can be
   // deleted.
   virtual void ObservationsCommitted(ReportAggregate &aggregate, util::TimeInfo time_info,
-                                     uint64_t system_profile_hash) const;
+                                     std::optional<uint64_t> system_profile_hash) const;
 
  protected:
   // UpdateAggregateData takes an |event_record| and adds it to the given |aggregate_data|

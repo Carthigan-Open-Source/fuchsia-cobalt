@@ -1,0 +1,28 @@
+metric_definitions:
+  - id: 1
+    metric_name: "occurrence_metric_privacy"
+    metric_type: OCCURRENCE
+    metric_semantics: [NETWORK_COMMUNICATION]
+    time_zone_policy: UTC
+    meta_data:
+      expiration_date: "2023/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "unique_device_counts_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_level: LOW_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 2
+        report_name: "unique_device_counts_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_level: LOW_PRIVACY
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST

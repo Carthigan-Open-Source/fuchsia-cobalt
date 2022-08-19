@@ -232,10 +232,8 @@ Status ObservationGenerator::WriteObservations(
         is_contribution));
     is_contribution = false;
   }
-
-  if (commit_system_profile_hash != std::nullopt) {
-    procedure.ObservationsCommitted(report_aggregate, time_info, *commit_system_profile_hash);
-  }
+  // Mark the aggregated data as having been sent.
+  procedure.ObservationsCommitted(report_aggregate, time_info, commit_system_profile_hash);
   return Status::OkStatus();
 }
 
