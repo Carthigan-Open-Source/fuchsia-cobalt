@@ -78,6 +78,10 @@ class EventAggregatorManager {
   //         accurate.
   void Start(std::unique_ptr<util::SystemClockInterface> clock);
 
+  // Request that the worker thread shut down and wait for it to exit. The
+  // worker thread backs up the LocalAggregateStore before exiting.
+  void ShutDown();
+
   // Resets the state of the local aggregator.
   void Reset();
 
@@ -119,10 +123,6 @@ class EventAggregatorManager {
   friend class EventAggregatorManagerTest;
   friend class EventAggregatorWorkerTest;
   friend class internal::RealLoggerFactory;
-
-  // Request that the worker thread shut down and wait for it to exit. The
-  // worker thread backs up the LocalAggregateStore before exiting.
-  void ShutDown();
 
   // Main loop executed by the worker thread. The thread sleeps for
   // |aggregate_backup_interval_| seconds or until notified of shutdown, then
