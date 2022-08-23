@@ -35,7 +35,8 @@ ObservationGenerator::ObservationGenerator(
     const logger::ObservationWriter& observation_writer,
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
     util::CivilTimeConverterInterface& civil_time_converter,
-    bool generate_observations_with_current_system_profile, uint32_t backfill_manager_days)
+    bool generate_observations_with_current_system_profile, bool test_dont_backfill_empty_reports,
+    uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
       system_data_(system_data),
@@ -46,7 +47,8 @@ ObservationGenerator::ObservationGenerator(
       privacy_encoder_(std::move(privacy_encoder)),
       civil_time_converter_(civil_time_converter),
       generate_observations_with_current_system_profile_(
-          generate_observations_with_current_system_profile) {}
+          generate_observations_with_current_system_profile),
+      test_dont_backfill_empty_reports_(test_dont_backfill_empty_reports) {}
 
 void ObservationGenerator::Start(util::SystemClockInterface* clock) {
   auto locked = protected_fields_.lock();
@@ -132,6 +134,11 @@ Status ObservationGenerator::GenerateObservationsOnce(
                             AggregationProcedure::Get(*metric, report));
 
         if (procedure) {
+          if (test_dont_backfill_empty_reports_ &&
+              aggregate.aggregate()->mutable_by_report_id()->count(report.id()) == 0) {
+            continue;
+          }
+
           ReportAggregate& report_aggregate =
               (*aggregate.aggregate()->mutable_by_report_id())[report.id()];
 

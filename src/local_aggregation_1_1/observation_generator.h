@@ -46,6 +46,8 @@ class ObservationGenerator {
   // |civil_time_converter|: Converts a `time_point` to a civil time for a given time zone.
   // |generate_observations_with_current_system_profile|: If set, any missing system profile fields
   // should be taken from the current system profile.
+  // |dont_backfill_empty_reports|: If set, reports that have never had any events will be skipped.
+  // Only enable this in tests.
   ObservationGenerator(LocalAggregateStorage& aggregate_storage,
                        const logger::ProjectContextFactory& global_project_context_factory,
                        system_data::SystemDataInterface& system_data,
@@ -53,6 +55,7 @@ class ObservationGenerator {
                        std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
                        util::CivilTimeConverterInterface& civil_time_converter,
                        bool generate_observations_with_current_system_profile,
+                       bool test_dont_backfill_empty_reports,
                        uint32_t backfill_manager_days = kDefaultBackfillManagerDays);
 
   // Start begins the background thread to generate observations on a fixed schedule. This method
@@ -117,6 +120,7 @@ class ObservationGenerator {
   std::unique_ptr<logger::PrivacyEncoder> privacy_encoder_;
   util::CivilTimeConverterInterface& civil_time_converter_;
   bool generate_observations_with_current_system_profile_;
+  bool test_dont_backfill_empty_reports_;
 
   std::thread worker_thread_;
   struct ProtectedFields {

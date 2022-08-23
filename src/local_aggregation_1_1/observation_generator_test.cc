@@ -143,15 +143,15 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
         lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId));
   }
 
-  void ConstructObservationGenerator(
-      const logger::ObservationWriter& observation_writer,
-      std::unique_ptr<FakePrivacyEncoder> privacy_encoder,
-      util::CivilTimeConverterInterface& civil_time_converter,
-      bool generate_observations_with_current_system_profile = false) {
+  void ConstructObservationGenerator(const logger::ObservationWriter& observation_writer,
+                                     std::unique_ptr<FakePrivacyEncoder> privacy_encoder,
+                                     util::CivilTimeConverterInterface& civil_time_converter,
+                                     bool generate_observations_with_current_system_profile = false,
+                                     bool test_dont_backfill_empty_reports = false) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
-        generate_observations_with_current_system_profile);
+        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports);
   }
 
   void TearDown() override {
@@ -1293,10 +1293,10 @@ class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
     SetRegistry(GetRegistry(privacy::kCobaltRegistryBase64));
   }
 
-  void ConstructObservationGenerator(
-      const logger::ObservationWriter& observation_writer,
-      util::CivilTimeConverterInterface& civil_time_converter,
-      bool generate_observations_with_current_system_profile = false) {
+  void ConstructObservationGenerator(const logger::ObservationWriter& observation_writer,
+                                     util::CivilTimeConverterInterface& civil_time_converter,
+                                     bool generate_observations_with_current_system_profile = false,
+                                     bool test_dont_backfill_empty_reports = false) {
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder =
         std::make_unique<logger::PrivacyEncoder>(
             std::make_unique<TestSecureRandomNumberGenerator>(0),
@@ -1304,7 +1304,7 @@ class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
-        generate_observations_with_current_system_profile);
+        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports);
   }
 };
 

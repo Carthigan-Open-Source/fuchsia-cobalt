@@ -274,6 +274,11 @@ struct CobaltConfig {
   // generates and sends Observations, in addition to a requested day index.
   size_t local_aggregation_backfill_days;
 
+  // If set, reports that have never had any events will be skipped in the observation generation
+  // backfill. Only enable this in tests.
+  // TODO(fxbug.dev/107221): enabling by default to fix the roller, immediately change it to false.
+  bool test_dont_backfill_empty_reports = true;
+
   // |validated_clock|: A reference to a ValidatedClockInterface, used to determine when the system
   // has a clock that we can rely on.
   util::ValidatedClockInterface* validated_clock;
