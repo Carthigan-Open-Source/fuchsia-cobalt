@@ -25,6 +25,9 @@
 #   generate_dart: (default: false) Should we generate a dart library.
 #   generate_rust: (default: false) Should we generate a rust crate.
 #   directories: (default: [//third_party/cobalt_config]) The directories to parse.
+#   exclude_projects: (default: []) A list of the projects to exclude from the
+#                     parsed directories. Projects are identified by a colon
+#                     separated "customer_id:project_id".
 #   privacy_encoding_params_file: (default:
 #                 "$cobalt_root/src/algorithms/privacy/data/privacy_encoding_params")
 #                 A file containing precomputed privacy encoding parameters.
@@ -143,6 +146,12 @@ template("metrics_registry") {
     cobalt_config_dirs = [ "//third_party/cobalt_config" ]
   }
 
+  if (defined(invoker.exclude_projects)) {
+    exclude_projects = invoker.exclude_projects
+  } else {
+    exclude_projects = []
+  }
+
   if (defined(invoker.privacy_encoding_params_file)) {
     privacy_encoding_params_file = invoker.privacy_encoding_params_file
   } else {
@@ -252,6 +261,15 @@ template("metrics_registry") {
         args += [
           "-config_dir",
           rebase_path(config_dir, root_build_dir),
+        ]
+      }
+    }
+
+    if (defined(exclude_projects)) {
+      foreach(exclude_project, exclude_projects) {
+        args += [
+          "-exclude_project",
+          "$exclude_project",
         ]
       }
     }

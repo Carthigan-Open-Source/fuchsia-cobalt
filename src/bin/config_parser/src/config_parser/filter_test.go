@@ -1,6 +1,8 @@
 package config_parser
 
 import (
+	"reflect"
+	"regexp"
 	"testing"
 
 	"config"
@@ -161,5 +163,208 @@ func TestFilterCobalt10FromCustomerConfig(t *testing.T) {
 
 	if !proto.Equal(&customer, &expected) {
 		t.Errorf("%v\n!=\n%v", prototext.Format(&customer), prototext.Format(&expected))
+	}
+}
+
+var excludeProjectsTests = []struct {
+	name              string
+	before            []ProjectConfigData
+	excludeProjects   []string
+	after             []ProjectConfigData
+	wantErrorMatching *regexp.Regexp
+}{
+	{
+		name: "empty",
+		before: []ProjectConfigData{
+			ProjectConfigData{},
+		},
+		after: []ProjectConfigData{
+			ProjectConfigData{},
+		},
+	},
+	{
+		name: "exclude only project",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  456,
+			},
+		},
+		excludeProjects: []string{"1:456"},
+		after:           []ProjectConfigData{},
+	},
+	{
+		name: "exclude one project",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  456,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  789,
+			},
+		},
+		excludeProjects: []string{"1:456"},
+		after: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  789,
+			},
+		},
+	},
+	{
+		name: "exclude multiple projects",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  456,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  789,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  890,
+			},
+		},
+		excludeProjects: []string{"1:890", "1:456"},
+		after: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  789,
+			},
+		},
+	},
+	{
+		name: "exclude no matching projects",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  789,
+			},
+		},
+		excludeProjects: []string{"1:654"},
+		after: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 1,
+				ProjectId:  789,
+			},
+		},
+	},
+	{
+		name: "error too many separators",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  456,
+			},
+		},
+		excludeProjects:   []string{"123:456:789"},
+		after:             []ProjectConfigData{},
+		wantErrorMatching: regexp.MustCompile("exclude_project value must be in the form 'customer_id:project_id'"),
+	},
+	{
+		name: "error empty string",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  456,
+			},
+		},
+		excludeProjects:   []string{""},
+		after:             []ProjectConfigData{},
+		wantErrorMatching: regexp.MustCompile("exclude_project value must be in the form 'customer_id:project_id'"),
+	},
+	{
+		name: "error not numeric customer",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  456,
+			},
+		},
+		excludeProjects:   []string{"a:456"},
+		after:             []ProjectConfigData{},
+		wantErrorMatching: regexp.MustCompile("invalid syntax"),
+	},
+	{
+		name: "error not numeric project",
+		before: []ProjectConfigData{
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  234,
+			},
+			ProjectConfigData{
+				CustomerId: 123,
+				ProjectId:  456,
+			},
+		},
+		excludeProjects:   []string{"123:a"},
+		after:             []ProjectConfigData{},
+		wantErrorMatching: regexp.MustCompile("invalid syntax"),
+	},
+}
+
+func TestExcludeProjects(t *testing.T) {
+	for _, tt := range excludeProjectsTests {
+		result, err := RemoveExcludedProjects(tt.excludeProjects, tt.before)
+
+		if tt.wantErrorMatching != nil {
+			if err == nil {
+				t.Errorf("%s succeeded unexpectedly: wanted error matching: %v",
+					tt.name, tt.wantErrorMatching.String())
+			} else if !tt.wantErrorMatching.MatchString(err.Error()) {
+				t.Errorf("%s got error %v wanted error matching: %v",
+					tt.name, err.Error(), tt.wantErrorMatching.String())
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s failed unexpectedly; got error: %v wanted: %v",
+				tt.name, err, tt.after)
+			continue
+		}
+		if !reflect.DeepEqual(result, tt.after) {
+			t.Errorf("%s was not as expected.\n Got: %v\n Expected: %v\n",
+				tt.name, result, tt.after)
+		}
 	}
 }
