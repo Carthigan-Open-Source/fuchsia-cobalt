@@ -358,7 +358,8 @@ Status DelayedLocalAggregateStorage::GarbageCollection() {
               }
               break;
             default:
-              LOG(ERROR) << "";
+              // Ignore empty report aggregates.
+              break;
           }
         }
       }
