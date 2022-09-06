@@ -12,7 +12,6 @@
 #include "src/lib/util/hash.h"
 #include "src/local_aggregation_1_1/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
-#include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
@@ -70,7 +69,6 @@ bool LocalAggregation::IsUnderQuota(lib::ProjectIdentifier project) const {
 
 Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
                                   const std::chrono::system_clock::time_point &event_timestamp) {
-  using EventType = logger::LocalAggregationQuotaMetricDimensionEventType;
   if (IsDisabled()) {
     return Status::OkStatus();
   }
@@ -78,7 +76,7 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
   lib::ProjectIdentifier proj = event_record.project_context()->Identifier();
 
   if (!CanStore(proj)) {
-    internal_metrics_->LocalAggregationQuotaEvent(proj, EventType::Rejected);
+    internal_metrics_->LocalAggregationQuotaEvent(proj, 3);
     return util::StatusBuilder(StatusCode::RESOURCE_EXHAUSTED,
                                "There is not enough space to add event: ")
         .AppendMsg(event_record)
@@ -89,8 +87,7 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
         .Build();
   }
 
-  internal_metrics_->LocalAggregationQuotaEvent(
-      proj, IsUnderQuota(proj) ? EventType::Under : EventType::Over);
+  internal_metrics_->LocalAggregationQuotaEvent(proj, IsUnderQuota(proj) ? 1 : 2);
 
   CB_ASSIGN_OR_RETURN(LocalAggregateStorage::MetricAggregateRef aggregate,
                       aggregate_storage_->GetMetricAggregate(event_record.MetricIdentifier()));

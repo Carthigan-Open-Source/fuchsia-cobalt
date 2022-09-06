@@ -43,19 +43,14 @@ util::NotNullUniquePtr<InternalMetrics> InternalMetrics::NewWithLogger(
 InternalMetricsImpl::InternalMetricsImpl(LoggerInterface& logger, DiagnosticsInterface* diagnostics)
     : logger_(logger), diagnostics_(diagnostics) {}
 
-void InternalMetricsImpl::LoggerCalled(
-    PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method, const Project& project) {
+void InternalMetricsImpl::LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
+                                       const Project& project) {
   fields_.lock()->queued_lambdas.emplace_back([this, method, project] {
     auto status = logger_.LogOccurrence(kLoggerCallsMadeMigratedMetricId, 1, {method});
 
     if (!status.ok()) {
       VLOG(1) << "InternalMetricsImpl::LoggerCalled: LogOccurrence() returned status=" << status;
     }
-
-    std::ostringstream component;
-    component << project.customer_id() << '/' << project.project_id();
-    status = logger_.LogOccurrence(kPerProjectLoggerCallsMadeMigratedMetricId, 1,
-                                   {GetProjectEventCode(component.str()), method});
 
     if (!status.ok()) {
       VLOG(1) << "InternalMetricsImpl::LoggerCalled: LogOccurrence() returned status=" << status;
@@ -200,19 +195,8 @@ void InternalMetricsImpl::TrackDiskUsage(StorageClass storage_class, size_t byte
 }
 
 void InternalMetricsImpl::LocalAggregationQuotaEvent(
-    const lib::ProjectIdentifier& project_identifier,
-    LocalAggregationQuotaMetricDimensionEventType event_type) {
+    const lib::ProjectIdentifier& project_identifier, int event_type) {
   fields_.lock()->queued_lambdas.emplace_back([this, project_identifier, event_type] {
-    std::ostringstream component;
-    component << project_identifier.customer_id() << '/' << project_identifier.project_id();
-
-    auto status = logger_.LogOccurrence(kLocalAggregationQuotaMetricId, 1,
-                                        {GetProjectEventCode(component.str()), event_type});
-
-    if (!status.ok()) {
-      VLOG(1) << "InternalMetricsImpl::BytesStored: LogInteger() returned status=" << status;
-    }
-
     if (diagnostics_ != nullptr) {
       diagnostics_->LocalAggregationQuotaEvent(project_identifier, event_type);
     }

@@ -34,14 +34,14 @@ TEST_F(InternalMetricsImplTest, LoggerCalled) {
   testing::FakeLogger logger;
   InternalMetricsImpl metrics(logger, nullptr);
 
-  metrics.LoggerCalled(PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod::LogMemoryUsage,
+  metrics.LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod::LogMemoryUsage,
                        GetTestProject());
   metrics.Flush();
 
-  ASSERT_EQ(logger.call_count(), 2);
+  ASSERT_EQ(logger.call_count(), 1);
   ASSERT_TRUE(logger.last_event_logged().has_occurrence_event());
   ASSERT_EQ(logger.last_event_logged().occurrence_event().count(), 1);
-  ASSERT_EQ(logger.last_event_logged().occurrence_event().event_code(0), 10);
+  ASSERT_EQ(logger.last_event_logged().occurrence_event().event_code(0), 5);
 }
 
 TEST_F(InternalMetricsImplTest, LoggerCalledPauseWorks) {
@@ -51,9 +51,8 @@ TEST_F(InternalMetricsImplTest, LoggerCalledPauseWorks) {
 
   metrics.PauseLogging();
   for (int i = 0; i < kMany; i++) {
-    metrics.LoggerCalled(
-        PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod::LogMemoryUsage,
-        GetTestProject());
+    metrics.LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod::LogMemoryUsage,
+                         GetTestProject());
   }
   metrics.ResumeLogging();
   metrics.Flush();

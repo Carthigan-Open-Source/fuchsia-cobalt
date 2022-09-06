@@ -35,11 +35,9 @@ class InternalMetrics {
   static util::NotNullUniquePtr<InternalMetrics> NewWithLogger(LoggerInterface* logger,
                                                                DiagnosticsInterface* diagnostics);
 
-  // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) and
-  // (cobalt_internal::metrics::per_project_logger_calls_made_migrated) are
-  // logged for every call to Logger along with which method was called and
-  // the project that called it.
-  virtual void LoggerCalled(PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
+  // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) is
+  // logged for every call to Logger along with which method was called.
+  virtual void LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
                             const Project& project) = 0;
 
   // cobalt_internal::metrics::bytes_uploaded is logged when the Clearcut
@@ -91,9 +89,12 @@ class InternalMetrics {
     TrackDiskUsage(storage_class, bytes, -1);
   }
 
-  virtual void LocalAggregationQuotaEvent(
-      const lib::ProjectIdentifier& project_identifier,
-      LocalAggregationQuotaMetricDimensionEventType event_type) = 0;
+  // Used to track what the quota state of each project on the system is.
+  //
+  // |event_type|: tracks what the state is (1: Below quota, 2: Above quota, 3: Above quota and log
+  //               rejected).
+  virtual void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
+                                          int event_type) = 0;
 
   // Flush queued internal metrics.
   virtual void Flush() = 0;
@@ -112,7 +113,7 @@ class InternalMetrics {
 // no LoggerInterface* was provided.
 class NoOpInternalMetrics : public InternalMetrics {
  public:
-  void LoggerCalled(PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
+  void LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
                     const Project& project) override {}
 
   void BytesUploaded(BytesUploadedMetricDimensionStatus upload_status, size_t byte_count) override {
@@ -138,9 +139,8 @@ class NoOpInternalMetrics : public InternalMetrics {
   // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {}
 
-  void LocalAggregationQuotaEvent(
-      const lib::ProjectIdentifier& project_identifier,
-      LocalAggregationQuotaMetricDimensionEventType event_type) override {}
+  void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
+                                  int event_type) override {}
 
   void Flush() override {}
 
@@ -155,7 +155,7 @@ class InternalMetricsImpl : public InternalMetrics {
  public:
   InternalMetricsImpl(LoggerInterface& logger, DiagnosticsInterface* diagnostics);
 
-  void LoggerCalled(PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
+  void LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
                     const Project& project) override;
 
   void BytesUploaded(BytesUploadedMetricDimensionStatus upload_status, size_t byte_count) override;
@@ -178,9 +178,8 @@ class InternalMetricsImpl : public InternalMetrics {
 
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override;
 
-  void LocalAggregationQuotaEvent(
-      const lib::ProjectIdentifier& project_identifier,
-      LocalAggregationQuotaMetricDimensionEventType event_type) override;
+  void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
+                                  int event_type) override;
 
   void Flush() override;
 
@@ -228,7 +227,7 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
   explicit InternalMetricsPauseWrapper(InternalMetrics* internal_metrics)
       : wrapped_internal_metrics_(internal_metrics) {}
 
-  void LoggerCalled(PerProjectLoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
+  void LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
                     const Project& project) override {
     if (!paused_) {
       wrapped_internal_metrics_->LoggerCalled(method, project);
@@ -287,9 +286,8 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
     }
   }
 
-  void LocalAggregationQuotaEvent(
-      const lib::ProjectIdentifier& project_identifier,
-      LocalAggregationQuotaMetricDimensionEventType event_type) override {
+  void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
+                                  int event_type) override {
     if (!paused_) {
       wrapped_internal_metrics_->LocalAggregationQuotaEvent(project_identifier, event_type);
     }
