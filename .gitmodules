@@ -16,12 +16,6 @@
 [submodule "third_party/zlib"]
 	path = third_party/zlib
 	url = https://fuchsia.googlesource.com/third_party/zlib
-[submodule "third_party/eigen"]
-	path = third_party/eigen
-	url = https://fuchsia.googlesource.com/third_party/eigen
-[submodule "third_party/lossmin"]
-	path = third_party/lossmin
-	url = https://fuchsia.googlesource.com/lossmin
 [submodule "third_party/go/src/gopkg.in/yaml.v2"]
 	path = third_party/go/src/gopkg.in/yaml.v2
 	url = https://fuchsia.googlesource.com/third_party/github.com/go-yaml/yaml

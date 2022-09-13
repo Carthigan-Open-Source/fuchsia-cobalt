@@ -92,8 +92,5 @@ group("default") {
 # These targets are not needed to run Cobalt, but are present in the standalone
 # repo's build to ensure that all source files are built by some target.
 group("force_build_for_lint_gn_rules_present") {
-  deps = [
-    "$cobalt_root/src/lib/lossmin/minimizers",
-    "$cobalt_root/src/public/testing:fake_cobalt_service",
-  ]
+  deps = [ "$cobalt_root/src/public/testing:fake_cobalt_service" ]
 }
