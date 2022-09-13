@@ -16,7 +16,7 @@ fuchsia/third_party/ninja/${platform} git_revision:25cdbae0ee1270a5c8dd6ba67696e
 fuchsia/tools/buildidtool/${platform} git_revision:4f7f770d6f5a09cd4611ca7679ec33fe4a25c72c
 
 @Subdir golang
-fuchsia/go/${platform} git_revision:4c1a8db1dbdc38221c8646a5f7983588d08d5e9e
+fuchsia/go/${platform} git_revision:294bb0c6e74008a1084f37f3b1de3830dfa1e9b9
 
 @Subdir goma
 fuchsia/third_party/goma/client/${platform} git_revision:a27544ebcadadef16b725403c30aa588c85e7b8c

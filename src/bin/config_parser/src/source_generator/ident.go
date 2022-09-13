@@ -45,8 +45,8 @@ func splitIdentWord(name string) string {
 //
 // Examples:
 //
-//   splitIdentWords("ThisIsAString") = "this is a string"
-//   splitIdentWords("this_is_a_string") = "this is a string"
+//	splitIdentWords("ThisIsAString") = "this is a string"
+//	splitIdentWords("this_is_a_string") = "this is a string"
 func splitIdentWords(nameParts ...string) string {
 	var retParts []string
 	for _, part := range nameParts {
@@ -73,9 +73,10 @@ func simpleTitle(name string) string {
 // sanitizeIdent takes an ident and replaces all invalid characters with _.
 //
 // Examples:
-//   sanitizeIdent("0Test") = "_0Test"
-//   sanitizeIdent("THIS IS A TEST") = "THIS_IS_A_TEST"
-//   sanitizeIdent("IHopeThisWorks(DoesIt?)") = "IHopeThisWorks_DoesIT__"
+//
+//	sanitizeIdent("0Test") = "_0Test"
+//	sanitizeIdent("THIS IS A TEST") = "THIS_IS_A_TEST"
+//	sanitizeIdent("IHopeThisWorks(DoesIt?)") = "IHopeThisWorks_DoesIT__"
 func sanitizeIdent(name string) string {
 	if !validFirstChar.MatchString(name) {
 		name = "_" + name
@@ -89,9 +90,9 @@ func sanitizeIdent(name string) string {
 //
 // Examples:
 //
-//   toSnakeCase("this is a string") = "this_is_a_string"
-//   toSnakeCase("testing_a_string") = "testing_a_string"
-//   toSnakeCase("more word(s)") = "more_word_s_"
+//	toSnakeCase("this is a string") = "this_is_a_string"
+//	toSnakeCase("testing_a_string") = "testing_a_string"
+//	toSnakeCase("more word(s)") = "more_word_s_"
 func toSnakeCase(nameParts ...string) string {
 	return sanitizeIdent(strings.ToLower(splitIdentWords(nameParts...)))
 }
@@ -101,9 +102,9 @@ func toSnakeCase(nameParts ...string) string {
 //
 // Examples:
 //
-//   toUpperSnakeCase("this is a string") = "THIS_IS_A_STRING"
-//   toUpperSnakeCase("testing_a_string") = "TESTING_A_STRING"
-//   toUpperSnakeCase("more word(s)") = "MORE_WORD_S_"
+//	toUpperSnakeCase("this is a string") = "THIS_IS_A_STRING"
+//	toUpperSnakeCase("testing_a_string") = "TESTING_A_STRING"
+//	toUpperSnakeCase("more word(s)") = "MORE_WORD_S_"
 func toUpperSnakeCase(nameParts ...string) string {
 	return strings.ToUpper(toSnakeCase(nameParts...))
 }
@@ -113,9 +114,9 @@ func toUpperSnakeCase(nameParts ...string) string {
 //
 // Examples:
 //
-//   toPascalCase("this is a string") = "ThisIsAString"
-//   toPascalCase("testing_a_string") = "TestingAString"
-//   toPascalCase("more word(s)") = "MoreWord_s_"
+//	toPascalCase("this is a string") = "ThisIsAString"
+//	toPascalCase("testing_a_string") = "TestingAString"
+//	toPascalCase("more word(s)") = "MoreWord_s_"
 func toPascalCase(nameParts ...string) string {
 	capitalizedWords := simpleTitle(splitIdentWords(nameParts...))
 	return sanitizeIdent(strings.Join(strings.Split(capitalizedWords, " "), ""))
@@ -126,9 +127,9 @@ func toPascalCase(nameParts ...string) string {
 //
 // Examples:
 //
-//   toCamelCase("this is a string") = "thisIsAString"
-//   toCamelCase("testing_a_string") = "testingAString"
-//   toCamelCase("more word(s)") = "moreWord_s_"
+//	toCamelCase("this is a string") = "thisIsAString"
+//	toCamelCase("testing_a_string") = "testingAString"
+//	toCamelCase("more word(s)") = "moreWord_s_"
 func toCamelCase(nameParts ...string) string {
 	pascal := toPascalCase(nameParts...)
 	runes := []rune(pascal)
