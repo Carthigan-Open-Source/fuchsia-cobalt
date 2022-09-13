@@ -123,10 +123,6 @@ def main():
     build_goroot = os.path.abspath(args.go_root)
 
     env = {}
-    # Go v1.18 invokes Git as part of writing version control information into
-    # built binaries. In order to avoid non-convergence issues, we need to
-    # prevent Git from refreshing its index when this happens.
-    env['GIT_OPTIONAL_LOCKS'] = '0'
     env['GOARCH'] = goarch
     env['GOOS'] = goos
     env['GOPATH'] = gopath
@@ -175,8 +171,14 @@ def main():
       cmd += ['build']
     if args.verbose:
       cmd += ['-x']
-    cmd += ['-pkgdir', os.path.join(project_path, 'pkg'), '-o',
-            output_name, args.package]
+    cmd += [
+        # Omit version control information so that binaries are deterministic
+        # based on their source code and don't change on each commit.
+        '-buildvcs=false',
+        '-pkgdir', os.path.join(project_path, 'pkg'),
+        '-o', output_name,
+        args.package
+    ]
     retcode = subprocess.call(cmd, env=env)
 
     if retcode == 0 and args.unstripped_binname:
