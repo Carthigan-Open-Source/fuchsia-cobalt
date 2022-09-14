@@ -27,10 +27,6 @@ class FakeSystemData : public SystemDataInterface {
     system_profile_.set_channel("Testing Channel");
     system_profile_.add_experiment_ids(1);
     system_profile_.add_experiment_ids(2);
-    ExperimentToken test_experiment_token;
-    test_experiment_token.set_ns("test");
-    test_experiment_token.set_token("123");
-    system_profile_.add_experiment_tokens()->CopyFrom(test_experiment_token);
   }
 
   const SystemProfile& system_profile() const override { return system_profile_; }

@@ -304,10 +304,6 @@ struct CobaltConfig {
   // |start_worker_threads|: Determines whether or not to start the worker threads.
   bool start_worker_threads = true;
 
-  // |experiment_tokens|:  A list of experiment tokens which the shuffler can convert to experiment
-  // ids.
-  std::vector<cobalt::ExperimentToken> experiment_tokens;
-
   // |experiment_ids|: A list of experiments that are active on the device.
   std::vector<int64_t> experiment_ids;
 };

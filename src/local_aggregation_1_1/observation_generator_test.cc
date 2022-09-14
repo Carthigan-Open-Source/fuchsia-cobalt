@@ -115,7 +115,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     test_clock_->SetAccurate(true);
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, test_clock_.get(),
                                                           system_data_cache_path(), fs());
-    // The current SystemProfile has a system version of 101 and 1 experiment token.
+    // The current SystemProfile has a system version of 101 and 1 experiment ID.
     system_data_.SetVersion("101");
     metadata_builder_->SnapshotSystemData();
     SetRegistry();
@@ -992,7 +992,7 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsFallbackToCurr
 
   {
     MetricAggregateRef metric_agg = GetMetricAggregate(params.metric_id);
-    // Use the report that has experiment tokens in the system profile.
+    // Use the report that has experiment IDs in the system profile.
     ReportAggregate* report_agg =
         &(*metric_agg.aggregate()->mutable_by_report_id())[params.report_id];
     SystemProfileAggregate* agg =
@@ -1046,7 +1046,7 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsFallbackToCurr
   EXPECT_EQ(last_observation->integer().values(0).value(), 1);
 }
 
-// Use a report that has experiment tokens in the system profile.
+// Use a report that has experiment IDs in the system profile.
 TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsWithCurrentSystemProfile) {
   ObservationGeneratorTestParams params = GetParam();
   std::unique_ptr<util::CivilTimeConverterInterface> converter = params.converter_fn();
@@ -1107,9 +1107,9 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsWithCurrentSys
   EXPECT_EQ(last_metadata->system_profile().os(), system_profile.os());
   EXPECT_EQ(last_metadata->system_profile().system_version(),
             system_data_.system_profile().system_version());
-  ASSERT_EQ(last_metadata->system_profile().experiment_tokens_size(), 1);
-  EXPECT_EQ(last_metadata->system_profile().experiment_tokens(0).token(),
-            system_data_.system_profile().experiment_tokens(0).token());
+  ASSERT_EQ(last_metadata->system_profile().experiment_ids_size(), 1);
+  EXPECT_EQ(last_metadata->system_profile().experiment_ids(0),
+            system_data_.system_profile().experiment_ids(0));
   EXPECT_EQ(last_metadata->system_profile().board_name(), "");
   ASSERT_TRUE(last_observation);
   EXPECT_EQ(last_observation->random_id().size(), kRandomIdSize);
@@ -1118,7 +1118,7 @@ TEST_P(SystemProfileObservationGeneratorTest, GenerateObservationsWithCurrentSys
   EXPECT_EQ(last_observation->integer().values(0).value(), 1);
 }
 
-// Use a report that has experiment tokens in the system profile.
+// Use a report that has experiment IDs in the system profile.
 TEST_P(SystemProfileObservationGeneratorTest,
        GenerateObservationsWithCurrentSystemProfileDoesNotOverwrite) {
   ObservationGeneratorTestParams params = GetParam();
@@ -1130,12 +1130,8 @@ TEST_P(SystemProfileObservationGeneratorTest,
   SystemProfile system_profile;
   system_profile.set_os(SystemProfile::ANDROID);
   system_profile.set_system_version("100");
-  ExperimentToken* token = system_profile.add_experiment_tokens();
-  token->set_ns("ns2222");
-  token->set_token("token2222");
-  token = system_profile.add_experiment_tokens();
-  token->set_ns("ns3333");
-  token->set_token("token3333");
+  system_profile.add_experiment_ids(2222);
+  system_profile.add_experiment_ids(3333);
   uint64_t system_profile_hash = util::Farmhash64(system_profile.SerializeAsString());
 
   {
@@ -1185,11 +1181,9 @@ TEST_P(SystemProfileObservationGeneratorTest,
   // profile.
   EXPECT_EQ(last_metadata->system_profile().os(), system_profile.os());
   EXPECT_EQ(last_metadata->system_profile().system_version(), system_profile.system_version());
-  ASSERT_EQ(last_metadata->system_profile().experiment_tokens_size(), 2);
-  EXPECT_EQ(last_metadata->system_profile().experiment_tokens(0).token(),
-            system_profile.experiment_tokens(0).token());
-  EXPECT_EQ(last_metadata->system_profile().experiment_tokens(1).token(),
-            system_profile.experiment_tokens(1).token());
+  ASSERT_EQ(last_metadata->system_profile().experiment_ids_size(), 2);
+  EXPECT_EQ(last_metadata->system_profile().experiment_ids(0), system_profile.experiment_ids(0));
+  EXPECT_EQ(last_metadata->system_profile().experiment_ids(1), system_profile.experiment_ids(1));
   EXPECT_EQ(last_metadata->system_profile().board_name(), "");
   ASSERT_TRUE(last_observation);
   EXPECT_EQ(last_observation->random_id().size(), kRandomIdSize);

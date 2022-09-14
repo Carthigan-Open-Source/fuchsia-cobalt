@@ -279,9 +279,6 @@ void ObservationGenerator::MergeSystemProfiles(SystemProfile* to, const SystemPr
   if (from.experiment_ids_size() > 0) {
     to->clear_experiment_ids();
   }
-  if (from.experiment_tokens_size() > 0) {
-    to->clear_experiment_tokens();
-  }
   to->MergeFrom(from);
 }
 

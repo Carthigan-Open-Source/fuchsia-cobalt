@@ -97,7 +97,6 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
   report.add_system_profile_field(SystemProfileField::APP_VERSION);
   report.add_system_profile_field(SystemProfileField::CHANNEL);
   report.add_system_profile_field(SystemProfileField::EXPERIMENT_IDS);
-  report.add_system_profile_field(SystemProfileField::EXPERIMENT_TOKENS);
 
   logger::MetricRef metric_ref(&proj, &metric);
   auto metadata = BuildForDay(metric_ref, report, 0);
@@ -110,22 +109,12 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
   EXPECT_EQ(metadata->system_profile().board_name(), system_data_->system_profile().board_name());
   EXPECT_EQ(metadata->system_profile().product_name(),
             system_data_->system_profile().product_name());
-  EXPECT_EQ(metadata->system_profile().app_version(),
-            system_data_->system_profile().app_version());
+  EXPECT_EQ(metadata->system_profile().app_version(), system_data_->system_profile().app_version());
   EXPECT_EQ(metadata->system_profile().channel(), system_data_->channel());
 
   // Only the one experiment ID listed in the report should be included.
   ASSERT_EQ(metadata->system_profile().experiment_ids_size(), 1);
   EXPECT_EQ(metadata->system_profile().experiment_ids(0), 2);
-
-  ASSERT_EQ(metadata->system_profile().experiment_tokens_size(),
-            system_data_->system_profile().experiment_tokens_size());
-  for (int i = 0; i < metadata->system_profile().experiment_tokens_size(); ++i) {
-    EXPECT_EQ(metadata->system_profile().experiment_tokens(i).ns(),
-              system_data_->system_profile().experiment_tokens(i).ns());
-    EXPECT_EQ(metadata->system_profile().experiment_tokens(i).token(),
-              system_data_->system_profile().experiment_tokens(i).token());
-  }
 
   // These fields should not match.
   EXPECT_NE(metadata->system_profile().os(), system_data_->system_profile().os());

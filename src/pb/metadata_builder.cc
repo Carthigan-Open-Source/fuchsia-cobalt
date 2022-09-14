@@ -243,11 +243,6 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
       case SystemProfileField::BUILD_TYPE:
         profile_out->set_build_type(profile_in.build_type());
         break;
-      case SystemProfileField::EXPERIMENT_TOKENS:
-        for (const ExperimentToken& experiment_token : profile_in.experiment_tokens()) {
-          profile_out->add_experiment_tokens()->CopyFrom(experiment_token);
-        }
-        break;
       case SystemProfileField::EXPERIMENT_IDS:
         std::set<int64_t> report_experiment_ids(report.experiment_id().begin(),
                                                 report.experiment_id().end());
