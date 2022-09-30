@@ -1,7 +1,0 @@
-- customer_name: Fuchsia
-  customer_id: 1
-
-  projects:
-    - project_name: Cobalt
-      project_id: 1
-      project_contact: nobody@example.com
