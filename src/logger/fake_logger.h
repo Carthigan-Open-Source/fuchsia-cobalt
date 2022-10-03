@@ -30,24 +30,6 @@ namespace cobalt::logger::testing {
 // collected properly.
 class FakeLogger : public LoggerInterface {
  public:
-  Status LogEvent(uint32_t metric_id, uint32_t event_code) override;
-
-  Status LogEventCount(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                       const std::string& component, int64_t period_duration_micros,
-                       uint32_t count) override;
-
-  Status LogElapsedTime(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                        const std::string& component, int64_t elapsed_micros) override;
-
-  Status LogFrameRate(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                      const std::string& component, float fps) override;
-
-  Status LogMemoryUsage(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                        const std::string& component, int64_t bytes) override;
-
-  Status LogIntHistogram(uint32_t metric_id, const std::vector<uint32_t>& event_codes,
-                         const std::string& component, HistogramPtr histogram) override;
-
   Status LogOccurrence(uint32_t metric_id, uint64_t count,
                        const std::vector<uint32_t>& event_codes) override;
 

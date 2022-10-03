@@ -44,6 +44,8 @@ class LocalAggregation {
                    util::CivilTimeConverterInterface &civil_time_converter,
                    logger::InternalMetrics *internal_metrics = nullptr);
 
+  virtual ~LocalAggregation() = default;
+
   // Start should be called when the system is ready to start the background process for generating
   // observations based on the aggregated events.
   //
@@ -62,8 +64,8 @@ class LocalAggregation {
 
   // AddEvent adds an EventRecord to local aggregation. The |event_timestamp| is used as the
   // time the event occurred at.
-  Status AddEvent(const logger::EventRecord &event_record,
-                  const std::chrono::system_clock::time_point &event_timestamp);
+  virtual Status AddEvent(const logger::EventRecord &event_record,
+                          const std::chrono::system_clock::time_point &event_timestamp);
 
   // Disable allows enabling/disabling LocalAggregation. When aggregation is disabled, AddEvent()
   // will return kOk, but the event will not be stored.

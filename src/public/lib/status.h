@@ -33,6 +33,10 @@ class Status {
   [[nodiscard]] std::string error_details() const { return error_details_; }
 
   [[nodiscard]] bool ok() const { return code_ == StatusCode::OK; }
+  [[nodiscard]] bool operator==(const Status &other) const {
+    return code_ == other.code_ && error_message_ == other.error_message_ &&
+           error_details_ == other.error_details_;
+  }
 
   // Ignores any errors. This method does nothing except potentially suppress
   // complaints from any tools that are checking that errors are not dropped on
