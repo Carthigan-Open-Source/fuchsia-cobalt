@@ -56,8 +56,8 @@ message ReportDefinition {
   // A Report has one of the following types.
   // Next standard report type ID: 22
   enum ReportType {
-    reserved 5, 6, 7, 19;
-    reserved "HIGH_FREQUENCY_STRING_COUNTS", "NUMERIC_PERF_RAW_DUMP",
+    reserved 5, 6, 7, 19, 9999;
+    reserved "CUSTOM_RAW_DUMP", "HIGH_FREQUENCY_STRING_COUNTS", "NUMERIC_PERF_RAW_DUMP",
         "STRING_COUNTS_WITH_THRESHOLD", "STRING_HISTOGRAMS";
 
     REPORT_TYPE_UNSET = 0;
@@ -553,39 +553,6 @@ message ReportDefinition {
     //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
     //     uniqueness, REPORT_ALL may be useful in some cases)
     UNIQUE_DEVICE_STRING_COUNTS = 21;
-
-    /////////////////////// Custom Raw Dump Report /////////////////////////////
-
-    // Gives a raw dump of the Observations for a CustomMetric for a day.
-    //
-    // Supported Input Types:
-    //   - Metric types: CUSTOM
-    //     Encoding: none
-    //     Observation type: CustomObservation
-    //
-    // ReportDefinition fields particular to this type: none
-    //
-    // Report fields:
-    //   - date
-    //   - system_profile # One or more fields from the SystemProfile message
-    //                      type (cobalt/observation.proto) describing the
-    //                      system on which the events occurred.
-    //   - event
-    //   - component
-    //   - part-1, part-2, ... # The values of the custom parts
-    //
-    // Example report:
-    //
-    // Date, SystemProfile, Component, Event,  part-1, part-2, part-3, ...
-    // -------------------------------------------------------------------------
-    // 2018-7-25,<sys-prof 1>,"Part 1","value1"
-    // 2018-7-25,<sys-prof 2>,"Part 1","value1"
-    // 2018-7-25,<sys-prof 1>,"Part 2","value2"
-    //
-    // A report of this type must be associated with a MetricDefinition of type
-    // CustomMetric. Observations for the Report will be of type
-    // CustomObservation
-    CUSTOM_RAW_DUMP = 9999;
   }
   ReportType report_type = 3;
 
@@ -636,9 +603,8 @@ message ReportDefinition {
   }
 
   // This field is used to specify the privacy level for a Cobalt 1.1 report.
-  // All Cobalt 1.1 report types other than CUSTOM_RAW_DUMP support differential
-  // privacy and are required to set this field (use NO_ADDED_PRIVACY to disable
-  // differential privacy).
+  // All Cobalt 1.1 report types support differential privacy and are required
+  // to set this field (use NO_ADDED_PRIVACY to disable differential privacy).
   PrivacyLevel privacy_level = 20;
 
   // The probability of a bit being flipped when performing RAPPOR encoding for

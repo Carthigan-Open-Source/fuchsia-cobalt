@@ -29,10 +29,6 @@ namespace cobalt::logger {
 // A HistogramPtr provides a moveable way of passing the buckets of a Histogram.
 using HistogramPtr = std::unique_ptr<google::protobuf::RepeatedPtrField<HistogramBucket>>;
 
-// A EventValuesPtr provides a moveable way of passing the dimensions of a
-// custom event.
-using EventValuesPtr = std::unique_ptr<google::protobuf::Map<std::string, CustomDimensionValue>>;
-
 // A vector of event codes that the data corresponds to.
 using EventCodes = std::vector<uint32_t>;
 
@@ -187,38 +183,6 @@ class Encoder {
                                     uint32_t day_index,
                                     const google::protobuf::RepeatedField<uint32_t>& event_codes,
                                     const std::string& component, HistogramPtr histogram) const;
-
-  // Encodes an Observation of type CustomObservation.
-  //
-  // metric: Provides access to the names and IDs of the customer, project and
-  // metric associated with the Observation being encoded.
-  //
-  // report: The definition of the Report associated with the Observation being
-  // encoded.
-  //
-  // day_index: The day index associated with the Observation being encoded.
-  //
-  // event_values: This will be used to populate the Observation's |values|
-  // field. This method does not validate |event_values| against the Metric's
-  // proto definition. That is the caller's responsibility.
-  Result EncodeCustomObservation(MetricRef metric, const ReportDefinition* report,
-                                 uint32_t day_index, EventValuesPtr event_values) const;
-
-  // Encodes an Observation of type CustomObservation.
-  //
-  // metric: Provides access to the names and IDs of the customer, project and
-  // metric associated with the Observation being encoded.
-  //
-  // report: The definition of the Report associated with the Observation being
-  // encoded.
-  //
-  // day_index: The day index associated with the Observation being encoded.
-  //
-  // serialized_proto: This will be used to populate the Observation's |serialized_proto| field.
-  // This method does not validate |serialized_proto|. That is the caller's responsibility.
-  Result EncodeSerializedCustomObservation(MetricRef metric, const ReportDefinition* report,
-                                           uint32_t day_index,
-                                           std::unique_ptr<std::string> serialized_proto) const;
 
   // Encodes an Observation of type UniqueActivesObservation.
   //

@@ -308,19 +308,6 @@ class StringEventLogger : public EventLogger {
   [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
-// Implementation of EventLogger for metrics of type CUSTOM.
-class CustomEventLogger : public EventLogger {
- public:
-  using EventLogger::EventLogger;
-  ~CustomEventLogger() override = default;
-
- private:
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                  bool may_invalidate,
-                                                  EventRecord* event_record) override;
-};
-
 }  // namespace cobalt::logger::internal
 
 #endif  // COBALT_SRC_LOGGER_EVENT_LOGGERS_H_

@@ -26,11 +26,6 @@ const dateFormat = "2006/01/02"
 // as a C variable name.
 var validNameRegexp = regexp.MustCompile("^[a-zA-Z][_a-zA-Z0-9]{1,65}$")
 
-// Valid proto names are 1-64 characters long. They have the same syntactic
-// requirements as a C variable name with the exceptions that they can include
-// '.' for package names and '$' for '$team_name'.
-var validProtoNameRegexp = regexp.MustCompile("^[$a-zA-Z][_.$a-zA-Z0-9]{1,64}[a-zA-Z0-9]$")
-
 // Validate a list of MetricDefinitions.
 func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (err error) {
 	metricErrors := newValidationErrors("metric")
@@ -108,10 +103,6 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 		validationErrors.addError("int_buckets", fmt.Errorf("int_buckets can only be set for metrics for metric type INT_HISTOGRAM and INTEGER_HISTOGRAM"))
 	}
 
-	if m.ProtoName != "" && m.MetricType != config.MetricDefinition_CUSTOM {
-		validationErrors.addError("proto_name", fmt.Errorf("proto_name can only be set for metrics for metric type CUSTOM"))
-	}
-
 	if config_parser.Cobalt11MetricTypesSet[m.MetricType] {
 		if m.MetricSemantics == nil || len(m.MetricSemantics) == 0 {
 			validationErrors.addError("metric_semantics", fmt.Errorf("metric_semantics is required for this metric"))
@@ -126,10 +117,8 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 		validationErrors.addError("other", err)
 	}
 
-	if m.MetricType != config.MetricDefinition_CUSTOM {
-		if err := validateMetricDimensions(m); err != nil {
-			validationErrors.addError("metric_dimensions", err)
-		}
+	if err := validateMetricDimensions(m); err != nil {
+		validationErrors.addError("metric_dimensions", err)
 	}
 
 	err = validationErrors.err()
@@ -208,8 +197,6 @@ func validateReplacementMetricID(m config.MetricDefinition, mapping map[uint32]*
 		}
 	case config.MetricDefinition_OCCURRENCE, config.MetricDefinition_INTEGER, config.MetricDefinition_INTEGER_HISTOGRAM, config.MetricDefinition_STRING:
 		return fmt.Errorf("cobalt 1.1 metrics should not contain a replacement_metric_id field")
-	case config.MetricDefinition_CUSTOM:
-		return fmt.Errorf("CUSTOM metrics do not support replacement_metric_id")
 	}
 	return nil
 }
@@ -251,7 +238,7 @@ func validateMetadata(m config.MetricDefinition_Metadata) (err error) {
 	}
 }
 
-// Validate the event_codes and max_event_code fields. Do not invoke on CUSTOM metrics.
+// Validate the event_codes and max_event_code fields.
 func validateMetricDimensions(m config.MetricDefinition) error {
 	if len(m.MetricDimensions) == 0 {
 		// A metric definition is allowed to not have any metric dimensions.
@@ -381,8 +368,6 @@ func validateMetricDefinitionForType(m config.MetricDefinition) error {
 		return nil
 	case config.MetricDefinition_ELAPSED_TIME:
 		return nil
-	case config.MetricDefinition_CUSTOM:
-		return validateCustom(m)
 	case config.MetricDefinition_OCCURRENCE:
 		return nil
 	case config.MetricDefinition_INTEGER:
@@ -433,22 +418,6 @@ func validateIntHistogram(m config.MetricDefinition) error {
 func validateString(m config.MetricDefinition) error {
 	if m.StringCandidateFile == "" {
 		return fmt.Errorf("no string_candidate_file specified for metric of type STRING")
-	}
-
-	return nil
-}
-
-func validateCustom(m config.MetricDefinition) error {
-	if len(m.MetricDimensions) > 0 {
-		return fmt.Errorf("metric_dimensions must not be set for metrics of type CUSTOM")
-	}
-
-	if m.ProtoName == "" {
-		return fmt.Errorf("missing proto_name. Proto names are required for metrics of type CUSTOM")
-	}
-
-	if !validProtoNameRegexp.MatchString(m.ProtoName) {
-		return fmt.Errorf("Invalid proto_name. Proto names must match the regular expression '%v'", validProtoNameRegexp)
 	}
 
 	return nil

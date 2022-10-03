@@ -129,15 +129,6 @@ metric_definitions:
       report_type: INT_RANGE_HISTOGRAM
   meta_data: *meta_data
 
-- id: 8
-  metric_name: "ModuleInstalls"
-  metric_type: CUSTOM
-  reports:
-    - report_name: "ModuleInstalls_DetailedData"
-      id: 18
-      report_type: CUSTOM_RAW_DUMP
-  meta_data: *meta_data
-
 - id: 9
   metric_name: "DeviceBoots"
   metric_type: EVENT_OCCURRED

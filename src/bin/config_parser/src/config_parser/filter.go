@@ -43,7 +43,7 @@ func filterCobalt10FromProjectConfig(p *config.ProjectConfig) {
 	metrics := []*config.MetricDefinition{}
 
 	for _, m := range p.Metrics {
-		if Cobalt11MetricTypesSet[m.MetricType] || m.MetricType == config.MetricDefinition_CUSTOM {
+		if Cobalt11MetricTypesSet[m.MetricType] {
 			metrics = append(metrics, m)
 		}
 	}

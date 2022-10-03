@@ -431,24 +431,6 @@ Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
   return Log(metric_id, MetricDefinition::STRING, std::move(event_record));
 }
 
-Status Logger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
-  internal_metrics_.LoggerCalled(LoggerMethod::LogCustomEvent, project_context_->project());
-  CB_ASSIGN_OR_RETURN(auto event_record, EventRecord::MakeEventRecord(project_context_, metric_id));
-  auto* custom_event = event_record->event()->mutable_custom_event();
-  custom_event->mutable_values()->swap(*event_values);
-  return Log(metric_id, MetricDefinition::CUSTOM, std::move(event_record));
-}
-
-Status Logger::LogSerializedCustomEvent(uint32_t metric_id,
-                                        std::unique_ptr<std::string> serialized_proto) {
-  internal_metrics_.LoggerCalled(LoggerMethod::LogSerializedCustomEvent,
-                                 project_context_->project());
-  CB_ASSIGN_OR_RETURN(auto event_record, EventRecord::MakeEventRecord(project_context_, metric_id));
-  auto* custom_event = event_record->event()->mutable_custom_event();
-  custom_event->mutable_serialized_proto()->swap(*serialized_proto);
-  return Log(metric_id, MetricDefinition::CUSTOM, std::move(event_record));
-}
-
 Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
                    std::unique_ptr<EventRecord> event_record) {
   // For Cobalt 1.1 Local Aggregation, the SystemProfile must be included with the event.

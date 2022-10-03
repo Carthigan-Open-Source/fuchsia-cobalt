@@ -49,7 +49,7 @@ func TestValidateUniqueMetricName(t *testing.T) {
 	}
 }
 
-// Test that all metrics except CUSTOM accept 0 or more dimensions.
+// Test that all metrics accept 0 or more dimensions.
 func TestValidMetricWithNoDimensions(t *testing.T) {
 	for _, mt := range metricTypesExcept() {
 		m := makeValidMetric(mt)
@@ -59,7 +59,7 @@ func TestValidMetricWithNoDimensions(t *testing.T) {
 		}
 	}
 
-	for _, mt := range metricTypesExcept(config.MetricDefinition_CUSTOM) {
+	for _, mt := range metricTypesExcept() {
 		m := makeValidMetric(mt)
 		addDimensions(&m, 2)
 		if err := validateMetricDefinition(makeValidMetric(mt)); err != nil {
@@ -513,26 +513,6 @@ func TestStringMetrics(t *testing.T) {
 	}
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// Tests concerning CUSTOM metrics.
-////////////////////////////////////////////////////////////////////////////////
-
-// Test that proto_name can only be set if the metric type is CUSTOM.
-func TestValidateProtoSetOnlyForCustom(t *testing.T) {
-	m := makeValidCustomMetric()
-
-	if err := validateMetricDefinition(m); err != nil {
-		t.Errorf("Rejected valid CUSTOM metric definition: %v", err)
-	}
-
-	for _, mt := range metricTypesExcept(config.MetricDefinition_CUSTOM) {
-		m.MetricType = mt
-		if err := validateMetricDefinition(m); err == nil {
-			t.Errorf("Accepted metric definition with type %s with proto_name set.", mt)
-		}
-	}
-}
-
 func TestValidateEventOccurredNoMax(t *testing.T) {
 	m := makeValidEventOccurredMetric()
 	m.MetricDimensions[0].MaxEventCode = 0
@@ -548,34 +528,6 @@ func TestValidateIntHistogramNoBuckets(t *testing.T) {
 
 	if err := validateIntHistogram(m); err == nil {
 		t.Error("Accepted INT_HISTOGRAM metric with no int_buckets.")
-	}
-}
-
-func TestValidateCustomEventCodesSet(t *testing.T) {
-	m := makeValidCustomMetric()
-	addDimensions(&m, 1)
-	m.MetricDimensions[0].EventCodes = map[uint32]string{1: "hello"}
-
-	if err := validateCustom(m); err == nil {
-		t.Error("Accepted CUSTOM metric with event_codes set.")
-	}
-}
-
-func TestValidateCustomNoProtoName(t *testing.T) {
-	m := makeValidCustomMetric()
-	m.ProtoName = ""
-
-	if err := validateCustom(m); err == nil {
-		t.Error("Accepted CUSTOM metric with no proto_name.")
-	}
-}
-
-func TestValidateCustomInvalidProtoName(t *testing.T) {
-	m := makeValidCustomMetric()
-	m.ProtoName = "_invalid.ProtoName"
-
-	if err := validateCustom(m); err == nil {
-		t.Error("Accepted CUSTOM metric with invalid proto_name.")
 	}
 }
 
@@ -809,23 +761,6 @@ func TestValidateReplacementMetricIdForCobalt11Metric(t *testing.T) {
 	}
 }
 
-func TestValidateReplacementMetricIdForCustomMetric(t *testing.T) {
-	m1 := makeValidMetric(config.MetricDefinition_CUSTOM)
-	m1.MetricName = "Event1"
-	m1.Id = 1
-	m1.ReplacementMetricId = 2
-
-	m2 := makeValidMetric(config.MetricDefinition_CUSTOM)
-	m2.MetricName = "Event2"
-	m2.Id = 2
-
-	metrics := []*config.MetricDefinition{&m1, &m2}
-
-	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
-		t.Error("Accepted CUSTOM metric with replacement_metric_id field")
-	}
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // Following are utility functions to facilitate testing.
 ////////////////////////////////////////////////////////////////////////////////
@@ -905,12 +840,6 @@ func makeValidIntHistogramMetric() config.MetricDefinition {
 	return m
 }
 
-func makeValidCustomMetric() config.MetricDefinition {
-	m := makeValidCobalt10BaseMetric(config.MetricDefinition_CUSTOM)
-	m.ProtoName = "$team_name.test.ProtoName"
-	return m
-}
-
 func makeValidCobalt11BaseMetric(t config.MetricDefinition_MetricType) config.MetricDefinition {
 	m := makeValidCobalt10BaseMetric(t)
 	m.MetricSemantics = []config.MetricSemantics{
@@ -948,8 +877,6 @@ func makeValidMetric(t config.MetricDefinition_MetricType) config.MetricDefiniti
 		return makeValidEventOccurredMetric()
 	case config.MetricDefinition_INT_HISTOGRAM:
 		return makeValidIntHistogramMetric()
-	case config.MetricDefinition_CUSTOM:
-		return makeValidCustomMetric()
 	case config.MetricDefinition_OCCURRENCE:
 		return makeValidOccurrenceMetric()
 	case config.MetricDefinition_INTEGER:

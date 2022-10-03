@@ -88,9 +88,6 @@ func TestFilterCobalt10FromProjectConfig(t *testing.T) {
 			&config.MetricDefinition{
 				MetricType: config.MetricDefinition_STRING,
 			},
-			&config.MetricDefinition{
-				MetricType: config.MetricDefinition_CUSTOM,
-			},
 		},
 	}
 
@@ -107,9 +104,6 @@ func TestFilterCobalt10FromProjectConfig(t *testing.T) {
 			},
 			&config.MetricDefinition{
 				MetricType: config.MetricDefinition_STRING,
-			},
-			&config.MetricDefinition{
-				MetricType: config.MetricDefinition_CUSTOM,
 			},
 		},
 	}

@@ -117,26 +117,6 @@ Encoder::Result Encoder::EncodeHistogramObservation(MetricRef metric,
   return result;
 }
 
-Encoder::Result Encoder::EncodeCustomObservation(MetricRef metric, const ReportDefinition* report,
-                                                 uint32_t day_index,
-                                                 EventValuesPtr event_values) const {
-  Encoder::Result result = NewObservationWithMetadata(metric, report, day_index);
-  Observation* observation = result.observation.get();
-  CustomObservation* custom_observation = observation->mutable_custom();
-  custom_observation->mutable_values()->swap(*event_values);
-  return result;
-}
-
-Encoder::Result Encoder::EncodeSerializedCustomObservation(
-    MetricRef metric, const ReportDefinition* report, uint32_t day_index,
-    std::unique_ptr<std::string> serialized_proto) const {
-  Encoder::Result result = NewObservationWithMetadata(metric, report, day_index);
-  Observation* observation = result.observation.get();
-  CustomObservation* custom_observation = observation->mutable_custom();
-  custom_observation->mutable_serialized_proto()->swap(*serialized_proto);
-  return result;
-}
-
 Encoder::Result Encoder::EncodeUniqueActivesObservation(
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     MetricRef metric, const ReportDefinition* report, uint32_t day_index, uint32_t event_code,

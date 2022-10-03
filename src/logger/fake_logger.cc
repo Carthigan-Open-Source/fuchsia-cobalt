@@ -182,27 +182,4 @@ Status FakeLogger::LogString(uint32_t metric_id, const std::string& string_value
   return Status::OkStatus();
 }
 
-Status FakeLogger::LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) {
-  call_count_ += 1;
-
-  Event event;
-  event.set_metric_id(metric_id);
-  event.mutable_custom_event()->mutable_values()->swap(*event_values);
-  TrackEvent(event);
-
-  return Status::OkStatus();
-}
-
-Status FakeLogger::LogSerializedCustomEvent(uint32_t metric_id,
-                                            std::unique_ptr<std::string> serialized_proto) {
-  call_count_ += 1;
-
-  Event event;
-  event.set_metric_id(metric_id);
-  event.mutable_custom_event()->mutable_serialized_proto()->swap(*serialized_proto);
-  last_event_logged_ = event;
-
-  return Status::OkStatus();
-}
-
 }  // namespace cobalt::logger::testing

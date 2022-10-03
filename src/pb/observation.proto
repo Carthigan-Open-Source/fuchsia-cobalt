@@ -36,7 +36,7 @@ import "src/registry/aggregation_window.proto";
 message Observation {
   // Next observation_type ID: 9
   // Next general ID: 1002;
-  reserved 4, 5;
+  reserved 4, 5, 1000;
 
   // An Observation has one of the following types.
   oneof observation_type {
@@ -51,7 +51,6 @@ message Observation {
     IndexHistogramObservation index_histogram = 11;
     StringHistogramObservation string_histogram = 12;
     PrivateIndexObservation private_index = 13;
-    CustomObservation custom = 1000;
     ReportParticipationObservation report_participation = 10000;
   }
 
@@ -337,53 +336,6 @@ message PerDeviceHistogramObservation {
   // The size in days or hours of the rolling window associated with this Observation.
   OnDeviceAggregationWindow aggregation_window = 2;
 };
-
-// A value for a single dimension of a Cobalt custom metric. Both CustomEvent
-// (the object logged to the Cobalt client on the device) and CustomObservation
-// (transmitted from the Cobalt client device to the server) contain a
-// CustomDimension values.
-message CustomDimensionValue {
-  oneof data {
-    // A human-readable, UTF8 string. Maps to a proto string.
-    string string_value = 1;
-
-    // An integer. Maps to a proto int64.
-    int64 int_value = 2;
-
-    // An uninterpreted sequence of bytes. Maps to proto bytes.
-    bytes blob_value = 3;
-
-    // The index of an enumerated value, specified in the metric configuration.
-    // Usually used for the index of an enum value defined in the associated
-    // .proto file.
-    uint32 index_value = 4;
-
-    // A double-precision floating point value. Maps to a proto double.
-    double double_value = 5;
-  }
-}
-
-// Observations of this type contain a custom number of parts each with a
-// custom name and a custom type.
-//
-// This type of Observation is used in the following case:
-//
-// A MetricDefinition of type CUSTOM and Report of type
-// CUSTOM_RAW_DUMP. In this case the Observation is *immediate* meaning it is
-// generated directly from a single CUSTOM Event as soon as the Event is
-// logged. The Event represents the contents of a protocol buffer either as a
-// list of (name, value) pairs corresponding to the fields in the protocol
-// buffer, or the serialized protocol buffer itself.
-message CustomObservation {
-  // Only one of values or serialized_proto must be set.
-
-  // The keys are the names of the metric dimensions to which each
-  // CustomDimensionValue is associated.
-  map<string, CustomDimensionValue> values = 1;
-
-  // The serialized protocol buffer.
-  bytes serialized_proto = 2;
-}
 
 // Observations of this type are used to signal that a given device was
 // collecting data for a given report, over some window of time. This

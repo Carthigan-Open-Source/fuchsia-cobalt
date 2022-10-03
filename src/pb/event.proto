@@ -30,7 +30,6 @@ message Event {
     IntegerEvent integer_event = 9;
     IntegerHistogramEvent integer_histogram_event = 10;
     StringEvent string_event = 11;
-    CustomEvent custom_event = 999;
   }
 
   // The three-part unique numerical identifier of the Metric that this
@@ -44,7 +43,7 @@ message Event {
   // The hour id for this Event.
   uint32 hour_id = 1005;
 
-  reserved 7;
+  reserved 7, 999;
 }
 
 // Records that an event has occurred.
@@ -151,19 +150,4 @@ message IntegerHistogramEvent {
   repeated uint32 event_code = 1;
   // The set of bucket indices and their corresponding counts.
   repeated HistogramBucket buckets = 3;
-}
-
-// Allows users of Cobalt to define custom Metrics with custom semantics.
-// Each Custom event is either
-//
-// 1. a collection of CustomEventValues, each of which has a dimension name and a value associated
-// with the event.
-// 2. a serialized protocol buffer.
-message CustomEvent {
-  // The keys are the names of the metric dimensions to which each ValuePart
-  // is associated.
-  map<string, CustomDimensionValue> values = 1;
-
-  // The serialized protocol buffer.
-  bytes serialized_proto = 2;
 }

@@ -254,33 +254,6 @@ class EventLoggersTest : public util::testing::TestWithFiles {
     return logger_->Log(std::move(event_record), mock_clock_->now());
   }
 
-  Status LogCustomEvent(uint32_t metric_id, const std::vector<std::string>& dimension_names,
-                        const std::vector<CustomDimensionValue>& values) {
-    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).value();
-    auto* custom_event = event_record->event()->mutable_custom_event();
-    custom_event->mutable_values()->swap(*testing::NewCustomEvent(dimension_names, values));
-    Status valid;
-    if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
-                                                   event_record.get()))
-             .ok()) {
-      return valid;
-    }
-    return logger_->Log(std::move(event_record), mock_clock_->now());
-  }
-
-  Status LogSerializedCustomEvent(uint32_t metric_id, const std::string& serialized_proto) {
-    auto event_record = EventRecord::MakeEventRecord(project_context_, metric_id).value();
-    auto* custom_event = event_record->event()->mutable_custom_event();
-    custom_event->set_serialized_proto(serialized_proto);
-    Status valid;
-    if (!(valid = logger_->PrepareAndValidateEvent(metric_id, MetricDefinition::CUSTOM,
-                                                   event_record.get()))
-             .ok()) {
-      return valid;
-    }
-    return logger_->Log(std::move(event_record), mock_clock_->now());
-  }
-
   std::chrono::system_clock::time_point start_time_;
   std::unique_ptr<internal::EventLogger> logger_;
   std::unique_ptr<TestEventAggregatorManager> event_aggregator_mgr_;
@@ -313,8 +286,6 @@ class FrameRateEventLoggerTest : public EventLoggersTest<internal::FrameRateEven
 class MemoryUsageEventLoggerTest : public EventLoggersTest<internal::MemoryUsageEventLogger> {};
 
 class IntHistogramEventLoggerTest : public EventLoggersTest<internal::IntHistogramEventLogger> {};
-
-class CustomEventLoggerTest : public EventLoggersTest<internal::CustomEventLogger> {};
 
 // Creates a Logger whose ProjectContext contains only EVENT_OCCURRED metrics,
 // each of which has a report of type UNIQUE_N_DAY_ACTIVES with
@@ -677,47 +648,6 @@ TEST_F(IntHistogramEventLoggerTest, Log) {
     EXPECT_EQ(bucket.index(), indices[i]);
     EXPECT_EQ(bucket.count(), counts[i]);
   }
-}
-
-// Tests the CustomEventLogger.
-TEST_F(CustomEventLoggerTest, LogCustomEvent) {
-  CustomDimensionValue module_value, number_value;
-  module_value.set_string_value("gmail");
-  number_value.set_int_value(3);
-  std::vector<std::string> dimension_names = {"module", "number"};
-  std::vector<CustomDimensionValue> values = {module_value, number_value};
-  ASSERT_EQ(StatusCode::OK, LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
-                                           dimension_names, values)
-                                .error_code());
-  Observation observation;
-  uint32_t expected_report_id =
-      testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
-                                     update_recipient_.get()));
-  ASSERT_TRUE(observation.has_custom());
-  const CustomObservation& custom_observation = observation.custom();
-  for (auto i = 0u; i < values.size(); i++) {
-    auto obs_dimension = custom_observation.values().at(dimension_names[i]);
-#ifdef PROTO_LITE
-#else
-    EXPECT_TRUE(MessageDifferencer::Equals(obs_dimension, values[i]));
-#endif
-  }
-}
-
-TEST_F(CustomEventLoggerTest, LogSerializedCustomEvent) {
-  std::string serialized_proto = "serialized proto";
-  ASSERT_EQ(
-      StatusCode::OK,
-      LogSerializedCustomEvent(testing::all_report_types::kModuleInstallsMetricId, serialized_proto)
-          .error_code());
-  Observation observation;
-  uint32_t expected_report_id =
-      testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
-                                     update_recipient_.get()));
-  ASSERT_TRUE(observation.has_custom());
-  EXPECT_EQ(observation.custom().serialized_proto(), serialized_proto);
 }
 
 // Tests that UniqueActivesObservations with the expected values are generated

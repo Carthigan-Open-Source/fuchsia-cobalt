@@ -32,8 +32,9 @@ option go_package = "src/registry;config";
 //
 // Next ID: 27
 message MetricDefinition {
-  reserved 6, 7, 9, 17, 21;
-  reserved "event_codes", "max_event_code", "parts", "event_code_buffer_max", "string_buffer_max";
+  reserved 6, 7, 9, 13, 17, 21;
+  reserved "event_codes", "event_code_buffer_max", "max_event_code", "parts", "proto_name",
+      "string_buffer_max";
 
   // Unique name for this Metric within its owning project.
   // The name must obey the syntax of a C variable name and must have length
@@ -64,8 +65,8 @@ message MetricDefinition {
   // A Metric has one of the following types.
   // Next ID: 12
   enum MetricType {
-    reserved 7;
-    reserved "STRING_USED";
+    reserved 7, 9999;
+    reserved "CUSTOM", "STRING_USED";
 
     UNSET = 0;
 
@@ -254,25 +255,6 @@ message MetricDefinition {
     // - metric_semantics (required)
     // - string_candidate_file. (required)
     STRING = 11;
-
-    // Allows users of Cobalt to define custom Metrics with custom semantics and
-    // their own data type. A metric of this type is associated with a protocol
-    // buffer definition and proto messages of that type will be populated with
-    // the data logged for this metric. The semantics of the Metric should be
-    // specified in the .proto file. Each event logged for this Metric must have
-    // dimensions with names and types that correspond to the fields of the
-    // associated proto or the serialized proto itself.
-    //
-    // Event fields:
-    //   vector<CustomEventValue> event_values # Named, typed values
-    //
-    // MetricDefinition fields:
-    // - proto_name # The fully qualified name of the protobuf associated with
-    //                this Metric.
-    //
-    // Compatible report types:
-    // - CUSTOM_RAW_DUMP
-    CUSTOM = 9999;
   }
 
   MetricType metric_type = 5;
@@ -369,10 +351,6 @@ message MetricDefinition {
   // only with metrics of type INT_HISTOGRAM (in Cobalt 1.0) and
   // INTEGER_HISTOGRAM (in Cobalt 1.1.)
   IntegerBuckets int_buckets = 8;
-
-  // Used only with metric_type = CUSTOM
-  // The fully qualified name of the underlying proto used for custom metrics.
-  string proto_name = 13;
 
   /////////// The rest of the fields are used with all Metric types ///////////
 

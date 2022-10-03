@@ -21,14 +21,13 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
                   "id": 10,
-                  "report_type": "CUSTOM_RAW_DUMP",
-                  "report_type_id": 9999,
+                  "report_type": "SIMPLE_OCCURRENCE_COUNT",
+                  "report_type_id": 1,
                   "local_privacy_noise_level": "NOISE_LEVEL_UNSET",
                   "privacy_level": "PRIVACY_LEVEL_UNKNOWN",
                   "error_estimates": null,
@@ -85,7 +84,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
                 {
@@ -130,7 +128,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
                 {
@@ -167,7 +164,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": null
             },
@@ -183,7 +179,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": [
                 {
@@ -226,7 +221,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": null
             },
@@ -248,7 +242,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "proto_name": "",
               "replacement_metric_id": 0,
               "reports": null
             }

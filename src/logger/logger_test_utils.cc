@@ -122,17 +122,6 @@ HistogramPtr NewHistogram(std::vector<uint32_t> indices, std::vector<uint32_t> c
   return histogram;
 }
 
-EventValuesPtr NewCustomEvent(std::vector<std::string> dimension_names,
-                              std::vector<CustomDimensionValue> values) {
-  CHECK(dimension_names.size() == values.size());
-  EventValuesPtr custom_event =
-      std::make_unique<google::protobuf::Map<std::string, CustomDimensionValue>>();
-  for (auto i = 0u; i < values.size(); i++) {
-    (*custom_event)[dimension_names[i]] = values[i];
-  }
-  return custom_event;
-}
-
 ExpectedUniqueActivesObservations MakeNullExpectedUniqueActivesObservations(
     const ExpectedAggregationParams& expected_params, uint32_t day_index) {
   ExpectedUniqueActivesObservations expected_obs;

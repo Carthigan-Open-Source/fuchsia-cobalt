@@ -205,33 +205,6 @@ class LoggerInterface {
   virtual Status LogString(uint32_t metric_id, const std::string& string_value,
                            const std::vector<uint32_t>& event_codes) = 0;
 
-  // Logs a custom event. The structure of the event is defined in a proto file
-  // in the project's config folder.
-  //
-  // |metric_id| ID of the Metric the logged Event will belong to. It must
-  // be one of the Metrics from the ProjectContext passed to the constructor,
-  // and it must be of type CUSTOM.
-  //
-  // |event_values| The event to log. EventValues represent the contents of the
-  // proto file that will be collected. Each ValuePart represents a single
-  // dimension of the logged event. The conversion to proto is done  serverside,
-  // therefore it is the client's responsibility to make sure the EventValues
-  // contents match the proto defined.
-  virtual Status LogCustomEvent(uint32_t metric_id, EventValuesPtr event_values) = 0;
-
-  // Logs a custom event. The structure of the event is defined in a proto file
-  // in the project's config folder.
-  //
-  // |metric_id| ID of the Metric the logged Event will belong to. It must
-  // be one of the Metrics from the ProjectContext passed to the constructor,
-  // and it must be of type CUSTOM.
-  //
-  // |serialized_proto| The serialized protocol buffer to be sent to the server. The serialized
-  // proto is parsed server-side, therefore it is the client's responsibility to make the sure the
-  // serialized proto matches the defined proto.
-  virtual Status LogSerializedCustomEvent(uint32_t metric_id,
-                                          std::unique_ptr<std::string> serialized_proto) = 0;
-
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) is logged
   // for every call to Logger along with which method was called.
   virtual void RecordLoggerCall(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method) = 0;

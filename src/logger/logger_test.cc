@@ -625,52 +625,6 @@ TEST_F(LoggerTest, LogString) {
   //                                           *observation_store_, update_recipient_.get()));
 }
 
-// Tests the method LogCustomEvent().
-TEST_F(LoggerTest, LogCustomEvent) {
-  CustomDimensionValue module_value, number_value;
-  module_value.set_string_value("gmail");
-  number_value.set_int_value(3);
-  std::vector<std::string> dimension_names = {"module", "number"};
-  std::vector<CustomDimensionValue> values = {module_value, number_value};
-  auto custom_event = testing::NewCustomEvent(dimension_names, values);
-  ASSERT_EQ(StatusCode::OK, logger_
-                                ->LogCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
-                                                 std::move(custom_event))
-                                .error_code());
-  Observation observation;
-  uint32_t expected_report_id =
-      testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
-                                     update_recipient_.get()));
-  ASSERT_TRUE(observation.has_custom());
-  const CustomObservation& custom_observation = observation.custom();
-  for (auto i = 0u; i < values.size(); i++) {
-    auto obs_dimension = custom_observation.values().at(dimension_names[i]);
-#ifdef PROTO_LITE
-#else
-    EXPECT_TRUE(MessageDifferencer::Equals(obs_dimension, values[i]));
-#endif
-  }
-}
-
-// Tests the method LogSerializedCustomEvent().
-TEST_F(LoggerTest, LogSerializedCustomEvent) {
-  std::string serialized_proto = "serialized proto";
-  auto serialized_proto_ptr = std::make_unique<std::string>(serialized_proto);
-  ASSERT_EQ(StatusCode::OK,
-            logger_
-                ->LogSerializedCustomEvent(testing::all_report_types::kModuleInstallsMetricId,
-                                           std::move(serialized_proto_ptr))
-                .error_code());
-  Observation observation;
-  uint32_t expected_report_id =
-      testing::all_report_types::kModuleInstallsModuleInstallsDetailedDataReportId;
-  ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
-                                     update_recipient_.get()));
-  ASSERT_TRUE(observation.has_custom());
-  EXPECT_EQ(observation.custom().serialized_proto(), serialized_proto);
-}
-
 TEST_F(LoggerTest, ReplaceEventOccurredWithOccurrence) {
   SetUpFromMetrics(testing::cobalt_1_1_migration::kCobaltRegistryBase64,
                    testing::all_report_types::kExpectedAggregationParams);

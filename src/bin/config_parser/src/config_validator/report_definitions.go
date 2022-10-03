@@ -69,9 +69,6 @@ var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.Repor
 		config.ReportDefinition_STRING_COUNTS:               true,
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS: true,
 	},
-	config.MetricDefinition_CUSTOM: map[config.ReportDefinition_ReportType]bool{
-		config.ReportDefinition_CUSTOM_RAW_DUMP: true,
-	},
 }
 
 func reportTypeDeprecatedInCobalt11(r config.ReportDefinition_ReportType) bool {
@@ -236,12 +233,6 @@ func validateReportDefinitionForType(m config.MetricDefinition, r config.ReportD
 		return validateReportsDeprecatedInCobalt11(r)
 	}
 
-	// Report types maintained from Cobalt 1.0.
-	switch r.ReportType {
-	case config.ReportDefinition_CUSTOM_RAW_DUMP:
-		return validateReportsMaintainedInCobalt11(r)
-	}
-
 	// All remaining report types are newly added in Cobalt 1.1.
 	return validateReportsAddedInCobalt11(m, r)
 }
@@ -295,19 +286,6 @@ func validateReportsAddedInCobalt11(m config.MetricDefinition, r config.ReportDe
 	}
 
 	return reportErrors.err()
-}
-
-// Validate reports with a type maintained from Cobalt 1.0.
-func validateReportsMaintainedInCobalt11(r config.ReportDefinition) error {
-	if err := validateHasNoFieldsDeprecatedInCobalt11(r); err != nil {
-		return err
-	}
-
-	if r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
-		return fmt.Errorf("The privacy_level field cannot be set for reports of type %s", r.ReportType)
-	}
-
-	return nil
 }
 
 // Validate reports with a type deprecated in Cobalt 1.1.

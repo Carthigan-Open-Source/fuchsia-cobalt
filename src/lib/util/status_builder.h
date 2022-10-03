@@ -274,8 +274,6 @@ class ContextFormatter<Event::TypeCase> {
         return "INTEGER_HISTOGRAM";
       case Event::kStringEvent:
         return "STRING";
-      case Event::kCustomEvent:
-        return "CUSTOM";
       default:
         return "UNKNOWN_CASE";
     }

@@ -20,10 +20,6 @@ namespace cobalt::logger {
 // A HistogramPtr provides a moveable way of passing the buckets of a Histogram.
 using HistogramPtr = std::unique_ptr<google::protobuf::RepeatedPtrField<HistogramBucket>>;
 
-// A EventValuesPtr provides a moveable way of passing the dimensions of a
-// custom event.
-using EventValuesPtr = std::unique_ptr<google::protobuf::Map<std::string, CustomDimensionValue>>;
-
 }  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_TYPES_H_

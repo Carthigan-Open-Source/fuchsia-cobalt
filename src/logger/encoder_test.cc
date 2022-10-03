@@ -67,17 +67,6 @@ HistogramPtr NewHistogram(std::vector<uint32_t> indices, std::vector<uint32_t> c
   return histogram;
 }
 
-EventValuesPtr NewCustomEvent(std::vector<std::string> dimension_names,
-                              std::vector<CustomDimensionValue> values) {
-  CHECK(dimension_names.size() == values.size());
-  EventValuesPtr custom_event =
-      std::make_unique<google::protobuf::Map<std::string, CustomDimensionValue>>();
-  for (auto i = 0u; i < values.size(); i++) {
-    (*custom_event)[dimension_names[i]] = values[i];
-  }
-  return custom_event;
-}
-
 void CheckSystemProfile(const Encoder::Result& result, SystemProfile::OS expected_os,
                         SystemProfile::ARCH expected_arch, const std::string& expected_board_name,
                         const std::string& expected_product,
@@ -292,54 +281,6 @@ TEST_F(EncoderTest, EncodeHistogramObservation) {
     EXPECT_EQ(bucket.index(), indices[i]);
     EXPECT_EQ(bucket.count(), counts[i]);
   }
-}
-
-TEST_F(EncoderTest, EncodeCustomObservation) {
-  const char kMetricName[] = "ModuleInstalls";
-  const char kReportName[] = "ModuleInstalls_DetailedData";
-  const uint32_t kExpectedMetricId = 8;
-
-  CustomDimensionValue module_value, number_value;
-  module_value.set_string_value("gmail");
-  number_value.set_int_value(3);
-  std::vector<std::string> dimension_names = {"module", "number"};
-  std::vector<CustomDimensionValue> values = {module_value, number_value};
-  auto custom_event = NewCustomEvent(dimension_names, values);
-  auto pair = GetMetricAndReport(kMetricName, kReportName);
-
-  auto result = encoder_->EncodeCustomObservation(project_context_->RefMetric(pair.first),
-                                                  pair.second, kDayIndex, std::move(custom_event));
-  CheckResult(result, kExpectedMetricId,
-              registry::kModuleInstallsModuleInstallsDetailedDataReportId, kDayIndex);
-  // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
-  ASSERT_TRUE(result.observation->has_custom());
-  const CustomObservation& obs = result.observation->custom();
-  for (auto i = 0u; i < values.size(); i++) {
-    auto obs_dimension = obs.values().at(dimension_names[i]);
-    EXPECT_EQ(obs_dimension.SerializeAsString(), values[i].SerializeAsString());
-  }
-}
-
-TEST_F(EncoderTest, EncodeSerializedCustomObservation) {
-  const char kMetricName[] = "ModuleInstalls";
-  const char kReportName[] = "ModuleInstalls_DetailedData";
-  const uint32_t kExpectedMetricId = 8;
-
-  std::string serialized_proto = "serialized proto";
-  auto serialized_proto_ptr = std::make_unique<std::string>(serialized_proto);
-  auto pair = GetMetricAndReport(kMetricName, kReportName);
-
-  auto result = encoder_->EncodeSerializedCustomObservation(project_context_->RefMetric(pair.first),
-                                                            pair.second, kDayIndex,
-                                                            std::move(serialized_proto_ptr));
-  CheckResult(result, kExpectedMetricId,
-              registry::kModuleInstallsModuleInstallsDetailedDataReportId, kDayIndex);
-  // In the SystemProfile only the OS and ARCH should be set.
-  CheckSystemProfile(result, SystemProfile::FUCHSIA, SystemProfile::ARM_64, "", "", "", "", "");
-  ASSERT_TRUE(result.observation->has_custom());
-  const CustomObservation& obs = result.observation->custom();
-  EXPECT_EQ(serialized_proto, obs.serialized_proto());
 }
 
 TEST_F(EncoderTest, EncodeUniqueActivesObservation) {

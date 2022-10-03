@@ -72,9 +72,8 @@ def ensureDir(dir_path):
 
   If not it is created.
 
-  Args:
-    dir_path{string}: The path to a directory. If it does not exist it will be
-      created.
+  Args: dir_path{string}: The path to a directory. If it does not exist it will
+  be created.
   """
   if not os.path.exists(dir_path):
     os.makedirs(dir_path)
@@ -266,8 +265,7 @@ def _check_test_configs(args):
   is_same_file = filecmp.cmp(tmp_path, prober_config_path)
   os.remove(tmp_path)
   if not is_same_file:
-    print('Testapp config and prober config should be identical except for '
-          'names of custom metrics output log types.\n'
+    print('Testapp config and prober config should be identical.\n'
           'Run this command and try again: ./cobaltb.py write_prober_config')
   return is_same_file
 
@@ -298,16 +296,11 @@ def _check_config_exists(config_path):
 
 
 def _make_prober_config(testapp_config_path, output_path):
-  testapp_custom_log_source = 'processed/<team_name>-cobalt-dev:custom-proto-test'
-  prober_custom_log_source = 'processed/<team_name>-cobalt-dev:custom-proto-prober-test'
-
   with open(testapp_config_path, 'r') as f:
     testapp_config = f.read()
 
   with open(output_path, 'w') as f:
-    f.write(
-        testapp_config.replace(testapp_custom_log_source,
-                               prober_custom_log_source))
+    f.write(testapp_config)
 
 
 def _fmt(args):
@@ -634,8 +627,7 @@ def main():
       'write_prober_config',
       parents=[parent_parser],
       help='Copies the test_app2 config to the '
-      'prober config, replacing the name of the '
-      'custom metrics output log source.')
+      'prober config.')
   sub_parser.add_argument(
       '--config_dir',
       help='Path to the configuration '

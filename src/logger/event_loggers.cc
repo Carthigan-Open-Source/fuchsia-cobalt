@@ -88,11 +88,6 @@ std::unique_ptr<EventLogger> EventLogger::Create(
                                                            local_aggregation, observation_writer,
                                                            system_data, civil_time_converter);
     }
-    case MetricDefinition::CUSTOM: {
-      return std::make_unique<internal::CustomEventLogger>(encoder, event_aggregator,
-                                                           local_aggregation, observation_writer,
-                                                           system_data, civil_time_converter);
-    }
     default: {
       LOG(ERROR) << "Failed to process a metric type of " << metric_type;
       return nullptr;
@@ -193,37 +188,6 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
       ss << " " << code;
     }
     ss << ", String: " << e.string_value() << std::endl;
-  } else if (event->has_custom_event()) {
-    const auto& e = event->custom_event();
-    ss << "CustomEvent:";
-    if (e.values().empty()) {
-      ss << " (Empty)";
-    }
-    ss << std::endl;
-    for (const auto& entry : e.values()) {
-      switch (entry.second.data_case()) {
-        ss << "| " << entry.first << " = ";
-        case CustomDimensionValue::kStringValue:
-          ss << entry.second.string_value();
-          break;
-        case CustomDimensionValue::kIntValue:
-          ss << entry.second.int_value();
-          break;
-        case CustomDimensionValue::kBlobValue:
-          ss << "Blob";
-          break;
-        case CustomDimensionValue::kIndexValue:
-          ss << entry.second.index_value();
-          break;
-        case CustomDimensionValue::kDoubleValue:
-          ss << entry.second.double_value();
-          break;
-        default:
-          ss << "No dimension value";
-          break;
-      }
-      ss << std::endl;
-    }
   }
 
   return ss.str();
@@ -997,55 +961,6 @@ Status StringEventLogger::ValidateEvent(const EventRecord& event_record) {
   const MetricDefinition& metric = *(event_record.metric());
   return ValidateEventCodes(metric, event_record.event()->string_event().event_code(),
                             event_record.project_context()->FullMetricName(metric));
-}
-
-/////////////// CustomEventLogger method implementations ///////////////////////
-
-Status CustomEventLogger::ValidateEvent(const EventRecord& /*event_record*/) {
-  // TODO(fxbug.dev/87108): Add proto validation.
-  return Status::OkStatus();
-}
-
-Encoder::Result CustomEventLogger::MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                                   bool may_invalidate,
-                                                                   EventRecord* event_record) {
-  TRACE_DURATION("cobalt_core", "CustomEventLogger::MaybeEncodeImmediateObservation");
-  const MetricDefinition& metric = *(event_record->metric());
-  const Event& event = *(event_record->event());
-  CHECK(event.has_custom_event());
-  auto* custom_event = event_record->event()->mutable_custom_event();
-  switch (report.report_type()) {
-    // Each report type has its own logic for generating immediate
-    // observations.
-    case ReportDefinition::CUSTOM_RAW_DUMP: {
-      if (!custom_event->serialized_proto().empty()) {
-        auto serialized_proto = std::make_unique<std::string>();
-        if (may_invalidate) {
-          serialized_proto->swap(*(custom_event->mutable_serialized_proto()));
-        } else {
-          *serialized_proto = custom_event->serialized_proto();
-        }
-        return encoder().EncodeSerializedCustomObservation(
-            event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
-            std::move(serialized_proto));
-      }
-      EventValuesPtr event_values =
-          std::make_unique<google::protobuf::Map<std::string, CustomDimensionValue>>();
-      if (may_invalidate) {
-        // We move the contents out of |custom_event| thereby invalidating
-        // that variable.
-        event_values->swap(*(custom_event->mutable_values()));
-      } else {
-        event_values = std::make_unique<google::protobuf::Map<std::string, CustomDimensionValue>>(
-            custom_event->values());
-      }
-      return encoder().EncodeCustomObservation(event_record->project_context()->RefMetric(&metric),
-                                               &report, event.day_index(), std::move(event_values));
-    }
-
-    default:
-      return BadReportType(event_record->project_context()->FullMetricName(metric), report);
-  }
 }
 
 }  // namespace cobalt::logger::internal

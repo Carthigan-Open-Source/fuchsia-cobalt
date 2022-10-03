@@ -42,17 +42,6 @@ metric_definitions:
         - OS
         - ARCH
 
-- id: 8
-  metric_name: ModuleInstalls
-  metric_type: CUSTOM
-  reports:
-    - report_name: ModuleInstalls_DetailedData
-      id: 5
-      report_type: CUSTOM_RAW_DUMP
-      system_profile_field:
-        - OS
-        - ARCH
-
 - id: 9
   metric_dimensions:
     - max_event_code: 1
