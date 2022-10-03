@@ -18,8 +18,6 @@ import "src/pb/common.proto";
 //
 // This row gives a total count that is associated with a date, a system_profile
 // and an event_vector.
-//
-// This is part of Cobalt 1.1.
 message OccurrenceCountReportRow {
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
@@ -55,8 +53,6 @@ message OccurrenceCountReportRow {
 //
 // This row gives the count for one bucket of an int-range histogram
 // associated with a date, a system_profile and an event_vector.
-//
-// This is part of Cobalt 1.1.
 message IntegerHistogramReportRow {
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
@@ -104,8 +100,6 @@ message IntegerHistogramReportRow {
 //
 // This row gives the sum and count associated with a date, a system_profile
 // and an event_vector.
-//
-// This is part of Cobalt 1.1.
 message SumAndCountReportRow {
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
@@ -151,8 +145,6 @@ message SumAndCountReportRow {
 //
 // This row gives the numeric statistics associated with a date, a
 // system_profile and an event_vector.
-//
-// This is part of Cobalt 1.1.
 message NumericStatsReportRow {
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
@@ -228,8 +220,6 @@ message NumericStatsReportRow {
 //
 // This row gives one string and its associated count of occurrences for the
 // string associated with a date, a system_profile and an event_vector.
-//
-// This is part of Cobalt 1.1.
 message StringCountReportRow {
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
@@ -261,14 +251,24 @@ message StringCountReportRow {
   double count = 5;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Report row types below are no longer used for the current Cobalt report
+// types. They were used in old Cobalt reports that were deleted, but still
+// have data stored for them.
+// TODO(b/250660054): remove the messages below when they are no longer used.
+////////////////////////////////////////////////////////////////////////////////
+
 // A row of output for a report of type SIMPLE_OCCURRENCE_COUNT.
 //
 // Gives the total daily, fleet-wide count of the number of occurrences of an
 // event with a particular event code, on a particular day, considering only
 // devices matching a particular system profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message SimpleOccurrenceCountReportRow {
+  option deprecated = true;
+
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -307,8 +307,11 @@ message SimpleOccurrenceCountReportRow {
 // particular day, considering only devices matching a particular system
 // profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message EventComponentOccurrenceCountReportRow {
+  option deprecated = true;
+
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -351,8 +354,11 @@ message EventComponentOccurrenceCountReportRow {
 // statistics include the number of observations, the mean, median, minimum,
 // maximum, and sum.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message NumericAggregationReportRow {
+  option deprecated = true;
+
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -420,8 +426,11 @@ message NumericAggregationReportRow {
 // particular day, considering only devices matching a particular system
 // profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message IntRangeHistogramReportRow {
+  option deprecated = true;
+
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -464,8 +473,11 @@ message IntRangeHistogramReportRow {
 // which experienced at least one event with a particular event code, during a
 // particular time window.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message UniqueActivesReportRow {
+  option deprecated = true;
+
   // The date of the last day of the aggregation window, as measured on the
   // device. This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -526,8 +538,11 @@ message UniqueActivesReportRow {
 // window. If used with an ELAPSED_TIME metric, reports statistics over all
 // devices of the total amount of time logged on each device during the window.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message PerDeviceNumericStatsReportRow {
+  option deprecated = true;
+
   // The date of the last day of the on-device aggregation window, as measured
   // on the device, using the time zone policy of the report's parent metric.
   // This is a string in yyyy-mm-dd format.
@@ -610,8 +625,11 @@ message PerDeviceNumericStatsReportRow {
 // particular day with a particular aggregation_window, considering only devices
 // matching a particular system profile.
 //
-// TODO(b/148809626) Delete when all users are switched to Cobalt 1.1.
+// DEPRECATED: no longer used in the latest version of Cobalt. Retained until
+// stored Cobalt data no longer uses this row type.
 message PerDeviceHistogramReportRow {
+  option deprecated = true;
+
   // The date on which the logged events occurred, as measured on the device.
   // This is a string in yyyy-mm-dd format.
   string date = 1;
