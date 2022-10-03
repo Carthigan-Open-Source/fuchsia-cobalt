@@ -3,10 +3,10 @@
 # found in the LICENSE file.
 
 metric_definitions:
-
 - id: 1
   metric_name: a_test_metric
-  metric_type: EVENT_COUNT
+  metric_type: OCCURRENCE
+  metric_semantics: [USAGE_COUNTING]
   metric_dimensions:
     - dimension: dim_1
       event_codes:

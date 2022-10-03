@@ -24,7 +24,6 @@
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/logger/test_registries/cobalt1.1_migration_registry.cb.h"
 #include "src/logger/testing_constants.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"

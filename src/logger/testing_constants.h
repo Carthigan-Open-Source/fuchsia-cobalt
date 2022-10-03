@@ -28,9 +28,6 @@
 // Generated from cobalt1.1_test_registry.yaml
 // Namespace: cobalt::logger::testing::cobalt_new
 #include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
-// Generated from cobalt1.1_migration_registry.yaml
-// Namespace: cobalt::logger::testing::cobalt_1_1_migration
-#include "src/logger/test_registries/cobalt1.1_migration_registry.cb.h"
 
 namespace cobalt::logger::testing {
 

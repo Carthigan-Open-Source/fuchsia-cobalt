@@ -48,6 +48,11 @@ func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (er
 
 		metricLookup[metric.Id] = metric
 
+		cobalt10MetricType := !(config_parser.Cobalt11MetricTypesSet[metric.MetricType])
+		if cobalt10MetricType {
+			metricErrors.addError(metric.MetricName, fmt.Errorf("Cobalt 1.0 is deprecated %v", metric.MetricType))
+		}
+
 		if err = validateMetricDefinition(*metric); err != nil {
 			metricErrors.addError(metric.MetricName, err)
 		}
