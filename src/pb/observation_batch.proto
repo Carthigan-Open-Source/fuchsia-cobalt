@@ -23,15 +23,11 @@ option java_package = "com.google.cobalt";
 message ObservationMetadata {
   // next id: 8
 
-  // An Observation is for a particular Metric.
-  // The following three values together specify that metric.
+  // An Observation is for a particular Cobalt Report.
+  // The following four values together specify that metric.
   uint32 customer_id = 1;
   uint32 project_id = 2;
   uint32 metric_id = 3;
-
-  // Starting in Cobalt 1.0 an Observation is for a particular Report.
-  // The tuple (customer_id, project_id, metric_id, report_id) specifies the
-  // Report.
   uint32 report_id = 7;
 
   // The day on which the observation occurred, expressed as the zero-based
