@@ -11,13 +11,11 @@
 #include <google/protobuf/util/message_differencer.h>
 #include <gtest/gtest.h>
 
-#include "src/algorithms/rappor/rappor_encoder.h"
 #include "src/lib/util/clock.h"
-#include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/event_aggregator_mgr.h"
-#include "src/local_aggregation_1_1/local_aggregation.h"
+#include "src/local_aggregation_1_1/testing/test_local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/internal_metrics.h"
@@ -25,17 +23,18 @@
 #include "src/logger/logger_interface.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/logger/testing_constants.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/packed_event_codes.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
+// Generated from all_reports_test_registry.yaml
+// Namespace: cobalt::logger::testing::all_report_types
+#include "src/logger/test_registries/all_report_types_test_registry.cb.h"
 
 namespace cobalt::logger {
 
 using local_aggregation::EventAggregatorManager;
-using local_aggregation::LocalAggregation;
+using local_aggregation::TestLocalAggregation;
 using system_data::ClientSecret;
 using testing::FakeObservationStore;
 using testing::GetTestProject;
@@ -55,7 +54,6 @@ std::tm kSystemTime = {
     .tm_year = 119,  // 2019
 };
 const auto kSystemTimePoint = std::chrono::system_clock::from_time_t(std::mktime(&kSystemTime));
-constexpr int kDayIndex = 18110;  // 2019-08-02
 
 // Use a smaller max saved size for testing.
 constexpr size_t kMaxSavedEvents = 10;
@@ -89,13 +87,14 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     cfg.local_aggregation_backfill_days = 0;
     cfg.local_aggregate_proto_store_path = aggregate_store_path();
     cfg.obs_history_proto_store_path = obs_history_path();
+    cfg.local_aggregate_store_dir = local_aggregation_store_path();
 
     project_context_factory_ =
         GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
 
     event_aggregator_mgr_ = std::make_unique<EventAggregatorManager>(
         cfg, fs(), *encoder_, *observation_writer_, *metadata_builder_);
-    local_aggregation_ = std::make_unique<LocalAggregation>(
+    local_aggregation_ = std::make_unique<TestLocalAggregation>(
         cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
 
@@ -118,19 +117,19 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<testing::FakeLogger> internal_logger_;
   std::unique_ptr<logger::InternalMetrics> internal_metrics_;
   std::unique_ptr<ObservationWriter> observation_writer_;
-  std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
   std::unique_ptr<IncrementingSystemClock> mock_system_clock_;
   IncrementingSteadyClock* mock_steady_clock_;
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
+  std::unique_ptr<TestLocalAggregation> local_aggregation_;
 
  private:
+  std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
   std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EventAggregatorManager> event_aggregator_mgr_;
-  std::unique_ptr<LocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   system_data::FakeSystemData system_data_;
 };
@@ -142,9 +141,9 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
 
   // Create an event and save it.
   auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kErrorOccurredMetricId)
+                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
                           .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(42);
+  event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
 
   // Drop the ProjectContext. If no one else has retained a copy, it will be deleted.
@@ -153,7 +152,7 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
 
   // Check that no immediate Observations were generated.
-  EXPECT_EQ(0, observation_store_->num_observations_added());
+  ASSERT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // Flush the saved events, this will generate immediate observations.
@@ -163,9 +162,9 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be an observation.
-  EXPECT_EQ(1, observation_store_->num_observations_added());
+  ASSERT_EQ(1, local_aggregation_->num_events_added());
   // Monotonic clock was not advanced, so the day index is the current one.
-  EXPECT_EQ(kDayIndex, observation_store_->metadata_received[0]->day_index());
+  ASSERT_EQ(kSystemTimePoint, local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
   internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
@@ -179,14 +178,14 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
 
   // Create an event and save it.
   auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kErrorOccurredMetricId)
+                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
                           .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(42);
+  event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
 
-  // Check that no immediate Observations were generated.
-  EXPECT_EQ(0, observation_store_->num_observations_added());
+  // Check that no events were added.
+  EXPECT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // Flush the saved events, this will generate immediate observations.
@@ -196,9 +195,9 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be an observation.
-  EXPECT_EQ(1, observation_store_->num_observations_added());
+  ASSERT_EQ(1, local_aggregation_->num_events_added());
   // Monotonic clock was not advanced, so the day index is the current one.
-  EXPECT_EQ(kDayIndex, observation_store_->metadata_received[0]->day_index());
+  ASSERT_EQ(kSystemTimePoint, local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
   internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
@@ -212,14 +211,14 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
 
   // Create an event and save it.
   auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kErrorOccurredMetricId)
+                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
                           .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(42);
+  event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
 
   // Check that no immediate Observations were generated.
-  EXPECT_EQ(0, observation_store_->num_observations_added());
+  EXPECT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // One day later, the clock is finally accurate, flush the saved events, this will generate
@@ -231,9 +230,9 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be an observation.
-  EXPECT_EQ(1, observation_store_->num_observations_added());
+  ASSERT_EQ(1, local_aggregation_->num_events_added());
   // Day index is from the previous day, due to the monotonic time advancing one day.
-  EXPECT_EQ(kDayIndex - 1, observation_store_->metadata_received[0]->day_index());
+  ASSERT_EQ(kSystemTimePoint - std::chrono::hours(24), local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
   internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
@@ -249,25 +248,25 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   auto event_record =
       EventRecord::MakeEventRecord(project_context, testing::all_report_types::kDeviceBootsMetricId)
           .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(1);
+  event_record->event()->mutable_occurrence_event()->add_event_code(1);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
-                                              testing::all_report_types::kErrorOccurredMetricId)
+                                              testing::all_report_types::kNewReadCacheHitsMetricId)
                      .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(99);
+  event_record->event()->mutable_occurrence_event()->add_event_code(99);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
                                               testing::all_report_types::kFeaturesActiveMetricId)
                      .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(98);
+  event_record->event()->mutable_occurrence_event()->add_event_code(98);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
-                                              testing::all_report_types::kErrorOccurredMetricId)
+                                              testing::all_report_types::kNewReadCacheHitsMetricId)
                      .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(97);
+  event_record->event()->mutable_occurrence_event()->add_event_code(97);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
 
@@ -275,16 +274,16 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   // Each event is on a different day.
   for (int i = kMaxSavedEvents; i > 0; i--) {
     mock_steady_clock_->increment_by(std::chrono::hours(24));
-    event_record = EventRecord::MakeEventRecord(project_context,
-                                                testing::all_report_types::kErrorOccurredMetricId)
+    event_record = EventRecord::MakeEventRecord(
+                       project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
                        .value();
-    event_record->event()->mutable_event_occurred_event()->set_event_code(i);
+    event_record->event()->mutable_occurrence_event()->add_event_code(i);
     ASSERT_NE(nullptr, event_record->metric());
     ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   }
 
   // Check that no immediate Observations were generated and only the max were saved.
-  ASSERT_EQ(0, observation_store_->num_observations_added());
+  ASSERT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(kMaxSavedEvents, undated_event_manager_->NumSavedEvents());
 
   // Flush the saved events, this will generate immediate observations.
@@ -294,14 +293,15 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Now there should be the maximum cache size of observation.
-  EXPECT_EQ(kMaxSavedEvents, observation_store_->num_observations_added());
+  ASSERT_EQ(kMaxSavedEvents, local_aggregation_->num_events_added());
 
+  // Day index starts from 9 days ago and ends at today.
+  std::chrono::system_clock::time_point start_time =
+      kSystemTimePoint - std::chrono::hours(24 * (kMaxSavedEvents - 1));
   for (int i = 0; i < kMaxSavedEvents; i++) {
-    EXPECT_EQ(testing::all_report_types::kErrorOccurredMetricId,
-              observation_store_->metadata_received[i]->metric_id());
-    // Day index starts from 9 days ago and ends at today.
-    EXPECT_EQ(kDayIndex - (kMaxSavedEvents - 1) + i,
-              observation_store_->metadata_received[i]->day_index());
+    EXPECT_EQ(testing::all_report_types::kNewReadCacheHitsMetricId,
+              local_aggregation_->metric_id(i));
+    EXPECT_EQ(start_time + std::chrono::hours(24 * i), local_aggregation_->timestamp(i));
   }
   internal_metrics_->Flush();
   // Two internal metric calls for the number of cached and dropped events.
@@ -318,14 +318,14 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   ASSERT_EQ(StatusCode::OK,
             undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get())
                 .error_code());
-  EXPECT_EQ(0, observation_store_->num_observations_added());
+  EXPECT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Create an event and try to save it.
   auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kErrorOccurredMetricId)
+                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
                           .value();
-  event_record->event()->mutable_event_occurred_event()->set_event_code(42);
+  event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
 
   // One day later, the clock is finally accurate, try to save an event, this will generate
@@ -336,9 +336,9 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
   // Now there should be an observation.
-  EXPECT_EQ(1, observation_store_->num_observations_added());
+  ASSERT_EQ(1, local_aggregation_->num_events_added());
   // Day index is from the previous day, due to the monotonic time advancing one day.
-  EXPECT_EQ(kDayIndex + 1, observation_store_->metadata_received[0]->day_index());
+  ASSERT_EQ(kSystemTimePoint + std::chrono::hours(24), local_aggregation_->last_timestamp());
   internal_metrics_->Flush();
   // No internal metric calls for the number of cached events.
   EXPECT_EQ(0, internal_logger_->call_count());

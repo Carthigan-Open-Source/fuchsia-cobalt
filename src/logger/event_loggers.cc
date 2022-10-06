@@ -9,11 +9,9 @@
 
 #include <google/protobuf/repeated_field.h>
 
-#include "src/algorithms/rappor/rappor_config_helper.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/status_builder.h"
 #include "src/logger/event_record.h"
-#include "src/logging.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/status.h"
@@ -25,9 +23,7 @@
 namespace cobalt::logger::internal {
 
 using ::cobalt::local_aggregation::EventAggregator;
-using ::cobalt::rappor::RapporConfigHelper;
 using ::google::protobuf::RepeatedField;
-using ::google::protobuf::RepeatedPtrField;
 
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
@@ -38,36 +34,14 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     const system_data::SystemDataInterface& system_data,
     util::CivilTimeConverterInterface& civil_time_converter) {
   switch (metric_type) {
-    case MetricDefinition::EVENT_OCCURRED: {
-      return std::make_unique<internal::EventOccurredEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
-    }
-    case MetricDefinition::EVENT_COUNT: {
-      return std::make_unique<internal::EventCountEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
-    }
-    case MetricDefinition::ELAPSED_TIME: {
-      return std::make_unique<internal::ElapsedTimeEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
-    }
-    case MetricDefinition::FRAME_RATE: {
-      return std::make_unique<internal::FrameRateEventLogger>(encoder, event_aggregator,
-                                                              local_aggregation, observation_writer,
-                                                              system_data, civil_time_converter);
-    }
-    case MetricDefinition::MEMORY_USAGE: {
-      return std::make_unique<internal::MemoryUsageEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
-    }
-    case MetricDefinition::INT_HISTOGRAM: {
-      return std::make_unique<internal::IntHistogramEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
-    }
+    case MetricDefinition::EVENT_OCCURRED:
+    case MetricDefinition::EVENT_COUNT:
+    case MetricDefinition::ELAPSED_TIME:
+    case MetricDefinition::FRAME_RATE:
+    case MetricDefinition::MEMORY_USAGE:
+    case MetricDefinition::INT_HISTOGRAM:
+      LOG(ERROR) << "Cobalt 1.0 is deprecated (metric type of " << metric_type << ")";
+      return nullptr;
     case MetricDefinition::OCCURRENCE: {
       return std::make_unique<internal::OccurrenceEventLogger>(
           encoder, event_aggregator, local_aggregation, observation_writer, system_data,
@@ -234,8 +208,6 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
     return Status::OkStatus();
   }
 
-  int num_reports = event_record->metric()->reports_size();
-  int report_index = 0;
   if (event_record->metric()->reports_size() == 0) {
     VLOG(1) << "Warning: An event was logged for a metric with no reports "
                "defined: "
@@ -247,38 +219,11 @@ Status EventLogger::Log(std::unique_ptr<EventRecord> event_record,
   // useful information.
   auto trace = TraceEvent(*event_record);
 
-  Status status;
-  if (IsOnePointOne()) {
-    status = local_aggregation().AddEvent(*event_record, event_timestamp);
-    if (!status.ok()) {
-      TraceLogFailure(status, *event_record, trace, event_record->metric()->reports(0));
-      return status;
-    }
-  } else {
-    for (const auto& report : event_record->metric()->reports()) {
-      status = MaybeUpdateLocalAggregation(report, *event_record);
-      if (!status.ok()) {
-        TraceLogFailure(status, *event_record, trace, report);
-        return status;
-      }
-
-      // If we are processing the final report, then we set may_invalidate
-      // to true in order to allow data to be moved out of |event_record|
-      // instead of being copied. One example where this is useful is when
-      // creating an immediate Observation of type Histogram. In that case
-      // we can move the histogram from the Event to the Observation and
-      // avoid copying. Since the |event_record| is invalidated, any other
-      // operation on the |event_record| must be performed before this for
-      // loop.
-      bool may_invalidate = ++report_index == num_reports;
-      status = MaybeGenerateImmediateObservation(report, may_invalidate, event_record.get());
-      if (!status.ok()) {
-        TraceLogFailure(status, *event_record, trace, report);
-        return status;
-      }
-    }
+  Status status = local_aggregation().AddEvent(*event_record, event_timestamp);
+  if (!status.ok()) {
+    TraceLogFailure(status, *event_record, trace, event_record->metric()->reports(0));
+    return status;
   }
-
   TraceLogSuccess(*event_record, trace);
   return Status::OkStatus();
 }
@@ -406,51 +351,6 @@ Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
   return Status::OkStatus();
 }
 
-// The default implementation of MaybeUpdateLocalAggregation does nothing
-// and returns OK.
-Status EventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& /*report*/,
-                                                const EventRecord& /*event_record*/) {
-  // In Cobalt 1.1 calling MaybeUpdateLocalAggregation is considered an error.
-  if (IsOnePointOne()) {
-    return Status(StatusCode::UNIMPLEMENTED,
-                  "MaybeUpdateLocalAggregation is not available in Cobalt 1.1");
-  }
-  return Status::OkStatus();
-}
-
-Status EventLogger::MaybeGenerateImmediateObservation(const ReportDefinition& report,
-                                                      bool may_invalidate,
-                                                      EventRecord* event_record) {
-  TRACE_DURATION("cobalt_core", "EventLogger::MaybeGenerateImmediateObservation");
-  // In Cobalt 1.1 calling MaybeGenerateImmediateObservation is considered an error.
-  if (IsOnePointOne()) {
-    return Status(StatusCode::UNIMPLEMENTED,
-                  "MaybeGenerateImmediateObservation is not available in Cobalt 1.1");
-  }
-
-  auto encoder_result = MaybeEncodeImmediateObservation(report, may_invalidate, event_record);
-  if (!encoder_result.status.ok()) {
-    return encoder_result.status;
-  }
-  if (encoder_result.observation == nullptr) {
-    return Status::OkStatus();
-  }
-  return observation_writer_.WriteObservation(encoder_result.observation,
-                                              std::move(encoder_result.metadata), false);
-}
-
-// The default implementation of MaybeEncodeImmediateObservation does
-// nothing and returns OK.
-Encoder::Result EventLogger::MaybeEncodeImmediateObservation(const ReportDefinition& /*report*/,
-                                                             bool /*may_invalidate*/,
-                                                             EventRecord* /*event_record*/) {
-  TRACE_DURATION("cobalt_core", "EventLogger::MaybeEncodeImmediateObservation");
-  Encoder::Result result;
-  result.status = Status::OK;
-  result.observation = nullptr;
-  return result;
-}
-
 Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
                                            const ReportDefinition& report) {
   Encoder::Result encoder_result;
@@ -463,361 +363,6 @@ Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
           .LogError()
           .Build();
   return encoder_result;
-}
-
-/////////////// EventOccurredEventLogger method implementations ///////////////////
-
-Status EventOccurredEventLogger::ValidateEvent(const EventRecord& event_record) {
-  CHECK(event_record.event()->has_event_occurred_event());
-  if (event_record.metric()->metric_dimensions_size() != 1) {
-    return util::StatusBuilder(
-               StatusCode::OUT_OF_RANGE,
-               "The metric has the wrong number of metric_dimensions. A metric of type "
-               "EVENT_OCCURRED must have exactly one metric_dimension.")
-        .WithContexts(event_record)
-        .LogError()
-        .Build();
-  }
-
-  const auto& event_occurred_event = event_record.event()->event_occurred_event();
-  if (event_occurred_event.event_code() >
-      event_record.metric()->metric_dimensions(0).max_event_code()) {
-    return util::StatusBuilder(StatusCode::INVALID_ARGUMENT)
-        .AppendMsg("The given event_code exceeds the max_event_code for this metric")
-        .WithContexts(event_record)
-        .WithContext("given_event_code", event_occurred_event.event_code())
-        .WithContext("max_event_code", event_record.metric()->metric_dimensions(0).max_event_code())
-        .LogError()
-        .Build();
-  }
-  return Status::OkStatus();
-}
-
-Encoder::Result EventOccurredEventLogger::MaybeEncodeImmediateObservation(
-    const ReportDefinition& report, bool /*may_invalidate*/, EventRecord* event_record) {
-  TRACE_DURATION("cobalt_core", "EventOccurredEventLogger::MaybeEncodeImmediateObservation");
-  const MetricDefinition& metric = *(event_record->metric());
-  const Event& event = *(event_record->event());
-  CHECK(event.has_event_occurred_event());
-  const auto& event_occurred_event = event.event_occurred_event();
-  switch (report.report_type()) {
-    // Each report type has its own logic for generating immediate
-    // observations.
-    case ReportDefinition::SIMPLE_OCCURRENCE_COUNT: {
-      return encoder().EncodeBasicRapporObservation(
-          event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
-          event_occurred_event.event_code(), RapporConfigHelper::BasicRapporNumCategories(metric));
-    }
-      // Report type UNIQUE_N_DAY_ACTIVES is valid but should not result in
-      // generation of an immediate observation.
-    case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-      Encoder::Result result;
-      result.status = Status::OK;
-      result.observation = nullptr;
-      result.metadata = nullptr;
-      return result;
-    }
-
-    default:
-      return BadReportType(event_record->project_context()->FullMetricName(metric), report);
-  }
-}
-
-Status EventOccurredEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                             const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::UNIQUE_N_DAY_ACTIVES: {
-      return event_aggregator().AddUniqueActivesEvent(report.id(), event_record);
-    }
-    default:
-      return Status::OkStatus();
-  }
-}
-
-///////////// EventCountEventLogger method implementations //////////////////////////
-
-Status EventCountEventLogger::ValidateEvent(const EventRecord& event_record) {
-  CHECK(event_record.metric());
-  const auto& metric = *(event_record.metric());
-  return ValidateEventCodes(metric, event_record.event()->event_count_event().event_code(),
-                            event_record.project_context()->FullMetricName(metric));
-}
-
-Encoder::Result EventCountEventLogger::MaybeEncodeImmediateObservation(
-    const ReportDefinition& report, bool /*may_invalidate*/, EventRecord* event_record) {
-  TRACE_DURATION("cobalt_core", "EventCountEventLogger::MaybeEncodeImmediateObservation");
-  const MetricDefinition& metric = *(event_record->metric());
-  const Event& event = *(event_record->event());
-  CHECK(event.has_event_count_event());
-  auto* event_count_event = event_record->event()->mutable_event_count_event();
-  switch (report.report_type()) {
-    // Each report type has its own logic for generating immediate observations.
-    case ReportDefinition::EVENT_COMPONENT_OCCURRENCE_COUNT:
-    case ReportDefinition::INT_RANGE_HISTOGRAM:
-    case ReportDefinition::NUMERIC_AGGREGATION: {
-      return encoder().EncodeIntegerEventObservation(
-          event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
-          event_count_event->event_code(), event_count_event->component(),
-          event_count_event->count());
-    }
-    // Report type PER_DEVICE_NUMERIC_STATS and PER_DEVICE_HISTOGRAM are valid but should not result
-    // in generation of an immediate observation.
-    case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      Encoder::Result result;
-      result.status = Status::OK;
-      result.observation = nullptr;
-      result.metadata = nullptr;
-      return result;
-    }
-
-    default:
-      return BadReportType(event_record->project_context()->FullMetricName(metric), report);
-  }
-}
-
-Status EventCountEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                          const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator().AddEventCountEvent(report.id(), event_record);
-    }
-    default:
-      return Status::OkStatus();
-  }
-}
-
-///////////// IntegerPerformanceEventLogger method implementations /////////////
-
-Encoder::Result IntegerPerformanceEventLogger::MaybeEncodeImmediateObservation(
-    const ReportDefinition& report, bool /*may_invalidate*/, EventRecord* event_record) {
-  TRACE_DURATION("cobalt_core", "IntegerPerformanceEventLogger::MaybeEncodeImmediateObservation");
-  const MetricDefinition& metric = *(event_record->metric());
-  const Event& event = *(event_record->event());
-  switch (report.report_type()) {
-    // Each report type has its own logic for generating immediate
-    // observations.
-    case ReportDefinition::NUMERIC_AGGREGATION:
-    case ReportDefinition::INT_RANGE_HISTOGRAM: {
-      return encoder().EncodeIntegerEventObservation(
-          event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
-          EventCodes(event), Component(event), IntValue(event));
-      break;
-    }
-    // Report type PER_DEVICE_NUMERIC_STATS and PER_DEVICE_HISTOGRAM are valid but should not result
-    // in generation of an immediate observation.
-    case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      Encoder::Result result;
-      result.status = Status::OK;
-      result.observation = nullptr;
-      result.metadata = nullptr;
-      return result;
-    }
-    default:
-      return BadReportType(event_record->project_context()->FullMetricName(metric), report);
-  }
-}
-
-////////////// ElapsedTimeEventLogger method implementations ///////////////////
-
-const RepeatedField<uint32_t>& ElapsedTimeEventLogger::EventCodes(const Event& event) {
-  CHECK(event.has_elapsed_time_event());
-  return event.elapsed_time_event().event_code();
-}
-
-std::string ElapsedTimeEventLogger::Component(const Event& event) {
-  CHECK(event.has_elapsed_time_event());
-  return event.elapsed_time_event().component();
-}
-
-int64_t ElapsedTimeEventLogger::IntValue(const Event& event) {
-  CHECK(event.has_elapsed_time_event());
-  return event.elapsed_time_event().elapsed_micros();
-}
-
-Status ElapsedTimeEventLogger::ValidateEvent(const EventRecord& event_record) {
-  CHECK(event_record.metric());
-  const auto& metric = *(event_record.metric());
-  return ValidateEventCodes(metric, event_record.event()->elapsed_time_event().event_code(),
-                            event_record.project_context()->FullMetricName(metric));
-}
-
-Status ElapsedTimeEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                           const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator().AddElapsedTimeEvent(report.id(), event_record);
-    }
-    default:
-      return Status::OkStatus();
-  }
-}
-
-//////////////// FrameRateEventLogger method implementations ///////////////////
-
-const RepeatedField<uint32_t>& FrameRateEventLogger::EventCodes(const Event& event) {
-  CHECK(event.has_frame_rate_event());
-  return event.frame_rate_event().event_code();
-}
-
-std::string FrameRateEventLogger::Component(const Event& event) {
-  CHECK(event.has_frame_rate_event());
-  return event.frame_rate_event().component();
-}
-
-int64_t FrameRateEventLogger::IntValue(const Event& event) {
-  CHECK(event.has_frame_rate_event());
-  return event.frame_rate_event().frames_per_1000_seconds();
-}
-
-Status FrameRateEventLogger::ValidateEvent(const EventRecord& event_record) {
-  CHECK(event_record.metric());
-  const auto& metric = *(event_record.metric());
-  return ValidateEventCodes(metric, event_record.event()->frame_rate_event().event_code(),
-                            event_record.project_context()->FullMetricName(metric));
-}
-
-Status FrameRateEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                         const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator().AddFrameRateEvent(report.id(), event_record);
-    }
-    default:
-      return Status::OkStatus();
-  }
-}
-
-////////////// MemoryUsageEventLogger method implementations ///////////////////
-const RepeatedField<uint32_t>& MemoryUsageEventLogger::EventCodes(const Event& event) {
-  CHECK(event.has_memory_usage_event());
-  return event.memory_usage_event().event_code();
-}
-
-std::string MemoryUsageEventLogger::Component(const Event& event) {
-  CHECK(event.has_memory_usage_event());
-  return event.memory_usage_event().component();
-}
-
-int64_t MemoryUsageEventLogger::IntValue(const Event& event) {
-  CHECK(event.has_memory_usage_event());
-  return event.memory_usage_event().bytes();
-}
-
-Status MemoryUsageEventLogger::ValidateEvent(const EventRecord& event_record) {
-  CHECK(event_record.metric());
-  const auto& metric = *(event_record.metric());
-  return ValidateEventCodes(metric, event_record.event()->memory_usage_event().event_code(),
-                            event_record.project_context()->FullMetricName(metric));
-}
-
-Status MemoryUsageEventLogger::MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                                           const EventRecord& event_record) {
-  switch (report.report_type()) {
-    case ReportDefinition::PER_DEVICE_NUMERIC_STATS:
-    case ReportDefinition::PER_DEVICE_HISTOGRAM: {
-      return event_aggregator().AddMemoryUsageEvent(report.id(), event_record);
-    }
-    default:
-      return Status::OkStatus();
-  }
-}
-
-///////////// IntHistogramEventLogger method implementations ///////////////////
-
-Status IntHistogramEventLogger::ValidateEvent(const EventRecord& event_record) {
-  CHECK(event_record.event()->has_int_histogram_event());
-  const auto& int_histogram_event = event_record.event()->int_histogram_event();
-  CHECK(event_record.metric());
-  const auto& metric = *(event_record.metric());
-
-  auto status = ValidateEventCodes(metric, int_histogram_event.event_code(),
-                                   event_record.project_context()->FullMetricName(metric));
-  if (!status.ok()) {
-    return status;
-  }
-
-  if (!metric.has_int_buckets()) {
-    return util::StatusBuilder(
-               StatusCode::FAILED_PRECONDITION,
-               "Invalid Cobalt config: Metric does not have an |int_buckets| field set.")
-        .WithContexts(event_record)
-        .LogError()
-        .Build();
-  }
-  const auto& int_buckets = metric.int_buckets();
-  uint32_t num_valid_buckets;
-  switch (int_buckets.buckets_case()) {
-    case IntegerBuckets::kExponential:
-      num_valid_buckets = int_buckets.exponential().num_buckets();
-      break;
-    case IntegerBuckets::kLinear:
-      num_valid_buckets = int_buckets.linear().num_buckets();
-      break;
-    case IntegerBuckets::BUCKETS_NOT_SET: {
-      return util::StatusBuilder(
-                 StatusCode::FAILED_PRECONDITION,
-                 "Invalid Cobalt config: Metric has an invalid |int_buckets| field. Either "
-                 "exponential or linear buckets must be specified.")
-          .WithContexts(event_record)
-          .LogError()
-          .Build();
-    }
-  }
-
-  // In addition to the specified num_buckets, there are the underflow and
-  // overflow buckets.
-  num_valid_buckets += 2;
-
-  int num_provided_buckets = int_histogram_event.buckets_size();
-  for (int i = 0; i < num_provided_buckets; i++) {
-    if (int_histogram_event.buckets(i).index() >= num_valid_buckets) {
-      return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
-                                 "The provided histogram is invalid. The index value is out of "
-                                 "bounds for the Metric")
-          .WithContexts(event_record)
-          .WithContext("given index", int_histogram_event.buckets(i).index())
-          .WithContext("index position", i)
-          .LogError()
-          .Build();
-    }
-  }
-
-  return Status::OkStatus();
-}
-
-Encoder::Result IntHistogramEventLogger::MaybeEncodeImmediateObservation(
-    const ReportDefinition& report, bool may_invalidate, EventRecord* event_record) {
-  TRACE_DURATION("cobalt_core", "IntHistogramEventLogger::MaybeEncodeImmediateObservation");
-  const MetricDefinition& metric = *(event_record->metric());
-  const Event& event = *(event_record->event());
-  CHECK(event.has_int_histogram_event());
-  auto* int_histogram_event = event_record->event()->mutable_int_histogram_event();
-  switch (report.report_type()) {
-    // Each report type has its own logic for generating immediate
-    // observations.
-    case ReportDefinition::INT_RANGE_HISTOGRAM: {
-      HistogramPtr histogram = std::make_unique<RepeatedPtrField<HistogramBucket>>();
-      if (may_invalidate) {
-        // We move the buckets out of |int_histogram_event| thereby
-        // invalidating that variable.
-        histogram->Swap(int_histogram_event->mutable_buckets());
-      } else {
-        histogram->CopyFrom(int_histogram_event->buckets());
-      }
-      return encoder().EncodeHistogramObservation(
-          event_record->project_context()->RefMetric(&metric), &report, event.day_index(),
-          int_histogram_event->event_code(), int_histogram_event->component(),
-          std::move(histogram));
-    }
-
-    default:
-      return BadReportType(event_record->project_context()->FullMetricName(metric), report);
-  }
 }
 
 ///////////// OccurrenceEventLogger method implementations //////////////////////////

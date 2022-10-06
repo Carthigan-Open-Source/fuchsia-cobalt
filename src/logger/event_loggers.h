@@ -15,14 +15,11 @@
 #include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
 #include "src/logger/observation_writer.h"
-#include "src/logger/project_context.h"
-#include "src/logging.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/status.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
-#include "src/tracing.h"
 
 namespace cobalt::logger::internal {
 
@@ -100,38 +97,6 @@ class EventLogger {
   Status FinalizeEvent(EventRecord* event_record,
                        const std::chrono::system_clock::time_point& event_timestamp);
 
-  // Given an EventRecord and a ReportDefinition, determines whether or not
-  // the Event should be used to update a local aggregation and if so passes
-  // the Event to the Local Aggregator.
-  virtual Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                             const EventRecord& event_record);
-
-  // Given an EventRecord and a ReportDefinition, determines whether or not
-  // the Event should be used to generate an immediate Observation and if so
-  // does generate one and writes it to the Observation Store.
-  //
-  // |may_invalidate| indicates that the implementation is allowed to invalidate
-  // |event_record|. This should be set true only when it is known that
-  // |event_record| is no longer needed. Setting this true allows the data in
-  // |event_record| to be moved rather than copied.
-  Status MaybeGenerateImmediateObservation(const ReportDefinition& report, bool may_invalidate,
-                                           EventRecord* event_record);
-
-  // Given an EventRecord and a ReportDefinition, determines whether or not
-  // the Event should be used to generate an immediate Observation and if so
-  // does generate one. This method is invoked by
-  // MaybeGenerateImmediateObservation().
-  //
-  // |may_invalidate| indicates that the implementation is allowed to invalidate
-  // |event_record|. This should be set true only when it is known that
-  // |event_record| is no longer needed. Setting this true allows the data in
-  // |event_record| to be moved rather than copied.
-  virtual Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                          bool may_invalidate,
-                                                          EventRecord* event_record);
-
-  [[nodiscard]] virtual bool IsOnePointOne() const { return false; }
-
   // Traces an |event_record| into a string if the metric is tagged with
   // also_log_locally. If not, it will return the empty string.
   static std::string TraceEvent(const EventRecord& event_record);
@@ -159,111 +124,6 @@ class EventLogger {
   util::CivilTimeConverterInterface& civil_time_converter_;
 };
 
-// Implementation of EventLogger for metrics of type EVENT_OCCURRED.
-class EventOccurredEventLogger : public EventLogger {
- public:
-  using EventLogger::EventLogger;
-  ~EventOccurredEventLogger() override = default;
-
- private:
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                  bool may_invalidate,
-                                                  EventRecord* event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
-};
-
-// Implementation of EventLogger for metrics of type EVENT_COUNT.
-class EventCountEventLogger : public EventLogger {
- public:
-  using EventLogger::EventLogger;
-  ~EventCountEventLogger() override = default;
-
- private:
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                  bool may_invalidate,
-                                                  EventRecord* event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
-};
-
-// Implementation of EventLogger for all of the numerical performance metric
-// types. This is an abstract class. There are subclasses below for each
-// metric type.
-class IntegerPerformanceEventLogger : public EventLogger {
- protected:
-  using EventLogger::EventLogger;
-  ~IntegerPerformanceEventLogger() override = default;
-
- private:
-  Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                  bool may_invalidate,
-                                                  EventRecord* event_record) override;
-  virtual const RepeatedField<uint32_t>& EventCodes(const Event& event) = 0;
-  virtual std::string Component(const Event& event) = 0;
-  virtual int64_t IntValue(const Event& event) = 0;
-};
-
-// Implementation of EventLogger for metrics of type ELAPSED_TIME.
-class ElapsedTimeEventLogger : public IntegerPerformanceEventLogger {
- public:
-  using IntegerPerformanceEventLogger::IntegerPerformanceEventLogger;
-  ~ElapsedTimeEventLogger() override = default;
-
- private:
-  const RepeatedField<uint32_t>& EventCodes(const Event& event) override;
-  std::string Component(const Event& event) override;
-  int64_t IntValue(const Event& event) override;
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
-};
-
-// Implementation of EventLogger for metrics of type FRAME_RATE.
-class FrameRateEventLogger : public IntegerPerformanceEventLogger {
- public:
-  using IntegerPerformanceEventLogger::IntegerPerformanceEventLogger;
-  ~FrameRateEventLogger() override = default;
-
- private:
-  const RepeatedField<uint32_t>& EventCodes(const Event& event) override;
-  std::string Component(const Event& event) override;
-  int64_t IntValue(const Event& event) override;
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
-};
-
-// Implementation of EventLogger for metrics of type MEMORY_USAGE.
-class MemoryUsageEventLogger : public IntegerPerformanceEventLogger {
- public:
-  using IntegerPerformanceEventLogger::IntegerPerformanceEventLogger;
-  ~MemoryUsageEventLogger() override = default;
-
- private:
-  const RepeatedField<uint32_t>& EventCodes(const Event& event) override;
-  std::string Component(const Event& event) override;
-  int64_t IntValue(const Event& event) override;
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Status MaybeUpdateLocalAggregation(const ReportDefinition& report,
-                                     const EventRecord& event_record) override;
-};
-
-// Implementation of EventLogger for metrics of type INT_HISTOGRAM.
-class IntHistogramEventLogger : public EventLogger {
- public:
-  using EventLogger::EventLogger;
-  ~IntHistogramEventLogger() override = default;
-
- private:
-  Status ValidateEvent(const EventRecord& event_record) override;
-  Encoder::Result MaybeEncodeImmediateObservation(const ReportDefinition& report,
-                                                  bool may_invalidate,
-                                                  EventRecord* event_record) override;
-};
-
 // Implementation of EventLogger for metrics of type OCCURRENCE.
 class OccurrenceEventLogger : public EventLogger {
  public:
@@ -272,7 +132,6 @@ class OccurrenceEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type INTEGER.
@@ -283,7 +142,6 @@ class IntegerEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type INTEGER_HISTOGRAM.
@@ -294,7 +152,6 @@ class IntegerHistogramEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 // Implementation of EventLogger for metrics of type STRING.
@@ -305,7 +162,6 @@ class StringEventLogger : public EventLogger {
 
  private:
   Status ValidateEvent(const EventRecord& event_record) override;
-  [[nodiscard]] bool IsOnePointOne() const override { return true; }
 };
 
 }  // namespace cobalt::logger::internal
