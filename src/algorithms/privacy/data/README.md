@@ -1,7 +1,7 @@
 # Privacy encoding data
 
 The file 'privacy_encoding_params' in this directory is used to calculate
-parameters to the PrivacyEncoder for each Cobalt 1.1 report with added privacy,
+parameters to the PrivacyEncoder for each Cobalt report with added privacy,
 other than StringCounts reports (see below).
 
 In particular, we use this data to set the prob_bit_flip and num_index_points

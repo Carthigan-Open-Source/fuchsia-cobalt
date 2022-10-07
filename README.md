@@ -40,7 +40,6 @@ is known as **Cobalt Core**. It contains:
   - Protocol buffers for the registry of Cobalt's projects, metrics and reports.
   - Protocol buffers for data transport
   - The registry parser
-  - A test application
 
 In order to have a working Cobalt system you need to also have
 - A server-side implementation of the Cobalt pipeline including a *Shuffler*

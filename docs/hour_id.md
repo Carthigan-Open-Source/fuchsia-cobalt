@@ -1,4 +1,4 @@
-# Hour Identifiers in Cobalt 1.1
+# Hour Identifiers in Cobalt
 
 [go/fx-cobalt-hour-id](http://go/fx-cobalt-hour-id)
 
@@ -12,7 +12,7 @@ Status         | Final
 # Goals
 
 This document seeks to define a notion of an hour_id that can be used in Cobalt
-1.1 for the sake of hourly aggregation. This document will focus on the
+for the sake of hourly aggregation. This document will focus on the
 implementation issues that are present in LOCAL, since UTC does not need to
 support time zone or daylight savings time. Any solution for LOCAL should then
 work for UTC without issue.
