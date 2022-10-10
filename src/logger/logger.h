@@ -19,15 +19,7 @@
 #include "src/logger/project_context.h"
 #include "src/logger/undated_event_manager.h"
 
-namespace cobalt {
-
-namespace internal {
-
-class RealLoggerFactory;
-
-}  // namespace internal
-
-namespace logger {
+namespace cobalt::logger {
 
 // Concrete implementation of LoggerInterface.
 //
@@ -150,7 +142,6 @@ class Logger : public LoggerInterface {
 
  private:
   friend class LoggerTest;
-  friend class cobalt::internal::RealLoggerFactory;
 
   // Constructs an appropriate event logger and sends it an |event_record| to log.
   // All experiment IDs are added to the event_logger.
@@ -179,7 +170,6 @@ class Logger : public LoggerInterface {
   InternalMetricsPauseWrapper internal_metrics_;
 };
 
-}  // namespace logger
-}  // namespace cobalt
+}  // namespace cobalt::logger
 
 #endif  // COBALT_SRC_LOGGER_LOGGER_H_

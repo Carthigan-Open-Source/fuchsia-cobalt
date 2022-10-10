@@ -141,12 +141,8 @@ class CobaltService : public CobaltServiceInterface {
   bool has_internal_logger() const { return internal_logger_ != nullptr; }
 
  private:
-  friend class CobaltControllerImpl;
   friend class CobaltServicePeer;
 
-  // These three methods are used by TestApp (internal::RealLoggerFactory) and shouldn't be used
-  // elsewhere.
-  friend class internal::RealLoggerFactory;
   observation_store::ObservationStore &observation_store() { return *observation_store_; }
   uploader::ShippingManager *shipping_manager() { return shipping_manager_.get(); }
 
