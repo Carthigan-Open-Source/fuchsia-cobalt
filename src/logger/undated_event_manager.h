@@ -8,14 +8,10 @@
 #include <queue>
 #include <string>
 
-#include "src/lib/util/clock.h"
-#include "src/local_aggregation/event_aggregator.h"
 #include "src/local_aggregation_1_1/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
-#include "src/logger/project_context.h"
 
 namespace cobalt::logger {
 
@@ -51,7 +47,7 @@ class UndatedEventManager {
   //
   // |max_saved_events| The maximum number of saved events. When this limit is reached, old events
   // are dropped to make room for new events.
-  UndatedEventManager(const Encoder& encoder, local_aggregation::EventAggregator& event_aggregator,
+  UndatedEventManager(const Encoder& encoder,
                       local_aggregation::LocalAggregation& local_aggregation,
                       ObservationWriter& observation_writer,
                       system_data::SystemDataInterface& system_data,
@@ -85,7 +81,6 @@ class UndatedEventManager {
 
   // Used only to construct EventLogger instances.
   const Encoder& encoder_;
-  local_aggregation::EventAggregator& event_aggregator_;
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;
   const system_data::SystemDataInterface& system_data_;

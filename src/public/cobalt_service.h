@@ -10,11 +10,8 @@
 #include <memory>
 #include <string>
 
-#include "src/lib/util/clock.h"
-#include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/not_null.h"
-#include "src/local_aggregation/event_aggregator_mgr.h"
 #include "src/local_aggregation_1_1/local_aggregation.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger.h"
@@ -28,11 +25,8 @@
 #include "src/public/cobalt_service_interface.h"
 #include "src/public/diagnostics_interface.h"
 #include "src/public/lib/clock_interfaces.h"
-#include "src/public/lib/http_client.h"
 #include "src/public/lib/registry_identifiers.h"
-#include "src/public/lib/report_spec.h"
 #include "src/public/lib/statusor/statusor.h"
-#include "src/system_data/client_secret.h"
 #include "src/system_data/system_data.h"
 #include "src/uploader/shipping_manager.h"
 
@@ -115,9 +109,8 @@ class CobaltService : public CobaltServiceInterface {
   // less than or equal to final_day_index_utc (including hourly observations).
   Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override;
 
-  [[nodiscard]] uint64_t num_aggregator_runs() const override {
-    return event_aggregator_manager_.num_runs();
-  }
+  // TODO(fxbug.dev/111165): Delete from interface
+  [[nodiscard]] uint64_t num_aggregator_runs() const override { return 0; }
 
   [[nodiscard]] uint64_t num_observations_added() const override {
     return observation_store_->num_observations_added();
@@ -136,10 +129,7 @@ class CobaltService : public CobaltServiceInterface {
     shipping_manager_->WaitUntilIdle(max_wait);
   }
 
-  void ShutDown() override {
-    event_aggregator_manager_.ShutDown();
-    local_aggregation_.ShutDown();
-  }
+  void ShutDown() override { local_aggregation_.ShutDown(); }
 
   [[nodiscard]] size_t num_shipping_send_attempts() const override {
     return shipping_manager_->num_send_attempts();
@@ -158,9 +148,6 @@ class CobaltService : public CobaltServiceInterface {
   // elsewhere.
   friend class internal::RealLoggerFactory;
   observation_store::ObservationStore &observation_store() { return *observation_store_; }
-  local_aggregation::EventAggregatorManager *event_aggregator_manager() {
-    return &event_aggregator_manager_;
-  }
   uploader::ShippingManager *shipping_manager() { return shipping_manager_.get(); }
 
   const bool enable_replacement_metrics_;
@@ -178,7 +165,6 @@ class CobaltService : public CobaltServiceInterface {
   logger::Encoder logger_encoder_;
   logger::ObservationWriter observation_writer_;
   util::PinnedUniquePtr<util::CivilTimeConverterInterface> civil_time_converter_;
-  local_aggregation::EventAggregatorManager event_aggregator_manager_;
   local_aggregation::LocalAggregation local_aggregation_;
   std::shared_ptr<logger::UndatedEventManager>
       undated_event_manager_;  // Null after the system clock becomes accurate.

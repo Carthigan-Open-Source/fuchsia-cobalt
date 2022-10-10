@@ -15,8 +15,6 @@
 
 namespace cobalt::logger {
 
-using local_aggregation::EventAggregator;
-
 using LoggerMethod = LoggerCallsMadeMigratedMetricDimensionLoggerMethod;
 
 namespace {
@@ -39,19 +37,16 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 }  // namespace
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
-               EventAggregator& event_aggregator,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::CivilTimeConverterInterface& civil_time_converter,
                std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
                InternalMetrics* internal_metrics)
-    : Logger(std::move(project_context), encoder, event_aggregator, local_aggregation,
-             observation_writer, system_data, nullptr, civil_time_converter,
-             std::weak_ptr<UndatedEventManager>(), std::move(experiment_ids),
-             enable_replacement_metrics, internal_metrics) {}
+    : Logger(std::move(project_context), encoder, local_aggregation, observation_writer,
+             system_data, nullptr, civil_time_converter, std::weak_ptr<UndatedEventManager>(),
+             std::move(experiment_ids), enable_replacement_metrics, internal_metrics) {}
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
-               EventAggregator& event_aggregator,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::ValidatedClockInterface* validated_clock,
@@ -61,7 +56,6 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
                InternalMetrics* internal_metrics)
     : project_context_(std::move(project_context)),
       encoder_(encoder),
-      event_aggregator_(event_aggregator),
       local_aggregation_(local_aggregation),
       observation_writer_(observation_writer),
       system_data_(system_data),
@@ -79,12 +73,6 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
   }
   // If we were passed an internal Logger then we are not an internal Logger.
   is_internal_logger_ = !internal_metrics;
-  Status status = event_aggregator_.UpdateAggregationConfigs(*project_context_);
-  if (!status.ok()) {
-    LOG(ERROR) << "Failed to provide aggregation configurations to the "
-                  "EventAggregator. "
-               << status;
-  }
 }
 
 // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
@@ -148,8 +136,8 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
   const int kVerboseLoggingLevel = (is_internal_logger_ ? 9 : 7);
   VLOG(kVerboseLoggingLevel) << "Received logged event for " << event_record->FullMetricName();
   auto event_logger =
-      internal::EventLogger::Create(metric_type, encoder_, event_aggregator_, local_aggregation_,
-                                    observation_writer_, system_data_, civil_time_converter_);
+      internal::EventLogger::Create(metric_type, encoder_, local_aggregation_, observation_writer_,
+                                    system_data_, civil_time_converter_);
   Status validation_result =
       event_logger->PrepareAndValidateEvent(metric_id, metric_type, event_record.get());
   if (!validation_result.ok()) {

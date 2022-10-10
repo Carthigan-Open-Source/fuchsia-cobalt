@@ -17,16 +17,13 @@
 
 namespace cobalt::logger {
 
-using local_aggregation::EventAggregator;
-
-UndatedEventManager::UndatedEventManager(const Encoder& encoder, EventAggregator& event_aggregator,
+UndatedEventManager::UndatedEventManager(const Encoder& encoder,
                                          local_aggregation::LocalAggregation& local_aggregation,
                                          ObservationWriter& observation_writer,
                                          system_data::SystemDataInterface& system_data,
                                          util::CivilTimeConverterInterface& civil_time_converter,
                                          int32_t max_saved_events)
     : encoder_(encoder),
-      event_aggregator_(event_aggregator),
       local_aggregation_(local_aggregation),
       observation_writer_(observation_writer),
       system_data_(system_data),
@@ -119,8 +116,8 @@ Status UndatedEventManager::FlushSavedRecord(
   std::chrono::system_clock::time_point event_timestamp = reference_system_time - time_shift;
 
   auto event_logger = internal::EventLogger::Create(
-      saved_record->event_record->metric()->metric_type(), encoder_, event_aggregator_,
-      local_aggregation_, observation_writer_, system_data_, civil_time_converter_);
+      saved_record->event_record->metric()->metric_type(), encoder_, local_aggregation_,
+      observation_writer_, system_data_, civil_time_converter_);
 
   if (event_logger == nullptr) {
     return Status(StatusCode::INVALID_ARGUMENT, "No event_logger found");

@@ -22,14 +22,13 @@
 
 namespace cobalt::logger::internal {
 
-using ::cobalt::local_aggregation::EventAggregator;
 using ::google::protobuf::RepeatedField;
 
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
 std::unique_ptr<EventLogger> EventLogger::Create(
     MetricDefinition::MetricType metric_type, const Encoder& encoder,
-    EventAggregator& event_aggregator, local_aggregation::LocalAggregation& local_aggregation,
+    local_aggregation::LocalAggregation& local_aggregation,
     const ObservationWriter& observation_writer,
     const system_data::SystemDataInterface& system_data,
     util::CivilTimeConverterInterface& civil_time_converter) {
@@ -44,23 +43,19 @@ std::unique_ptr<EventLogger> EventLogger::Create(
       return nullptr;
     case MetricDefinition::OCCURRENCE: {
       return std::make_unique<internal::OccurrenceEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
+          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
     }
     case MetricDefinition::INTEGER: {
-      return std::make_unique<internal::IntegerEventLogger>(encoder, event_aggregator,
-                                                            local_aggregation, observation_writer,
-                                                            system_data, civil_time_converter);
+      return std::make_unique<internal::IntegerEventLogger>(
+          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
     }
     case MetricDefinition::INTEGER_HISTOGRAM: {
       return std::make_unique<internal::IntegerHistogramEventLogger>(
-          encoder, event_aggregator, local_aggregation, observation_writer, system_data,
-          civil_time_converter);
+          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
     }
     case MetricDefinition::STRING: {
-      return std::make_unique<internal::StringEventLogger>(encoder, event_aggregator,
-                                                           local_aggregation, observation_writer,
-                                                           system_data, civil_time_converter);
+      return std::make_unique<internal::StringEventLogger>(
+          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
     }
     default: {
       LOG(ERROR) << "Failed to process a metric type of " << metric_type;

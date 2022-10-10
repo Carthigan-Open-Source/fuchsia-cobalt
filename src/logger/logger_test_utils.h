@@ -17,15 +17,11 @@
 
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/posix_file_system.h"
-#include "src/local_aggregation/local_aggregation.pb.h"
-#include "src/logger/fake_logger.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/public/lib/status.h"
-#include "src/registry/project_configs.h"
 
 namespace cobalt::logger::testing {
 
@@ -179,16 +175,6 @@ std::unique_ptr<ProjectContextFactory> GetTestProjectContextFactory(
 // Creates and returns a ProjectContext from a serialized, base64-encoded Cobalt
 // registry.
 std::unique_ptr<ProjectContext> GetTestProject(const std::string& registry_base64);
-
-// Returns the ReportAggregationKey associated to a report, given a
-// ProjectContext containing the report and the report's MetricReportId.
-ReportAggregationKey MakeAggregationKey(const ProjectContext& project_context,
-                                        const MetricReportId& metric_report_id);
-
-// Returns the AggregationConfig associated to a report, given a ProjectContext
-// containing the report and the report's MetricReportId.
-AggregationConfig MakeAggregationConfig(const ProjectContext& project_context,
-                                        const MetricReportId& metric_report_id);
 
 // Construct a histogram to log from the indices for buckets, and the counts in that bucket.
 HistogramPtr NewHistogram(std::vector<uint32_t> indices, std::vector<uint32_t> counts);
