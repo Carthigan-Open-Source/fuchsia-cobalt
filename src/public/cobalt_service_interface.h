@@ -5,9 +5,9 @@
 #ifndef COBALT_SRC_PUBLIC_COBALT_SERVICE_INTERFACE_H_
 #define COBALT_SRC_PUBLIC_COBALT_SERVICE_INTERFACE_H_
 
-#include "src/lib/util/clock.h"
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
+#include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/report_spec.h"
 #include "src/system_data/system_data.h"
@@ -95,10 +95,6 @@ class CobaltServiceInterface {
   // This method is intended for use in the Cobalt testapps which require a single thread to
   // both log events to and generate Observations from an EventAggregator.
   virtual Status GenerateAggregatedObservations(uint32_t final_day_index_utc) = 0;
-
-  // Returns a count of the number of times the aggregation has occurred. This is likely
-  // only useful in testing to verify that the worker thread is not running too frequently.
-  [[nodiscard]] virtual uint64_t num_aggregator_runs() const = 0;
 
   // Returns the number of Observations that have been added to the ObservationStore.
   [[nodiscard]] virtual uint64_t num_observations_added() const = 0;

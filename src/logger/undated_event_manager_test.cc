@@ -83,8 +83,6 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
-    cfg.local_aggregate_proto_store_path = aggregate_store_path();
-    cfg.obs_history_proto_store_path = obs_history_path();
     cfg.local_aggregate_store_dir = local_aggregation_store_path();
 
     project_context_factory_ =

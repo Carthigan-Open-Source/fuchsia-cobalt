@@ -82,6 +82,8 @@ class CobaltService : public CobaltServiceInterface {
                                             bool include_internal_logger,
                                             std::vector<uint32_t> experiment_ids);
 
+  void CleanUpLegacyFileOrDirectory(const std::string &file_or_directory);
+
  public:
   // SystemClockIsAccurate lets CobaltService know that it no longer needs to maintain an
   // UndatedEventManager, and can flush the data from it into the observation store.
@@ -108,9 +110,6 @@ class CobaltService : public CobaltServiceInterface {
   // Test-only method that generates aggregated observations for aggregation periods with day index
   // less than or equal to final_day_index_utc (including hourly observations).
   Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override;
-
-  // TODO(fxbug.dev/111165): Delete from interface
-  [[nodiscard]] uint64_t num_aggregator_runs() const override { return 0; }
 
   [[nodiscard]] uint64_t num_observations_added() const override {
     return observation_store_->num_observations_added();

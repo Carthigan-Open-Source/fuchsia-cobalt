@@ -26,8 +26,6 @@ CobaltConfig MinConfigForTesting() {
   cfg.target_pipeline = std::make_unique<LocalPipeline>();
 
   cfg.observation_store_directory = "/tmp/a";
-  cfg.local_aggregate_proto_store_path = "/tmp/b";
-  cfg.obs_history_proto_store_path = "/tmp/c";
   cfg.local_aggregate_store_dir = "/tmp/d";
   cfg.system_data_cache_path = "/tmp/e";
 

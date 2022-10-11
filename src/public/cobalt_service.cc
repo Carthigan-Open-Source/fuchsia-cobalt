@@ -102,6 +102,14 @@ lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(Co
       new CobaltService(std::move(cfg), std::move(global_project_context_factory)));
 }
 
+void CobaltService::CleanUpLegacyFileOrDirectory(const std::string &file_or_directory) {
+  if (!file_or_directory.empty() && fs_->FileExists(file_or_directory)) {
+    if (!fs_->DeleteRecursive(file_or_directory)) {
+      LOG(ERROR) << "Unable to clean up legacy path " << file_or_directory;
+    }
+  }
+}
+
 CobaltService::CobaltService(CobaltConfig cfg,
                              logger::ProjectContextFactory &&global_project_context_factory)
     : enable_replacement_metrics_(cfg.enable_replacement_metrics),
@@ -131,6 +139,9 @@ CobaltService::CobaltService(CobaltConfig cfg,
       internal_metrics_(
           logger::InternalMetrics::NewWithLogger(internal_logger_.get(), diagnostics_.get())),
       start_worker_threads_(cfg.start_worker_threads) {
+  CleanUpLegacyFileOrDirectory(cfg.local_aggregate_proto_store_path);
+  CleanUpLegacyFileOrDirectory(cfg.obs_history_proto_store_path);
+
   if (!internal_logger_) {
     LOG(ERROR) << "The global_registry provided does not include the expected internal metrics "
                   "project. Cobalt-measuring-cobalt will be disabled.";

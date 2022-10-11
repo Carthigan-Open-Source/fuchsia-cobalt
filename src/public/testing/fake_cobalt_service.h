@@ -88,8 +88,6 @@ class FakeCobaltService : public CobaltServiceInterface {
 
   Status GenerateAggregatedObservations() override { return Status::OkStatus(); }
 
-  [[nodiscard]] uint64_t num_aggregator_runs() const override { return 0; }
-
   [[nodiscard]] uint64_t num_observations_added() const override { return 0; }
 
   [[nodiscard]] std::vector<uint64_t> num_observations_added_for_reports(

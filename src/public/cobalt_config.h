@@ -8,10 +8,8 @@
 #include <memory>
 
 #include "src/lib/clearcut/uploader.h"
-#include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
-#include "src/logger/project_context.h"
 #include "src/pb/common.pb.h"
 #include "src/public/activity_listener_interface.h"
 #include "src/public/diagnostics_interface.h"
@@ -220,12 +218,11 @@ struct CobaltConfig {
   // doesn't need to exist yet, but its parent directory must already exist.
   std::string observation_store_directory;
 
-  // |local_aggregate_proto_store_path|: The absolute path to a file where the local aggregate proto
-  // should be stored. The directory this file is in must already exist.
+  // |local_aggregate_proto_store_path|: DEPRECATED The file or folder specified here will be
+  // deleted.
   std::string local_aggregate_proto_store_path;
 
-  // |obs_history_proto_store_path|: The absolute path to a file where the observation history proto
-  // should be stored. The directory this file is in must already exist.
+  // |obs_history_proto_store_path|: DEPRECATED The file or folder specified here will be deleted.
   std::string obs_history_proto_store_path;
 
   // |local_aggregate_store_dir|: The absolute path to the directory where the local aggregate store
