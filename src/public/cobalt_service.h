@@ -12,7 +12,7 @@
 
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/not_null.h"
-#include "src/local_aggregation_1_1/local_aggregation.h"
+#include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/logger.h"
 #include "src/logger/observation_writer.h"

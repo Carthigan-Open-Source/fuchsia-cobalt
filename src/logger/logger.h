@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "src/local_aggregation_1_1/local_aggregation.h"
+#include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"

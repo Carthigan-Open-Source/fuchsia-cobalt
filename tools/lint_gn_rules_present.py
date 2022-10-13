@@ -21,8 +21,8 @@ cobalt_root = os.path.abspath(
 # links. Since both copies of the file won't be in a build file, add one of them
 # to this list to allow this test to pass.
 ALLOW_ABSENCE = [
-  "src/local_aggregation/placeholder_local_aggregation.cc",
-  "src/local_aggregation/placeholder_local_aggregation.h",
+  "src/local_aggregation_1_1/placeholder_local_aggregation.cc",
+  "src/local_aggregation_1_1/placeholder_local_aggregation.h",
 ]
 
 def main():

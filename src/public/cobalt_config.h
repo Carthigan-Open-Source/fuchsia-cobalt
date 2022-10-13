@@ -9,7 +9,7 @@
 
 #include "src/lib/clearcut/uploader.h"
 #include "src/lib/util/file_system.h"
-#include "src/local_aggregation_1_1/local_aggregate_storage/local_aggregate_storage.h"
+#include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/pb/common.pb.h"
 #include "src/public/activity_listener_interface.h"
 #include "src/public/diagnostics_interface.h"
