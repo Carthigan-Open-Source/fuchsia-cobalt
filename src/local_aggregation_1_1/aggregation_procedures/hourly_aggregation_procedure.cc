@@ -11,7 +11,10 @@ HourlyAggregationProcedure::GenerateSingleObservation(
     const std::vector<AggregateDataToGenerate> &buckets,
     const std::set<std::vector<uint32_t>> & /*event_vectors*/,
     const util::TimeInfo & /*time_info*/) {
-  CHECK(buckets.size() == 1) << "Hourly metrics only have 1 aggregation period bucket";
+  if (buckets.size() != 1) {
+    return Status(StatusCode::FAILED_PRECONDITION,
+                  "Hourly metrics only have 1 aggregation period bucket");
+  }
 
   return GenerateHourlyObservation(buckets[0]);
 }
