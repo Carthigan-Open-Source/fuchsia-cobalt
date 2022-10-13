@@ -20,10 +20,7 @@ cobalt_root = os.path.abspath(
 # When moving files into or out of src/public it is often done using symbolic
 # links. Since both copies of the file won't be in a build file, add one of them
 # to this list to allow this test to pass.
-ALLOW_ABSENCE = [
-  "src/local_aggregation_1_1/placeholder_local_aggregation.cc",
-  "src/local_aggregation_1_1/placeholder_local_aggregation.h",
-]
+ALLOW_ABSENCE = []
 
 def main():
   out_path = os.path.join(cobalt_root, 'out')
