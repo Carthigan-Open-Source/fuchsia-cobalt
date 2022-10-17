@@ -145,8 +145,6 @@ class CobaltService : public CobaltServiceInterface {
   observation_store::ObservationStore &observation_store() { return *observation_store_; }
   uploader::ShippingManager *shipping_manager() { return shipping_manager_.get(); }
 
-  const bool enable_replacement_metrics_;
-
   util::PinnedUniquePtr<util::FileSystem> fs_;
   system_data::SystemData system_data_;
   logger::ProjectContextFactory global_project_context_factory_;

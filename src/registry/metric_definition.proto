@@ -32,9 +32,9 @@ option go_package = "src/registry;config";
 //
 // Next ID: 27
 message MetricDefinition {
-  reserved 6, 7, 9, 13, 17, 21;
+  reserved 6, 7, 9, 13, 17, 21, 23, 24;
   reserved "event_codes", "event_code_buffer_max", "max_event_code", "parts", "proto_name",
-      "string_buffer_max";
+      "string_buffer_max", "replacement_metric_id", "no_replacement_metric";
 
   // Unique name for this Metric within its owning project.
   // The name must obey the syntax of a C variable name and must have length
@@ -54,13 +54,6 @@ message MetricDefinition {
   uint32 customer_id = 2;
   uint32 project_id = 3;
   uint32 id = 4;
-
-  // This field should only be used for migrating a Cobalt 1.0 metric to a Cobalt 1.1 metric. Any
-  // events that are logged to this metric will be mirrored to replacement_metric. This field should
-  // be set only on 1.0 metrics, and include the metric_id of the replacement 1.1 metric.
-  uint32 replacement_metric_id = 23;
-  // This field should be used to document why a metric is not being migrated to Cobalt 1.1.
-  string no_replacement_metric = 24 [(cobalt_options).hide_on_client = true];
 
   // A Metric has one of the following types.
   // Next ID: 12

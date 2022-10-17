@@ -21,7 +21,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
@@ -84,7 +83,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
@@ -128,7 +126,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "the_report",
@@ -164,7 +161,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": null
             },
             {
@@ -179,7 +175,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": [
                 {
                   "name": "report",
@@ -221,7 +216,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": null
             },
             {
@@ -242,7 +236,6 @@
               "metric_units": "METRIC_UNITS_OTHER",
               "metric_units_other": "",
               "string_candidate_file": "",
-              "replacement_metric_id": 0,
               "reports": null
             }
           ]

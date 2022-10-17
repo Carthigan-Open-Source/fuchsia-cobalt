@@ -96,10 +96,6 @@ func validateProjectConfigData(c *config_parser.ProjectConfigData) (err error) {
 		return err
 	}
 
-	if err = validateReplacementMetricSaturation(c.ProjectConfigFile.MetricDefinitions); err != nil {
-		return err
-	}
-
 	for _, deletedProjectId := range c.DeletedProjectIds {
 		if c.ProjectId == deletedProjectId {
 			return fmt.Errorf("IDs from previously deleted projects are being reused, choose a new project ID for: %v", c.ProjectId)
@@ -110,44 +106,6 @@ func validateProjectConfigData(c *config_parser.ProjectConfigData) (err error) {
 		if err = validateDeletedMetricIds(c.ProjectConfigFile.DeletedMetricIds, c.ProjectConfigFile.MetricDefinitions); err != nil {
 			return err
 		}
-	}
-
-	return nil
-}
-
-func validateReplacementMetricSaturation(metrics []*config.MetricDefinition) (err error) {
-	hasAnyReplacementMetrics := false
-	metricsMissingReplacement := []string{}
-	unneededReplacements := []string{}
-
-	for _, m := range metrics {
-		if !config_parser.Cobalt11MetricTypesSet[m.MetricType] {
-			if m.ReplacementMetricId != 0 || m.NoReplacementMetric != "" {
-				hasAnyReplacementMetrics = true
-			} else {
-				metricsMissingReplacement = append(metricsMissingReplacement, m.MetricName)
-			}
-		} else {
-			if m.ReplacementMetricId != 0 || m.NoReplacementMetric != "" {
-				unneededReplacements = append(unneededReplacements, m.MetricName)
-			}
-		}
-	}
-
-	if hasAnyReplacementMetrics && len(metricsMissingReplacement) > 0 {
-		errs := newValidationErrors("metric")
-		for _, metric := range metricsMissingReplacement {
-			errs.addError(metric, fmt.Errorf("does not include replacement_metric_id or no_replacement_metric"))
-		}
-		return errs.err()
-	}
-
-	if len(unneededReplacements) > 0 {
-		errs := newValidationErrors("metric")
-		for _, metric := range unneededReplacements {
-			errs.addError(metric, fmt.Errorf("has replacement_metric_id or no_replacement_metric specified when it is not needed"))
-		}
-		return errs.err()
 	}
 
 	return nil

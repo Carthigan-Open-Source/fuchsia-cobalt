@@ -40,11 +40,10 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::CivilTimeConverterInterface& civil_time_converter,
-               std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
-               InternalMetrics* internal_metrics)
+               std::vector<uint32_t> experiment_ids, InternalMetrics* internal_metrics)
     : Logger(std::move(project_context), encoder, local_aggregation, observation_writer,
              system_data, nullptr, civil_time_converter, std::weak_ptr<UndatedEventManager>(),
-             std::move(experiment_ids), enable_replacement_metrics, internal_metrics) {}
+             std::move(experiment_ids), internal_metrics) {}
 
 Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
                local_aggregation::LocalAggregation& local_aggregation,
@@ -52,8 +51,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
                util::ValidatedClockInterface* validated_clock,
                util::CivilTimeConverterInterface& civil_time_converter,
                std::weak_ptr<UndatedEventManager> undated_event_manager,
-               std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics,
-               InternalMetrics* internal_metrics)
+               std::vector<uint32_t> experiment_ids, InternalMetrics* internal_metrics)
     : project_context_(std::move(project_context)),
       encoder_(encoder),
       local_aggregation_(local_aggregation),
@@ -63,7 +61,6 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
       civil_time_converter_(civil_time_converter),
       undated_event_manager_(std::move(undated_event_manager)),
       experiment_ids_(std::move(experiment_ids)),
-      enable_replacement_metrics_(enable_replacement_metrics),
       internal_metrics_(internal_metrics) {
   CHECK(project_context_);
   if (!validated_clock_) {

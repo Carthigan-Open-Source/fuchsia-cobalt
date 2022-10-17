@@ -115,7 +115,7 @@ class LoggerTest : public util::testing::TestWithFiles {
     logger_ = std::make_unique<Logger>(
         GetTestProject(registry_base64), *encoder_, *local_aggregation_, *observation_writer_,
         system_data_, validated_clock_.get(), *civil_time_converter_, undated_event_manager_,
-        fake_experiment_ids, true, internal_metrics_.get());
+        fake_experiment_ids, internal_metrics_.get());
   }
 
   void TearDown() override { logger_.reset(); }
@@ -511,19 +511,16 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
         cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
         *observation_writer_, *civil_time_converter_);
 
-    internal_logger_ = std::make_unique<testing::FakeLogger>();
-
     std::vector<uint32_t> empty_experiment_ids = {};
-    logger_ = std::make_unique<Logger>(
-        GetTestProject(testing::all_report_types::kCobaltRegistryBase64), *encoder_,
-        *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_,
-        empty_experiment_ids, internal_logger_.get());
+    logger_ =
+        std::make_unique<Logger>(GetTestProject(testing::all_report_types::kCobaltRegistryBase64),
+                                 *encoder_, *local_aggregation_, *observation_writer_, system_data_,
+                                 *civil_time_converter_, empty_experiment_ids);
   }
 
   void TearDown() override { logger_.reset(); }
 
   std::unique_ptr<Logger> logger_;
-  std::unique_ptr<testing::FakeLogger> internal_logger_;
   std::unique_ptr<ObservationWriter> observation_writer_;
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;

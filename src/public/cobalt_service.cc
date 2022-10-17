@@ -112,8 +112,7 @@ void CobaltService::CleanUpLegacyFileOrDirectory(const std::string &file_or_dire
 
 CobaltService::CobaltService(CobaltConfig cfg,
                              logger::ProjectContextFactory &&global_project_context_factory)
-    : enable_replacement_metrics_(cfg.enable_replacement_metrics),
-      fs_(util::WrapNotNullUniquePtrOrDefault<util::PosixFileSystem>(std::move(cfg.file_system))),
+    : fs_(util::WrapNotNullUniquePtrOrDefault<util::PosixFileSystem>(std::move(cfg.file_system))),
       system_data_(cfg.product_name, cfg.board_name_suggestion, cfg.release_stage, cfg.version,
                    cfg.build_type, cfg.experiment_ids),
       global_project_context_factory_(std::move(global_project_context_factory)),
@@ -193,12 +192,11 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
     return std::make_unique<logger::Logger>(
         std::move(project_context), logger_encoder_, local_aggregation_, observation_writer_,
         system_data_, validated_clock_, *civil_time_converter_, undated_event_manager_,
-        std::move(experiment_ids), enable_replacement_metrics_, metrics);
+        std::move(experiment_ids), metrics);
   }
-  return std::make_unique<logger::Logger>(std::move(project_context), logger_encoder_,
-                                          local_aggregation_, observation_writer_, system_data_,
-                                          *civil_time_converter_, std::move(experiment_ids),
-                                          enable_replacement_metrics_, metrics);
+  return std::make_unique<logger::Logger>(
+      std::move(project_context), logger_encoder_, local_aggregation_, observation_writer_,
+      system_data_, *civil_time_converter_, std::move(experiment_ids), metrics);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,

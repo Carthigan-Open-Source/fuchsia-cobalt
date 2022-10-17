@@ -64,8 +64,7 @@ class Logger : public LoggerInterface {
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
          util::CivilTimeConverterInterface& civil_time_converter,
-         std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
-         InternalMetrics* internal_metrics = nullptr);
+         std::vector<uint32_t> experiment_ids, InternalMetrics* internal_metrics = nullptr);
 
   // Constructor for a Logger when the clock is not yet accurate.
   //
@@ -109,8 +108,7 @@ class Logger : public LoggerInterface {
          util::ValidatedClockInterface* validated_clock,
          util::CivilTimeConverterInterface& civil_time_converter,
          std::weak_ptr<UndatedEventManager> undated_event_manager,
-         std::vector<uint32_t> experiment_ids, bool enable_replacement_metrics = false,
-         InternalMetrics* internal_metrics = nullptr);
+         std::vector<uint32_t> experiment_ids, InternalMetrics* internal_metrics = nullptr);
 
   ~Logger() override = default;
 
@@ -165,7 +163,6 @@ class Logger : public LoggerInterface {
   // Is this instance of Logger associated with Cobalt's own
   // internal logging, a.k.a Cobalt-measuring-Cobalt.
   bool is_internal_logger_;
-  const bool enable_replacement_metrics_;
 
   InternalMetricsPauseWrapper internal_metrics_;
 };
