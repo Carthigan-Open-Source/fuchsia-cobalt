@@ -21,7 +21,6 @@
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregation.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
-#include "src/logger/encoder.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
@@ -35,7 +34,6 @@ namespace cobalt::logger {
 
 using internal::EventLogger;
 using local_aggregation::LocalAggregation;
-using system_data::ClientSecret;
 using testing::ExpectedAggregationParams;
 using testing::ExpectedPerDeviceNumericObservations;
 using testing::ExpectedReportParticipationObservations;
@@ -69,7 +67,6 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
     project_context_factory_ =
         GetTestProjectContextFactory(testing::cobalt_new::kCobaltRegistryBase64);
     project_context_ = GetTestProject(testing::cobalt_new::kCobaltRegistryBase64);
@@ -112,8 +109,8 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
 
   std::unique_ptr<EventLogger> GetEventLoggerForMetricType(
       MetricDefinition::MetricType metric_type) {
-    auto logger = EventLogger::Create(metric_type, *encoder_, *local_aggregation_,
-                                      *observation_writer_, system_data_, *civil_time_converter_);
+    auto logger = EventLogger::Create(metric_type, *local_aggregation_, *observation_writer_,
+                                      system_data_, *civil_time_converter_);
     return logger;
   }
 
@@ -163,7 +160,6 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
   std::unique_ptr<MetadataBuilder> metadata_builder_;
-  std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   system_data::FakeSystemData system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;

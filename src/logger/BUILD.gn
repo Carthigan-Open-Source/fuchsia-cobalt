@@ -36,6 +36,7 @@ source_set("event_record") {
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/registry:cobalt_registry_proto",
+    "//third_party/abseil-cpp/absl/strings",
   ]
 }
 
@@ -95,26 +96,9 @@ source_set("encoder") {
 
   public_configs = [ "$cobalt_root:cobalt_config" ]
 
-  deps = [
-    "$cobalt_root/src:tracing",
-    "$cobalt_root/src/algorithms/rappor:rappor_encoder",
-    "$cobalt_root/src/lib/util:datetime_util",
-    "$cobalt_root/src/lib/util:status_builder",
-    "$cobalt_root/src/pb:metadata_builder",
-  ]
   public_deps = [
-    ":logger_interface",
-    ":project_context",
-    "$cobalt_root/src:logging",
-    "$cobalt_root/src/algorithms/rappor:rappor_config_helper",
-    "$cobalt_root/src/lib/client/cpp:buckets_config",
-    "$cobalt_root/src/pb:metadata_builder",
-    "$cobalt_root/src/public/lib:status",
-    "$cobalt_root/src/registry:cobalt_registry_proto",
-    "$cobalt_root/src/registry:packed_event_codes",
-    "$cobalt_root/src/system_data:client_secret",
-    "$cobalt_root/src/system_data:system_data",
-    "//third_party/abseil-cpp",
+    "$cobalt_root/src/pb",
+    "$cobalt_root/src/public/lib/statusor",
   ]
 }
 
@@ -390,15 +374,9 @@ source_set("undated_event_manager_test") {
 source_set("encoder_test") {
   testonly = true
   sources = [ "encoder_test.cc" ]
-  deps = [ "$cobalt_root/src/logger:project_context_factory" ]
-  public_deps = [
+  deps = [
     ":encoder",
-    "$cobalt_root/src/lib/util/testing:test_with_files",
-    "$cobalt_root/src/system_data:fake_system_data",
-    "test_registries:encoder_test_registry",
-    "//third_party/abseil-cpp/absl/strings",
     "//third_party/googletest:gtest",
-    "//third_party/protobuf:protobuf_lite",
   ]
 }
 

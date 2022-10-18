@@ -27,7 +27,7 @@ using ::google::protobuf::RepeatedField;
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
 
 std::unique_ptr<EventLogger> EventLogger::Create(
-    MetricDefinition::MetricType metric_type, const Encoder& encoder,
+    MetricDefinition::MetricType metric_type,
     local_aggregation::LocalAggregation& local_aggregation,
     const ObservationWriter& observation_writer,
     const system_data::SystemDataInterface& system_data,
@@ -43,19 +43,19 @@ std::unique_ptr<EventLogger> EventLogger::Create(
       return nullptr;
     case MetricDefinition::OCCURRENCE: {
       return std::make_unique<internal::OccurrenceEventLogger>(
-          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
+          local_aggregation, observation_writer, system_data, civil_time_converter);
     }
     case MetricDefinition::INTEGER: {
-      return std::make_unique<internal::IntegerEventLogger>(
-          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
+      return std::make_unique<internal::IntegerEventLogger>(local_aggregation, observation_writer,
+                                                            system_data, civil_time_converter);
     }
     case MetricDefinition::INTEGER_HISTOGRAM: {
       return std::make_unique<internal::IntegerHistogramEventLogger>(
-          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
+          local_aggregation, observation_writer, system_data, civil_time_converter);
     }
     case MetricDefinition::STRING: {
-      return std::make_unique<internal::StringEventLogger>(
-          encoder, local_aggregation, observation_writer, system_data, civil_time_converter);
+      return std::make_unique<internal::StringEventLogger>(local_aggregation, observation_writer,
+                                                           system_data, civil_time_converter);
     }
     default: {
       LOG(ERROR) << "Failed to process a metric type of " << metric_type;
@@ -344,20 +344,6 @@ Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
     }
   }
   return Status::OkStatus();
-}
-
-Encoder::Result EventLogger::BadReportType(const std::string& full_metric_name,
-                                           const ReportDefinition& report) {
-  Encoder::Result encoder_result;
-  encoder_result.status =
-      util::StatusBuilder(
-          StatusCode::FAILED_PRECONDITION,
-          "Invalid Cobalt config: Report is not of an appropriate type for the metric type.")
-          .WithContexts(report)
-          .WithContext("Metric", full_metric_name)
-          .LogError()
-          .Build();
-  return encoder_result;
 }
 
 ///////////// OccurrenceEventLogger method implementations //////////////////////////

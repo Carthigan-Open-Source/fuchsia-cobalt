@@ -155,7 +155,6 @@ class CobaltService : public CobaltServiceInterface {
   util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_to_shuffler_;
   util::PinnedUniquePtr<uploader::ShippingManager> shipping_manager_;
   MetadataBuilder metadata_builder_;
-  logger::Encoder logger_encoder_;
   logger::ObservationWriter observation_writer_;
   util::PinnedUniquePtr<util::CivilTimeConverterInterface> civil_time_converter_;
   local_aggregation::LocalAggregation local_aggregation_;

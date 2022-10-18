@@ -44,7 +44,7 @@ SumAndCountAggregationProcedure::GenerateHourlyObservation(const AggregateDataTo
   if (data.empty()) {
     return {nullptr};
   }
-  return logger::Encoder::EncodeSumAndCountObservation(data);
+  return logger::encoder::EncodeSumAndCountObservation(data);
 }
 
 std::string SumAndCountAggregationProcedure::DebugString() const { return "SUM_AND_COUNT"; }

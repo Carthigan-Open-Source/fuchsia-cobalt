@@ -86,7 +86,7 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return logger::Encoder::EncodeIntegerObservation(data);
+  return logger::encoder::EncodeIntegerObservation(data);
 }
 
 void SumNumericStatAggregationProcedure::UpdateAggregateData(

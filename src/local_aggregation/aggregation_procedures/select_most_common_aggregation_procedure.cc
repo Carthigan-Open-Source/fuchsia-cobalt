@@ -64,7 +64,7 @@ SelectMostCommonAggregationProcedure::GenerateSingleObservation(
 
   data.emplace_back(std::make_tuple(selected_event_vector, 1));
 
-  return logger::Encoder::EncodeIntegerObservation(data);
+  return logger::encoder::EncodeIntegerObservation(data);
 }
 
 }  // namespace cobalt::local_aggregation

@@ -75,7 +75,7 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(
     hashes.push_back(hash);
   }
 
-  return logger::Encoder::EncodeStringHistogramObservation(hashes, data);
+  return logger::encoder::EncodeStringHistogramObservation(hashes, data);
 }
 
 std::string StringHistogramAggregationProcedure::DebugString() const { return "STRING_HISTOGRAM"; }

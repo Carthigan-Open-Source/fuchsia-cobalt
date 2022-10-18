@@ -16,7 +16,6 @@
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/test_local_aggregation.h"
-#include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
@@ -26,14 +25,9 @@
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
 
-#ifndef PROTO_LITE
-using ::google::protobuf::util::MessageDifferencer;
-#endif
-
 namespace cobalt::logger {
 
 using local_aggregation::TestLocalAggregation;
-using system_data::ClientSecret;
 using testing::CheckNumericEventObservations;
 using testing::ExpectedAggregationParams;
 using testing::ExpectedPerDeviceNumericObservations;
@@ -93,7 +87,6 @@ class LoggerTest : public util::testing::TestWithFiles {
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
 
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
@@ -109,13 +102,13 @@ class LoggerTest : public util::testing::TestWithFiles {
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr).Unwrap();
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
-        *encoder_, *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_);
+        *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_);
 
     std::vector<uint32_t> fake_experiment_ids = {123456789, 987654321};
-    logger_ = std::make_unique<Logger>(
-        GetTestProject(registry_base64), *encoder_, *local_aggregation_, *observation_writer_,
-        system_data_, validated_clock_.get(), *civil_time_converter_, undated_event_manager_,
-        fake_experiment_ids, internal_metrics_.get());
+    logger_ = std::make_unique<Logger>(GetTestProject(registry_base64), *local_aggregation_,
+                                       *observation_writer_, system_data_, validated_clock_.get(),
+                                       *civil_time_converter_, undated_event_manager_,
+                                       fake_experiment_ids, internal_metrics_.get());
   }
 
   void TearDown() override { logger_.reset(); }
@@ -166,7 +159,6 @@ class LoggerTest : public util::testing::TestWithFiles {
   ExpectedAggregationParams expected_aggregation_params_;
 
   std::unique_ptr<MetadataBuilder> metadata_builder_;
-  std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<TestLocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
@@ -497,7 +489,6 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
     metadata_builder_ =
         std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
 
@@ -512,10 +503,9 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
         *observation_writer_, *civil_time_converter_);
 
     std::vector<uint32_t> empty_experiment_ids = {};
-    logger_ =
-        std::make_unique<Logger>(GetTestProject(testing::all_report_types::kCobaltRegistryBase64),
-                                 *encoder_, *local_aggregation_, *observation_writer_, system_data_,
-                                 *civil_time_converter_, empty_experiment_ids);
+    logger_ = std::make_unique<Logger>(
+        GetTestProject(testing::all_report_types::kCobaltRegistryBase64), *local_aggregation_,
+        *observation_writer_, system_data_, *civil_time_converter_, empty_experiment_ids);
   }
 
   void TearDown() override { logger_.reset(); }
@@ -529,7 +519,6 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
  private:
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
   std::unique_ptr<MetadataBuilder> metadata_builder_;
-  std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   system_data::FakeSystemData system_data_;

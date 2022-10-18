@@ -46,6 +46,7 @@ source_set("tests") {
     "$cobalt_root/src/logger:internal_metrics",
     "$cobalt_root/src/logger:logger_test_utils",
     "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/public/lib:clock_interfaces",
     "$cobalt_root/src/public/lib:registry_identifiers",
     "$cobalt_root/src/public/lib/statusor",
@@ -146,5 +147,6 @@ source_set("observation_generator") {
     "$cobalt_root/src/logger:observation_writer",
     "$cobalt_root/src/logger:privacy_encoder",
     "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/system_data",
   ]
 }

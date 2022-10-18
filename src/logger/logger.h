@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "src/local_aggregation/local_aggregation.h"
-#include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
@@ -35,10 +34,6 @@ class Logger : public LoggerInterface {
   // |project_context| The ProjectContext of the client-side project for which
   // the Logger will log events. Must not be null.
   //
-  // |encoder| The system's singleton instance of Encoder. This must remain
-  // valid as long as the Logger is being used. The Logger uses this to
-  // encode immediate Observations.
-  //
   // |local_aggregation| The system's singleton instance of LocalAggregation.
   // This must remain valid as long as the Logger is being used. The Logger
   // uses this to aggregate values derived from Cobalt 1.1 Events and to produce
@@ -60,7 +55,7 @@ class Logger : public LoggerInterface {
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
-  Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
+  Logger(std::unique_ptr<ProjectContext> project_context,
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
          util::CivilTimeConverterInterface& civil_time_converter,
@@ -70,10 +65,6 @@ class Logger : public LoggerInterface {
   //
   // |project_context| The ProjectContext of the client-side project for which
   // the Logger will log events. Must not be null.
-  //
-  // |encoder| The system's singleton instance of Encoder. This must remain
-  // valid as long as the Logger is being used. The Logger uses this to
-  // encode immediate Observations.
   //
   // |local_aggregation| The system's singleton instance of LocalAggregation.
   // This must remain valid as long as the Logger is being used. The Logger
@@ -102,7 +93,7 @@ class Logger : public LoggerInterface {
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
-  Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
+  Logger(std::unique_ptr<ProjectContext> project_context,
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
          util::ValidatedClockInterface* validated_clock,
@@ -150,7 +141,6 @@ class Logger : public LoggerInterface {
   // Logger class.
   const std::shared_ptr<const ProjectContext> project_context_;
 
-  const Encoder& encoder_;
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;
   const system_data::SystemDataInterface& system_data_;

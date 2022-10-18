@@ -139,7 +139,7 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return logger::Encoder::EncodeStringHistogramObservation(hashes, data);
+  return logger::encoder::EncodeStringHistogramObservation(hashes, data);
 }
 
 void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(

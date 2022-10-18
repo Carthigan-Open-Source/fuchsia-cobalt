@@ -15,7 +15,6 @@
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/test_local_aggregation.h"
-#include "src/logger/encoder.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
@@ -33,7 +32,6 @@
 namespace cobalt::logger {
 
 using local_aggregation::TestLocalAggregation;
-using system_data::ClientSecret;
 using testing::FakeObservationStore;
 using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
@@ -79,7 +77,6 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
                                                           system_data_cache_path(), fs());
     metadata_builder_->SnapshotSystemData();
-    encoder_ = std::make_unique<Encoder>(ClientSecret::GenerateNewSecret(), *metadata_builder_);
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
@@ -97,7 +94,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
         logger::InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr).Unwrap();
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
-        *encoder_, *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_,
+        *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_,
         kMaxSavedEvents);
     undated_event_manager_->SetSteadyClock(mock_steady_clock_);
   }
@@ -118,7 +115,6 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
   std::unique_ptr<MetadataBuilder> metadata_builder_;
-  std::unique_ptr<Encoder> encoder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   system_data::FakeSystemData system_data_;

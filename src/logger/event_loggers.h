@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "src/local_aggregation/local_aggregation.h"
-#include "src/logger/encoder.h"
 #include "src/logger/event_record.h"
 #include "src/logger/observation_writer.h"
 #include "src/pb/event.pb.h"
@@ -29,12 +28,11 @@ using ::google::protobuf::RepeatedField;
 // of EventLogger for each of several Metric types.
 class EventLogger {
  public:
-  EventLogger(const Encoder& encoder, local_aggregation::LocalAggregation& local_aggregation,
+  EventLogger(local_aggregation::LocalAggregation& local_aggregation,
               const ObservationWriter& observation_writer,
               const system_data::SystemDataInterface& system_data,
               util::CivilTimeConverterInterface& civil_time_converter)
-      : encoder_(encoder),
-        local_aggregation_(local_aggregation),
+      : local_aggregation_(local_aggregation),
         observation_writer_(observation_writer),
         system_data_(system_data),
         civil_time_converter_(civil_time_converter) {}
@@ -47,7 +45,7 @@ class EventLogger {
   //
   // The remaining parameters are passed to the EventLogger constructor.
   static std::unique_ptr<EventLogger> Create(
-      MetricDefinition::MetricType metric_type, const Encoder& encoder,
+      MetricDefinition::MetricType metric_type,
       local_aggregation::LocalAggregation& local_aggregation,
       const ObservationWriter& observation_writer,
       const system_data::SystemDataInterface& system_data,
@@ -65,11 +63,7 @@ class EventLogger {
                                  EventRecord* event_record);
 
  protected:
-  const Encoder& encoder() { return encoder_; }
   local_aggregation::LocalAggregation& local_aggregation() { return local_aggregation_; }
-
-  static Encoder::Result BadReportType(const std::string& full_metric_name,
-                                       const ReportDefinition& report);
 
   // Validates the supplied event_codes against the defined metric dimensions
   // in the MetricDefinition.
@@ -111,7 +105,6 @@ class EventLogger {
   // |trace| The string output from TraceEvent().
   static void TraceLogSuccess(const EventRecord& event_record, const std::string& trace);
 
-  const Encoder& encoder_;
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;
   const system_data::SystemDataInterface& system_data_;

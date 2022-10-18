@@ -80,7 +80,7 @@ IntegerHistogramAggregationProcedure::GenerateHourlyObservation(
     return {nullptr};
   }
 
-  return logger::Encoder::EncodeIndexHistogramObservation(data);
+  return logger::encoder::EncodeIndexHistogramObservation(data);
 }
 
 std::string IntegerHistogramAggregationProcedure::DebugString() const {

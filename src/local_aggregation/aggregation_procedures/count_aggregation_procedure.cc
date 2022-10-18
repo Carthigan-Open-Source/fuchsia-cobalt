@@ -75,7 +75,7 @@ CountAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return logger::Encoder::EncodeIntegerObservation(data);
+  return logger::encoder::EncodeIntegerObservation(data);
 }
 
 std::string CountAggregationProcedure::DebugString() const { return "COUNT"; }

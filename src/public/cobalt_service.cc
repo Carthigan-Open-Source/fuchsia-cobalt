@@ -123,15 +123,13 @@ CobaltService::CobaltService(CobaltConfig cfg,
       shipping_manager_(NewShippingManager(&cfg, *fs_, *observation_store_, diagnostics_.get(),
                                            encrypt_to_analyzer_.get(), encrypt_to_shuffler_)),
       metadata_builder_(system_data_, cfg.validated_clock, cfg.system_data_cache_path, *fs_),
-      logger_encoder_(cfg.client_secret, metadata_builder_),
       observation_writer_(*observation_store_, shipping_manager_.get(), encrypt_to_analyzer_.get()),
       civil_time_converter_(util::WrapNotNullUniquePtrOrDefault<util::UtcTimeConverter>(
           std::move(cfg.civil_time_converter))),
       local_aggregation_(cfg, global_project_context_factory_, system_data_, metadata_builder_,
                          *fs_, observation_writer_, *civil_time_converter_),
-      undated_event_manager_(new logger::UndatedEventManager(logger_encoder_, local_aggregation_,
-                                                             observation_writer_, system_data_,
-                                                             *civil_time_converter_)),
+      undated_event_manager_(new logger::UndatedEventManager(
+          local_aggregation_, observation_writer_, system_data_, *civil_time_converter_)),
       validated_clock_(cfg.validated_clock),
       internal_logger_(
           NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false, {})),
@@ -189,14 +187,14 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(
   cobalt::logger::InternalMetrics *metrics =
       include_internal_logger ? internal_metrics_.get() : nullptr;
   if (undated_event_manager_) {
-    return std::make_unique<logger::Logger>(
-        std::move(project_context), logger_encoder_, local_aggregation_, observation_writer_,
-        system_data_, validated_clock_, *civil_time_converter_, undated_event_manager_,
-        std::move(experiment_ids), metrics);
+    return std::make_unique<logger::Logger>(std::move(project_context), local_aggregation_,
+                                            observation_writer_, system_data_, validated_clock_,
+                                            *civil_time_converter_, undated_event_manager_,
+                                            std::move(experiment_ids), metrics);
   }
-  return std::make_unique<logger::Logger>(
-      std::move(project_context), logger_encoder_, local_aggregation_, observation_writer_,
-      system_data_, *civil_time_converter_, std::move(experiment_ids), metrics);
+  return std::make_unique<logger::Logger>(std::move(project_context), local_aggregation_,
+                                          observation_writer_, system_data_, *civil_time_converter_,
+                                          std::move(experiment_ids), metrics);
 }
 
 void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInterface> system_clock,

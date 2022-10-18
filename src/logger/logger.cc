@@ -36,16 +36,16 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 
 }  // namespace
 
-Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
+Logger::Logger(std::unique_ptr<ProjectContext> project_context,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::CivilTimeConverterInterface& civil_time_converter,
                std::vector<uint32_t> experiment_ids, InternalMetrics* internal_metrics)
-    : Logger(std::move(project_context), encoder, local_aggregation, observation_writer,
-             system_data, nullptr, civil_time_converter, std::weak_ptr<UndatedEventManager>(),
+    : Logger(std::move(project_context), local_aggregation, observation_writer, system_data,
+             nullptr, civil_time_converter, std::weak_ptr<UndatedEventManager>(),
              std::move(experiment_ids), internal_metrics) {}
 
-Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& encoder,
+Logger::Logger(std::unique_ptr<ProjectContext> project_context,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::ValidatedClockInterface* validated_clock,
@@ -53,7 +53,6 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context, const Encoder& e
                std::weak_ptr<UndatedEventManager> undated_event_manager,
                std::vector<uint32_t> experiment_ids, InternalMetrics* internal_metrics)
     : project_context_(std::move(project_context)),
-      encoder_(encoder),
       local_aggregation_(local_aggregation),
       observation_writer_(observation_writer),
       system_data_(system_data),
@@ -132,9 +131,8 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
 
   const int kVerboseLoggingLevel = (is_internal_logger_ ? 9 : 7);
   VLOG(kVerboseLoggingLevel) << "Received logged event for " << event_record->FullMetricName();
-  auto event_logger =
-      internal::EventLogger::Create(metric_type, encoder_, local_aggregation_, observation_writer_,
-                                    system_data_, civil_time_converter_);
+  auto event_logger = internal::EventLogger::Create(
+      metric_type, local_aggregation_, observation_writer_, system_data_, civil_time_converter_);
   Status validation_result =
       event_logger->PrepareAndValidateEvent(metric_id, metric_type, event_record.get());
   if (!validation_result.ok()) {
