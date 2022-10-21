@@ -13,9 +13,9 @@
 
 #include "src/algorithms/rappor/rappor_encoder.h"
 #include "src/lib/crypto_util/hash.h"
-#include "src/logger/encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/observation.pb.h"
+#include "src/registry/aggregation_window.pb.h"
 #include "src/system_data/client_secret.h"
 
 namespace cobalt {
