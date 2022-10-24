@@ -19,17 +19,21 @@
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/logger/testing_constants.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
+// Generated from all_reports_test_registry.yaml
+// Namespace: cobalt::logger::testing::all_report_types
+#include "src/logger/test_registries/all_report_types_test_registry.cb.h"
+// Generated from cobalt1.1_test_registry.yaml
+// Namespace: cobalt::logger::testing::cobalt_new
+#include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
 
 namespace cobalt::logger {
 
 using local_aggregation::TestLocalAggregation;
 using testing::CheckNumericEventObservations;
-using testing::ExpectedAggregationParams;
 using testing::ExpectedPerDeviceNumericObservations;
 using testing::ExpectedReportParticipationObservations;
 using testing::ExpectedUniqueActivesObservations;
@@ -53,14 +57,10 @@ constexpr int kYear = kDay * 365;
 
 class LoggerTest : public util::testing::TestWithFiles {
  protected:
-  void SetUp() override {
-    SetUpFromMetrics(testing::all_report_types::kCobaltRegistryBase64,
-                     testing::all_report_types::kExpectedAggregationParams);
-  }
+  void SetUp() override { SetUpFromMetrics(testing::all_report_types::kCobaltRegistryBase64); }
 
   // Set up LoggerTest using a base64-encoded registry.
-  void SetUpFromMetrics(const std::string& registry_base64,
-                        const ExpectedAggregationParams& expected_aggregation_params) {
+  void SetUpFromMetrics(const std::string& registry_base64) {
     MakeTestFolder();
 
     // Create a mock clock which does not increment by default when called.  Set
@@ -78,7 +78,6 @@ class LoggerTest : public util::testing::TestWithFiles {
         /*start_utc_offset=*/-8, /*start_isdst=*/false, /*end_utc_offset=*/-7, /*end_isdst=*/true,
         /*threshold=*/start_time_ + util::kOneHour);
 
-    expected_aggregation_params_ = expected_aggregation_params;
     observation_store_ = std::make_unique<FakeObservationStore>();
     update_recipient_ = std::make_unique<TestUpdateRecipient>();
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted().Unwrap();
@@ -156,7 +155,6 @@ class LoggerTest : public util::testing::TestWithFiles {
   std::unique_ptr<util::FakeCivilTimeConverter> civil_time_converter_;
   std::shared_ptr<UndatedEventManager> undated_event_manager_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
-  ExpectedAggregationParams expected_aggregation_params_;
 
   std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
@@ -433,10 +431,7 @@ TEST_F(LoggerTest, ClockBecomesAccurateRaceCondition) {
 }
 
 TEST_F(LoggerTest, LogInOtherTimeZone) {
-  // Pass an empty ExpectedAggregationParams to SetUpFromMetrics(), since we don't need to check
-  // against the params in this test.
-  ExpectedAggregationParams params;
-  SetUpFromMetrics(testing::cobalt_new::kCobaltRegistryBase64, params);
+  SetUpFromMetrics(testing::cobalt_new::kCobaltRegistryBase64);
 
   // The day index of `start_time_` with respect to UTC.
   // Since `start_time_` is 6 hours after midnight UTC, the day index of `start_time_` should be 1

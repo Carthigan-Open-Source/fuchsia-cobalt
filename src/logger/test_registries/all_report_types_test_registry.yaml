@@ -4,8 +4,7 @@
 
 ##########################################################################
 #  This file contains MetricDefinitions used in Logger tests.
-#  It is compiled into all_report_types_test_registry.h, which is included
-#  in testing_constants.h.
+#  It is compiled into all_report_types_test_registry.h.
 ##########################################################################
 
 metric_definitions:
@@ -119,10 +118,10 @@ metric_definitions:
     - event_codes:
         47: CODE
   int_buckets:
-     linear:
-       floor: 0
-       num_buckets: 10
-       step_size: 1
+    linear:
+      floor: 0
+      num_buckets: 10
+      step_size: 1
   reports:
     - report_name: "FileSystemWriteTimes_Histogram"
       id: 15
@@ -320,10 +319,10 @@ metric_definitions:
     - event_codes:
         47: CODE
   int_buckets:
-     linear:
-       floor: 0
-       num_buckets: 10
-       step_size: 1
+    linear:
+      floor: 0
+      num_buckets: 10
+      step_size: 1
   reports:
     - report_name: "NewFileSystemWriteTimes_Histogram"
       id: 1

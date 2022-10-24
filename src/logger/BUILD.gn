@@ -233,26 +233,6 @@ source_set("undated_event_manager") {
   ]
 }
 
-source_set("testing_constants") {
-  testonly = true
-
-  sources = [ "testing_constants.h" ]
-
-  deps = [ "$cobalt_root/src/logger:logger_test_utils" ]
-
-  public_deps = [
-    "test_registries:all_report_types_test_registry",
-    "test_registries:cobalt1.1_test_registry",
-    "test_registries:mixed_time_zone_test_registry",
-    "test_registries:per_device_histogram_test_registry",
-    "test_registries:per_device_numeric_stats_test_registry",
-    "test_registries:unique_actives_noise_free_test_registry",
-    "test_registries:unique_actives_test_registry",
-  ]
-
-  public_configs = [ "$cobalt_root:cobalt_config" ]
-}
-
 source_set("fake_logger") {
   testonly = true
   sources = [
@@ -307,13 +287,13 @@ source_set("event_loggers_test") {
     "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/local_aggregation/local_aggregate_storage",
+    "$cobalt_root/src/logger/test_registries:cobalt1.1_test_registry",
     "$cobalt_root/src/system_data:client_secret",
   ]
 
   public_deps = [
     ":event_loggers",
     ":logger_test_utils",
-    ":testing_constants",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation:local_aggregation",
     "$cobalt_root/src/pb:metadata_builder",
@@ -333,13 +313,14 @@ source_set("logger_test") {
     "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
+    "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",
+    "$cobalt_root/src/logger/test_registries:cobalt1.1_test_registry",
     "$cobalt_root/src/system_data:client_secret",
   ]
 
   public_deps = [
     ":logger",
     ":logger_test_utils",
-    ":testing_constants",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/system_data:fake_system_data",
@@ -356,6 +337,7 @@ source_set("undated_event_manager_test") {
     "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
+    "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",
     "$cobalt_root/src/system_data:client_secret",
     "$cobalt_root/src/system_data:fake_system_data",
   ]
@@ -363,7 +345,6 @@ source_set("undated_event_manager_test") {
   public_deps = [
     ":internal_metrics_config_cc",
     ":logger_test_utils",
-    ":testing_constants",
     ":undated_event_manager",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/pb:metadata_builder",
