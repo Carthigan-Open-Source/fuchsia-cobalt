@@ -282,8 +282,6 @@ func validateMetricDefinitionForType(m config.MetricDefinition) error {
 		return nil
 	case config.MetricDefinition_FRAME_RATE:
 		return nil
-	case config.MetricDefinition_MEMORY_USAGE:
-		return nil
 	case config.MetricDefinition_ELAPSED_TIME:
 		return nil
 	case config.MetricDefinition_OCCURRENCE:

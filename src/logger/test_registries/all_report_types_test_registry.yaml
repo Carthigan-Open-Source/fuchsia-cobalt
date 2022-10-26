@@ -82,7 +82,7 @@ metric_definitions:
 
 - id: 5
   metric_name: "LedgerMemoryUsage"
-  metric_type: MEMORY_USAGE
+  metric_type: INTEGER
   # Two metric dimensions defined
   metric_dimensions:
     # The first dimension has max_event_code set

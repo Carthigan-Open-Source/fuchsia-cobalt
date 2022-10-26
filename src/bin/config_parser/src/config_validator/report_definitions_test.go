@@ -45,8 +45,6 @@ func getMatchingReportType(mt config.MetricDefinition_MetricType) config.ReportD
 		return config.ReportDefinition_NUMERIC_AGGREGATION
 	case config.MetricDefinition_FRAME_RATE:
 		return config.ReportDefinition_NUMERIC_AGGREGATION
-	case config.MetricDefinition_MEMORY_USAGE:
-		return config.ReportDefinition_NUMERIC_AGGREGATION
 	case config.MetricDefinition_INT_HISTOGRAM:
 		return config.ReportDefinition_INT_RANGE_HISTOGRAM
 	case config.MetricDefinition_OCCURRENCE:
