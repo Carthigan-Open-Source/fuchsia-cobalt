@@ -162,7 +162,8 @@ Status ObservationGenerator::GenerateObservationsOnce(
   }
 
   if (!generation_errors.empty()) {
-    util::StatusBuilder sb(StatusCode::INTERNAL, "Encountered ");
+    // Set the status code to the error that first occurred during the generation of observations.
+    util::StatusBuilder sb(generation_errors.at(0).error_code(), "Encountered ");
     sb.AppendMsg(generation_errors.size()).AppendMsg(" errors while generating observations");
     for (const Status& error : generation_errors) {
       sb.WithContext("error", error);
