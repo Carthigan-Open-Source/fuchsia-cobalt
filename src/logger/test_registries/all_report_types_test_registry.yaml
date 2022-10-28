@@ -55,31 +55,6 @@ metric_definitions:
       report_type: INT_RANGE_HISTOGRAM
   meta_data: *meta_data
 
-- id: 4
-  metric_name: "LoginModuleFrameRate"
-  metric_type: FRAME_RATE
-  # One defined dimension with max_event_code not set and one
-  # event_code defined.
-  metric_dimensions:
-    - dimension: FirstDimension
-      event_codes:
-        45: CODE
-  reports:
-    - report_name: "LoginModuleFrameRate_Aggregated"
-      id: 8
-      report_type: NUMERIC_AGGREGATION
-    - report_name: "LoginModuleFrameRate_Histogram"
-      id: 9
-      report_type: INT_RANGE_HISTOGRAM
-    - report_name: "LoginModuleFrameRate_PerDeviceMin"
-      id: 11
-      report_type: PER_DEVICE_NUMERIC_STATS
-      aggregation_type: MIN
-      window_size:
-        - 1
-        - 7
-  meta_data: *meta_data
-
 - id: 5
   metric_name: "LedgerMemoryUsage"
   metric_type: INTEGER

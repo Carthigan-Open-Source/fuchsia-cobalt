@@ -36,7 +36,6 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     case MetricDefinition::EVENT_OCCURRED:
     case MetricDefinition::EVENT_COUNT:
     case MetricDefinition::ELAPSED_TIME:
-    case MetricDefinition::FRAME_RATE:
     case MetricDefinition::INT_HISTOGRAM:
       LOG(ERROR) << "Cobalt 1.0 is deprecated (metric type of " << metric_type << ")";
       return nullptr;
@@ -94,23 +93,6 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
     }
     ss << ", Component: " << e.component() << ", ElapsedMicros: " << e.elapsed_micros()
        << std::endl;
-  } else if (event->has_frame_rate_event()) {
-    const auto& e = event->frame_rate_event();
-    ss << "FrameRateEvent:" << std::endl;
-    ss << "EventCodes:";
-    for (const auto& code : e.event_code()) {
-      ss << " " << code;
-    }
-    ss << ", Component: " << e.component()
-       << ", FramesPer1000Seconds: " << e.frames_per_1000_seconds() << std::endl;
-  } else if (event->has_memory_usage_event()) {
-    const auto& e = event->memory_usage_event();
-    ss << "MemoryUsageEvent:" << std::endl;
-    ss << "EventCodes:";
-    for (const auto& code : e.event_code()) {
-      ss << " " << code;
-    }
-    ss << ", Component: " << e.component() << ", Bytes: " << e.bytes() << std::endl;
   } else if (event->has_int_histogram_event()) {
     const auto& e = event->int_histogram_event();
     ss << "IntHistogramEvent:" << std::endl;

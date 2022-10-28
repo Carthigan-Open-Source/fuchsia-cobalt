@@ -52,7 +52,7 @@ func TestHasIntBuckets(t *testing.T) {
 	}
 
 	// Test that an INT_RANGE_HISTOGRAM report has an int_buckets set.
-	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_ELAPSED_TIME, config.MetricDefinition_EVENT_COUNT, config.MetricDefinition_FRAME_RATE} {
+	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_ELAPSED_TIME, config.MetricDefinition_EVENT_COUNT} {
 		if err := testForIntBucketsDefinition(mt, false, config.ReportDefinition_INT_RANGE_HISTOGRAM, false); err == nil {
 			t.Errorf("Accepted INT_RANGE_HISTOGRAM report without int_buckets definition on metric type %s.", mt)
 		}
@@ -62,7 +62,7 @@ func TestHasIntBuckets(t *testing.T) {
 	}
 
 	// Test that a PER_DEVICE_HISTOGRAM report has an int_buckets set.
-	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_ELAPSED_TIME, config.MetricDefinition_EVENT_COUNT, config.MetricDefinition_FRAME_RATE} {
+	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_ELAPSED_TIME, config.MetricDefinition_EVENT_COUNT} {
 		if err := testForIntBucketsDefinition(mt, false, config.ReportDefinition_PER_DEVICE_HISTOGRAM, false); err == nil {
 			t.Errorf("Accepted PER_DEVICE_HISTOGRAM report without int_buckets definition on metric type %s.", mt)
 		}

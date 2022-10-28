@@ -280,8 +280,6 @@ func validateMetricDefinitionForType(m config.MetricDefinition) error {
 		return validateIntHistogram(m)
 	case config.MetricDefinition_EVENT_COUNT:
 		return nil
-	case config.MetricDefinition_FRAME_RATE:
-		return nil
 	case config.MetricDefinition_ELAPSED_TIME:
 		return nil
 	case config.MetricDefinition_OCCURRENCE:
