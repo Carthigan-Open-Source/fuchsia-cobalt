@@ -16,11 +16,10 @@ go_library("main") {
 }
 
 go_binary("bin") {
-  gopackage = "main"
+  library = ":main"
   output_name = "error_calculator"
 
   deps = [
-    ":main",
     "$cobalt_root/src/bin/config_parser/src:privacy",
     "$cobalt_root/src/bin/config_parser/src:registry_util",
     "$cobalt_root/src/registry:cobalt_registry_proto_go",
