@@ -35,7 +35,6 @@ std::unique_ptr<EventLogger> EventLogger::Create(
   switch (metric_type) {
     case MetricDefinition::EVENT_OCCURRED:
     case MetricDefinition::EVENT_COUNT:
-    case MetricDefinition::ELAPSED_TIME:
     case MetricDefinition::INT_HISTOGRAM:
       LOG(ERROR) << "Cobalt 1.0 is deprecated (metric type of " << metric_type << ")";
       return nullptr;
@@ -83,15 +82,6 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
     }
     ss << ", Component: " << e.component()
        << ", PeriodDurationMicros: " << e.period_duration_micros() << ", Count: " << e.count()
-       << std::endl;
-  } else if (event->has_elapsed_time_event()) {
-    const auto& e = event->elapsed_time_event();
-    ss << "ElapsedTimeEvent:" << std::endl;
-    ss << "EventCodes:";
-    for (const auto& code : e.event_code()) {
-      ss << " " << code;
-    }
-    ss << ", Component: " << e.component() << ", ElapsedMicros: " << e.elapsed_micros()
        << std::endl;
   } else if (event->has_int_histogram_event()) {
     const auto& e = event->int_histogram_event();

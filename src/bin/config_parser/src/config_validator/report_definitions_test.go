@@ -41,8 +41,6 @@ func getMatchingReportType(mt config.MetricDefinition_MetricType) config.ReportD
 		return config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT
 	case config.MetricDefinition_EVENT_COUNT:
 		return config.ReportDefinition_EVENT_COMPONENT_OCCURRENCE_COUNT
-	case config.MetricDefinition_ELAPSED_TIME:
-		return config.ReportDefinition_NUMERIC_AGGREGATION
 	case config.MetricDefinition_INT_HISTOGRAM:
 		return config.ReportDefinition_INT_RANGE_HISTOGRAM
 	case config.MetricDefinition_OCCURRENCE:

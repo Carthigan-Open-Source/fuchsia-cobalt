@@ -58,8 +58,8 @@ message MetricDefinition {
   // A Metric has one of the following types.
   // Next ID: 12
   enum MetricType {
-    reserved 4, 5, 7, 9999;
-    reserved "CUSTOM", "FRAME_RATE", "MEMORY_USAGE", "STRING_USED";
+    reserved 3, 4, 5, 7, 9999;
+    reserved "CUSTOM", "ELAPSED_TIME", "FRAME_RATE", "MEMORY_USAGE", "STRING_USED";
 
     UNSET = 0;
 
@@ -109,31 +109,6 @@ message MetricDefinition {
     //
     // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     EVENT_COUNT = 2;
-
-    // Records an elapsed time.
-    //
-    // Event fields:
-    // - repeated uint32 event_code # The event codes for the event that
-    //                                occurred. There must be one event code
-    //                                given for each dimension specified in the
-    //                                metric definition.
-    // - string component # The associated system component
-    // - int64 elapsed_micros # The elapsed time in microseconds.
-    //
-    // MetricDefinition fields:
-    // - event_codes # Enumerated list of all possible event types
-    // - metric_dimensions # Extra user-defined dimensions for this metric. Each
-    //                       dimension consists of an enumerated set of event
-    //                       codes.
-    //
-    // Compatible report types:
-    // - NUMERIC_AGGREGATION
-    // - INT_RANGE_HISTOGRAM
-    // - PER_DEVICE_NUMERIC_STATS
-    // - PER_DEVICE_HISTOGRAM
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    ELAPSED_TIME = 3;
 
     // Records a histogram over a set of integer buckets. The semantics of the
     // Metric must be specified in comments near the Metric definition. The

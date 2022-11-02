@@ -21,7 +21,6 @@ message Event {
     // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
     EventOccurredEvent event_occurred_event = 1;
     EventCountEvent event_count_event = 2;
-    ElapsedTimeEvent elapsed_time_event = 3;
     IntHistogramEvent int_histogram_event = 6;
     // The remaining event types are for Cobalt 1.1.
     OccurrenceEvent occurrence_event = 8;
@@ -61,17 +60,6 @@ message EventCountEvent {
   int64 period_duration_micros = 3;
   // The number of times the event occurred.
   int64 count = 4;
-}
-
-// Records that an event occurred a number of times.
-message ElapsedTimeEvent {
-  // The event codes for the event that occurred. There must be one event code
-  // given for each dimension specified in the metric definition.
-  repeated uint32 event_code = 1;
-  // The associated system component
-  string component = 2;
-  // The elapsed time in microseconds.
-  int64 elapsed_micros = 3;
 }
 
 // Records a histogram over a set of integer buckets. The semantics of the

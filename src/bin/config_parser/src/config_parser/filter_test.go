@@ -65,9 +65,6 @@ func TestFilterCobalt10FromProjectConfig(t *testing.T) {
 				MetricType: config.MetricDefinition_EVENT_COUNT,
 			},
 			&config.MetricDefinition{
-				MetricType: config.MetricDefinition_ELAPSED_TIME,
-			},
-			&config.MetricDefinition{
 				MetricType: config.MetricDefinition_INT_HISTOGRAM,
 			},
 			&config.MetricDefinition{

@@ -102,7 +102,7 @@ message ReportDefinition {
     // or more event types, associated with one or more components
     //
     // Supported Input Types:
-    //   - Metric types: ELAPSED_TIME, EVENT_COUNT
+    //   - Metric types: EVENT_COUNT
     //     Encoding: component name is hashed
     //     Observation type: IntegerEventObservation
     //     Observation value field: Respectively, duration_microseconds
@@ -124,7 +124,7 @@ message ReportDefinition {
     // more event types, associated with one or more components
     //
     // Supported Input Types:
-    //   - Metric types: ELAPSED_TIME, EVENT_COUNT
+    //   - Metric types: EVENT_COUNT
     //     Encoding, Observation type, Observation value field: Same as
     //         NUMERIC_AGGREGATION above.
     //   - Metric type: INT_HISTOGRAM
@@ -185,7 +185,7 @@ message ReportDefinition {
     // that component, during the window.
     //
     // Supported Input Types:
-    //    - Metric type: EVENT_COUNT, ELAPSED_TIME
+    //    - Metric type: EVENT_COUNT
     //    - Encoding: component name is hashed
     //    - Observation type: PerDeviceNumericObservation
     //
@@ -207,7 +207,7 @@ message ReportDefinition {
     // that component, during the window.
     //
     // Supported Input Types:
-    //    - Metric type: EVENT_COUNT, ELAPSED_TIME
+    //    - Metric type: EVENT_COUNT
     //    - Encoding: component name is hashed
     //    - Observation type: PerDeviceHistogramObservation
     //

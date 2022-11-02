@@ -292,10 +292,9 @@ message UniqueActivesObservation {
 };
 
 // Observations of type PerDeviceNumericObservation are used when a
-// MetricDefinition of type EVENT_COUNT or ELAPSED_TIME is reported with a
-// ReportDefinition of type PER_DEVICE_NUMERIC_STATS.  An Observation of this
-// type is created by aggregating Events on-device over a rolling window of 1,
-// 7, or 30 days.
+// MetricDefinition of type EVENT_COUNT is reported with a ReportDefinition of
+// type PER_DEVICE_NUMERIC_STATS.  An Observation of this type is created by
+// aggregating Events on-device over a rolling window of 1, 7, or 30 days.
 //
 // A PerDeviceNumericObservation is generated each day, for each aggregation
 // window size of the ReportDefinition, for each pair (component, event code)
@@ -316,12 +315,12 @@ message PerDeviceNumericObservation {
 };
 
 // Observations of type PerDeviceHistogramObservation are used when a
-// MetricDefinition of type EVENT_COUNT or ELAPSED_TIME is reported with a
-// ReportDefinition of type PER_DEVICE_HISTOGRAM. An Observation of this type is
-// created by aggregating Events on-device and then creating a histogram to
-// represent the  aggregation. Currently all supported aggregations produce one
-// number  (example: SUM) and therefore all Observations of this type will
-// represent one value.
+// MetricDefinition of type EVENT_COUNT is reported with a ReportDefinition of
+// type PER_DEVICE_HISTOGRAM. An Observation of this type is created by
+// aggregating Events on-device and then creating a histogram to represent the
+// aggregation. Currently all supported aggregations produce one number
+// (example: SUM) and therefore all Observations of this type will represent one
+// value.
 //
 // A PerDeviceHistogramObservation is generated each day, for each aggregation window size of
 // the ReportDefinition, for each pair (component, event code) for which an event was logged during

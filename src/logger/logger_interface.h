@@ -80,7 +80,7 @@ class LoggerInterface {
   //
   // |metric_id| ID of the Metric the logged Event will belong to. It must
   // be one of the Metrics from the ProjectContext passed to the constructor,
-  // and it must be of type ELAPSED_TIME.
+  // and it must be of type STRING.
   //
   // |string_value| The string that was observed.
   //

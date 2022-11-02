@@ -258,8 +258,6 @@ class ContextFormatter<Event::TypeCase> {
         return "EVENT_OCCURRED";
       case Event::kEventCountEvent:
         return "EVENT_COUNT";
-      case Event::kElapsedTimeEvent:
-        return "ELAPSED_TIME";
       case Event::kIntHistogramEvent:
         return "INT_HISTOGRAM";
       case Event::kOccurrenceEvent:
