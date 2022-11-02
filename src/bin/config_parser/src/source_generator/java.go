@@ -31,8 +31,8 @@ func (Java) writeExtraHeader(so *sourceOutputter, projectName, customerName stri
 	so.writeLine("import java.util.Arrays;")
 	so.writeLine("import java.util.List;")
 	if so.options.shouldGenerateNameMaps() {
+		so.writeLine("import java.util.HashMap;")
 		so.writeLine("import java.util.Map;")
-		so.writeLine("import static java.util.Map.entry;")
 	}
 }
 
@@ -105,12 +105,14 @@ func (Java) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...
 	}
 	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
 
-	so.writeLineFmt("  public static Map<String, long> %s = Map.ofEntries(", toUpperSnakeCase(name...))
+	mapName := toUpperSnakeCase(name...)
+	so.writeLineFmt("  public static final Map<String, Integer> %s = new HashMap<String, Integer>();", mapName)
+	so.writeLineFmt("  static {")
 	for _, id := range keys {
 		dimensionValue := value[id]
-		so.writeLineFmt("    entry(\"%s\", %d),", dimensionValue, id)
+		so.writeLineFmt("    %s.put(\"%s\", %d);", mapName, dimensionValue, id)
 	}
-	so.writeLineFmt("  );")
+	so.writeLineFmt("  }")
 }
 
 func (Java) writeStringConstant(so *sourceOutputter, value string, name ...string) {
