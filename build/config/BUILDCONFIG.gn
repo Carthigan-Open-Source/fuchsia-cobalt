@@ -34,6 +34,8 @@ is_win = false
 is_clang = true
 is_component_build = false
 is_official_build = false
+is_kernel = false
+is_gcc = false
 
 # If this BUILDCONFIG is in use, that means we are running the standalone cobalt
 # build, and as such are not in the fuchsia tree.

@@ -33,13 +33,13 @@ TEST(ProtectedFields, StressTest) {
   // Force lock contention.
   auto locked_fields = protected_fields.const_lock();
   for (auto i = 0; i < 100; i += 1) {
-    threads.emplace_back(std::thread([i, &protected_fields]() {
+    threads.emplace_back([i, &protected_fields]() {
       auto fields = protected_fields.lock();
       fields->protected_int += 10;
       std::stringstream ss;
       ss << "Thread: " << i;
       fields->protected_str = ss.str();
-    }));
+    });
   }
 
   // Nothing should have changed yet, since the lock has been held since before the threads started.
@@ -125,10 +125,10 @@ TEST(RWProtectedFields, StressTest) {
   auto locked_fields = rw_protected_field.const_lock();
 
   for (auto i = 0; i < 100; i += 1) {
-    threads.emplace_back(std::thread([&counter, &rw_protected_field]() {
+    threads.emplace_back([&counter, &rw_protected_field]() {
       auto fields = rw_protected_field.const_lock();
       *counter.lock() += fields->value;
-    }));
+    });
   }
 
   locked_counter.unlock();

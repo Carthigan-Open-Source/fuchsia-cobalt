@@ -15,8 +15,6 @@
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
-#include "src/logger/project_context.h"
-#include "src/logger/project_context_factory.h"
 #include "src/pb/observation.pb.h"
 #include "src/registry/report_definition.pb.h"
 
@@ -73,30 +71,30 @@ struct TestCase {
     const std::vector<TestCase> &test_cases) {
   std::vector<NumericStatAggregationProcedureTest::ParamType> cases;
   for (const TestCase &test_case : test_cases) {
-    cases.emplace_back(std::make_tuple(
+    cases.emplace_back(
         test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7DaySumReportIndex,
-        kIntegerMetricHourlyValueNumericStatsSumReportIndex, test_case.sequence, test_case.sum));
-    cases.emplace_back(std::make_tuple(
+        kIntegerMetricHourlyValueNumericStatsSumReportIndex, test_case.sequence, test_case.sum);
+    cases.emplace_back(
         test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7DayMinReportIndex,
-        kIntegerMetricHourlyValueNumericStatsMinReportIndex, test_case.sequence, test_case.min));
-    cases.emplace_back(std::make_tuple(
+        kIntegerMetricHourlyValueNumericStatsMinReportIndex, test_case.sequence, test_case.min);
+    cases.emplace_back(
         test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7DayMaxReportIndex,
-        kIntegerMetricHourlyValueNumericStatsMaxReportIndex, test_case.sequence, test_case.max));
-    cases.emplace_back(std::make_tuple(
+        kIntegerMetricHourlyValueNumericStatsMaxReportIndex, test_case.sequence, test_case.max);
+    cases.emplace_back(
         test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7DayMeanReportIndex,
-        kIntegerMetricHourlyValueNumericStatsMeanReportIndex, test_case.sequence, test_case.mean));
-    cases.emplace_back(std::make_tuple(
-        test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7DayMedianReportIndex,
-        kIntegerMetricHourlyValueNumericStatsMedianReportIndex, test_case.sequence,
-        test_case.median));
-    cases.emplace_back(std::make_tuple(
-        test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7Day75thPercentileReportIndex,
-        kIntegerMetricHourlyValueNumericStats75thPercentileReportIndex, test_case.sequence,
-        test_case.percentile_75));
-    cases.emplace_back(std::make_tuple(
-        test_case.name, kIntegerMetricUniqueDeviceNumericStatsReport7Day99thPercentileReportIndex,
-        kIntegerMetricHourlyValueNumericStats99thPercentileReportIndex, test_case.sequence,
-        test_case.percentile_99));
+        kIntegerMetricHourlyValueNumericStatsMeanReportIndex, test_case.sequence, test_case.mean);
+    cases.emplace_back(test_case.name,
+                       kIntegerMetricUniqueDeviceNumericStatsReport7DayMedianReportIndex,
+                       kIntegerMetricHourlyValueNumericStatsMedianReportIndex, test_case.sequence,
+                       test_case.median);
+    cases.emplace_back(test_case.name,
+                       kIntegerMetricUniqueDeviceNumericStatsReport7Day75thPercentileReportIndex,
+                       kIntegerMetricHourlyValueNumericStats75thPercentileReportIndex,
+                       test_case.sequence, test_case.percentile_75);
+    cases.emplace_back(test_case.name,
+                       kIntegerMetricUniqueDeviceNumericStatsReport7Day99thPercentileReportIndex,
+                       kIntegerMetricHourlyValueNumericStats99thPercentileReportIndex,
+                       test_case.sequence, test_case.percentile_99);
   }
   return ::testing::ValuesIn(cases);
 }

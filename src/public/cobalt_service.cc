@@ -40,10 +40,8 @@ util::NotNullUniquePtr<observation_store::ObservationStore> NewObservationStore(
 }
 
 util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *cfg) {
-  if (cfg->target_pipeline->analyzer_encryption_key()) {
-    return util::EncryptedMessageMaker::MakeForObservations(
-               *cfg->target_pipeline->analyzer_encryption_key())
-        .value();
+  if (auto key = cfg->target_pipeline->analyzer_encryption_key()) {
+    return util::EncryptedMessageMaker::MakeForObservations(*key).value();
   }
 
   return util::EncryptedMessageMaker::MakeUnencrypted();
@@ -51,9 +49,8 @@ util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltC
 
 util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToShuffler(
     TargetPipelineInterface *pipeline) {
-  if (pipeline->shuffler_encryption_key()) {
-    return util::EncryptedMessageMaker::MakeForEnvelopes(*pipeline->shuffler_encryption_key())
-        .value();
+  if (auto key = pipeline->shuffler_encryption_key()) {
+    return util::EncryptedMessageMaker::MakeForEnvelopes(*key).value();
   }
 
   return util::EncryptedMessageMaker::MakeUnencrypted();

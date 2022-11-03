@@ -7,12 +7,10 @@
 #include <tuple>
 
 #include "src/lib/client/cpp/buckets_config.h"
-#include "src/lib/util/datetime_util.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/encoder.h"
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
-#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
@@ -69,11 +67,11 @@ IntegerHistogramAggregationProcedure::GenerateHourlyObservation(
   for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
     std::vector<std::tuple<uint32_t, int64_t>> histogram;
     for (const auto &[key, value] : aggregate_data.data().integer_histogram().histogram()) {
-      histogram.emplace_back(std::make_tuple(key, value));
+      histogram.emplace_back(key, value);
     }
     std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
                                       aggregate_data.event_codes().end());
-    data.emplace_back(std::make_tuple(event_codes, histogram));
+    data.emplace_back(event_codes, histogram);
   }
 
   if (data.empty()) {

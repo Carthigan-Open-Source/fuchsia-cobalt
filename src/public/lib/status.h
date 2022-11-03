@@ -15,7 +15,8 @@ namespace cobalt {
 
 class Status {
  public:
-  Status() = default;
+  Status() = default;  // NOLINT bugprone-exception-escape
+                       // (https://github.com/llvm/llvm-project/issues/54668)
 
   Status(StatusCode code, std::string error_message)
       : code_(code), error_message_(std::move(error_message)) {}

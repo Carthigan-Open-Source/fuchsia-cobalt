@@ -10,7 +10,6 @@
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
-#include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::local_aggregation {
 
@@ -68,7 +67,7 @@ CountAggregationProcedure::GenerateSingleObservation(
     for (const AggregateData *aggregate : aggregates) {
       count += aggregate->count();
     }
-    data.emplace_back(std::make_tuple(event_codes, count));
+    data.emplace_back(event_codes, count);
   }
 
   if (data.empty()) {

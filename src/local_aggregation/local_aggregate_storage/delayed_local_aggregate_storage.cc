@@ -7,14 +7,12 @@
 #include <chrono>
 #include <set>
 
-#include "absl/strings/str_cat.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
-#include "src/logging.h"
 #include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
@@ -91,7 +89,7 @@ void DelayedLocalAggregateStorage::DeleteOutdatedMetrics() {
       if (!ctx) {
         LOG(WARNING) << "Found customer/project that is not present in the registry: ("
                      << customer_id << ", " << project_id << "): Deleting it.";
-        projects_to_delete.emplace_back(std::make_tuple(customer_id, project_id));
+        projects_to_delete.emplace_back(customer_id, project_id);
         continue;
       }
 
@@ -99,7 +97,7 @@ void DelayedLocalAggregateStorage::DeleteOutdatedMetrics() {
         if (!ctx->GetMetric(metric_id)) {
           LOG(WARNING) << "Found metric that is not present in the registry: (" << customer_id
                        << ", " << project_id << ", " << metric_id << "): Deleting it.";
-          metrics_to_delete.emplace_back(std::make_tuple(customer_id, project_id, metric_id));
+          metrics_to_delete.emplace_back(customer_id, project_id, metric_id);
         }
       }
     }

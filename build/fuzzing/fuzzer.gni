@@ -9,11 +9,6 @@ template("fuzzer") {
   not_needed(invoker, "*")
 }
 
-template("fuzzers_package") {
-  not_needed([ "target_name" ])
-  not_needed(invoker, "*")
-}
-
 set_defaults("fuzzer") {
   configs = []
 }

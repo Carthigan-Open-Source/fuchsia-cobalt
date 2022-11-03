@@ -256,7 +256,8 @@ DEFAULT_MANIFEST_FILES = ['third_party/flower']
 DEFAULT_DESIRED_PREBUILTS = [
     r':fuchsia/dart-sdk/${platform}',
     r':fuchsia/third_party/clang/${platform}',
-    r':fuchsia/third_party/rust/${platform}',
+    r':fuchsia/third_party/rust/host/${platform}',
+    r':fuchsia/third_party/rust/target/x86_64-unknown-linux-gnu',
     r':fuchsia/third_party/sysroot/linux',
     r':infra/3pp/tools/cpython3/${platform}',
     r'bin:fuchsia/third_party/ninja/${platform}',

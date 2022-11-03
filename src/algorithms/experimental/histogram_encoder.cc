@@ -92,7 +92,7 @@ std::vector<std::pair<uint32_t, uint64_t>> TwoDimRapporHistogramEncoder::Encode(
                ? dist_0_to_1_if_present.Sample() + dist_1_to_1_if_present.Sample()
                : dist_if_absent.Sample());
       for (uint64_t num_occurrences = 0u; num_occurrences < encoded_count; num_occurrences++) {
-        encoded.emplace_back(std::pair<uint32_t, uint64_t>(bucket_index, bucket_count));
+        encoded.emplace_back(bucket_index, bucket_count);
       }
     }
   }

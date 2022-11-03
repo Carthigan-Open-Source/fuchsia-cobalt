@@ -11,7 +11,6 @@
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
-#include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
@@ -79,7 +78,7 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(aggregates_by_event_code.size());
   for (auto [event_codes, aggregates] : aggregates_by_event_code) {
-    data.emplace_back(std::make_tuple(event_codes, CollectValue(aggregates)));
+    data.emplace_back(event_codes, CollectValue(aggregates));
   }
 
   if (data.empty()) {
