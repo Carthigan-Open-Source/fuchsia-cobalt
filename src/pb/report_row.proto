@@ -45,6 +45,12 @@ message OccurrenceCountReportRow {
   // noise, this value is an estimate. Also the value is truncated to
   // MAX_DOUBLE.
   double count = 4;
+
+  // The number of devices that have the report and could be reporting data.
+  //
+  // This value will only be set for reports that have a privacy_level set that
+  // enables differential privacy for the report.
+  int64 privacy_enabled_device_count = 5;
 }
 
 // A row of output for reports that use the INTEGER_HISTOGRAMS global
