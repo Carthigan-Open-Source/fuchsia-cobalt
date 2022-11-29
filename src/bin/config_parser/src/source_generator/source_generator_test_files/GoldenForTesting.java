@@ -261,39 +261,39 @@ public final class GoldenForTesting {
   public static final int SECOND_METRIC_METRIC_DIMENSION_SECOND_CODES = SecondMetricMetricDimensionSecond.CODES.code;
 
   public static class EventGroupsEventCodes {
-    public EventGroupsMetricDimensionTheFirstGroup theFirstGroup;
-    public EventGroupsMetricDimensionASecondGroup aSecondGroup;
-    public EventGroupsMetricDimension2 dimension2;
+    @javax.annotation.Nullable public EventGroupsMetricDimensionTheFirstGroup theFirstGroup;
+    @javax.annotation.Nullable public EventGroupsMetricDimensionASecondGroup aSecondGroup;
+    @javax.annotation.Nullable public EventGroupsMetricDimension2 dimension2;
 
     public List<Integer> toList() {
       return Arrays.asList(
-        theFirstGroup.code,
-        aSecondGroup.code,
-        dimension2.code
+        theFirstGroup != null ? theFirstGroup.code : 0,
+        aSecondGroup != null ? aSecondGroup.code : 0,
+        dimension2 != null ? dimension2.code : 0
       );
     }
   }
 
   public static class MetricEventCodes {
-    public MetricMetricDimensionFirst first;
-    public MetricMetricDimensionSecond second;
+    @javax.annotation.Nullable public MetricMetricDimensionFirst first;
+    @javax.annotation.Nullable public MetricMetricDimensionSecond second;
 
     public List<Integer> toList() {
       return Arrays.asList(
-        first.code,
-        second.code
+        first != null ? first.code : 0,
+        second != null ? second.code : 0
       );
     }
   }
 
   public static class SecondMetricEventCodes {
-    public SecondMetricMetricDimensionFirst first;
-    public SecondMetricMetricDimensionSecond second;
+    @javax.annotation.Nullable public SecondMetricMetricDimensionFirst first;
+    @javax.annotation.Nullable public SecondMetricMetricDimensionSecond second;
 
     public List<Integer> toList() {
       return Arrays.asList(
-        first.code,
-        second.code
+        first != null ? first.code : 0,
+        second != null ? second.code : 0
       );
     }
   }

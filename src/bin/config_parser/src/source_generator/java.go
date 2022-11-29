@@ -124,7 +124,7 @@ func (Java) writeStructBegin(so *sourceOutputter, name ...string) {
 }
 
 func (Java) writeStructField(so *sourceOutputter, name, typeName []string) {
-	so.writeLineFmt("    public %s %s;", toPascalCase(typeName...), toCamelCase(name...))
+	so.writeLineFmt("    @javax.annotation.Nullable public %s %s;", toPascalCase(typeName...), toCamelCase(name...))
 }
 
 func (Java) writeToVectorMethod(so *sourceOutputter, structName []string, fields [][]string) {
@@ -136,7 +136,7 @@ func (Java) writeToVectorMethod(so *sourceOutputter, structName []string, fields
 		if i == len(fields)-1 {
 			suffix = ""
 		}
-		so.writeLineFmt("        %s.code%s", toCamelCase(field...), suffix)
+		so.writeLineFmt("        %s != null ? %s.code : 0%s", toCamelCase(field...), toCamelCase(field...), suffix)
 	}
 	so.writeLineFmt("      );")
 	so.writeLine("    }")
