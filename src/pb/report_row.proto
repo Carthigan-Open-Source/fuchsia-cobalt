@@ -93,6 +93,12 @@ message IntegerHistogramReportRow {
   // configured to not use any local differential privacy noise, this value is
   // an estimate. Also the value is truncated to MAX_DOUBLE.
   double count = 7;
+
+  // The number of devices that have the report and could be reporting data.
+  //
+  // This value will only be set for reports that have a privacy_level set that
+  // enables differential privacy for the report.
+  int64 privacy_enabled_device_count = 8;
 }
 
 // A row of output for reports that use the SUM_AND_COUNTS global aggregation
@@ -144,6 +150,12 @@ message SumAndCountReportRow {
   // noise, this value is an estimate. Also the value is truncated to
   // MAX_DOUBLE.
   double count = 5;
+
+  // The number of devices that have the report and could be reporting data.
+  //
+  // This value will only be set for reports that have a privacy_level set that
+  // enables differential privacy for the report.
+  int64 privacy_enabled_device_count = 6;
 }
 
 // A row of output for reports that use the NUMERIC_STATS global aggregation
@@ -218,6 +230,12 @@ message NumericStatsReportRow {
 
   // 99th percentile.
   double percentile_99 = 199;
+
+  // The number of devices that have the report and could be reporting data.
+  //
+  // This value will only be set for reports that have a privacy_level set that
+  // enables differential privacy for the report.
+  int64 privacy_enabled_device_count = 8;
 }
 
 // A row of output for reports that utilize the STRING_HISTOGRAMS global
@@ -255,6 +273,12 @@ message StringCountReportRow {
   // value is an estimate and has been truncated to fit in a double. Also the
   // value is truncated to MAX_DOUBLE.
   double count = 5;
+
+  // The number of devices that have the report and could be reporting data.
+  //
+  // This value will only be set for reports that have a privacy_level set that
+  // enables differential privacy for the report.
+  int64 privacy_enabled_device_count = 6;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
