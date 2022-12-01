@@ -320,7 +320,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
           continue;
         }
         AggregationPeriodBucket *agg = &(*aggregate.mutable_daily()->mutable_by_day_index())[i];
-        AggregateDataToGenerate agg_to_generate = {.string_hashes = agg->string_hashes()};
+        AggregateDataToGenerate agg_to_generate(agg->string_hashes());
         for (SystemProfileAggregate &system_profile_aggregate :
              *agg->mutable_system_profile_aggregates()) {
           // For SELECT_FIRST and SELECT_LAST there should only be one SystemProfileAggregate, but
@@ -355,7 +355,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
         AggregationPeriodBucket *agg = &(*aggregate.mutable_daily()->mutable_by_day_index())[i];
         for (SystemProfileAggregate &system_profile_aggregate :
              *agg->mutable_system_profile_aggregates()) {
-          AggregateDataToGenerate agg_to_generate = {.string_hashes = agg->string_hashes()};
+          AggregateDataToGenerate agg_to_generate(agg->string_hashes());
           for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
             agg_to_generate.aggregate_data.push_back(data);
           }
@@ -370,7 +370,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
           &(*aggregate.mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id];
       for (SystemProfileAggregate &system_profile_aggregate :
            *agg->mutable_system_profile_aggregates()) {
-        AggregateDataToGenerate agg_to_generate{.string_hashes = agg->string_hashes()};
+        AggregateDataToGenerate agg_to_generate(agg->string_hashes());
         for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
           agg_to_generate.aggregate_data.push_back(data);
         }
@@ -400,9 +400,9 @@ AggregationProcedure::GenerateObservations(const util::TimeInfo &time_info,
   return observations;
 }
 
-void AggregationProcedure::ObservationsCommitted(ReportAggregate &aggregate,
-                                                 util::TimeInfo time_info,
-                                                 std::optional<uint64_t> system_profile_hash) const {
+void AggregationProcedure::ObservationsCommitted(
+    ReportAggregate &aggregate, util::TimeInfo time_info,
+    std::optional<uint64_t> system_profile_hash) const {
   util::TimeInfo delete_before = GetStartTimeInfo(time_info);
 
   // Clean up aggregates that will never be used again.

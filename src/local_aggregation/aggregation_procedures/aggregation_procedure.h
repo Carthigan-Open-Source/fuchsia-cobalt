@@ -35,6 +35,10 @@ struct AggregateDataToGenerate {
   std::vector<std::reference_wrapper<EventCodesAggregateData>> aggregate_data;
   const google::protobuf::RepeatedPtrField<std::string> &string_hashes;
 
+  explicit AggregateDataToGenerate(
+      const google::protobuf::RepeatedPtrField<std::string> &string_hashes)
+      : string_hashes(string_hashes) {}
+
   // Make the struct move only
   AggregateDataToGenerate(AggregateDataToGenerate const &) = delete;
   AggregateDataToGenerate &operator=(AggregateDataToGenerate const &) = delete;
