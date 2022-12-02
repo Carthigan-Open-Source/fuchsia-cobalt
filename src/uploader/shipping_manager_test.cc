@@ -87,27 +87,6 @@ class FakeHTTPClient : public lib::HTTPClient {
   int observation_count = 0;
 };
 
-class FakeActivityListener : public ActivityListenerInterface {
- public:
-  FakeActivityListener() = default;
-  ~FakeActivityListener() override = default;
-
-  void Start(const std::function<void(ActivityState)>& callback) override { callback_ = callback; }
-  ActivityState state() override { return state_; }
-
-  void Notify() {
-    if (callback_) {
-      callback_.value()(state_);
-    }
-  }
-
-  void SetTestState(ActivityState state) { state_ = state; }
-
- private:
-  ActivityState state_ = IDLE;
-  std::optional<std::function<void(ActivityState)>> callback_;
-};
-
 std::unique_ptr<EncryptedMessage> CreateObservationMessage(size_t num_bytes) {
   CHECK_GT(num_bytes, 4);
   auto message = std::make_unique<EncryptedMessage>();
@@ -136,7 +115,6 @@ class ShippingManagerTest : public ::testing::Test {
 
  protected:
   void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
-            std::unique_ptr<FakeActivityListener> listener = nullptr,
             DiagnosticsInterface* diagnostics = nullptr) {
     UploadScheduler upload_scheduler(schedule_interval, min_interval);
     http_client_ = new FakeHTTPClient();
@@ -145,7 +123,7 @@ class ShippingManagerTest : public ::testing::Test {
         encrypt_to_analyzer_.get(),
         std::make_unique<lib::clearcut::ClearcutUploader>(
             "https://test.com", util::TESTONLY_TakeRawPointer(http_client_)),
-        std::move(listener), diagnostics,
+        diagnostics,
         /*log_source_id=*/11, /*max_attempts_per_upload=*/1);
     shipping_manager_->Start();
   }
@@ -291,8 +269,8 @@ TEST_F(ShippingManagerTest, SendOneLoggedMetrics) {
 
   metrics->Flush();
   // Attempt and Succeed in the Shipping Manager for a project (2), Attempt and Succeed in Clearcut
-  // Uploader with 1.1 metrics (2), and a IdleObservationUpload when the envelopes are sent (1).
-  EXPECT_EQ(5, logger.call_count());
+  // Uploader with 1.1 metrics (2).
+  EXPECT_EQ(4, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
   EXPECT_TRUE(event.has_integer_event());
@@ -352,9 +330,8 @@ TEST_F(ShippingManagerTest, SendTwoLoggedMetrics) {
 
   metrics->Flush();
   // Attempt and Succeed in the Shipping Manager (2), Attempt and Succeed in Clearcut Uploader for
-  // the envelope with 1.1 metrics (2), and an IdleObservationUpload when the envelopes are
-  // sent (1).
-  EXPECT_EQ(5, logger.call_count());
+  // the envelope with 1.1 metrics (2).
+  EXPECT_EQ(4, logger.call_count());
 
   auto event = logger.last_event_logged();  // The last Succeed for an Observation Batch.
   EXPECT_TRUE(event.has_integer_event());
@@ -650,125 +627,6 @@ TEST_F(ShippingManagerTest, RequestSendSoonWithCallback) {
   EXPECT_EQ(8u, shipping_manager_->num_send_attempts());
   EXPECT_EQ(6u, shipping_manager_->num_failed_attempts());
   EXPECT_TRUE(captured_success_arg);
-}
-
-TEST_F(ShippingManagerTest, NoDelayWhenDeviceStateIdle) {
-  auto listener = std::make_unique<FakeActivityListener>();
-  listener->SetTestState(IDLE);
-
-  // We set both schedule_interval_ and min_interval_ to zero so the test
-  // does not have to wait.
-  Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
-  EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
-
-  // Wait for the scheduled send
-  shipping_manager_->WaitUntilIdle(kMaxSeconds);
-
-  EXPECT_EQ(0u, shipping_manager_->num_delayed_sends());
-  EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
-}
-
-TEST_F(ShippingManagerTest, NoDelayWhenDeviceStateUnknown) {
-  auto listener = std::make_unique<FakeActivityListener>();
-  listener->SetTestState(UNKNOWN);
-
-  // We set both schedule_interval_ and min_interval_ to zero so the test
-  // does not have to wait.
-  Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
-  EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
-
-  // Wait for the scheduled send
-  shipping_manager_->WaitUntilIdle(kMaxSeconds);
-
-  EXPECT_EQ(0u, shipping_manager_->num_delayed_sends());
-  EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
-}
-
-// Performs the same test as DelaysUntilDeviceStateIdle but the device state becomes IDLE.
-TEST_F(ShippingManagerTest, DelaysUntilDeviceStateIdle) {
-  auto listener = std::make_unique<FakeActivityListener>();
-  FakeActivityListener* listener_ptr = listener.get();
-  listener_ptr->SetTestState(ACTIVE);
-
-  // We set both schedule_interval_ and min_interval_ to zero so the test
-  // does not have to wait.
-  Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
-
-  // Ensure that the ShippingManager uploads because the device became idle, not
-  // because it forces upload after two failed attempts.
-  {
-    std::unique_lock<std::mutex> lock(http_client_->mutex);
-
-    EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
-    shipping_manager_->WaitUntilWorkerWaitingIdleDevice(kMaxSeconds);
-
-    EXPECT_EQ(1u, shipping_manager_->num_delayed_sends());
-    EXPECT_EQ(0u, shipping_manager_->num_send_attempts());
-
-    listener_ptr->SetTestState(IDLE);
-    listener_ptr->Notify();
-  }
-
-  shipping_manager_->WaitUntilIdle(kMaxSeconds);
-  EXPECT_EQ(1u, shipping_manager_->num_delayed_sends());
-  EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
-}
-
-// Performs the same test as DelaysUntilDeviceStateIdle but the device state becomes UNKNOWN.
-TEST_F(ShippingManagerTest, DelaysUntilDeviceStateUnknown) {
-  auto listener = std::make_unique<FakeActivityListener>();
-  FakeActivityListener* listener_ptr = listener.get();
-  listener_ptr->SetTestState(ACTIVE);
-
-  // We set both schedule_interval_ and min_interval_ to zero so the test
-  // does not have to wait.
-  Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
-
-  // Ensure that the ShippingManager uploads because the device became idle, not
-  // because it forces upload after two failed attempts.
-  {
-    std::unique_lock<std::mutex> lock(http_client_->mutex);
-
-    EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
-    shipping_manager_->WaitUntilWorkerWaitingIdleDevice(kMaxSeconds);
-
-    EXPECT_EQ(1u, shipping_manager_->num_delayed_sends());
-    EXPECT_EQ(0u, shipping_manager_->num_send_attempts());
-
-    listener_ptr->SetTestState(UNKNOWN);
-    listener_ptr->Notify();
-  }
-
-  shipping_manager_->WaitUntilIdle(kMaxSeconds);
-  EXPECT_EQ(1u, shipping_manager_->num_delayed_sends());
-  EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
-}
-
-TEST_F(ShippingManagerTest, DelaysOnceAtMost) {
-  auto listener = std::make_unique<FakeActivityListener>();
-  listener->SetTestState(ACTIVE);
-
-  // We set both schedule_interval_ and min_interval_ to zero so the test
-  // does not have to wait.
-  Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
-  EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
-
-  shipping_manager_->WaitUntilIdle(kMaxSeconds);
-
-  EXPECT_EQ(1u, shipping_manager_->num_delayed_sends());
-  EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
-}
-
-TEST_F(ShippingManagerTest, DestructWhileWaitingForIdleDevice) {
-  auto listener = std::make_unique<FakeActivityListener>();
-  FakeActivityListener* listener_ptr = listener.get();
-  listener_ptr->SetTestState(ACTIVE);
-
-  // We set both schedule_interval_ and min_interval_ to zero so the test
-  // does not have to wait.
-  Init(std::chrono::seconds::zero(), std::chrono::seconds::zero(), std::move(listener));
-  EXPECT_EQ(StatusCode::OK, AddObservation(40).error_code());
-  shipping_manager_->WaitUntilWorkerWaitingIdleDevice(kMaxSeconds);
 }
 
 constexpr char test_file_base[] = "/tmp/local_shipping_manager_test";

@@ -289,6 +289,7 @@ struct CobaltConfig {
   std::unique_ptr<util::CivilTimeConverterInterface> civil_time_converter;
 
   // |activity_listener|: The interface to receive information on the current device state.
+  // DEPRECATED: no longer used.
   std::unique_ptr<ActivityListenerInterface> activity_listener;
 
   // |diagnostics|: The implementation to send diagnostic information about the functioning of the

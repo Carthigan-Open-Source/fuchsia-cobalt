@@ -76,8 +76,7 @@ util::NotNullUniquePtr<uploader::ShippingManager> NewShippingManager(
 
   return {util::MakeNotNullUniquePtr<uploader::ClearcutV1ShippingManager>(
       uploader::UploadScheduler(cfg->upload_schedule_cfg), observation_store,
-      encrypt_to_shuffler.get(), encrypt_to_analyzer, std::move(clearcut_uploader),
-      std::move(cfg->activity_listener), diagnostics,
+      encrypt_to_shuffler.get(), encrypt_to_analyzer, std::move(clearcut_uploader), diagnostics,
       system_data::ConfigurationData(cfg->target_pipeline->environment()).GetLogSourceId(),
       cfg->target_pipeline->clearcut_max_retries(), cfg->api_key)};
 }

@@ -23,7 +23,6 @@
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
-#include "src/public/activity_listener_interface.h"
 #include "src/public/diagnostics_interface.h"
 #include "src/system_data/configuration_data.h"
 #include "src/uploader/upload_scheduler.h"
@@ -64,14 +63,9 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // encrypt_to_analyzer: An EncryptedMessageMaker that will be used to encrypt the observations in
   // an envelope before sending. TODO(fxbug.dev/3842): add nullptr check once storing
   // unencrypted observations is enabled.
-  //
-  // activity_listener: An interface that provides access to the device activity state. If this
-  // value is set the ShippingManager will try to avoid upload and encryption while the device
-  // is active. Defaults to null.
   ShippingManager(const UploadScheduler& upload_scheduler,
                   observation_store::ObservationStore& observation_store,
-                  util::EncryptedMessageMaker* encrypt_to_analyzer,
-                  std::unique_ptr<ActivityListenerInterface> activity_listener = nullptr);
+                  util::EncryptedMessageMaker* encrypt_to_analyzer);
 
   // The destructor will stop the worker thread and wait for it to stop
   // before exiting.
@@ -118,19 +112,10 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // that state to never be entered.
   void WaitUntilWorkerWaiting(std::chrono::seconds max_wait);
 
-  // Blocks for |max_wait| seconds or until the worker thread is in the state
-  // where there are Observations to be sent, but have not been sent because the
-  // device is in an ACTIVE state. This method is most useful if it can be
-  // arranged that there are no concurrent invocations of RequestSendSoon()
-  // (for example in a test) because such concurrent invocations might cause
-  // that state to never be entered.
-  void WaitUntilWorkerWaitingIdleDevice(std::chrono::seconds max_wait);
-
   // These diagnostic stats are mostly useful in a testing environment but
   // may possibly prove useful in production also.
   size_t num_send_attempts() const;
   size_t num_failed_attempts() const;
-  size_t num_delayed_sends() const;
   cobalt::Status last_send_status() const;
 
   // Disable allows enabling/disabling the ShippingManager. When the ShippingManager is disabled,
@@ -161,9 +146,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
   // Has the ShippingManager been shut down?
   bool shut_down() const;
-
-  // True if the device state is known and currently ACTIVE.
-  bool device_active();
 
   // Causes the ShippingManager to shut down. Any active sends will be canceled.
   // All condition variables will be notified in order to wake up any waiting
@@ -210,10 +192,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // The background worker thread that runs the method "Run()."
   std::thread worker_thread_;
 
-  // The activity listener provides information on the device state to avoid uploading while the
-  // device is active. If the activity listener is unset, we upload regardless of the state.
-  std::unique_ptr<ActivityListenerInterface> activity_listener_;
-
   // A struct that contains all the fields we want protected by a mutex.
   struct UnprotectedFields {
     explicit UnprotectedFields(observation_store::ObservationStore& store)
@@ -234,16 +212,10 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     bool idle = true;
     bool waiting_for_schedule = true;
 
-    // If true, the ShippingManager tried to send envelopes while the device
-    // was ACTIVE and is waiting for device to switch states before sending. The
-    // ShippingManager will only delay one consecutive upload at a time.
-    bool waiting_for_idle_device = false;
-
     // These diagnostic stats are mostly useful in a testing environment but
     // may possibly prove useful in production also.
     size_t num_send_attempts = 0;
     size_t num_failed_attempts = 0;
-    size_t num_delayed_sends = 0;
     cobalt::Status last_send_status;
 
     bool is_disabled = false;
@@ -254,7 +226,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
     std::condition_variable_any shutdown_notifier;
     std::condition_variable_any idle_notifier;
     std::condition_variable_any waiting_for_schedule_notifier;
-    std::condition_variable_any waiting_for_idle_device_notifier;
 
     [[nodiscard]] bool ObservationsAvailable() const {
       return !observation_store.Empty() && !is_disabled;
@@ -286,7 +257,6 @@ class ClearcutV1ShippingManager : public ShippingManager {
       util::EncryptedMessageMaker* encrypt_to_shuffler,
       util::EncryptedMessageMaker* encrypt_to_analyzer,
       std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
-      std::unique_ptr<ActivityListenerInterface> activity_listener,
       DiagnosticsInterface* diagnostics,
       int32_t log_source_id = system_data::defaultConfigurationData.GetLogSourceId(),
       size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,

@@ -150,33 +150,6 @@ TEST_F(InternalMetricsImplTest, BytesStoredPauseWorks) {
   ASSERT_EQ(logger.call_count(), 0);
 }
 
-TEST_F(InternalMetricsImplTest, IdleObservationUploadWorks) {
-  testing::FakeLogger logger;
-  InternalMetricsImpl metrics(logger, nullptr);
-
-  ASSERT_EQ(logger.call_count(), 0);
-  metrics.IdleObservationUpload(IdleObservationUploadMigratedMetricDimensionDeviceState_Active);
-  metrics.Flush();
-
-  ASSERT_EQ(logger.call_count(), 1);
-  ASSERT_TRUE(logger.last_event_logged().has_occurrence_event());
-  ASSERT_EQ(logger.last_event_logged().occurrence_event().count(), 1);
-}
-
-TEST_F(InternalMetricsImplTest, IdleObservationUploadPauseWorks) {
-  testing::FakeLogger logger;
-  InternalMetricsImpl inner_metrics(logger, nullptr);
-  InternalMetricsPauseWrapper metrics(&inner_metrics);
-
-  metrics.PauseLogging();
-  for (int i = 0; i < kMany; i++) {
-    metrics.IdleObservationUpload(IdleObservationUploadMigratedMetricDimensionDeviceState_Active);
-  }
-  metrics.ResumeLogging();
-  metrics.Flush();
-  ASSERT_EQ(logger.call_count(), 0);
-}
-
 TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
   testing::FakeLogger logger;
   InternalMetricsImpl metrics(logger, nullptr);

@@ -36,23 +36,11 @@ std::string ToString(const std::chrono::system_clock::time_point& t) {
 
 ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
                                  ObservationStore& observation_store,
-                                 util::EncryptedMessageMaker* encrypt_to_analyzer,
-                                 std::unique_ptr<ActivityListenerInterface> activity_listener)
+                                 util::EncryptedMessageMaker* encrypt_to_analyzer)
     : encrypt_to_analyzer_(encrypt_to_analyzer),
       upload_scheduler_(upload_scheduler),
       next_scheduled_send_time_(std::chrono::system_clock::now() + upload_scheduler_.Interval()),
-      activity_listener_(std::move(activity_listener)),
-      protected_fields_(observation_store) {
-  if (activity_listener_ != nullptr) {
-    activity_listener_->Start([this](ActivityState state) {
-      auto locked = protected_fields_.lock();
-      if (state != ACTIVE && locked->waiting_for_idle_device) {
-        locked->waiting_for_idle_device = false;
-        RequestSendSoonLockHeld(&locked);
-      }
-    });
-  }
-}
+      protected_fields_(observation_store) {}
 
 ShippingManager::~ShippingManager() {
   if (worker_thread_.joinable()) {
@@ -142,13 +130,6 @@ void ShippingManager::RequestSendSoon(const SendCallback& send_callback) {
 
 bool ShippingManager::shut_down() const { return protected_fields_.const_lock()->shut_down; }
 
-bool ShippingManager::device_active() {
-  if (activity_listener_ == nullptr) {
-    return false;
-  }
-  return activity_listener_->state() == ACTIVE;
-}
-
 void ShippingManager::ShutDown() {
   {
     auto locked = protected_fields_.lock();
@@ -158,7 +139,6 @@ void ShippingManager::ShutDown() {
     locked->expedited_send_notifier.notify_all();
     locked->idle_notifier.notify_all();
     locked->waiting_for_schedule_notifier.notify_all();
-    locked->waiting_for_idle_device_notifier.notify_all();
   }
   VLOG(4) << name() << ": shut-down requested.";
 }
@@ -173,10 +153,6 @@ size_t ShippingManager::num_failed_attempts() const {
 
 cobalt::Status ShippingManager::last_send_status() const {
   return protected_fields_.const_lock()->last_send_status;
-}
-
-size_t ShippingManager::num_delayed_sends() const {
-  return protected_fields_.const_lock()->num_delayed_sends;
 }
 
 void ShippingManager::Disable(bool is_disabled) {
@@ -245,25 +221,24 @@ void ShippingManager::Run() {
               << " worker: Waking up because an Observation was "
                  "added.";
       locked->idle = false;
-      continue;
-    }
+    } else {
+      // Otherwise, there are Observations available in the observation_store_.
+      auto now = std::chrono::system_clock::now();
+      VLOG(4) << name() << ": now: " << ToString(now)
+              << " next_scheduled_send_time_: " << ToString(next_scheduled_send_time_);
 
-    // Otherwise, there are Observations available in the observation_store_.
-    auto now = std::chrono::system_clock::now();
-    VLOG(4) << name() << ": now: " << ToString(now)
-            << " next_scheduled_send_time_: " << ToString(next_scheduled_send_time_);
-
-    if (!locked->expedited_send_requested) {
-      bool should_wait_for_idle_device =
-          (next_scheduled_send_time_ <= now) && device_active() && !locked->waiting_for_idle_device;
-      if (should_wait_for_idle_device || next_scheduled_send_time_ > now) {
-        if (should_wait_for_idle_device) {
-          VLOG(4) << name() << " worker: starting to wait for idle device.";
-          locked->num_delayed_sends++;
-          locked->waiting_for_idle_device = true;
-          locked->waiting_for_idle_device_notifier.notify_all();
+      if (next_scheduled_send_time_ <= now || locked->expedited_send_requested) {
+        if (locked->expedited_send_requested) {
+          locked->expedited_send_requested = false;
+          VLOG(4) << name() << " worker: expedited send requested.";
+          locked->expedited_send_requested = false;
         }
-
+        VLOG(4) << name() << " worker: time to send now.";
+        locked.unlock();
+        SendAllEnvelopes();
+        next_scheduled_send_time_ = std::chrono::system_clock::now() + upload_scheduler_.Interval();
+        locked.lock();
+      } else {
         // Wait until the next scheduled send.
         auto time = std::chrono::system_clock::to_time_t(next_scheduled_send_time_);
         VLOG(4) << name() << " worker: waiting until " << std::ctime(&time)
@@ -274,19 +249,8 @@ void ShippingManager::Run() {
           return (locked->shut_down || locked->expedited_send_requested);
         });
         locked->waiting_for_schedule = false;
-        continue;
       }
     }
-
-    if (locked->expedited_send_requested) {
-      VLOG(4) << name() << " worker: expedited send requested.";
-      locked->expedited_send_requested = false;
-    }
-    VLOG(4) << name() << " worker: time to send now.";
-    locked.unlock();
-    SendAllEnvelopes();
-    next_scheduled_send_time_ = std::chrono::system_clock::now() + upload_scheduler_.Interval();
-    locked.lock();
   }
 }
 
@@ -294,22 +258,6 @@ void ShippingManager::SendAllEnvelopes() {
   if (protected_fields_.const_lock()->is_disabled) {
     return;
   }
-
-  auto state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Unreported;
-  if (activity_listener_ != nullptr) {
-    switch (activity_listener_->state()) {
-      case ActivityState::ACTIVE:
-        state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Active;
-        break;
-      case ActivityState::UNKNOWN:
-        state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Unknown;
-        break;
-      case ActivityState::IDLE:
-        state = logger::IdleObservationUploadMigratedMetricDimensionDeviceState::Idle;
-        break;
-    }
-  }
-  internal_metrics_->IdleObservationUpload(state);
 
   LOG(INFO) << name() << ": Sending all pending envelopes";
   bool success = true;
@@ -365,11 +313,10 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     util::EncryptedMessageMaker* encrypt_to_shuffler,
     util::EncryptedMessageMaker* encrypt_to_analyzer,
     std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
-    std::unique_ptr<ActivityListenerInterface> activity_listener, DiagnosticsInterface* diagnostics,
+    DiagnosticsInterface* diagnostics,
     // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int32_t log_source_id, size_t max_attempts_per_upload, std::string api_key)
-    : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer,
-                      std::move(activity_listener)),
+    : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer),
       max_attempts_per_upload_(max_attempts_per_upload),
       clearcut_(std::move(clearcut)),
       diagnostics_(diagnostics),
@@ -469,16 +416,6 @@ void ShippingManager::WaitUntilWorkerWaiting(std::chrono::seconds max_wait) {
   }
   locked->waiting_for_schedule_notifier.wait_for(
       locked, max_wait, [&locked] { return (locked->shut_down || locked->waiting_for_schedule); });
-}
-
-void ShippingManager::WaitUntilWorkerWaitingIdleDevice(std::chrono::seconds max_wait) {
-  auto locked = protected_fields_.lock();
-  if (locked->shut_down || locked->waiting_for_idle_device) {
-    return;
-  }
-  locked->waiting_for_idle_device_notifier.wait_for(locked, max_wait, [&locked] {
-    return (locked->shut_down || locked->waiting_for_idle_device);
-  });
 }
 
 LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& observation_store,

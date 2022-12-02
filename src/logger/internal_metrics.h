@@ -56,11 +56,6 @@ class InternalMetrics {
   virtual void BytesStored(PerProjectBytesStoredMigratedMetricDimensionStatus upload_status,
                            size_t byte_count, const lib::ProjectIdentifier& project_identifier) = 0;
 
-  // cobalt_internal::metrics::idle_observation_upload_migrated is logged when the
-  // Shipping Manager encrypts and uploads observations.
-  virtual void IdleObservationUpload(
-      IdleObservationUploadMigratedMetricDimensionDeviceState state) = 0;
-
   // cobalt_internal::metrics::inaccurate_clock_events_cached_migrated is logged when
   // the UndatedEventManager saves an event while the clock is inaccurate.
   virtual void InaccurateClockEventsCached(int64_t event_count) = 0;
@@ -126,9 +121,6 @@ class NoOpInternalMetrics : public InternalMetrics {
   void BytesStored(PerProjectBytesStoredMigratedMetricDimensionStatus upload_status,
                    size_t byte_count, const lib::ProjectIdentifier& project_identifier) override {}
 
-  void IdleObservationUpload(
-      IdleObservationUploadMigratedMetricDimensionDeviceState state) override {}
-
   void InaccurateClockEventsCached(int64_t event_count) override {}
 
   void InaccurateClockEventsDropped(int64_t event_count) override {}
@@ -165,9 +157,6 @@ class InternalMetricsImpl : public InternalMetrics {
 
   void BytesStored(PerProjectBytesStoredMigratedMetricDimensionStatus upload_status,
                    size_t byte_count, const lib::ProjectIdentifier& project_identifier) override;
-
-  void IdleObservationUpload(
-      IdleObservationUploadMigratedMetricDimensionDeviceState state) override;
 
   void InaccurateClockEventsCached(int64_t event_count) override;
 
@@ -251,13 +240,6 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
                    size_t byte_count, const lib::ProjectIdentifier& project_identifier) override {
     if (!paused_) {
       wrapped_internal_metrics_->BytesStored(upload_status, byte_count, project_identifier);
-    }
-  }
-
-  void IdleObservationUpload(
-      IdleObservationUploadMigratedMetricDimensionDeviceState state) override {
-    if (!paused_) {
-      wrapped_internal_metrics_->IdleObservationUpload(state);
     }
   }
 

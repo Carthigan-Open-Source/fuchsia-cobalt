@@ -114,17 +114,6 @@ void InternalMetricsImpl::BytesStored(
   });
 }
 
-void InternalMetricsImpl::IdleObservationUpload(
-    IdleObservationUploadMigratedMetricDimensionDeviceState state) {
-  fields_.lock()->queued_lambdas.emplace_back([this, state] {
-    auto status = logger_.LogOccurrence(kIdleObservationUploadMigratedMetricId, 1, {state});
-    if (!status.ok()) {
-      VLOG(1) << "InternalMetricsImpl::IdleObservationUpload: LogOccurrence() returned status="
-              << status;
-    }
-  });
-}
-
 void InternalMetricsImpl::InaccurateClockEventsCached(int64_t event_count) {
   fields_.lock()->queued_lambdas.emplace_back([this, event_count] {
     auto status =
