@@ -11,7 +11,6 @@ source_set("cobalt_config") {
   configs += [ "$cobalt_root:cobalt_config" ]
 
   public_deps = [
-    ":activity_listener_interface",
     ":diagnostics_interface",
     "$cobalt_root/src/lib/clearcut",
     "$cobalt_root/src/lib/util:file_system",
@@ -21,11 +20,6 @@ source_set("cobalt_config") {
     "$cobalt_root/src/system_data:client_secret",
     "$cobalt_root/src/system_data:configuration_data",
   ]
-}
-
-source_set("activity_listener_interface") {
-  sources = [ "activity_listener_interface.h" ]
-  configs += [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("diagnostics_interface") {

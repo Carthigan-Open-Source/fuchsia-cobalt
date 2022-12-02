@@ -11,7 +11,6 @@
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/pb/common.pb.h"
-#include "src/public/activity_listener_interface.h"
 #include "src/public/diagnostics_interface.h"
 #include "src/public/lib/http_client.h"
 #include "src/registry/metric_definition.pb.h"
@@ -287,10 +286,6 @@ struct CobaltConfig {
   // TODO(fxbug.dev/92131): Update this comment and CHECK in the CobaltService constructor
   // when all client implementations provide a civil time converter.
   std::unique_ptr<util::CivilTimeConverterInterface> civil_time_converter;
-
-  // |activity_listener|: The interface to receive information on the current device state.
-  // DEPRECATED: no longer used.
-  std::unique_ptr<ActivityListenerInterface> activity_listener;
 
   // |diagnostics|: The implementation to send diagnostic information about the functioning of the
   // Cobalt Core library.
