@@ -27,6 +27,10 @@
 namespace cobalt::local_aggregation {
 
 const std::chrono::seconds kDefaultGenerateObsInterval = std::chrono::hours(1);
+// Wait at least 3 minutes from startup before running the first observation generation.
+// This allows expedited device count metrics to be logged and sent quickly for devices that
+// won't be up for very long.
+const std::chrono::seconds kDefaultInitialWaitToGenerate = std::chrono::minutes(3);
 
 ObservationGenerator::ObservationGenerator(
     LocalAggregateStorage& aggregate_storage,
@@ -48,7 +52,9 @@ ObservationGenerator::ObservationGenerator(
       civil_time_converter_(civil_time_converter),
       generate_observations_with_current_system_profile_(
           generate_observations_with_current_system_profile),
-      test_dont_backfill_empty_reports_(test_dont_backfill_empty_reports) {}
+      test_dont_backfill_empty_reports_(test_dont_backfill_empty_reports) {
+  next_generate_obs_ = steady_clock_->now() + kDefaultInitialWaitToGenerate;
+}
 
 void ObservationGenerator::Start(util::SystemClockInterface* clock) {
   auto locked = protected_fields_.lock();
@@ -72,9 +78,6 @@ void ObservationGenerator::ShutDown() {
 
 void ObservationGenerator::Run(util::SystemClockInterface* clock) {
   LOG(INFO) << "ObservationGenerator Worker Thread running";
-  auto start_time = steady_clock_->now();
-  // Schedule Observation generation to happen now.
-  next_generate_obs_ = start_time;
   auto locked = protected_fields_.lock();
   while (true) {
     // Exit if a shutdown has been requested.
@@ -222,6 +225,7 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
 
   return Status::OkStatus();
 }
+
 Status ObservationGenerator::WriteObservations(
     ReportAggregate& report_aggregate, AggregationProcedure& procedure, util::TimeInfo time_info,
     const logger::MetricRef& metric_ref, const ReportDefinition& report,
