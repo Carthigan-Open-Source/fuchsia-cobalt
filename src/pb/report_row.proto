@@ -524,8 +524,6 @@ message UniqueActivesReportRow {
   repeated string event_code = 3;
 
   // The size in days of the aggregation window (deprecated).
-  // TODO(pesk): remove this field once the transition to aggregation_window is
-  // complete.
   uint32 window_size = 4;
 
   // A string describing the aggregation window, with units in hours or days.
@@ -600,8 +598,6 @@ message PerDeviceNumericStatsReportRow {
   string component = 4;
 
   // The size in days of the aggregation window (deprecated).
-  // TODO(pesk): remove this field once the transition to aggregation_window is
-  // complete.
   uint32 window_size = 5;
 
   // A string describing the aggregation window, with units in hours or days.
