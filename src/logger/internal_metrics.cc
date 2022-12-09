@@ -45,7 +45,7 @@ InternalMetricsImpl::InternalMetricsImpl(LoggerInterface& logger, DiagnosticsInt
 
 void InternalMetricsImpl::LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method,
                                        const Project& project) {
-  fields_.lock()->queued_lambdas.emplace_back([this, method, project] {
+  Queue([this, method, project] {
     auto status = logger_.LogOccurrence(kLoggerCallsMadeMigratedMetricId, 1, {method});
 
     if (!status.ok()) {
@@ -66,7 +66,7 @@ void InternalMetricsImpl::LoggerCalled(LoggerCallsMadeMigratedMetricDimensionLog
 
 void InternalMetricsImpl::BytesUploaded(BytesUploadedMetricDimensionStatus upload_status,
                                         size_t byte_count) {
-  fields_.lock()->queued_lambdas.emplace_back([this, upload_status, byte_count] {
+  Queue([this, upload_status, byte_count] {
     Status status = logger_.LogOccurrence(kBytesUploadedMetricId, static_cast<uint64_t>(byte_count),
                                           {upload_status});
 
@@ -80,27 +80,25 @@ void InternalMetricsImpl::BytesUploaded(BytesUploadedMetricDimensionStatus uploa
 void InternalMetricsImpl::BytesUploaded(
     PerProjectBytesUploadedMigratedMetricDimensionStatus upload_status, size_t byte_count,
     const lib::ProjectIdentifier& project_identifier) {
-  fields_.lock()->queued_lambdas.emplace_back(
-      [this, upload_status, byte_count, project_identifier] {
-        std::ostringstream component;
-        component << project_identifier.customer_id() << '/' << project_identifier.project_id();
+  Queue([this, upload_status, byte_count, project_identifier] {
+    std::ostringstream component;
+    component << project_identifier.customer_id() << '/' << project_identifier.project_id();
 
-        auto status = logger_.LogInteger(kPerProjectBytesUploadedMigratedMetricId,
-                                         static_cast<int64_t>(byte_count),
-                                         {GetProjectEventCode(component.str()), upload_status});
+    auto status = logger_.LogInteger(kPerProjectBytesUploadedMigratedMetricId,
+                                     static_cast<int64_t>(byte_count),
+                                     {GetProjectEventCode(component.str()), upload_status});
 
-        if (!status.ok()) {
-          VLOG(1) << "InternalMetricsImpl::BytesUploaded: LogInteger() returned "
-                  << "status=" << status;
-        }
-      });
+    if (!status.ok()) {
+      VLOG(1) << "InternalMetricsImpl::BytesUploaded: LogInteger() returned "
+              << "status=" << status;
+    }
+  });
 }
 
 void InternalMetricsImpl::BytesStored(
     PerProjectBytesStoredMigratedMetricDimensionStatus upload_status, size_t byte_count,
     const lib::ProjectIdentifier& project_identifier) {
-  fields_.lock()->queued_lambdas.emplace_back([this, upload_status, byte_count,
-                                               project_identifier] {
+  Queue([this, upload_status, byte_count, project_identifier] {
     std::ostringstream component;
     component << project_identifier.customer_id() << '/' << project_identifier.project_id();
 
@@ -115,7 +113,7 @@ void InternalMetricsImpl::BytesStored(
 }
 
 void InternalMetricsImpl::InaccurateClockEventsCached(int64_t event_count) {
-  fields_.lock()->queued_lambdas.emplace_back([this, event_count] {
+  Queue([this, event_count] {
     auto status =
         logger_.LogOccurrence(kInaccurateClockEventsCachedMigratedMetricId, event_count, {});
 
@@ -128,7 +126,7 @@ void InternalMetricsImpl::InaccurateClockEventsCached(int64_t event_count) {
 }
 
 void InternalMetricsImpl::InaccurateClockEventsDropped(int64_t event_count) {
-  fields_.lock()->queued_lambdas.emplace_back([this, event_count] {
+  Queue([this, event_count] {
     auto status =
         logger_.LogOccurrence(kInaccurateClockEventsDroppedMigratedMetricId, event_count, {});
 
@@ -142,7 +140,7 @@ void InternalMetricsImpl::InaccurateClockEventsDropped(int64_t event_count) {
 
 void InternalMetricsImpl::SetSoftwareDistributionInfoCalled(
     SetSoftwareDistributionInfoCalledMigratedEventCodes event_codes) {
-  fields_.lock()->queued_lambdas.emplace_back([this, event_codes] {
+  Queue([this, event_codes] {
     auto status = logger_.LogOccurrence(kSetSoftwareDistributionInfoCalledMigratedMetricId, 1,
                                         event_codes.ToVector());
 
@@ -157,7 +155,7 @@ void InternalMetricsImpl::SetSoftwareDistributionInfoCalled(
 const float kPerMilleMultiplier = 1000.0;
 void InternalMetricsImpl::TrackDiskUsage(StorageClass storage_class, size_t bytes,
                                          int64_t max_bytes) {
-  fields_.lock()->queued_lambdas.emplace_back([this, storage_class, bytes, max_bytes] {
+  Queue([this, storage_class, bytes, max_bytes] {
     // N.B. This method may only include Cobalt 1.1 metrics. Using Cobalt 1.0 metrics here have the
     // potential to cause logging loops.
     auto status =
@@ -185,16 +183,41 @@ void InternalMetricsImpl::TrackDiskUsage(StorageClass storage_class, size_t byte
 
 void InternalMetricsImpl::LocalAggregationQuotaEvent(
     const lib::ProjectIdentifier& project_identifier, int event_type) {
-  fields_.lock()->queued_lambdas.emplace_back([this, project_identifier, event_type] {
+  Queue([this, project_identifier, event_type] {
     if (diagnostics_ != nullptr) {
       diagnostics_->LocalAggregationQuotaEvent(project_identifier, event_type);
     }
   });
 }
 
+void InternalMetricsImpl::Queue(std::function<void()>&& lambda) {
+  auto fields = fields_.lock();
+  // In debug code we crash when a lambda is queued without having first created an
+  // InternalMetricsFlusher. This should hopefully avoid introducing any instances of queue without
+  // flush, but we don't want to crash in production in case we miss some cases.
+  DCHECK(fields->flusher_count > 0)
+      << "An internal metric was queued without a corresponding InternalMetricsFlusher. This can "
+         "potentially cause memory leaks in production code.";
+  fields->queued_lambdas.emplace_back(std::move(lambda));
+}
+
+void InternalMetricsImpl::IncrementFlushers() { fields_.lock()->flusher_count += 1; }
+
 void InternalMetricsImpl::Flush() {
   std::vector<std::function<void()>> queued;
-  fields_.lock()->queued_lambdas.swap(queued);
+  {
+    auto fields = fields_.lock();
+    if (fields->flusher_count <= 0) {
+      LOG_FIRST_N(ERROR, 10) << "Flush called without corresponding InternalMetricsFlusher. This "
+                                "should not be possible.";
+    }
+    fields->flusher_count = std::max(fields->flusher_count - 1, 0);
+    // Only perform the flush once the last flusher has been dropped.
+    if (fields->flusher_count > 0) {
+      return;
+    }
+    fields->queued_lambdas.swap(queued);
+  }
 
   for (const auto& task : queued) {
     task();

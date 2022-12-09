@@ -31,6 +31,13 @@
 #define CHECK_GE(val1, val2) FX_CHECKT((val1 >= val2), "core")
 #define CHECK_GT(val1, val2) FX_CHECKT((val1 > val2), "core")
 
+#define DCHECK(condition) FX_DCHECK(condition)
+#define DCHECK_EQ(val1, val2) FX_DCHECK((val1 == val2))
+#define DCHECK_NE(val1, val2) FX_DCHECK((val1 != val2))
+#define DCHECK_LE(val1, val2) FX_DCHECK((val1 <= val2))
+#define DCHECK_LT(val1, val2) FX_DCHECK((val1 < val2))
+#define DCHECK_GE(val1, val2) FX_DCHECK((val1 >= val2))
+#define DCHECK_GT(val1, val2) FX_DCHECK((val1 > val2))
 #else
 #error "Either HAVE_GLOG or __Fuchsia__ must be defined"
 #endif

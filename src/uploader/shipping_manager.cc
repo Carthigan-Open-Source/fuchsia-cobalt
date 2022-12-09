@@ -235,7 +235,10 @@ void ShippingManager::Run() {
         }
         VLOG(4) << name() << " worker: time to send now.";
         locked.unlock();
-        SendAllEnvelopes();
+        {
+          logger::InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_->Flusher();
+          SendAllEnvelopes();
+        }
         next_scheduled_send_time_ = std::chrono::system_clock::now() + upload_scheduler_.Interval();
         locked.lock();
       } else {

@@ -87,6 +87,7 @@ Status UndatedEventManager::Flush(util::SystemClockInterface* system_clock,
     internal_metrics = &noop_internal_metrics;
   }
 
+  InternalMetrics::InternalMetricsFlusher flusher = internal_metrics->Flusher();
   // Record that we saved records due to clock inaccuracy.
   for (auto cached_events : lock->num_events_cached_) {
     internal_metrics->InaccurateClockEventsCached(cached_events.second);
