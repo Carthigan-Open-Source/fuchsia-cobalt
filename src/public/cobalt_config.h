@@ -301,6 +301,14 @@ struct CobaltConfig {
 
   // |experiment_ids|: A list of experiments that are active on the device.
   std::vector<int64_t> experiment_ids;
+
+  //////////////////////////////////////////////////////////////////////////////////////////////
+  // Flags below control new features in Cobalt Core, that can be turned off or launched with
+  // an experiment.
+  //////////////////////////////////////////////////////////////////////////////////////////////
+
+  // New report aggregates should not be backfilled beyond when they are first encountered.
+  bool dont_backfill_reports_beyond_inception = true;
 };
 
 }  // namespace cobalt
