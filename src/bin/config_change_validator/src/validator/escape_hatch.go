@@ -6,8 +6,6 @@ package validator
 
 import (
 	"regexp"
-
-	_ "github.com/golang/glog"
 )
 
 func ShouldSkipCompatibilityChecks(commitMsg string) bool {

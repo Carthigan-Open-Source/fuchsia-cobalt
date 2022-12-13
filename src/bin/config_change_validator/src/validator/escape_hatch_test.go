@@ -5,8 +5,12 @@
 package validator
 
 import (
+	"github.com/golang/glog"
 	"testing"
 )
+
+// The try-bots expect glog to be imported, but we do not use it.
+var _ = glog.Info
 
 var compatTests = []struct {
 	name string
