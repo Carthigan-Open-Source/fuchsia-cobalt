@@ -77,20 +77,20 @@ func FilterCobalt10FromCobaltRegistry(r *config.CobaltRegistry) {
 	r.Customers = customers
 }
 
-// parseCustomerAndProject parses a customer ID and project ID from a exclude_project string.
-func parseCustomerAndProject(excludeProject string) (uint32, uint32, error) {
-	excludeProjectStrings := strings.Split(excludeProject, ":")
-	if len(excludeProjectStrings) > 2 {
-		return 0, 0, fmt.Errorf("exclude_project value must be in the form 'customer_id:project_id': %v", excludeProject)
+// parseCustomerAndProject parses a customer ID and project ID from a project string.
+func parseCustomerAndProject(project string) (uint32, uint32, error) {
+	projectStrings := strings.Split(project, ":")
+	if len(projectStrings) > 2 {
+		return 0, 0, fmt.Errorf("project string must be in the form 'customer_id:project_id': %v", project)
 	}
-	if len(excludeProjectStrings) < 2 {
-		return 0, 0, fmt.Errorf("exclude_project value must be in the form 'customer_id:project_id': %v", excludeProject)
+	if len(projectStrings) < 2 {
+		return 0, 0, fmt.Errorf("project string must be in the form 'customer_id:project_id': %v", project)
 	}
-	customerId, err := strconv.ParseUint(excludeProjectStrings[0], 10, 32)
+	customerId, err := strconv.ParseUint(projectStrings[0], 10, 32)
 	if err != nil {
 		return 0, 0, err
 	}
-	projectId, err := strconv.ParseUint(excludeProjectStrings[1], 10, 32)
+	projectId, err := strconv.ParseUint(projectStrings[1], 10, 32)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -123,4 +123,42 @@ func RemoveExcludedProjects(excludeProjects []string, configs []ProjectConfigDat
 		filteredConfigs = append(filteredConfigs, config)
 	}
 	return filteredConfigs, nil
+}
+
+// RemoveProjectsNotIncluded filters customers/projects in the configs.
+func RemoveProjectsNotIncluded(includeCustomers []string, includeProjects []string, configs []ProjectConfigData) ([]ProjectConfigData, error) {
+	// Build a map of customer IDs to include.
+	customersToInclude := make(map[uint32]bool)
+	for _, includeCustomer := range includeCustomers {
+		customerId, err := strconv.ParseUint(includeCustomer, 10, 32)
+		if err != nil {
+			return nil, err
+		}
+		customersToInclude[uint32(customerId)] = true
+	}
+	// Build a map of customer IDs to a set of the project IDs to include.
+	customersWithProjectsToInclude := make(map[uint32]map[uint32]bool)
+	for _, includeProject := range includeProjects {
+		customerId, projectId, err := parseCustomerAndProject(includeProject)
+		if err != nil {
+			return nil, err
+		}
+		customer, ok := customersWithProjectsToInclude[customerId]
+		if !ok {
+			customersWithProjectsToInclude[customerId] = make(map[uint32]bool)
+			customer = customersWithProjectsToInclude[customerId]
+		}
+		customer[projectId] = true
+	}
+	includedConfigs := configs[:0]
+	for _, config := range configs {
+		if _, ok := customersToInclude[config.CustomerId]; ok {
+			includedConfigs = append(includedConfigs, config)
+		} else if customer, ok := customersWithProjectsToInclude[config.CustomerId]; ok {
+			if _, ok = customer[config.ProjectId]; ok {
+				includedConfigs = append(includedConfigs, config)
+			}
+		}
+	}
+	return includedConfigs, nil
 }

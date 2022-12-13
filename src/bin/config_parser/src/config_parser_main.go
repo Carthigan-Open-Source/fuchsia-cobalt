@@ -21,11 +21,13 @@ import (
 )
 
 var (
-	skipValidation  = flag.Bool("skip_validation", false, "Skip validating the config, write it no matter what.")
-	depFile         = flag.String("dep_file", "", "Generate a depfile (see gn documentation) that lists all the project configuration files. Requires -output_file and -config_dir.")
-	forClient       = flag.Bool("for_client", false, "Filters out the hide_on_client tagged fields")
-	filterCobalt10  = flag.Bool("filter_1_0_metrics", false, "Filters out Cobalt 1.0 metrics.")
-	excludeProjects flagList
+	skipValidation   = flag.Bool("skip_validation", false, "Skip validating the config, write it no matter what.")
+	depFile          = flag.String("dep_file", "", "Generate a depfile (see gn documentation) that lists all the project configuration files. Requires -output_file and -config_dir.")
+	forClient        = flag.Bool("for_client", false, "Filters out the hide_on_client tagged fields")
+	filterCobalt10   = flag.Bool("filter_1_0_metrics", false, "Filters out Cobalt 1.0 metrics.")
+	excludeProjects  flagList
+	includeProjects  flagList
+	includeCustomers flagList
 )
 
 type flagList []string
@@ -42,6 +44,8 @@ func (f *flagList) Set(value string) error {
 // Initialization function that is run before any main().
 func init() {
 	flag.Var(&excludeProjects, "exclude_project", "Projects to exclude from the config directories, can be specified multiple times. Projects are identified by a colon separated 'customer_id:project_id'.")
+	flag.Var(&includeProjects, "include_project", "Projects to include from the config directories, can be specified multiple times. Projects are identified by a colon separated 'customer_id:project_id'.")
+	flag.Var(&includeCustomers, "include_customer", "Customers to include from the config directories, can be specified multiple times. Customers are identified by their customer_id.")
 }
 
 func fail(step string, err error) {
@@ -73,6 +77,13 @@ func main() {
 	if len(excludeProjects) > 0 {
 		if config_datas, err = config_parser.RemoveExcludedProjects(excludeProjects, config_datas); err != nil {
 			fail("remove excluded projects", err)
+		}
+	}
+
+	// Filter to only the customers/projects that should be included.
+	if len(includeProjects) > 0 || len(includeCustomers) > 0 {
+		if config_datas, err = config_parser.RemoveProjectsNotIncluded(includeCustomers, includeProjects, config_datas); err != nil {
+			fail("remove customers/projects not included", err)
 		}
 	}
 
