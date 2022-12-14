@@ -6,11 +6,16 @@ package config_validator
 
 import (
 	"config"
+	"flag"
 	"fmt"
 	"math"
 )
 
 // This file contains logic to validate list of ReportDefinition protos in MetricDefinition protos.
+
+var (
+	noHourlyReports = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
+)
 
 // Maps MetricTypes to valid ReportTypes.
 var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.ReportDefinition_ReportType]bool{
@@ -186,6 +191,12 @@ func validateReportDefinition(m config.MetricDefinition, r config.ReportDefiniti
 
 	if err := validateReportDefinitionForType(m, r); err != nil {
 		return err
+	}
+
+	if *noHourlyReports {
+		if err := validateNoHourlyReports(m, r); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -385,6 +396,26 @@ func validateExpeditedSending(m config.MetricDefinition, r config.ReportDefiniti
 		return fmt.Errorf("The expedited_sending can not be enabled unless the privacy_level field is set to NO_ADDED_PRIVACY")
 	}
 	return nil
+}
+
+// Validates there are no hourly reports.
+func validateNoHourlyReports(m config.MetricDefinition, r config.ReportDefinition) error {
+	// Currently the hourly reports are identified by the report type only.
+	switch r.ReportType {
+	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
+		return nil
+	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS:
+		return fmt.Errorf("hourly reports are not allowed")
+	}
+	return fmt.Errorf("report of type %v is not expected", r.ReportType)
 }
 
 /////////////////////////////////////////////////////////////////

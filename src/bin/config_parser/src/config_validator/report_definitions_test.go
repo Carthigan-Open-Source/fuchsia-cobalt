@@ -1085,6 +1085,38 @@ func TestValidateExpeditedSending(t *testing.T) {
 	}
 }
 
+func TestValidateNoHourlyReports(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	dailyReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+	}
+	hourlyReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS,
+	}
+
+	for _, reportType := range dailyReportTypes {
+		r := makeValidReportWithType(reportType)
+		if err := validateNoHourlyReports(m, r); err != nil {
+			t.Errorf("Rejected daily report: %v", err)
+		}
+	}
+
+	for _, reportType := range hourlyReportTypes {
+		r := makeValidReportWithType(reportType)
+		if err := validateNoHourlyReports(m, r); err == nil {
+			t.Error("Accepted hourly report")
+		}
+	}
+}
+
 // Test that deleted report IDs are not reused.
 func TestDeletedReportIds(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
