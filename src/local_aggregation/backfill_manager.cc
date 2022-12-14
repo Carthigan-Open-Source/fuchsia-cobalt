@@ -24,9 +24,6 @@ BackfillManager::BackfillManager(uint32_t total_backfill_window)
 lib::statusor::StatusOr<std::vector<TimeInfo>> BackfillManager::CalculateBackfill(
     TimeInfo last_time_info, CivilTimeManager* civil_time_mgr, const MetricDefinition& metric,
     bool is_daily, bool is_expedited) const {
-  // Calculate the end day index and hour ID with respect to the time zone specified in `metric`.
-  CB_ASSIGN_OR_RETURN(TimeInfo end_info, civil_time_mgr->GetTimeInfo(0, metric));
-
   // Calculate the backstop day index with respect to the current UTC time. It is not useful to send
   // observations for earlier day indices, since the shuffler's lookback period is calculated with
   // respect to UTC. Observations with smaller day indices will be dropped.
@@ -43,6 +40,10 @@ lib::statusor::StatusOr<std::vector<TimeInfo>> BackfillManager::CalculateBackfil
   // for the possibility that the UTC offset or DST status may change within the backfill period.
   if (is_daily) {
     uint32_t start_day_index = std::max(last_time_info.day_index + 1, backstop_day_index);
+
+    // Calculate the end day index and hour ID with respect to the time zone specified in `metric`.
+    CB_ASSIGN_OR_RETURN(TimeInfo end_info, civil_time_mgr->GetTimeInfo(0, metric));
+
     for (uint32_t i = start_day_index; i < end_info.day_index; ++i) {
       backfill.push_back(TimeInfo::FromDayIndex(i));
     }

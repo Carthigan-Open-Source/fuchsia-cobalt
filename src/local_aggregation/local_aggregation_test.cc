@@ -868,7 +868,7 @@ TEST_F(LocalAggregationTest, StorageQuotasWork) {
 
   // Must have stored at least a couple events successfully before exceeding
   // per_project_reserved_bytes.
-  ASSERT_GT(num_to_slush, 2);
+  ASSERT_GT(num_to_slush, 1);
 
   // We should be able to add another num_to_slush events successfully.
   for (int i = 0; i < num_to_slush; i++) {

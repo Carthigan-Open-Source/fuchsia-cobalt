@@ -40,7 +40,7 @@ ObservationGenerator::ObservationGenerator(
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder,
     util::CivilTimeConverterInterface& civil_time_converter,
     bool generate_observations_with_current_system_profile, bool test_dont_backfill_empty_reports,
-    uint32_t backfill_manager_days)
+    bool dont_backfill_reports_beyond_inception, uint32_t backfill_manager_days)
     : aggregate_storage_(aggregate_storage),
       global_project_context_factory_(global_project_context_factory),
       system_data_(system_data),
@@ -52,7 +52,8 @@ ObservationGenerator::ObservationGenerator(
       civil_time_converter_(civil_time_converter),
       generate_observations_with_current_system_profile_(
           generate_observations_with_current_system_profile),
-      test_dont_backfill_empty_reports_(test_dont_backfill_empty_reports) {
+      test_dont_backfill_empty_reports_(test_dont_backfill_empty_reports),
+      dont_backfill_reports_beyond_inception_(dont_backfill_reports_beyond_inception) {
   next_generate_obs_ = steady_clock_->now() + kDefaultInitialWaitToGenerate;
 }
 
@@ -143,11 +144,13 @@ Status ObservationGenerator::GenerateObservationsOnce(
             continue;
           }
 
-          ReportAggregate& report_aggregate =
-              (*aggregate.aggregate()->mutable_by_report_id())[report.id()];
+          CB_ASSIGN_OR_RETURN(
+              ReportAggregate * report_aggregate,
+              procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
+                                            dont_backfill_reports_beyond_inception_));
 
           Status status =
-              GenerateObservationsForReportAggregate(aggregate, report_aggregate, *procedure,
+              GenerateObservationsForReportAggregate(aggregate, *report_aggregate, *procedure,
                                                      &civil_time_mgr, *metric, metric_ref, report);
 
           if (!status.ok()) {

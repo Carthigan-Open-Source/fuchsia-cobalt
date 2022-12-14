@@ -25,7 +25,8 @@ class BackfillManager {
   explicit BackfillManager(uint32_t total_backfill_window);
 
   // CalculateBackfill returns a list of TimeInfos corresponding to aggregation periods for which
-  // observations have not yet been generated.
+  // observations have not yet been generated. The returned list of TimeInfos will be sorted from
+  // oldest to newest.
   //
   // |last_time_info|        The last `TimeInfo` for which an observation has been generated.
   // |civil_time_mgr|        Converts the end time of the observation generation interval, as well

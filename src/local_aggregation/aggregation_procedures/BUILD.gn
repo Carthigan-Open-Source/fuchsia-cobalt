@@ -34,6 +34,7 @@ source_set("aggregation_procedures") {
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/lib/util:status_builder",
+    "$cobalt_root/src/local_aggregation:civil_time_manager",
     "$cobalt_root/src/logger:event_vector_index",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/public/lib/statusor",

@@ -17,6 +17,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
+#include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 #include "src/system_data/system_data.h"
@@ -99,11 +100,13 @@ class LocalAggregation {
  private:
   const logger::ProjectContextFactory &global_project_context_factory_;
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
+  util::CivilTimeConverterInterface &civil_time_converter_;
   ObservationGenerator observation_generator_;
   std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool is_disabled_ = false;
   StorageQuotas storage_quotas_;
   logger::InternalMetricsPtr internal_metrics_;
+  bool dont_backfill_reports_beyond_inception_;
 };
 
 }  // namespace cobalt::local_aggregation

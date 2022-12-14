@@ -4,6 +4,7 @@
 
 #include "src/local_aggregation/backfill_manager.h"
 
+#include <algorithm>
 #include <memory>
 
 #include <gmock/gmock.h>
@@ -402,16 +403,18 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstStart) {
                                                     /*is_daily=*/false, /*is_expedited=*/false));
 
   // Generate all possible hour IDs from the start to end of the time window.
-  std::set<uint32_t> hour_ids;
+  std::set<uint32_t> hour_ids_set;
   std::chrono::system_clock::time_point time = start_time;
   while (time < end_time) {
     CB_ASSERT_OK_AND_ASSIGN(uint32_t hour_id, util::TimePointToHourId(time, converter, metric));
-    hour_ids.insert(hour_id);
+    hour_ids_set.insert(hour_id);
     time += std::chrono::minutes(1);
   }
   // The hour ID of the last generated observations shouldn't show up in `backfill`.
-  hour_ids.erase(last_time_info.hour_id);
-  EXPECT_THAT(ToHourIds(backfill), testing::UnorderedElementsAreArray(hour_ids));
+  hour_ids_set.erase(last_time_info.hour_id);
+  std::vector hour_ids(hour_ids_set.begin(), hour_ids_set.end());
+  std::sort(hour_ids.begin(), hour_ids.end());
+  EXPECT_THAT(ToHourIds(backfill), hour_ids);
 }
 
 // Tests that the sequence of hour IDs returned by the BackfillManager agrees with the sequence of
@@ -440,16 +443,18 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstEnd) {
                                                     /*is_daily=*/false, /*is_expedited=*/false));
 
   // Generate all possible hour IDs from the start to end of the time window.
-  std::set<uint32_t> hour_ids;
+  std::set<uint32_t> hour_ids_set;
   std::chrono::system_clock::time_point time = start_time;
   while (time < end_time) {
     CB_ASSERT_OK_AND_ASSIGN(uint32_t hour_id, util::TimePointToHourId(time, converter, metric));
-    hour_ids.insert(hour_id);
+    hour_ids_set.insert(hour_id);
     time += std::chrono::minutes(1);
   }
   // The hour ID of the last generated observations shouldn't show up in `backfill`.
-  hour_ids.erase(last_time_info.hour_id);
-  EXPECT_THAT(ToHourIds(backfill), testing::UnorderedElementsAreArray(hour_ids));
+  hour_ids_set.erase(last_time_info.hour_id);
+  std::vector hour_ids(hour_ids_set.begin(), hour_ids_set.end());
+  std::sort(hour_ids.begin(), hour_ids.end());
+  EXPECT_THAT(ToHourIds(backfill), hour_ids);
 }
 
 // Test a simple case of daily backfill for an OTHER_TIME_ZONE metric.

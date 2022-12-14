@@ -148,11 +148,13 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
                                      util::CivilTimeConverterInterface& civil_time_converter,
                                      logger::InternalMetrics* internal_metrics = nullptr,
                                      bool generate_observations_with_current_system_profile = false,
-                                     bool test_dont_backfill_empty_reports = false) {
+                                     bool test_dont_backfill_empty_reports = false,
+                                     bool dont_backfill_reports_beyond_inception = true) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
-        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports);
+        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports,
+        dont_backfill_reports_beyond_inception);
     observation_generator_->ResetInternalMetrics(internal_metrics);
   }
 
@@ -1293,7 +1295,8 @@ class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
                                      util::CivilTimeConverterInterface& civil_time_converter,
                                      logger::InternalMetrics* internal_metrics = nullptr,
                                      bool generate_observations_with_current_system_profile = false,
-                                     bool test_dont_backfill_empty_reports = false) {
+                                     bool test_dont_backfill_empty_reports = false,
+                                     bool dont_backfill_reports_beyond_inception = true) {
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder =
         std::make_unique<logger::PrivacyEncoder>(
             std::make_unique<TestSecureRandomNumberGenerator>(0),
@@ -1301,7 +1304,8 @@ class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
-        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports);
+        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports,
+        dont_backfill_reports_beyond_inception);
     observation_generator_->ResetInternalMetrics(internal_metrics);
   }
 };
@@ -1434,7 +1438,7 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsForNoOb
   }
 }
 
-TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsInitialBackfill) {
+TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsNewReport) {
   const MetricDefinition* metric =
       project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
@@ -1465,14 +1469,61 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsInitial
   ConstructObservationGenerator(observation_writer, *converter);
   GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
 
-  // Initially 3 observations should be generated for the backstop backfill.
+  // Initially no observations should be generated for the new report.
+  EXPECT_EQ(observations.size(), 0);
+  EXPECT_EQ(contribution_count, 0);
+  EXPECT_EQ(metadatas.size(), 0);
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesDailyPrivateObservationsBackfillAfterSomeTime) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId];
+    // Initialize the report to simulate 10 days of being offline.
+    report->mutable_daily()->set_last_day_index(start_day_index - 10);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+            metadata->report_id() ==
+                privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+  // Only 3 observations should be generated for the backstop backfill.
   EXPECT_EQ(observations.size(), 3);
   EXPECT_EQ(contribution_count, 3);
   for (const Observation& obs : observations) {
     EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
     EXPECT_EQ(obs.observation_type_case(), Observation::ObservationTypeCase::kReportParticipation);
   }
-  EXPECT_EQ(metadatas.size(), 3);
+  ASSERT_EQ(metadatas.size(), 3);
   for (const ObservationMetadata& metadata : metadatas) {
     EXPECT_EQ(metadata.customer_id(), kCustomerId);
     // Current system profile is used.
@@ -1664,7 +1715,7 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsForNoO
   }
 }
 
-TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsInitialBackfill) {
+TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsNewReport) {
   const MetricDefinition* metric =
       project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
   std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
@@ -1681,7 +1732,7 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsInitia
             std::unique_ptr<ObservationMetadata> metadata) {
           if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
               metadata->report_id() ==
-                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport1DayReportId) {
+                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
             metadatas.push_back(*metadata);
             if (observation->has_unencrypted()) {
               observations.push_back(observation->unencrypted());
@@ -1697,25 +1748,10 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsInitia
     GenerateObservationsOnce(
         util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
 
-    // Initially 3 observations should be generated for the backstop backfill.
-    EXPECT_EQ(observations.size(), 3);
-    EXPECT_EQ(contribution_count, 3);
-    for (const Observation& obs : observations) {
-      EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
-      EXPECT_EQ(obs.observation_type_case(),
-                Observation::ObservationTypeCase::kReportParticipation);
-    }
-    EXPECT_EQ(metadatas.size(), 3);
-    for (const ObservationMetadata& metadata : metadatas) {
-      EXPECT_EQ(metadata.customer_id(), kCustomerId);
-      // Current system profile is used.
-      EXPECT_EQ(metadata.system_profile().system_version(),
-                system_data_.system_profile().system_version());
-      EXPECT_EQ(metadata.system_profile().board_name(), "");
-    }
-    EXPECT_EQ(metadatas[0].day_index(), start_day_index - 2);
-    EXPECT_EQ(metadatas[1].day_index(), start_day_index - 1);
-    EXPECT_EQ(metadatas[2].day_index(), start_day_index);
+    // Initially no observations should be generated for the new report.
+    EXPECT_EQ(observations.size(), 0);
+    EXPECT_EQ(contribution_count, 0);
+    EXPECT_EQ(metadatas.size(), 0);
   }
 
   // After the initial backfill, ReportParticipation observations should be generated for all days,
@@ -1762,6 +1798,71 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsInitia
           << " day " << i;
       EXPECT_EQ(metadata.system_profile().board_name(), "") << " day " << i;
     }
+  }
+}
+
+TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsBackfillAfterSomeTime) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId];
+    // Initialize the report to simulate 10 days of being offline.
+    report->mutable_daily()->set_last_day_index(start_day_index - 10);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  {
+    std::vector<Observation> observations;
+    std::vector<ObservationMetadata> metadatas;
+    int contribution_count = 0;
+    TestObservationStoreWriter test_writer(
+        [&observations, &metadatas, &contribution_count](
+            std::unique_ptr<observation_store::StoredObservation> observation,
+            std::unique_ptr<ObservationMetadata> metadata) {
+          if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+              metadata->report_id() ==
+                  privacy::kOccurrenceMetricPrivacyUniqueDeviceCountsReport7DaysReportId) {
+            metadatas.push_back(*metadata);
+            if (observation->has_unencrypted()) {
+              observations.push_back(observation->unencrypted());
+            }
+            if (!observation->contribution_id().empty()) {
+              contribution_count++;
+            }
+          }
+        });
+
+    logger::ObservationWriter observation_writer(test_writer, nullptr);
+    ConstructObservationGenerator(observation_writer, *converter);
+    GenerateObservationsOnce(
+        util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+    // Only 3 observations should be generated for the backstop backfill.
+    EXPECT_EQ(observations.size(), 3);
+    EXPECT_EQ(contribution_count, 3);
+    for (const Observation& obs : observations) {
+      EXPECT_EQ(obs.random_id().size(), kRandomIdSize);
+      EXPECT_EQ(obs.observation_type_case(),
+                Observation::ObservationTypeCase::kReportParticipation);
+    }
+    ASSERT_EQ(metadatas.size(), 3);
+    for (const ObservationMetadata& metadata : metadatas) {
+      EXPECT_EQ(metadata.customer_id(), kCustomerId);
+      // Current system profile is used.
+      EXPECT_EQ(metadata.system_profile().system_version(),
+                system_data_.system_profile().system_version());
+      EXPECT_EQ(metadata.system_profile().board_name(), "");
+    }
+    EXPECT_EQ(metadatas[0].day_index(), start_day_index - 2);
+    EXPECT_EQ(metadatas[1].day_index(), start_day_index - 1);
+    EXPECT_EQ(metadatas[2].day_index(), start_day_index);
   }
 }
 

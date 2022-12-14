@@ -11,11 +11,13 @@
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
+#include "src/local_aggregation/civil_time_manager.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation_batch.pb.h"
+#include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/registry/report_definition.pb.h"
@@ -34,13 +36,16 @@ LocalAggregation::LocalAggregation(
           cfg.local_aggregate_store_strategy, cfg.local_aggregate_store_dir, fs,
           global_project_context_factory, metadata_builder,
           cfg.storage_quotas.per_project_reserved_bytes)),
+      civil_time_converter_(civil_time_converter),
       observation_generator_(
           *aggregate_storage_, global_project_context_factory, system_data, observation_writer,
           logger::PrivacyEncoder::MakeSecurePrivacyEncoder(), civil_time_converter,
           cfg.generate_observations_with_current_system_profile,
-          cfg.test_dont_backfill_empty_reports, cfg.local_aggregation_backfill_days + 1),
+          cfg.test_dont_backfill_empty_reports, cfg.dont_backfill_reports_beyond_inception,
+          cfg.local_aggregation_backfill_days + 1),
       storage_quotas_(cfg.storage_quotas),
-      internal_metrics_(internal_metrics) {
+      internal_metrics_(internal_metrics),
+      dont_backfill_reports_beyond_inception_(cfg.dont_backfill_reports_beyond_inception) {
   CHECK(SlushSize() > 0)
       << "There is no space in slush! The number of cobalt customers * per_project_reserved_bytes "
          "is greater than total_capacity_bytes. Please reduce per_project_reserved_bytes or "
@@ -92,6 +97,8 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
   CB_ASSIGN_OR_RETURN(LocalAggregateStorage::MetricAggregateRef aggregate,
                       aggregate_storage_->GetMetricAggregate(event_record.MetricIdentifier()));
 
+  CivilTimeManager civil_time_mgr(event_timestamp, civil_time_converter_);
+
   // Get the unfiltered global system profile to log with this event.
   const SystemProfile &unfiltered_system_profile = *event_record.system_profile();
 
@@ -99,9 +106,10 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
     CB_ASSIGN_OR_RETURN(std::unique_ptr<AggregationProcedure> procedure,
                         AggregationProcedure::Get(*event_record.metric(), report));
     if (procedure) {
-      google::protobuf::Map<uint32_t, ReportAggregate> *by_report_id =
-          aggregate.aggregate()->mutable_by_report_id();
-      ReportAggregate &report_aggregate = (*by_report_id)[report.id()];
+      CB_ASSIGN_OR_RETURN(
+          ReportAggregate * report_aggregate,
+          procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
+                                        dont_backfill_reports_beyond_inception_));
 
       // Get the filtered global system profile for this report.
       SystemProfile filtered_system_profile;
@@ -111,7 +119,7 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
       // Calculate the hash of the final filtered system profile.
       uint64_t system_profile_hash = util::Farmhash64(filtered_system_profile.SerializeAsString());
 
-      procedure->UpdateAggregate(event_record, report_aggregate, system_profile_hash,
+      procedure->UpdateAggregate(event_record, *report_aggregate, system_profile_hash,
                                  event_timestamp);
 
       // Make sure the final filtered system profile is stored.

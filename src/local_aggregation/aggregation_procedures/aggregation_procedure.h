@@ -13,6 +13,7 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/status_builder.h"
+#include "src/local_aggregation/civil_time_manager.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/event_record.h"
 #include "src/logging.h"
@@ -79,6 +80,13 @@ class AggregationProcedure {
   // metric/report.
   static lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> Get(
       const MetricDefinition &metric, const ReportDefinition &report);
+
+  // Get a `ReportAggregate` from `aggregate` for a `report_id`.
+  //
+  // If the ReportAggregate doesn't exist yet, it will be created and initialized.
+  lib::statusor::StatusOr<ReportAggregate *> GetReportAggregate(
+      MetricAggregate *metric_aggregate, uint32_t report_id, CivilTimeManager *civil_time_mgr,
+      bool dont_backfill_reports_beyond_inception) const;
 
   // UpdateAggregate takes an |event_record| and adds it to the given |aggregate| object according
   // to the aggregation procedure implemented by this instance of AggregationProcedure.
@@ -237,6 +245,7 @@ class AggregationProcedure {
   // current_time_info.
   util::TimeInfo GetStartTimeInfo(const util::TimeInfo &current_time_info) const;
 
+  const MetricDefinition &metric_;
   OnDeviceAggregationWindow window_;
   MetricDefinition::MetricType metric_type_;
   ReportDefinition::ReportType report_type_;

@@ -17,6 +17,7 @@
 #include "src/local_aggregation/aggregation_procedures/select_most_common_aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/string_histogram_aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/sum_and_count_aggregation_procedure.h"
+#include "src/local_aggregation/civil_time_manager.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/event_vector_index.h"
 #include "src/logging.h"
@@ -91,7 +92,8 @@ lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProced
 
 AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
                                            const ReportDefinition &report)
-    : metric_type_(metric.metric_type()),
+    : metric_(metric),
+      metric_type_(metric.metric_type()),
       report_type_(report.report_type()),
       system_profile_selection_policy_(report.system_profile_selection()) {
   if (report.event_vector_buffer_max() > 0) {
@@ -102,6 +104,29 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
   // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been
   // switched to OnDeviceAggregationWindow.
   window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
+}
+
+lib::statusor::StatusOr<ReportAggregate *> AggregationProcedure::GetReportAggregate(
+    MetricAggregate *metric_aggregate, uint32_t report_id, CivilTimeManager *civil_time_mgr,
+    bool dont_backfill_reports_beyond_inception) const {
+  bool new_report = (metric_aggregate->mutable_by_report_id()->count(report_id) == 0);
+  ReportAggregate *report_aggregate = &(*metric_aggregate->mutable_by_report_id())[report_id];
+
+  if (dont_backfill_reports_beyond_inception && new_report) {
+    // For a newly found report, set the initial last day_index/hour_id to the last completed
+    // aggregation period. This method is only called if the report is new since the last
+    // aggregation run, which should have been at most an hour earlier, and it has not received any
+    // data since then.
+    if (IsDaily()) {
+      CB_ASSIGN_OR_RETURN(util::TimeInfo end_info, civil_time_mgr->GetTimeInfo(0, metric_));
+      report_aggregate->mutable_daily()->set_last_day_index(end_info.day_index - 1);
+    } else {
+      CB_ASSIGN_OR_RETURN(util::TimeInfo end_info, civil_time_mgr->GetTimeInfo(1, metric_));
+      report_aggregate->mutable_hourly()->set_last_hour_id(end_info.hour_id);
+    }
+  }
+
+  return report_aggregate;
 }
 
 AggregationPeriodBucket &AggregationProcedure::GetAggregationPeriodBucket(
