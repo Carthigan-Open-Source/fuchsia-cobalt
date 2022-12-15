@@ -13,7 +13,7 @@ import (
 
 // Check that int_buckets is set for the correct metrics and reports.
 func checkHasIntBuckets(m config.MetricDefinition, r config.ReportDefinition) error {
-	if m.MetricType == config.MetricDefinition_INT_HISTOGRAM || m.MetricType == config.MetricDefinition_INTEGER_HISTOGRAM {
+	if m.MetricType == config.MetricDefinition_INTEGER_HISTOGRAM {
 		// IntBuckets should be defined in the metric.
 		if m.IntBuckets == nil {
 			return fmt.Errorf("%s metric types must define an int_buckets field.", m.MetricType)
@@ -31,10 +31,6 @@ func checkHasIntBuckets(m config.MetricDefinition, r config.ReportDefinition) er
 
 		// Check that specific report types contain int_buckets.
 		switch r.ReportType {
-		case config.ReportDefinition_PER_DEVICE_HISTOGRAM:
-			fallthrough
-		case config.ReportDefinition_INT_RANGE_HISTOGRAM:
-			fallthrough
 		case config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:
 			fallthrough
 		case config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS:

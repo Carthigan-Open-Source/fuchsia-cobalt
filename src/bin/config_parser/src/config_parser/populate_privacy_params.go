@@ -30,14 +30,7 @@ func PopulatePrivacyParams(configs []ProjectConfigData) error {
 
 func populateParamsForConfig(calc *privacy.PrivacyEncodingParamsCalculator, c *ProjectConfigData) error {
 	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
-		if !Cobalt11MetricTypesSet[metric.MetricType] {
-			continue
-		}
 		for _, report := range metric.Reports {
-			if !Cobalt11ReportTypesSet[report.ReportType] {
-				continue
-			}
-
 			err := populateParamsForReport(calc, metric, report)
 			if err != nil {
 				return err

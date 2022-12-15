@@ -5,7 +5,7 @@
 # Runs the Cobalt registry parser on either the entire (global) registry or
 # the registry for a single project. This has the following effects:
 # - Validates the registry entries
-# - Populates the privacy encoding fields of each Cobalt 1.1 ReportDefinition
+# - Populates the privacy encoding fields of each ReportDefinition
 # - Optionally generates source code files in various programming languages
 #   containing definitions of constants that facilitate interacting with
 #   the Cobalt API.

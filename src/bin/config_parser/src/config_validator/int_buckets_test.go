@@ -27,7 +27,7 @@ func testForIntBucketsDefinition(metric_type config.MetricDefinition_MetricType,
 // Test that specific metric and report types have an int_buckets set.
 func TestHasIntBuckets(t *testing.T) {
 	// Test setting int_buckets on metric types that require it.
-	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_INT_HISTOGRAM, config.MetricDefinition_INTEGER_HISTOGRAM} {
+	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_INTEGER_HISTOGRAM} {
 		// Test that histogram metrics without an int_buckets returns an error.
 		if err := testForIntBucketsDefinition(mt, false, getMatchingReportType(mt), false); err == nil {
 			t.Errorf("Accepted %s metric definition with no int_bucket defined: %v", mt, err)
@@ -45,29 +45,9 @@ func TestHasIntBuckets(t *testing.T) {
 	}
 
 	// Test that int_buckets set on other metric types returns an error.
-	for _, mt := range metricTypesExcept(config.MetricDefinition_INT_HISTOGRAM, config.MetricDefinition_INTEGER_HISTOGRAM) {
+	for _, mt := range metricTypesExcept(config.MetricDefinition_INTEGER_HISTOGRAM) {
 		if err := testForIntBucketsDefinition(mt, true, getMatchingReportType(mt), false); err == nil {
 			t.Errorf("Accepted %s metric definition with int_buckets defined.", mt)
-		}
-	}
-
-	// Test that an INT_RANGE_HISTOGRAM report has an int_buckets set.
-	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_EVENT_COUNT} {
-		if err := testForIntBucketsDefinition(mt, false, config.ReportDefinition_INT_RANGE_HISTOGRAM, false); err == nil {
-			t.Errorf("Accepted INT_RANGE_HISTOGRAM report without int_buckets definition on metric type %s.", mt)
-		}
-		if err := testForIntBucketsDefinition(mt, false, config.ReportDefinition_INT_RANGE_HISTOGRAM, true); err != nil {
-			t.Errorf("Rejected INT_RANGE_HISTOGRAM report with an int_buckets defined on metric type %s: %v", mt, err)
-		}
-	}
-
-	// Test that a PER_DEVICE_HISTOGRAM report has an int_buckets set.
-	for _, mt := range []config.MetricDefinition_MetricType{config.MetricDefinition_EVENT_COUNT} {
-		if err := testForIntBucketsDefinition(mt, false, config.ReportDefinition_PER_DEVICE_HISTOGRAM, false); err == nil {
-			t.Errorf("Accepted PER_DEVICE_HISTOGRAM report without int_buckets definition on metric type %s.", mt)
-		}
-		if err := testForIntBucketsDefinition(mt, false, config.ReportDefinition_PER_DEVICE_HISTOGRAM, true); err != nil {
-			t.Errorf("Rejected PER_DEVICE_HISTOGRAM report with an int_buckets defined on metric type %s: %v", mt, err)
 		}
 	}
 

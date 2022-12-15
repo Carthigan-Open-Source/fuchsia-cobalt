@@ -11,7 +11,7 @@ func TestExpandEventVectorBufferMax(t *testing.T) {
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 		EventVectorBufferMax:      0,
 	}
-	expandDefaultsForCobalt11Report(&rep)
+	expandDefaultsForReport(&rep)
 	if rep.EventVectorBufferMax != 1 {
 		t.Errorf("Failed to set EventVectorBufferMax to default")
 	}
@@ -20,7 +20,7 @@ func TestExpandEventVectorBufferMax(t *testing.T) {
 		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
 		EventVectorBufferMax:      100,
 	}
-	expandDefaultsForCobalt11Report(&rep)
+	expandDefaultsForReport(&rep)
 	if rep.EventVectorBufferMax != 100 {
 		t.Errorf("Overrode EventVectorBufferMax from the value set in the registry")
 	}
@@ -29,7 +29,7 @@ func TestExpandEventVectorBufferMax(t *testing.T) {
 		LocalAggregationProcedure: config.ReportDefinition_AT_LEAST_ONCE,
 		EventVectorBufferMax:      0,
 	}
-	expandDefaultsForCobalt11Report(&rep)
+	expandDefaultsForReport(&rep)
 	if rep.EventVectorBufferMax == 1 {
 		t.Errorf("Expanded EventVectorBufferMax default for non SELECT_FIRST procedure")
 	}
@@ -59,7 +59,7 @@ func TestExpandSystemProfileSelectionDefaults(t *testing.T) {
 				SystemProfileSelection: config.SystemProfileSelectionPolicy_SELECT_DEFAULT,
 			}
 
-			expandDefaultsForCobalt11Report(&rep)
+			expandDefaultsForReport(&rep)
 
 			if rep.SystemProfileSelection != tt.policy {
 				t.Errorf("saw unexpected SystemProfileSelection, got %v, expected %v", rep.SystemProfileSelection, tt.policy)
@@ -79,7 +79,7 @@ func TestNoOverrideSystemProfileSelectionDefaults(t *testing.T) {
 				rep.SystemProfileSelection = config.SystemProfileSelectionPolicy_SELECT_LAST
 			}
 
-			expandDefaultsForCobalt11Report(&rep)
+			expandDefaultsForReport(&rep)
 
 			if rep.SystemProfileSelection == tt.policy {
 				t.Errorf("explicitly set SystemProfileSelection got overridden")

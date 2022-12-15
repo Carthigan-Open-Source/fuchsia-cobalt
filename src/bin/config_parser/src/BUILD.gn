@@ -28,7 +28,6 @@ go_library("config_parser") {
   source_dir = target_name
 
   sources = [
-    "cobalt11_types.go",
     "config_parser.go",
     "config_reader.go",
     "expand_defaults.go",

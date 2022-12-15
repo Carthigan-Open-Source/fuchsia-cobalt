@@ -12,15 +12,8 @@ func ExpandDefaults(configs []ProjectConfigData) {
 
 func expandDefaultsForConfig(c *ProjectConfigData) {
 	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
-		if !Cobalt11MetricTypesSet[metric.MetricType] {
-			continue
-		}
 		for _, report := range metric.Reports {
-			if !Cobalt11ReportTypesSet[report.ReportType] {
-				continue
-			}
-
-			expandDefaultsForCobalt11Report(report)
+			expandDefaultsForReport(report)
 		}
 	}
 }
@@ -34,7 +27,7 @@ var DefaultSystemProfileSelectionPolicy = map[config.ReportDefinition_ReportType
 	config.ReportDefinition_STRING_COUNTS:               config.SystemProfileSelectionPolicy_REPORT_ALL,
 }
 
-func expandDefaultsForCobalt11Report(report *config.ReportDefinition) {
+func expandDefaultsForReport(report *config.ReportDefinition) {
 	if report.LocalAggregationProcedure == config.ReportDefinition_SELECT_FIRST && report.EventVectorBufferMax == 0 {
 		report.EventVectorBufferMax = 1
 	}

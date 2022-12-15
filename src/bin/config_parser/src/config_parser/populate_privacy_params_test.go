@@ -349,27 +349,18 @@ func TestPopulateStringSketchParams(t *testing.T) {
 }
 
 func TestPopulateParamsForConfig(t *testing.T) {
-	cobalt10Report := config.ReportDefinition{
-		ReportName: "Cobalt1.0Report",
-		ReportType: config.ReportDefinition_EVENT_COMPONENT_OCCURRENCE_COUNT,
-	}
-	cobalt10Metric := config.MetricDefinition{
-		MetricName: "Cobalt1.0Metric",
-		MetricType: config.MetricDefinition_EVENT_COUNT,
-		Reports:    []*config.ReportDefinition{&cobalt10Report},
-	}
-	cobalt11Report := config.ReportDefinition{
-		ReportName:           "Cobalt1.1Report",
+	cobaltReport := config.ReportDefinition{
+		ReportName:           "CobaltReport",
 		ReportType:           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		MinValue:             0,
 		MaxValue:             10,
 		EventVectorBufferMax: 10,
 	}
-	cobalt11Metric := config.MetricDefinition{
-		MetricName: "Cobalt1.1Metric",
+	cobaltMetric := config.MetricDefinition{
+		MetricName: "CobaltMetric",
 		MetricType: config.MetricDefinition_OCCURRENCE,
-		Reports:    []*config.ReportDefinition{&cobalt11Report},
+		Reports:    []*config.ReportDefinition{&cobaltReport},
 	}
 	poissonReport := config.ReportDefinition{
 		ReportName:                    "PoissonMechanismReport",
@@ -381,7 +372,7 @@ func TestPopulateParamsForConfig(t *testing.T) {
 	}
 
 	c := ProjectConfigData{}
-	c.ProjectConfigFile = &config.ProjectConfigFile{MetricDefinitions: []*config.MetricDefinition{&cobalt10Metric, &cobalt11Metric}}
+	c.ProjectConfigFile = &config.ProjectConfigFile{MetricDefinitions: []*config.MetricDefinition{&cobaltMetric}}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
@@ -396,15 +387,15 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		t.Errorf("Failed to populate params for valid config. Error: %v", err)
 	}
 
-	var cobalt11ReportExpectedProbBitFlip float64 = 0.019537480548024178
-	var cobalt11ReportExpectedNumIndexPoints uint32 = 4
-	if cobalt11Report.ProbBitFlip != cobalt11ReportExpectedProbBitFlip {
+	var cobaltReportExpectedProbBitFlip float64 = 0.019537480548024178
+	var cobaltReportExpectedNumIndexPoints uint32 = 4
+	if cobaltReport.ProbBitFlip != cobaltReportExpectedProbBitFlip {
 		t.Errorf("Incorrect ProbBitFlip for report %s. Expected %f, got %f",
-			cobalt11Report.ReportName, cobalt11ReportExpectedProbBitFlip, cobalt11Report.ProbBitFlip)
+			cobaltReport.ReportName, cobaltReportExpectedProbBitFlip, cobaltReport.ProbBitFlip)
 	}
-	if cobalt11Report.NumIndexPoints != cobalt11ReportExpectedNumIndexPoints {
+	if cobaltReport.NumIndexPoints != cobaltReportExpectedNumIndexPoints {
 		t.Errorf("Incorrect NumIndexPoints for report %s. Expected %d, got %d",
-			cobalt11Report.ReportName, cobalt11ReportExpectedNumIndexPoints, cobalt11Report.NumIndexPoints)
+			cobaltReport.ReportName, cobaltReportExpectedNumIndexPoints, cobaltReport.NumIndexPoints)
 	}
 
 	if poissonReport.PoissonMean != poissonReportBefore.PoissonMean {

@@ -24,7 +24,6 @@ var (
 	skipValidation   = flag.Bool("skip_validation", false, "Skip validating the config, write it no matter what.")
 	depFile          = flag.String("dep_file", "", "Generate a depfile (see gn documentation) that lists all the project configuration files. Requires -output_file and -config_dir.")
 	forClient        = flag.Bool("for_client", false, "Filters out the hide_on_client tagged fields")
-	filterCobalt10   = flag.Bool("filter_1_0_metrics", false, "Filters out Cobalt 1.0 metrics.")
 	excludeProjects  flagList
 	includeProjects  flagList
 	includeCustomers flagList
@@ -96,7 +95,7 @@ func main() {
 		}
 	}
 
-	// Compute and write the |prob_bit_flip| and |num_index_points| fields for each Cobalt 1.1 ReportDefinition
+	// Compute and write the |prob_bit_flip| and |num_index_points| fields for each ReportDefinition
 	// in |config_datas|.
 	if err := config_parser.PopulatePrivacyParams(config_datas); err != nil {
 		fail("populate privacy parameters", err)
@@ -109,11 +108,6 @@ func main() {
 	// Filter the fields that are not needed on the client.
 	if *forClient {
 		config_parser.FilterHideOnClient(filtered)
-	}
-
-	// Filter Cobalt 1.0 metrics.
-	if *filterCobalt10 {
-		config_parser.FilterCobalt10FromCobaltRegistry(filtered)
 	}
 
 	// Write the registry depending upon the specified flags.
