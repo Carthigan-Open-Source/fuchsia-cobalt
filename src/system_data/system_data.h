@@ -20,6 +20,7 @@
 namespace cobalt::system_data {
 
 struct SoftwareDistributionInfo {
+  // TODO(b/261918388): Will be removed once this field is no longer used.
   std::optional<std::string> realm;
   std::optional<std::string> channel;
 };
@@ -45,6 +46,7 @@ class SystemDataInterface {
   virtual void SetChannel(const std::string& channel) = 0;
 
   // Resets the current realm value.
+  // TODO(b/261918388): Will be removed once this method is no longer used.
   virtual void SetRealm(const std::string& realm) = 0;
 
   // Resets the current software distribution info.
@@ -57,6 +59,7 @@ class SystemDataInterface {
   [[nodiscard]] virtual const std::string& channel() const = 0;
 
   // Returns the current realm. Should return "<unset>" if the realm has never been set.
+  // TODO(b/261918388): Will be removed once this method is no longer used.
   [[nodiscard]] virtual const std::string& realm() const = 0;
 
   // Returns the current ReleaseStage.
@@ -120,8 +123,10 @@ class SystemData : public SystemDataInterface {
   const std::string& channel() const override { return system_profile_.channel(); }
 
   // Resets the current realm value.
+  // TODO(b/261918388): Will be removed once this method is no longer used.
   void SetRealm(const std::string& realm) override;
 
+  // TODO(b/261918388): Will be removed once this method is no longer used.
   const std::string& realm() const override { return system_profile_.realm(); }
 
   void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override;

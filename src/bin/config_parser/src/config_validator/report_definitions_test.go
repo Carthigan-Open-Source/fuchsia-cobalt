@@ -74,14 +74,13 @@ func TestValidateReportHasNoAppVersionField(t *testing.T) {
 	r := makeValidReport()
 
 	r.SystemProfileField = []config.SystemProfileField{
-		config.SystemProfileField_CHANNEL, config.SystemProfileField_APP_VERSION,
-		config.SystemProfileField_REALM}
+		config.SystemProfileField_CHANNEL, config.SystemProfileField_APP_VERSION}
 	if err := validateReportHasNoAppVersionField(r); err == nil {
 		t.Error("Did not detect app_version field.")
 	}
 
 	r.SystemProfileField = []config.SystemProfileField{
-		config.SystemProfileField_CHANNEL, config.SystemProfileField_REALM}
+		config.SystemProfileField_CHANNEL}
 	if err := validateReportHasNoAppVersionField(r); err != nil {
 		t.Error("Detected app_version field - although there was none.")
 	}

@@ -104,6 +104,7 @@ SystemData::SystemData(const std::string& product_name, const std::string& board
   system_profile_.set_system_version(version);
   system_profile_.set_build_type(build_type);
   system_profile_.set_app_version("<unset>");
+  // TODO(b/261918388): Will be removed once realm() is no longer used.
   system_profile_.set_realm("<unset>");
   system_profile_.set_channel("<unset>");
 
@@ -125,8 +126,8 @@ void SystemData::SetChannel(const std::string& channel) {
 }
 
 void SystemData::SetRealm(const std::string& realm) {
-  system_profile_.set_realm(realm);
-  NotifyChange();
+  // No implementation
+  // TODO(b/261918388): Will be removed once this method is no longer called.
 }
 
 void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
@@ -141,14 +142,6 @@ void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
     event_codes.previous_channel = EventCode::Valid;
   }
 
-  if (system_profile_.realm() == "<unset>") {
-    event_codes.previous_realm = EventCode::Unset;
-  } else if (system_profile_.realm() == "<unknown>") {
-    event_codes.previous_realm = EventCode::Unknown;
-  } else {
-    event_codes.previous_realm = EventCode::Valid;
-  }
-
   event_codes.new_channel = EventCode::Unset;
   if (info.channel) {
     if (info.channel.value().empty()) {
@@ -157,17 +150,6 @@ void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
     } else {
       system_profile_.set_channel(info.channel.value());
       event_codes.new_channel = EventCode::Valid;
-    }
-  }
-
-  event_codes.new_realm = EventCode::Unset;
-  if (info.realm) {
-    if (info.realm.value().empty()) {
-      system_profile_.set_realm("<unknown>");
-      event_codes.new_realm = EventCode::Unknown;
-    } else {
-      system_profile_.set_realm(info.realm.value());
-      event_codes.new_realm = EventCode::Valid;
     }
   }
 

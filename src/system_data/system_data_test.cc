@@ -36,11 +36,9 @@ TEST(SystemDataTest, BasicTest) {
 
   EXPECT_EQ(system_data.system_profile().app_version(), "<unset>");
   EXPECT_EQ(system_data.system_profile().channel(), "<unset>");
-  EXPECT_EQ(system_data.system_profile().realm(), "<unset>");
 
   EXPECT_EQ(system_data.app_version(), "<unset>");
   EXPECT_EQ(system_data.channel(), "<unset>");
-  EXPECT_EQ(system_data.realm(), "<unset>");
 
   EXPECT_EQ(system_data.system_profile().build_type(), SystemProfile::ENG);
 
@@ -92,15 +90,6 @@ TEST(SystemDataTest, SetChannelTest) {
   EXPECT_EQ(system_data.release_stage(), ReleaseStage::DEBUG);
 }
 
-TEST(SystemDataTest, SetRealmTest) {
-  SystemData system_data("test_product", "", ReleaseStage::DEBUG);
-  EXPECT_EQ(system_data.realm(), "<unset>");
-  EXPECT_EQ(system_data.release_stage(), ReleaseStage::DEBUG);
-  system_data.SetRealm("Dogfood");
-  EXPECT_EQ(system_data.realm(), "Dogfood");
-  EXPECT_EQ(system_data.release_stage(), ReleaseStage::DEBUG);
-}
-
 TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {
   SystemData system_data("test_product", "", ReleaseStage::DEBUG);
   logger::testing::FakeLogger logger;
@@ -108,28 +97,21 @@ TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {
   system_data.ResetInternalMetrics(&internal_metrics);
 
   EXPECT_EQ(system_data.channel(), "<unset>");
-  EXPECT_EQ(system_data.realm(), "<unset>");
 
   SoftwareDistributionInfo info;
   system_data.SetSoftwareDistributionInfo(info);
   EXPECT_EQ(system_data.channel(), "<unset>");
-  EXPECT_EQ(system_data.realm(), "<unset>");
 
   info.channel = "test_channel";
   system_data.SetSoftwareDistributionInfo(info);
   EXPECT_EQ(system_data.channel(), "test_channel");
-  EXPECT_EQ(system_data.realm(), "<unset>");
 
-  info.realm = "test_realm";
   info.channel = std::nullopt;
   system_data.SetSoftwareDistributionInfo(info);
   EXPECT_EQ(system_data.channel(), "test_channel");
-  EXPECT_EQ(system_data.realm(), "test_realm");
 
-  info.realm = "dogfood";
   info.channel = "dogfood_release";
   system_data.SetSoftwareDistributionInfo(info);
-  EXPECT_EQ(system_data.realm(), "dogfood");
   EXPECT_EQ(system_data.channel(), "dogfood_release");
 }
 

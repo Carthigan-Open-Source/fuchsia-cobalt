@@ -142,7 +142,7 @@ void InternalMetricsImpl::SetSoftwareDistributionInfoCalled(
     SetSoftwareDistributionInfoCalledMigratedEventCodes event_codes) {
   Queue([this, event_codes] {
     auto status = logger_.LogOccurrence(kSetSoftwareDistributionInfoCalledMigratedMetricId, 1,
-                                        event_codes.ToVector());
+                                        {event_codes.new_channel, event_codes.previous_channel});
 
     if (!status.ok()) {
       VLOG(1) << "InternalMetricsImpl::SetSoftwareDistributionInfoCalled: LogOccurrence() returned "

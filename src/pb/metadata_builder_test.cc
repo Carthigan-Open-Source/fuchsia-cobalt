@@ -119,7 +119,6 @@ TEST_F(MetadataBuilderTest, FiltersAsExpected) {
   // These fields should not match.
   EXPECT_NE(metadata->system_profile().os(), system_data_->system_profile().os());
   EXPECT_NE(metadata->system_profile().arch(), system_data_->system_profile().arch());
-  EXPECT_NE(metadata->system_profile().realm(), system_data_->system_profile().realm());
 }
 
 TEST_F(MetadataBuilderTest, CollectsAsExpected) {

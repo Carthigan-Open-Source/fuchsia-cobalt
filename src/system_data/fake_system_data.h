@@ -23,7 +23,6 @@ class FakeSystemData : public SystemDataInterface {
     system_profile_.set_board_name("Testing Board");
     system_profile_.set_product_name("Testing Product");
     system_profile_.set_app_version("Testing App Version");
-    system_profile_.set_realm("Testing Realm");
     system_profile_.set_channel("Testing Channel");
     system_profile_.add_experiment_ids(1);
     system_profile_.add_experiment_ids(2);
@@ -42,8 +41,8 @@ class FakeSystemData : public SystemDataInterface {
   }
 
   void SetRealm(const std::string& realm) override {
-    system_profile_.set_realm(realm);
-    NotifyChange();
+    // No implementation
+    // TODO(b/261918388): Will be removed once this method is no longer called.
   }
 
   void SetChannel(const std::string& channel) override {
@@ -52,9 +51,6 @@ class FakeSystemData : public SystemDataInterface {
   }
 
   void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override {
-    if (info.realm) {
-      system_profile_.set_realm(info.realm.value());
-    }
     if (info.channel) {
       system_profile_.set_channel(info.channel.value());
     }
@@ -65,7 +61,11 @@ class FakeSystemData : public SystemDataInterface {
 
   const std::string& channel() const override { return system_profile_.channel(); }
 
-  const std::string& realm() const override { return system_profile_.realm(); }
+  const std::string& realm() const override {
+    // TODO(b/261918388): Will be removed once this method is no longer called.
+    static const std::string empty;
+    return empty;
+  }
 
   const ReleaseStage& release_stage() const override { return release_stage_; }
 
