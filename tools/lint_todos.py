@@ -16,14 +16,15 @@ from tools import get_files
 cobalt_root = os.path.abspath(
     os.path.join(os.path.join(os.path.dirname(__file__), '..')))
 
-VALID_FORMATS = 'TODO(fxbug.dev/12345): With a colon if a message is present'
+VALID_MONORAIL_FORMATS = 'TODO(fxbug.dev/12345): With a colon if a message is present'
+VALID_BUGANIZER_FORMATS = 'TODO(b/12345): With a colon if a message is present'
 SKIP_VALIDATION = [
     'src/public/lib/statusor/statusor.h',  # Copied from external source
     'src/pb/report_row.proto',  # Copied from external source
 ]
 
 todo = re.compile(r'TODO\((.*)\)')
-valid = re.compile(r'TODO\(((https?://)?(fxb)(ug.dev)?/\d+)\)(: .+|)')
+valid = re.compile(r'TODO\(((https?://)?((fxb)(ug.dev)?|b)/\d+)\)(: .+|)')
 deprecated = re.compile(r'TODO\((https?://fxbug.dev|fxb)/\d+\)')
 
 BOLD = '\033[1m'
@@ -53,7 +54,7 @@ def main(should_error=True, strict=True):
             print(f'{file}:{i+1}')
             print(f'{CYAN}{line}{END}')
             print(
-                f"{' ' * match.start(0)}^ {BOLD}{RED}ERROR: TODO must use the format {VALID_FORMATS}.{END}"
+                f"{' ' * match.start(0)}^ {BOLD}{RED}ERROR: TODO must use the format {VALID_MONORAIL_FORMATS} for Monorail Issues or {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}"
             )
             print()
             if should_error:
@@ -62,7 +63,7 @@ def main(should_error=True, strict=True):
             print(f'{file}:{i+1}')
             print(f'{CYAN}{line}{END}')
             print(
-                f"{' ' * match.start(0)}^ {BOLD}{YELLOW}WARNING: Using deprecated TODO format. Please use {VALID_FORMATS}.{END}"
+                f"{' ' * match.start(0)}^ {BOLD}{YELLOW}WARNING: Using deprecated TODO format. Please use {VALID_MONORAIL_FORMATS} for Monorail Issues or {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}"
             )
             print()
             if strict:
