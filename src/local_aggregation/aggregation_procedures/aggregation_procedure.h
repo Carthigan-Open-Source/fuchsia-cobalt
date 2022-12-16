@@ -20,9 +20,9 @@
 #include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/statusor/statusor.h"
-#include "src/registry/aggregation_window.pb.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
+#include "src/registry/window_size.pb.h"
 
 namespace cobalt::local_aggregation {
 
@@ -132,9 +132,9 @@ class AggregationProcedure {
 
   // IsValidEventType returns true if the given event type can be handled by the
   // AggregationProcedure.
-  bool IsValidEventType(Event::TypeCase type) const;
+  [[nodiscard]] bool IsValidEventType(Event::TypeCase type) const;
 
-  util::TimeInfo GetLastTimeInfo(const ReportAggregate &aggregate) const {
+  [[nodiscard]] util::TimeInfo GetLastTimeInfo(const ReportAggregate &aggregate) const {
     if (IsDaily()) {
       return util::TimeInfo::FromDayIndex(aggregate.daily().last_day_index());
     }
@@ -196,8 +196,8 @@ class AggregationProcedure {
       const std::vector<AggregateDataToGenerate> &buckets,
       const std::set<std::vector<uint32_t>> &event_vectors, const util::TimeInfo &time_info) = 0;
 
-  ReportDefinition::ReportType report_type() const { return report_type_; }
-  MetricDefinition::MetricType metric_type() const { return metric_type_; }
+  [[nodiscard]] ReportDefinition::ReportType report_type() const { return report_type_; }
+  [[nodiscard]] MetricDefinition::MetricType metric_type() const { return metric_type_; }
 
   // Accumulates the data that needs to be checked for observation generation for time_info.
   // The return value is a map from the system_profile_hash, to the data to use to generate the
@@ -207,7 +207,7 @@ class AggregationProcedure {
 
   // Returns a set containing the first |event_vector_buffer_max_| event vectors which were logged
   // for |aggregates|. The |buckets| should be ordered from earliest to latest aggregation period.
-  std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
+  [[nodiscard]] std::set<std::vector<uint32_t>> SelectEventVectorsForObservation(
       const std::vector<AggregateDataToGenerate> &buckets) const;
 
   void SetEventVectorBufferMax(uint64_t event_vector_buffer_max) {
@@ -243,10 +243,10 @@ class AggregationProcedure {
 
   // Returns the starting TimeInfo to use aggregate data from for this report, when processing the
   // current_time_info.
-  util::TimeInfo GetStartTimeInfo(const util::TimeInfo &current_time_info) const;
+  [[nodiscard]] util::TimeInfo GetStartTimeInfo(const util::TimeInfo &current_time_info) const;
 
   const MetricDefinition &metric_;
-  OnDeviceAggregationWindow window_;
+  WindowSize window_;
   MetricDefinition::MetricType metric_type_;
   ReportDefinition::ReportType report_type_;
   SystemProfileSelectionPolicy system_profile_selection_policy_;

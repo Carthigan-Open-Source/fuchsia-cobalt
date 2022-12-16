@@ -93,6 +93,7 @@ lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProced
 AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
                                            const ReportDefinition &report)
     : metric_(metric),
+      window_(report.local_aggregation_period()),
       metric_type_(metric.metric_type()),
       report_type_(report.report_type()),
       system_profile_selection_policy_(report.system_profile_selection()) {
@@ -101,9 +102,6 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
   } else {
     event_vector_buffer_max_ = logger::GetNumEventVectors(metric.metric_dimensions());
   }
-  // TODO(fxbug.dev/53691): Switch when local_aggregation_period has been
-  // switched to OnDeviceAggregationWindow.
-  window_.set_days(static_cast<AggregationDays>(report.local_aggregation_period()));
 }
 
 lib::statusor::StatusOr<ReportAggregate *> AggregationProcedure::GetReportAggregate(
@@ -318,8 +316,7 @@ util::TimeInfo AggregationProcedure::GetStartTimeInfo(
   if (IsDaily()) {
     // For daily aggregates, use the current day's day index, for multi-day aggregates (e.g. 7-day)
     // the start is the oldest day index in the aggregation window.
-    uint32_t start_day_index =
-        current_time_info.day_index - static_cast<uint32_t>(window_.days()) + 1;
+    uint32_t start_day_index = current_time_info.day_index - static_cast<uint32_t>(window_) + 1;
     return util::TimeInfo::FromDayIndex(start_day_index);
   }
   // For hourly, always use the current time info's hour_id.
