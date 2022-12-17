@@ -11,6 +11,5 @@ group("tests") {
     "experimental:tests",
     "privacy:tests",
     "random:tests",
-    "rappor:tests",
   ]
 }

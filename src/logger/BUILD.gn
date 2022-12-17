@@ -262,7 +262,6 @@ source_set("logger_test_utils") {
     ":encoder",
     ":fake_logger",
     ":project_context_factory",
-    "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/lib/crypto_util",
     "$cobalt_root/src/lib/util:consistent_proto_store",
     "$cobalt_root/src/lib/util:encrypted_message_util",
@@ -284,7 +283,6 @@ source_set("event_loggers_test") {
   sources = [ "event_loggers_test.cc" ]
 
   deps = [
-    "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/local_aggregation/local_aggregate_storage",
     "$cobalt_root/src/logger/test_registries:cobalt1.1_test_registry",
@@ -309,7 +307,6 @@ source_set("logger_test") {
   sources = [ "logger_test.cc" ]
 
   deps = [
-    "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
@@ -334,7 +331,6 @@ source_set("undated_event_manager_test") {
   sources = [ "undated_event_manager_test.cc" ]
 
   deps = [
-    "$cobalt_root/src/algorithms/rappor:rappor_encoder",
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",
