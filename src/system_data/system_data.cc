@@ -104,8 +104,6 @@ SystemData::SystemData(const std::string& product_name, const std::string& board
   system_profile_.set_system_version(version);
   system_profile_.set_build_type(build_type);
   system_profile_.set_app_version("<unset>");
-  // TODO(b/261918388): Will be removed once realm() is no longer used.
-  system_profile_.set_realm("<unset>");
   system_profile_.set_channel("<unset>");
 
   for (const auto& experiment_id : experiment_ids) {
@@ -123,11 +121,6 @@ void SystemData::SetAppVersion(const std::string& app_version) {
 void SystemData::SetChannel(const std::string& channel) {
   system_profile_.set_channel(channel);
   NotifyChange();
-}
-
-void SystemData::SetRealm(const std::string& realm) {
-  // No implementation
-  // TODO(b/261918388): Will be removed once this method is no longer called.
 }
 
 void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
