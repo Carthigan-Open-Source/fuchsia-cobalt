@@ -174,7 +174,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
   {
     InternalMetrics::InternalMetricsFlusher flusher = metrics.Flusher();
     metrics.SetSoftwareDistributionInfoCalled(
-        {SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewRealm::Valid});
+        {SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewChannel::Valid});
   }
 
   ASSERT_EQ(logger.call_count(), 1);
@@ -192,7 +192,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
     metrics.PauseLogging();
     for (int i = 0; i < kMany; i++) {
       metrics.SetSoftwareDistributionInfoCalled(
-          {SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewRealm::Valid});
+          {SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewChannel::Valid});
     }
     metrics.ResumeLogging();
   }
