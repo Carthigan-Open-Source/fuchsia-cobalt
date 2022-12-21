@@ -15,7 +15,7 @@ import "src/registry/metric_definition.proto";
 message ProjectConfigFile {
   reserved 1, 2, 3;
 
-  // Cobalt 1.0 registration.
+  // Cobalt metric registration.
   repeated MetricDefinition metric_definitions = 4;
 
   // Metric IDs that have been previously used and deleted from this project.
@@ -23,7 +23,7 @@ message ProjectConfigFile {
   repeated uint32 deleted_metric_ids = 5;
 }
 
-// Configuration for the Cobalt 1.0 projects of a customer.
+// Configuration for the Cobalt projects of a customer.
 message CustomerConfig {
   string customer_name = 1;
   uint32 customer_id = 2;
@@ -38,7 +38,7 @@ message CustomerConfig {
   repeated uint32 deleted_project_ids = 5;
 }
 
-// Configuration for a Cobalt 1.0 project.
+// Configuration for a Cobalt project.
 message ProjectConfig {
   string project_name = 1;
   uint32 project_id = 2;
@@ -57,13 +57,13 @@ message ProjectConfig {
 //
 // A CobaltRegistry can be in one of two states:
 //
-// (1) It can contain data for a single Cobalt 1.0 project. In this case, there is a single
+// (1) It can contain data for a single Cobalt project. In this case, there is a single
 //     CustomerConfig which contains a single ProjectConfig.
 //
 // (2) It can contain data for multiple Cobalt projects. In this case, there may be any number of
 //     |customers|, which in turn may contain any number of ProjectConfigs.
 message CobaltRegistry {
   reserved 1, 2, 3, 4;
-  // Cobalt 1.0 registration.
+  // Cobalt customer registration.
   repeated CustomerConfig customers = 5;
 }

@@ -65,18 +65,18 @@ TEST(ProjectContextFactoryTest, RegistryA) {
   // Registry A is valid
   EXPECT_TRUE(factory.is_valid());
 
-  // Registry A is a single Cobalt 1.0 poject.
+  // Registry A is a single Cobalt project.
   EXPECT_TRUE(factory.is_single_project());
 
-  // Registry A contains Cobalt 1.0 project 11, but no project 22
+  // Registry A contains Cobalt project 11, but no project 22
   EXPECT_NE(nullptr, factory.NewProjectContext(lib::CustomerIdentifier(11).ForProject(1)).get());
   EXPECT_EQ(nullptr, factory.NewProjectContext(lib::CustomerIdentifier(22).ForProject(1)).get());
 
-  // Registry A does contain a single Cobalt 1.0 project.
+  // Registry A does contain a single Cobalt project.
   auto context = factory.TakeSingleProjectContext();
   EXPECT_NE(nullptr, context);
 
-  // The single Cobalt 1.0 project contains metric 11 but not metric 22.
+  // The single Cobalt project contains metric 11 but not metric 22.
   EXPECT_NE(nullptr, context->GetMetric("Metric11"));
   EXPECT_EQ(nullptr, context->GetMetric("Metric22"));
 
@@ -91,18 +91,18 @@ TEST(ProjectContextFactoryTest, RegistryB) {
   // Registry B is valid.
   EXPECT_TRUE(factory.is_valid());
 
-  // Registry B is a single Cobalt 1.0 poject.
+  // Registry B is a single Cobalt project.
   EXPECT_TRUE(factory.is_single_project());
 
-  // Registry B contains Cobalt 1.0 project 22, but no project 11
+  // Registry B contains Cobalt project 22, but no project 11
   EXPECT_EQ(nullptr, factory.NewProjectContext(lib::CustomerIdentifier(11).ForProject(1)).get());
   EXPECT_NE(nullptr, factory.NewProjectContext(lib::CustomerIdentifier(22).ForProject(1)).get());
 
-  // Registry B does contain a single Cobalt 1.0 project.
+  // Registry B does contain a single Cobalt project.
   auto context = factory.TakeSingleProjectContext();
   EXPECT_NE(nullptr, context);
 
-  // The single Cobalt 1.0 project contains metric 22 but not metric 11.
+  // The single Cobalt project contains metric 22 but not metric 11.
   EXPECT_EQ(nullptr, context->GetMetric("Metric11"));
   EXPECT_NE(nullptr, context->GetMetric("Metric22"));
 
@@ -120,7 +120,7 @@ TEST(ProjectContextFactoryTest, RegistryC) {
   // Registry C does not contain only a single project.
   EXPECT_FALSE(factory.is_single_project());
 
-  // Registry C contains Cobalt 1.0 projects 11 and 22.
+  // Registry C contains Cobalt projects 11 and 22.
   auto context1 = factory.NewProjectContext(lib::CustomerIdentifier(11).ForProject(1));
   auto context2 = factory.NewProjectContext(lib::CustomerIdentifier(22).ForProject(1));
   EXPECT_NE(nullptr, context1.get());

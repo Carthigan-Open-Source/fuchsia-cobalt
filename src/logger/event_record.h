@@ -55,7 +55,7 @@ class EventRecord {
     };
   }
 
-  // Get the SystemProfile that is to be logged with the event. Only used for Cobalt 1.1 metrics.
+  // Get the SystemProfile that is to be logged with the event.
   [[nodiscard]] SystemProfile* system_profile() const { return system_profile_.get(); }
 
   [[nodiscard]] std::string GetLogDetails() const {

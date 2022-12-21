@@ -23,7 +23,7 @@
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
+#include "src/logger/test_registries/test_registry.cb.h"
 #include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/status.h"

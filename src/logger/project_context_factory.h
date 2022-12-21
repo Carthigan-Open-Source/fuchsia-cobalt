@@ -88,7 +88,7 @@ class ProjectContextFactory {
   [[nodiscard]] std::vector<lib::ProjectIdentifier> ListProjects() const;
 
   // If is_single_project() is true, then this returns a
-  // ProjectContext for the unique Cobalt 1.0 project contained in the factory's
+  // ProjectContext for the unique Cobalt project contained in the factory's
   // CobaltRegistry and removes the corresponding data from the registry,
   // leaving this ProjectContextFactory invalid. Returns nullptr otherwise.
   //

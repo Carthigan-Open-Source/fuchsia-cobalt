@@ -26,9 +26,9 @@
 // Generated from all_reports_test_registry.yaml
 // Namespace: cobalt::logger::testing::all_report_types
 #include "src/logger/test_registries/all_report_types_test_registry.cb.h"
-// Generated from cobalt1.1_test_registry.yaml
+// Generated from test_registry.yaml
 // Namespace: cobalt::logger::testing::cobalt_new
-#include "src/logger/test_registries/cobalt1.1_test_registry.cb.h"
+#include "src/logger/test_registries/test_registry.cb.h"
 
 namespace cobalt::logger {
 

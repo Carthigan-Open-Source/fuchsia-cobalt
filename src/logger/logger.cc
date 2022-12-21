@@ -120,17 +120,12 @@ Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
 
 Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
                    std::unique_ptr<EventRecord> event_record) {
-  // For Cobalt 1.1 Local Aggregation, the SystemProfile must be included with the event.
-  if (metric_type == MetricDefinition::OCCURRENCE || metric_type == MetricDefinition::INTEGER ||
-      metric_type == MetricDefinition::INTEGER_HISTOGRAM ||
-      metric_type == MetricDefinition::STRING) {
-    // Get the current unfiltered global system profile to log with this event.
-    event_record->system_profile()->CopyFrom(system_data_.system_profile());
+  // Get the current unfiltered global system profile to log with this event.
+  event_record->system_profile()->CopyFrom(system_data_.system_profile());
 
-    // Add any non-global system profile data to the event's system profile.
-    for (const uint32_t& id : experiment_ids_) {
-      event_record->system_profile()->add_experiment_ids(id);
-    }
+  // Add any non-global system profile data to the event's system profile.
+  for (const uint32_t& id : experiment_ids_) {
+    event_record->system_profile()->add_experiment_ids(id);
   }
 
   const int kVerboseLoggingLevel = (is_internal_logger_ ? 9 : 7);

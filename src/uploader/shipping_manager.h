@@ -245,7 +245,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 };
 
 // A concrete subclass of ShippingManager for sending data to Clearcut, which
-// is the backend used by Cobalt 1.0.
+// is the backend used by Cobalt.
 //
 // Note that by default no internal logging of uploaded bytes is performed.
 // You must call ResetInternalMetrics() to set up internal logging.

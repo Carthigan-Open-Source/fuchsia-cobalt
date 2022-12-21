@@ -406,13 +406,13 @@ message ReportDefinition {
     HIGH_PRIVACY = 4;
   }
 
-  // This field is used to specify the privacy level for a Cobalt 1.1 report.
-  // All Cobalt 1.1 report types support differential privacy and are required
+  // This field is used to specify the privacy level for a Cobalt report.
+  // All Cobalt report types support differential privacy and are required
   // to set this field (use NO_ADDED_PRIVACY to disable differential privacy).
   PrivacyLevel privacy_level = 20;
 
   // The probability of a bit being flipped when performing RAPPOR encoding for
-  // Cobalt 1.1 reports.
+  // Cobalt reports.
   //
   // The value of this field is computed by the registry parser as a function of
   // other privacy-related fields and an estimate of the user population size.
@@ -636,8 +636,6 @@ message ReportDefinition {
   // If the system profile value changed during the aggregation window specified
   // for this report, system_profile_selection specifies which system profile to
   // report for each device.
-  //
-  // Note: This field should not be set for Cobalt 1.0 report types, as it will do nothing.
   SystemProfileSelectionPolicy system_profile_selection = 103;
 }
 
@@ -650,14 +648,14 @@ enum SystemProfileSelectionPolicy {
   // SELECT_DEFAULT must not be used.
   SELECT_DEFAULT = 0;
 
-  // Always report the last SystemProfile seen in the aggregation window. For
-  // Cobalt 1.1 this will be the last SystemProfile seen *at the time of an
-  // event* in the aggregation window.
+  // Always report the last SystemProfile seen in the aggregation window. This
+  // will be the last SystemProfile seen *at the time of an event* in the
+  // aggregation window.
   SELECT_LAST = 1;
 
-  // Always report the first SystemProfile seen in the aggregation window. For
-  // Cobalt 1.1 this will be the first SystemProfile seen *at the time of an
-  // event* in the aggregation window.
+  // Always report the first SystemProfile seen in the aggregation window. This
+  // will be the first SystemProfile seen *at the time of an event* in the
+  // aggregation window.
   SELECT_FIRST = 2;
 
   // Report all system profiles in the aggregation window. For most report
@@ -668,8 +666,6 @@ enum SystemProfileSelectionPolicy {
   // longer be the case that a single device will only upload one observation
   // per time period (It will upload one observation per time period *per unique
   // system_profile*).
-  //
-  // Only applicable to Cobalt 1.1 metrics.
   REPORT_ALL = 3;
 }
 

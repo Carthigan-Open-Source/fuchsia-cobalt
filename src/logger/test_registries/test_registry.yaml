@@ -4,7 +4,7 @@
 
 ##########################################################################
 #  This file contains MetricDefinitions used in EventLogger tests.
-#  It is compiled into cobalt1.1_test_registry.h.
+#  It is compiled into test_registry.h.
 ##########################################################################
 
 metric_definitions:

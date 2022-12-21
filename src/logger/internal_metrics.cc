@@ -156,8 +156,6 @@ const float kPerMilleMultiplier = 1000.0;
 void InternalMetricsImpl::TrackDiskUsage(StorageClass storage_class, size_t bytes,
                                          int64_t max_bytes) {
   Queue([this, storage_class, bytes, max_bytes] {
-    // N.B. This method may only include Cobalt 1.1 metrics. Using Cobalt 1.0 metrics here have the
-    // potential to cause logging loops.
     auto status =
         logger_.LogInteger(kStoreUsageMetricId, static_cast<int64_t>(bytes), {storage_class});
     if (!status.ok()) {

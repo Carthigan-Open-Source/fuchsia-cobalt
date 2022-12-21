@@ -225,7 +225,7 @@ struct CobaltConfig {
   std::string obs_history_proto_store_path;
 
   // |local_aggregate_store_dir|: The absolute path to the directory where the local aggregate store
-  // for Cobalt 1.1 should be stored. This directory doesn't need to exist yet, but its parent
+  // for Cobalt should be stored. This directory doesn't need to exist yet, but its parent
   // directory must already exist.
   std::string local_aggregate_store_dir;
 

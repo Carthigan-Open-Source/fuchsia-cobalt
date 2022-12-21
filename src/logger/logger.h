@@ -36,7 +36,7 @@ class Logger : public LoggerInterface {
   //
   // |local_aggregation| The system's singleton instance of LocalAggregation.
   // This must remain valid as long as the Logger is being used. The Logger
-  // uses this to aggregate values derived from Cobalt 1.1 Events and to produce
+  // uses this to aggregate values derived from Cobalt Events and to produce
   // locally aggregated Observations.
   //
   // |observation_writer| An instance of ObservationWriter, used by the Logger
@@ -68,7 +68,7 @@ class Logger : public LoggerInterface {
   //
   // |local_aggregation| The system's singleton instance of LocalAggregation.
   // This must remain valid as long as the Logger is being used. The Logger
-  // uses this to aggregate values derived from Cobalt 1.1 Events and to produce
+  // uses this to aggregate values derived from Cobalt Events and to produce
   // locally aggregated Observations.
   //
   // |observation_writer| An instance of ObservationWriter, used by the Logger
@@ -103,7 +103,7 @@ class Logger : public LoggerInterface {
 
   ~Logger() override = default;
 
-  // Cobalt 1.1 Methods
+  // Logging Methods
 
   Status LogOccurrence(uint32_t metric_id, uint64_t count,
                        const std::vector<uint32_t>& event_codes) override;
