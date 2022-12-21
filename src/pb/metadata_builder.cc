@@ -237,9 +237,6 @@ void MetadataBuilder::FilteredSystemProfile(const ReportDefinition& report,
       case SystemProfileField::CHANNEL:
         profile_out->set_channel(profile_in.channel());
         break;
-      case SystemProfileField::REALM:
-        // TODO(b/262402561): To be deleted once the definition is removed.
-        break;
       case SystemProfileField::BUILD_TYPE:
         profile_out->set_build_type(profile_in.build_type());
         break;
