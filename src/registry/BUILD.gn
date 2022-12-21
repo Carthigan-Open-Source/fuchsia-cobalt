@@ -12,7 +12,6 @@ config("proto_config") {
 }
 
 _registry_protos = [
-  "aggregation_window",
   "annotations",
   "cobalt_registry",
   "metric_definition",
