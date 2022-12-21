@@ -56,16 +56,12 @@ type jsonReport struct {
 	Id                                   uint32    `json:"id"`
 	ReportType                           string    `json:"report_type"`
 	ReportTypeId                         int32     `json:"report_type_id"`
-	LocalPrivacyNoiseLevel               string    `json:"local_privacy_noise_level"`
 	PrivacyLevel                         string    `json:"privacy_level"`
 	ErrorEstimates                       jsonError `json:"error_estimates"`
 	CandidateFile                        string    `json:"candidate_file"`
-	CandidateList                        []string  `json:"candidate_list"`
 	EventVectorBufferMax                 uint64    `json:"event_vector_buffer_max"`
 	StringBufferMax                      uint32    `json:"string_buffer_max"`
 	SystemProfileField                   []string  `json:"system_profile_field"`
-	AggregationType                      string    `json:"aggregation_type"`
-	WindowSize                           []string  `json:"window_size"`
 	LocalAggregationPeriod               int32     `json:"local_aggregation_period"`
 	LocalAggregationProcedure            string    `json:"local_aggregation_procedure"`
 	LocalAggregationProcedurePercentileN uint32    `json:"local_aggregation_procedure_percentile_n"`
@@ -141,11 +137,6 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		systemProfileField = append(systemProfileField, f.String())
 	}
 
-	var windowSize []string
-	for _, ws := range report.GetWindowSize() {
-		windowSize = append(windowSize, ws.String())
-	}
-
 	populations := linspace(10000, 10000000, 50)
 	estimates := jo.makeErrorEstimates(report, metric, populations)
 
@@ -154,16 +145,12 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		Id:                                   report.GetId(),
 		ReportType:                           report.GetReportType().String(),
 		ReportTypeId:                         int32(report.GetReportType()),
-		LocalPrivacyNoiseLevel:               report.GetLocalPrivacyNoiseLevel().String(),
 		PrivacyLevel:                         report.GetPrivacyLevel().String(),
 		ErrorEstimates:                       estimates,
 		CandidateFile:                        report.GetCandidateFile(),
-		CandidateList:                        report.GetCandidateList(),
 		EventVectorBufferMax:                 report.GetEventVectorBufferMax(),
 		StringBufferMax:                      report.GetStringBufferMax(),
 		SystemProfileField:                   systemProfileField,
-		AggregationType:                      report.GetAggregationType().String(),
-		WindowSize:                           windowSize,
 		LocalAggregationPeriod:               int32(report.GetLocalAggregationPeriod()),
 		LocalAggregationProcedure:            report.GetLocalAggregationProcedure().String(),
 		LocalAggregationProcedurePercentileN: report.GetLocalAggregationProcedurePercentileN(),

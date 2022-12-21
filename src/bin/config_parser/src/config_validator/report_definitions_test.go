@@ -405,7 +405,7 @@ func TestValidateMaxCountWithAddedPrivacy(t *testing.T) {
 
 // Test that int_buckets is not set if the report type is STRING_COUNTS.
 func TestValidateReportDefinitionForStringCounts(t *testing.T) {
-	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
@@ -423,7 +423,7 @@ func TestValidateReportDefinitionForStringCounts(t *testing.T) {
 
 // Test that int_buckets is not set if the report type is UNIQUE_DEVICE_STRING_COUNTS.
 func TestValidateReportDefitionForUniqueDeviceStringCounts(t *testing.T) {
-	m := makeValidMetric(config.MetricDefinition_EVENT_COUNT)
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY

@@ -237,7 +237,6 @@ class ContextFormatter<MetricDefinition> {
   }
 
 PB_ENUM_FORMATTER(MetricDefinition::MetricType);
-PB_ENUM_FORMATTER(ReportDefinition::OnDeviceAggregationType);
 PB_ENUM_FORMATTER(ReportDefinition::ReportType);
 PB_ENUM_FORMATTER(SystemProfileSelectionPolicy);
 
@@ -254,12 +253,6 @@ class ContextFormatter<Event::TypeCase> {
   inline static std::string default_key() { return "Event::TypeCase"; }
   std::string v() {
     switch (v_) {
-      case Event::kEventOccurredEvent:
-        return "EVENT_OCCURRED";
-      case Event::kEventCountEvent:
-        return "EVENT_COUNT";
-      case Event::kIntHistogramEvent:
-        return "INT_HISTOGRAM";
       case Event::kOccurrenceEvent:
         return "OCCURRENCE";
       case Event::kIntegerEvent:

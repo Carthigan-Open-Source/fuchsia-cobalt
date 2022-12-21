@@ -58,87 +58,11 @@ message MetricDefinition {
   // A Metric has one of the following types.
   // Next ID: 12
   enum MetricType {
-    reserved 3, 4, 5, 7, 9999;
-    reserved "CUSTOM", "ELAPSED_TIME", "FRAME_RATE", "MEMORY_USAGE", "STRING_USED";
+    reserved 1, 2, 3, 4, 5, 6, 7, 9999;
+    reserved "CUSTOM", "ELAPSED_TIME", "EVENT_COUNT", "EVENT_OCCURRED", "FRAME_RATE",
+        "INT_HISTOGRAM", "MEMORY_USAGE", "STRING_USED";
 
     UNSET = 0;
-
-    // Records that an event has occurred.
-    //
-    // Event fields:
-    // - uint32 event_code # The event_code for the event that occurred.
-    //
-    // MetricDefinition fields:
-    // - event_codes # Enumerated list of all possible event types
-    // - metric_dimensions # Extra user-defined dimensions for this metric. Each
-    //                       dimension consists of an enumerated set of event
-    //                       codes. (For metrics of type EVENT_OCCURRED there
-    //                       must be exactly one).
-    // - max_num_event_codes # Upper bound on future growth of event_codes
-    //
-    // Compatible report types:
-    // - SIMPLE_OCCURRENCE_COUNT
-    // - UNIQUE_N_DAY_ACTIVES
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    EVENT_OCCURRED = 1;
-
-    // Records that an event occurred a number of times.
-    //
-    // Event fields:
-    // - repeated uint32 event_code # The event codes for the event that
-    //                                occurred. There must be one event code
-    //                                given for each dimension specified in the
-    //                                metric definition.
-    // - string component # The associated system component
-    // - int64 period_duration_micros # Time over which the count was taken
-    // - uint32 count # The number of times the event occurred.
-    //
-    // MetricDefinition fields:
-    // - event_codes  # Enumerated list of all possible event types
-    // - metric_dimensions # Extra user-defined dimensions for this metric. Each
-    //                       dimension consists of an enumerated set of event
-    //                       codes.
-    //
-    // Compatible report types:
-    // - EVENT_COMPONENT_OCCURRENCE_COUNT
-    // - INT_RANGE_HISTOGRAM
-    // - NUMERIC_AGGREGATION
-    // - PER_DEVICE_NUMERIC_STATS
-    // - PER_DEVICE_HISTOGRAM
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    EVENT_COUNT = 2;
-
-    // Records a histogram over a set of integer buckets. The semantics of the
-    // Metric must be specified in comments near the Metric definition. The
-    // numerical values of the buckets is specified below in the |int_buckets|
-    // field.
-    //
-    // This Metric type is intended to be used in situations where the client
-    // wishes to aggregate a large number of integer-valued measurements
-    // *in-process*, prior to submitting the data to Cobalt.
-    //
-    // Event fields:
-    // - repeated uint32 event_code # The event codes for the event that
-    //                                occurred. There must be one event code
-    //                                given for each dimension specified in the
-    //                                metric definition.
-    // - string component # The associated system component
-    // - vector<HistogramBucket> histogram # The histogram being logged.
-    //
-    // MetricDefinition fields:
-    // - int_buckets # The definition of the buckets
-    // - event_codes  # Enumerated list of all possible event types
-    // - metric_dimensions # Extra user-defined dimensions for this metric. Each
-    //                       dimension consists of an enumerated set of event
-    //                       codes.
-    //
-    // Compatible report types:
-    // - INT_RANGE_HISTOGRAM
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    INT_HISTOGRAM = 6;
 
     // Records that an event has occurred one or many times.
     //
@@ -211,7 +135,6 @@ message MetricDefinition {
     //    values must not exceed 1024.
     // 4. Adding, removing, or changing max_event_code is allowed so long as the
     //    above rules are not violated.
-    // 5. For metrics of the type EVENT_OCCURRED, there may be only 1 dimension.
     uint32 max_event_code = 3;
 
     reserved 4;
@@ -266,8 +189,7 @@ message MetricDefinition {
   string string_candidate_file = 22;
 
   // The set of buckets for the histograms for this metric. This field is used
-  // only with metrics of type INT_HISTOGRAM (in Cobalt 1.0) and
-  // INTEGER_HISTOGRAM (in Cobalt 1.1.)
+  // only with metrics of type INTEGER_HISTOGRAM.
   IntegerBuckets int_buckets = 8;
 
   /////////// The rest of the fields are used with all Metric types ///////////

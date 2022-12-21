@@ -9,39 +9,6 @@
 
 metric_definitions:
 
-- id: 1
-  metric_name: "ErrorOccurred"
-  metric_type: EVENT_OCCURRED
-  metric_dimensions:
-    - dimension: FirstDimension
-      max_event_code: 100
-  reports:
-    - report_name: "ErrorCountsByCode"
-      id: 1
-      report_type: SIMPLE_OCCURRENCE_COUNT
-      local_privacy_noise_level: SMALL
-  meta_data: &meta_data
-    max_release_stage: GA
-
-- id: 2
-  metric_name: "ReadCacheHits"
-  metric_type: EVENT_COUNT
-  # One defined dimension with max_event_code set and no event_codes defined.
-  metric_dimensions:
-    - dimension: FirstDimension
-      max_event_code: 111
-  reports:
-    - report_name: "ReadCacheHitCounts"
-      id: 2
-      report_type: EVENT_COMPONENT_OCCURRENCE_COUNT
-    - report_name: "ReadCacheHitHistograms"
-      id: 3
-      report_type: INT_RANGE_HISTOGRAM
-    - report_name: "ReadCacheHitStats"
-      id: 4
-      report_type: NUMERIC_AGGREGATION
-  meta_data: *meta_data
-
 - id: 5
   metric_name: "LedgerMemoryUsage"
   metric_type: INTEGER
@@ -60,122 +27,15 @@ metric_definitions:
   reports:
     - report_name: "LedgerMemoryUsage_Aggregated"
       id: 12
-      report_type: NUMERIC_AGGREGATION
+      report_type: HOURLY_VALUE_NUMERIC_STATS
     - report_name: "LedgerMemoryUsage_Histogram"
       id: 13
-      report_type: INT_RANGE_HISTOGRAM
+      report_type: FLEETWIDE_HISTOGRAMS
     - report_name: "LedgerMemoryUsage_PerDeviceMax"
       id: 14
-      report_type: PER_DEVICE_NUMERIC_STATS
-      aggregation_type: MAX
-      window_size:
-        - 1
-        - 7
-  meta_data: *meta_data
-
-- id: 6
-  metric_name: "FileSystemWriteTimes"
-  metric_type: INT_HISTOGRAM
-  metric_dimensions:
-    - event_codes:
-        47: CODE
-  int_buckets:
-    linear:
-      floor: 0
-      num_buckets: 10
-      step_size: 1
-  reports:
-    - report_name: "FileSystemWriteTimes_Histogram"
-      id: 15
-      report_type: INT_RANGE_HISTOGRAM
-  meta_data: *meta_data
-
-- id: 9
-  metric_name: "DeviceBoots"
-  metric_type: EVENT_OCCURRED
-  metric_dimensions:
-    - max_event_code: 1
-  reports:
-    - report_name: "DeviceBoots_UniqueDevices"
-      id: 19
-      report_type: UNIQUE_N_DAY_ACTIVES
-      local_privacy_noise_level: SMALL
-      window_size:
-        - 1
-  meta_data: *meta_data
-
-- id: 10
-  metric_name: "FeaturesActive"
-  metric_type: EVENT_OCCURRED
-  metric_dimensions:
-    - max_event_code: 4
-  reports:
-    - report_name: "FeaturesActive_UniqueDevices"
-      id: 20
-      report_type: UNIQUE_N_DAY_ACTIVES
-      local_privacy_noise_level: LARGE
-      window_size:
-        - 1
-        - 7
-        - 30
-  meta_data: *meta_data
-
-- id: 11
-  metric_name: "EventsOccurred"
-  metric_type: EVENT_OCCURRED
-  metric_dimensions:
-    - max_event_code: 4
-  reports:
-    - report_name: "EventsOccurred_GlobalCount"
-      id: 21
-      report_type: SIMPLE_OCCURRENCE_COUNT
-      local_privacy_noise_level: SMALL
-    - report_name: "EventsOccurred_UniqueDevices"
-      id: 22
-      report_type: UNIQUE_N_DAY_ACTIVES
-      local_privacy_noise_level: MEDIUM
-      window_size:
-        - 1
-        - 7
-  meta_data: *meta_data
-
-- id: 12
-  metric_name: "SettingsChanged"
-  metric_type: EVENT_COUNT
-  metric_dimensions:
-    - event_codes:
-        0: SettingA
-        1: SettingB
-        2: SettingC
-  reports:
-    - report_name: "SettingsChanged_PerDeviceCount"
-      id: 23
-      report_type: PER_DEVICE_NUMERIC_STATS
-      aggregation_type: SUM
-      window_size:
-        - 7
-        - 30
-  meta_data: *meta_data
-
-- id: 13
-  metric_name: "ConnectionFailures"
-  metric_type: EVENT_COUNT
-  metric_dimensions:
-    - event_codes:
-        0: ErrorCode0
-        1: ErrorCode1
-        2: ErrorCode2
-  reports:
-    - report_name: "ConnectionFailures_GlobalCount"
-      id: 24
-      report_type: EVENT_COMPONENT_OCCURRENCE_COUNT
-    - report_name: "ConnectionFailures_PerDeviceCount"
-      id: 25
-      report_type: PER_DEVICE_NUMERIC_STATS
-      aggregation_type: SUM
-      window_size:
-        - 1
-  meta_data: *meta_data
+      report_type: UNIQUE_DEVICE_NUMERIC_STATS
+  meta_data: &meta_data
+    max_release_stage: GA
 
 - id: 15
   metric_name: "NewReadCacheHits"

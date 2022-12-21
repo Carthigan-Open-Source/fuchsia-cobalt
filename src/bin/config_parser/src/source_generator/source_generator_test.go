@@ -60,15 +60,15 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 10
-    report_type: SIMPLE_OCCURRENCE_COUNT
+    report_type: FLEETWIDE_OCCURRENCE_COUNTS
     experiment_id: [48954961, 48954962]
   - report_name: the_other_report
     id: 20
-    report_type: NUMERIC_AGGREGATION
+    report_type: HOURLY_VALUE_NUMERIC_STATS
 - metric_name: the_other_metric_name
   id: 200
   time_zone_policy: LOCAL
-  metric_type: EVENT_OCCURRED
+  metric_type: OCCURRENCE
   metric_dimensions:
     - event_codes:
         0: AnEvent
@@ -78,11 +78,11 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 10
-    report_type: SIMPLE_OCCURRENCE_COUNT
+    report_type: FLEETWIDE_OCCURRENCE_COUNTS
 - id: 300
   metric_name: "event groups"
   time_zone_policy: LOCAL
-  metric_type: EVENT_OCCURRED
+  metric_type: OCCURRENCE
   metric_dimensions:
     - dimension: "The First Group"
       event_codes:
@@ -105,7 +105,7 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 30
-    report_type: SIMPLE_OCCURRENCE_COUNT
+    report_type: FLEETWIDE_OCCURRENCE_COUNTS
     privacy_level: LOW_PRIVACY
 - id: 400
   metric_name: "linear buckets"

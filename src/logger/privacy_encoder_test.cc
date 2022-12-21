@@ -991,7 +991,7 @@ TEST_F(PrivacyEncoderTest, MaxIndexForReportUniqueDeviceStringCounts) {
 TEST_F(PrivacyEncoderTest, MaxIndexForReportUnimplemented) {
   MetricDefinition metric_def;
   ReportDefinition report_def;
-  report_def.set_report_type(ReportDefinition::SIMPLE_OCCURRENCE_COUNT);
+  report_def.set_report_type(ReportDefinition::REPORT_TYPE_UNSET);
 
   auto status_or = PrivacyEncoder::MaxIndexForReport(metric_def, report_def);
   ASSERT_FALSE(status_or.ok());

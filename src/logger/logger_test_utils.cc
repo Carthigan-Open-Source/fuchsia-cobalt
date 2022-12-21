@@ -13,15 +13,8 @@
 
 #include "src/logger/project_context_factory.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/aggregation_window.pb.h"
 
 namespace cobalt::logger::testing {
-
-namespace {
-
-constexpr uint32_t kComponentNameHashSize = 32;
-
-}  // namespace
 
 std::unique_ptr<ProjectContextFactory> GetTestProjectContextFactory(
     const std::string& registry_base64) {
@@ -130,28 +123,6 @@ bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_
   }
   for (auto i = 0u; i < expected_num_observations; i++) {
     switch (observations[i].observation_type_case()) {
-      case Observation::ObservationTypeCase::kNumericEvent: {
-        const auto& numeric_event = observations[i].numeric_event();
-        EXPECT_EQ(expected_event_code, numeric_event.event_code());
-        if (expected_event_code != numeric_event.event_code()) {
-          return false;
-        }
-        if (expected_component_name.empty()) {
-          EXPECT_TRUE(numeric_event.component_name_hash().empty());
-          if (!numeric_event.component_name_hash().empty()) {
-            return false;
-          }
-        } else {
-          EXPECT_EQ(numeric_event.component_name_hash().size(), kComponentNameHashSize);
-          if (numeric_event.component_name_hash().size() != kComponentNameHashSize) {
-            return false;
-          }
-        }
-        EXPECT_EQ(expected_int_value, numeric_event.value());
-        if (expected_int_value != numeric_event.value()) {
-          return false;
-        }
-      } break;
       case Observation::ObservationTypeCase::kInteger: {
         const auto& integer = observations[i].integer();
         EXPECT_EQ(integer.values_size(), 1);

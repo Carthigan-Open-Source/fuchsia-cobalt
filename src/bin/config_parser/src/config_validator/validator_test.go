@@ -82,12 +82,12 @@ func TestValidateProjectConfigDatasVersion(t *testing.T) {
 					{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
+						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 					},
 					{
 						ReportName: "the_other_report",
 						Id:         20,
-						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
+						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 					},
 				},
 			},
@@ -125,12 +125,12 @@ func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
 					{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
+						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 					},
 					{
 						ReportName: "the_other_report",
 						Id:         20,
-						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
+						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 					},
 				},
 			},
@@ -179,12 +179,12 @@ func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
 					{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
+						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 					},
 					{
 						ReportName: "the_other_report",
 						Id:         20,
-						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
+						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 					},
 				},
 			},
@@ -200,7 +200,7 @@ func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
 					{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
+						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 					},
 				},
 			},

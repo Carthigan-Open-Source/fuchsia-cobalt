@@ -33,11 +33,6 @@ std::unique_ptr<EventLogger> EventLogger::Create(
     const system_data::SystemDataInterface& system_data,
     util::CivilTimeConverterInterface& civil_time_converter) {
   switch (metric_type) {
-    case MetricDefinition::EVENT_OCCURRED:
-    case MetricDefinition::EVENT_COUNT:
-    case MetricDefinition::INT_HISTOGRAM:
-      LOG(ERROR) << "Cobalt 1.0 is deprecated (metric type of " << metric_type << ")";
-      return nullptr;
     case MetricDefinition::OCCURRENCE: {
       return std::make_unique<internal::OccurrenceEventLogger>(
           local_aggregation, observation_writer, system_data, civil_time_converter);
@@ -70,31 +65,7 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
 
   std::stringstream ss;
   ss << "Day index: " << event->day_index() << std::endl;
-  if (event->has_event_occurred_event()) {
-    const auto& e = event->event_occurred_event();
-    ss << "EventOccurredEvent: " << e.event_code() << std::endl;
-  } else if (event->has_event_count_event()) {
-    const auto& e = event->event_count_event();
-    ss << "EventCountEvent:" << std::endl;
-    ss << "EventCodes:";
-    for (const auto& code : e.event_code()) {
-      ss << " " << code;
-    }
-    ss << ", Component: " << e.component()
-       << ", PeriodDurationMicros: " << e.period_duration_micros() << ", Count: " << e.count()
-       << std::endl;
-  } else if (event->has_int_histogram_event()) {
-    const auto& e = event->int_histogram_event();
-    ss << "IntHistogramEvent:" << std::endl;
-    ss << "EventCodes:";
-    for (const auto& code : e.event_code()) {
-      ss << " " << code;
-    }
-    ss << ", Component: " << e.component() << std::endl;
-    for (const auto& bucket : e.buckets()) {
-      ss << "| " << bucket.index() << " = " << bucket.count() << std::endl;
-    }
-  } else if (event->has_occurrence_event()) {
+  if (event->has_occurrence_event()) {
     const OccurrenceEvent& e = event->occurrence_event();
     ss << "OccurrenceEvent:" << std::endl;
     ss << "EventCodes:";

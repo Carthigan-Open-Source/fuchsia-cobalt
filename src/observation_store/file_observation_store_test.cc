@@ -408,7 +408,7 @@ TEST_F(FileObservationStoreTest, StressTest) {
 TEST_F(FileObservationStoreTest, CanWriteUnencrypted) {
   auto observation = std::make_unique<Observation>();
   observation->set_random_id("test123");
-  observation->mutable_basic_rappor()->set_data("test");
+  observation->mutable_private_index()->set_index(1);
 
   auto metadata = std::make_unique<ObservationMetadata>();
   metadata->set_customer_id(kCustomerId);
@@ -423,7 +423,7 @@ TEST_F(FileObservationStoreTest, CanWriteUnencrypted) {
 TEST_F(FileObservationStoreTest, CanReadUnencrypted) {
   auto observation = std::make_unique<Observation>();
   observation->set_random_id("test123");
-  observation->mutable_basic_rappor()->set_data("test");
+  observation->mutable_private_index()->set_index(1);
 
   auto encrypted_obs = std::make_unique<EncryptedMessage>();
   encrypt_->Encrypt(*observation, encrypted_obs.get());
@@ -455,7 +455,7 @@ TEST_F(FileObservationStoreTest, CanReadUnencrypted) {
 TEST_F(FileObservationStoreTest, CanReadWriteUnencrypted) {
   auto observation = std::make_unique<Observation>();
   observation->set_random_id("test123");
-  observation->mutable_basic_rappor()->set_data("test");
+  observation->mutable_private_index()->set_index(1);
 
   auto encrypted_obs = std::make_unique<EncryptedMessage>();
   encrypt_->Encrypt(*observation, encrypted_obs.get());

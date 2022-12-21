@@ -348,7 +348,7 @@ TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
   auto observation = std::make_unique<StoredObservation>();
   Observation* unencrypted = observation->mutable_unencrypted();
   unencrypted->set_random_id("test123");
-  unencrypted->mutable_basic_rappor()->set_data("test");
+  unencrypted->mutable_private_index()->set_index(1);
   observation->set_contribution_id("12345678");
 
   auto metadata = std::make_unique<ObservationMetadata>();
@@ -364,7 +364,7 @@ TEST_F(EnvelopeMakerTest, CanWriteUnencrypted) {
 TEST_F(EnvelopeMakerTest, CanReadUnencrypted) {
   auto observation = std::make_unique<Observation>();
   observation->set_random_id("test123");
-  observation->mutable_basic_rappor()->set_data("test");
+  observation->mutable_private_index()->set_index(1);
 
   auto encrypted_obs = std::make_unique<EncryptedMessage>();
   encrypt_->Encrypt(*observation, encrypted_obs.get());
@@ -392,7 +392,7 @@ TEST_F(EnvelopeMakerTest, CanReadWriteUnencrypted) {
   Observation* unencrypted = observation->mutable_unencrypted();
   observation->set_contribution_id("123456789");
   unencrypted->set_random_id("test123");
-  unencrypted->mutable_basic_rappor()->set_data("test");
+  unencrypted->mutable_private_index()->set_index(1);
 
   auto encrypted_obs = std::make_unique<EncryptedMessage>();
   encrypt_->Encrypt(*unencrypted, encrypted_obs.get());

@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// Basic test for parseProjectConfigData with a 1.0 project.
+// Basic test for parseProjectConfigData.
 func TestParseProjectConfigData(t *testing.T) {
 	y := `
 metric_definitions:
@@ -23,17 +23,17 @@ metric_definitions:
   reports:
   - report_name: the_report
     id: 10
-    report_type: SIMPLE_OCCURRENCE_COUNT
+    report_type: FLEETWIDE_OCCURRENCE_COUNTS
   - report_name: the_other_report
     id: 20
-    report_type: NUMERIC_AGGREGATION
+    report_type: HOURLY_VALUE_NUMERIC_STATS
 - metric_name: the_other_metric_name
   id: 2
   time_zone_policy: LOCAL
   reports:
   - report_name: the_report
     id: 10
-    report_type: NUMERIC_AGGREGATION
+    report_type: HOURLY_VALUE_NUMERIC_STATS
 `
 	c := ProjectConfigData{
 		CustomerId:    1,
@@ -61,12 +61,12 @@ metric_definitions:
 					{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
+						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 					},
 					{
 						ReportName: "the_other_report",
 						Id:         20,
-						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
+						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 					},
 				},
 			},
@@ -82,7 +82,7 @@ metric_definitions:
 					{
 						ReportName: "the_report",
 						Id:         10,
-						ReportType: config.ReportDefinition_NUMERIC_AGGREGATION,
+						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 					},
 				},
 			},

@@ -98,7 +98,6 @@ func TestMakeJSONReport(t *testing.T) {
 	name := "test_name"
 	id := uint32(123456789)
 	candidateFile := "test_file_name"
-	candidateList := []string{"candidate1", "candidate2"}
 	systemProfile := []config.SystemProfileField{config.SystemProfileField_OS, config.SystemProfileField_ARCH}
 	aggregationPercentile := uint32(80)
 	eventVectorBufferMax := uint64(10)
@@ -108,16 +107,12 @@ func TestMakeJSONReport(t *testing.T) {
 	r := config.ReportDefinition{
 		ReportName:                           name,
 		Id:                                   id,
-		ReportType:                           config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT,
-		LocalPrivacyNoiseLevel:               config.ReportDefinition_NOISE_LEVEL_UNSET,
+		ReportType:                           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel:                         config.ReportDefinition_LOW_PRIVACY,
 		CandidateFile:                        candidateFile,
-		CandidateList:                        candidateList,
 		EventVectorBufferMax:                 eventVectorBufferMax,
 		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   systemProfile,
-		AggregationType:                      config.ReportDefinition_SUM,
-		WindowSize:                           []config.WindowSize{config.WindowSize_WINDOW_7_DAYS},
 		LocalAggregationPeriod:               config.WindowSize_WINDOW_7_DAYS,
 		LocalAggregationProcedure:            config.ReportDefinition_SUM_PROCEDURE,
 		LocalAggregationProcedurePercentileN: aggregationPercentile,
@@ -126,24 +121,20 @@ func TestMakeJSONReport(t *testing.T) {
 	m := config.MetricDefinition{
 		MetricName: name,
 		Id:         id,
-		MetricType: config.MetricDefinition_EVENT_OCCURRED,
+		MetricType: config.MetricDefinition_OCCURRENCE,
 	}
 
 	want := jsonReport{
 		Name:                                 name,
 		Id:                                   id,
-		ReportType:                           "SIMPLE_OCCURRENCE_COUNT",
-		ReportTypeId:                         int32(config.ReportDefinition_SIMPLE_OCCURRENCE_COUNT),
-		LocalPrivacyNoiseLevel:               "NOISE_LEVEL_UNSET",
+		ReportType:                           "FLEETWIDE_OCCURRENCE_COUNTS",
+		ReportTypeId:                         int32(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS),
 		PrivacyLevel:                         "LOW_PRIVACY",
 		ErrorEstimates:                       nil,
 		CandidateFile:                        candidateFile,
-		CandidateList:                        candidateList,
 		EventVectorBufferMax:                 eventVectorBufferMax,
 		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   []string{"OS", "ARCH"},
-		AggregationType:                      "SUM",
-		WindowSize:                           []string{"WINDOW_7_DAYS"},
 		LocalAggregationPeriod:               7,
 		LocalAggregationProcedure:            "SUM_PROCEDURE",
 		LocalAggregationProcedurePercentileN: aggregationPercentile,
@@ -179,7 +170,7 @@ func TestMakeJSONMetric(t *testing.T) {
 	m := config.MetricDefinition{
 		MetricName:       name,
 		Id:               id,
-		MetricType:       config.MetricDefinition_EVENT_OCCURRED,
+		MetricType:       config.MetricDefinition_OCCURRENCE,
 		MetaData:         &meta,
 		MetricDimensions: dimension,
 		MetricSemantics: []config.MetricSemantics{
@@ -196,7 +187,7 @@ func TestMakeJSONMetric(t *testing.T) {
 	want := jsonMetric{
 		Name:                name,
 		Id:                  id,
-		MetricType:          "EVENT_OCCURRED",
+		MetricType:          "OCCURRENCE",
 		Owners:              owners,
 		ExpirationDate:      expirationDate,
 		Dimensions:          []string{"test_dimension"},

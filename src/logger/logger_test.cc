@@ -34,9 +34,7 @@ namespace cobalt::logger {
 
 using local_aggregation::TestLocalAggregation;
 using testing::CheckNumericEventObservations;
-using testing::ExpectedPerDeviceNumericObservations;
 using testing::ExpectedReportParticipationObservations;
-using testing::ExpectedUniqueActivesObservations;
 using testing::FakeObservationStore;
 using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;

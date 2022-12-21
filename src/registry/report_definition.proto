@@ -5,8 +5,6 @@ syntax = "proto3";
 
 package cobalt;
 
-import "src/registry/aggregation_window.proto";
-import "src/registry/annotations.proto";
 import "src/registry/window_size.proto";
 
 option go_package = "src/registry;config";
@@ -37,8 +35,10 @@ option go_package = "src/registry;config";
 // MetricDefinition called the owning MetricDefinition.
 // Next ID: 32
 message ReportDefinition {
-  reserved 5, 6, 7, 12;
-  reserved "expected_population_size", "expected_string_set_size", "output_location", "threshold";
+  reserved 4, 5, 6, 7, 8, 11, 14, 15, 16, 12, 101, 102;
+  reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
+      "expected_population_size", "expected_string_set_size", "export_location_override",
+      "local_privacy_noise_level", "output_location", "percentiles", "threshold", "window_size";
 
   // Unique name for this Report within its owning MetricDefinition.
   // The name must obey the syntax of a C variable name and must have length
@@ -56,180 +56,13 @@ message ReportDefinition {
   // A Report has one of the following types.
   // Next standard report type ID: 22
   enum ReportType {
-    reserved 5, 6, 7, 19, 9999;
-    reserved "CUSTOM_RAW_DUMP", "HIGH_FREQUENCY_STRING_COUNTS", "NUMERIC_PERF_RAW_DUMP",
-        "STRING_COUNTS_WITH_THRESHOLD", "STRING_HISTOGRAMS";
+    reserved 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19, 9999;
+    reserved "CUSTOM_RAW_DUMP", "EVENT_COMPONENT_OCCURRENCE_COUNT", "HIGH_FREQUENCY_STRING_COUNTS",
+        "INT_RANGE_HISTOGRAM", "NUMERIC_AGGREGATION", "NUMERIC_PERF_RAW_DUMP",
+        "PER_DEVICE_HISTOGRAM", "PER_DEVICE_NUMERIC_STATS", "SIMPLE_OCCURRENCE_COUNT",
+        "STRING_COUNTS_WITH_THRESHOLD", "STRING_HISTOGRAMS", "UNIQUE_N_DAY_ACTIVES";
 
     REPORT_TYPE_UNSET = 0;
-
-    // Gives the total, daily, fleet-wide count of the number of occurrences of
-    // each of a set of event types. Supports the use of local differential
-    // privacy.
-    //
-    // Supported Input Types:
-    //   - Metric type: EVENT_OCCURRED
-    //     Encoding: Basic RAPPOR
-    //     Observation type: BasicRapporObservation
-    //
-    // ReportDefinition fields particular to this type:
-    //   - local_privacy_noise_level # Gives Basic RAPPOR parameters
-    //
-    // Report row type: SimpleOccurrenceCountReportRow. (See report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    SIMPLE_OCCURRENCE_COUNT = 1;
-
-    // Gives the total, daily, fleet-wide count of the number of occurrences of
-    // each of a set of event types, for each of a set of components.
-    //
-    // Supported Input Types:
-    //   - Metric type: EVENT_COUNT
-    //     Encoding: component name is hashed
-    //     Observation type: IntegerEventObservation
-    //     Observation value field: count
-    //
-    // ReportDefinition fields particular to this type:
-    //   - candidate_list # All known component names
-    //   - candidate_file # File with all known component names
-    //
-    // Report row type: EventComponentOccurrenceCountReportRow.
-    // (See report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    EVENT_COMPONENT_OCCURRENCE_COUNT = 2;
-
-    // Gives daily, fleet-wide aggregate statistics of a numerical metric of one
-    // or more event types, associated with one or more components
-    //
-    // Supported Input Types:
-    //   - Metric types: EVENT_COUNT
-    //     Encoding: component name is hashed
-    //     Observation type: IntegerEventObservation
-    //     Observation value field: Respectively, duration_microseconds
-    //                              occurrences, round(fps * 100), bytes
-    //
-    // ReportDefinition fields particular to this type:
-    //   - candidate_list # All known component names
-    //   - candidate_file # File with all known component names
-    //   - percentiles # A list of percentiles between 0-100 to include in the
-    //         report
-    //
-    // Report row type: NumericAggregationReportRow.
-    // (See report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    NUMERIC_AGGREGATION = 3;
-
-    // Gives daily, fleet-wide histograms of an integer-valued metric of one or
-    // more event types, associated with one or more components
-    //
-    // Supported Input Types:
-    //   - Metric types: EVENT_COUNT
-    //     Encoding, Observation type, Observation value field: Same as
-    //         NUMERIC_AGGREGATION above.
-    //   - Metric type: INT_HISTOGRAM
-    //     Encoding: Component name is hashed, values are bucketed
-    //     Observation type: HistogramObservation
-    //
-    // ReportDefinition fields particular to this type:
-    //   - candidate_list # All known component names
-    //   - candidate_file # File with all known component names
-    //   - int_buckets # Definition of integer-range buckets for histogram
-    //                 # Not used for Metric type INT_HISTOGRAM because the
-    //                 # Metric already contains this field.
-    //
-    // Report row type: IntRangeHistogramReportRow
-    // (See report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    INT_RANGE_HISTOGRAM = 4;
-
-    ////////////////////// Locally aggregated ReportTypes //////////////////////
-    //
-    // Report types for which logged Events are aggregated on each device over a
-    // specified number of days. Each day, each device sends an Observation of
-    // the aggregate of the Events over the rolling window ending on that day.
-    //
-    ////////////////////////////////////////////////////////////////////////////
-
-    // For each of a set of events, gives an estimate of the number of unique
-    // devices on which that event occurred at least once during a rolling
-    // window. Supports the use of local differential privacy with Basic RAPPOR.
-    //
-    // Each device sends an observation each day for each window size registered
-    // in a ReportDefinition of this type, whether or not any of the associated
-    // events occurred in the window ending on that day.
-    //
-    // Supported Input Types:
-    //   - Metric type: EVENT_OCCURRED
-    //   - Encoding: Basic RAPPOR. In the decoding step one should not assume
-    //               that the true bit vector has exactly 1 bit set, but rather
-    //               can have any number of bits set. This encoding/decoding
-    //               scheme is the same as the Instantanous Randomized Response
-    //               in the RAPPOR paper (https://arxiv.org/pdf/1407.6981.pdf).
-    //   - Observation type: UniqueActivesObservation
-    //
-    // ReportDefinition fields particular to this type:
-    //   - local_privacy_noise_level # Gives Basic RAPPOR parameters.
-    //   - window_size # A list of window sizes in days.
-    //
-    // Report row type: UniqueActivesReportRow.
-    // (see report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    UNIQUE_N_DAY_ACTIVES = 8;
-
-    // For each of a set of events, for each of a set of component labels, for
-    // a rolling window of a particular number of days, gives summary statistics
-    // of the number of occurrences on individual devices of that event, with
-    // that component, during the window.
-    //
-    // Supported Input Types:
-    //    - Metric type: EVENT_COUNT
-    //    - Encoding: component name is hashed
-    //    - Observation type: PerDeviceNumericObservation
-    //
-    // ReportDefinition fields particular to this type:
-    //    - candidate_list # All known component names.
-    //    - candidate_file # File with all known component names.
-    //    - window_size # A list of window sizes in days
-    //    - aggregation_type # How numeric values should be aggregated on-device
-    //
-    // Report row type: PerDeviceNumericStatsReportRow.
-    // (See report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    PER_DEVICE_NUMERIC_STATS = 9;
-
-    // For each of a set of events, for each of a set of component labels, for
-    // a rolling window of a particular number of days, gives summary statistics
-    // of the number of occurrences on individual devices of that event, with
-    // that component, during the window.
-    //
-    // Supported Input Types:
-    //    - Metric type: EVENT_COUNT
-    //    - Encoding: component name is hashed
-    //    - Observation type: PerDeviceHistogramObservation
-    //
-    // ReportDefinition fields particular to this type:
-    //    - candidate_list # All known component names.
-    //    - candidate_file # File with all known component names.
-    //    - aggregation_window # A list of desired aggregation windows in days
-    //                           or hours.
-    //    - aggregation_type # How numeric values should be aggregated on-device
-    //    - int_buckets # Definition of integer-range buckets for histogram
-    //
-    // Report row type: PerDeviceHistogramReportRow.
-    // (See report_row.proto)
-    //
-    // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-    PER_DEVICE_HISTOGRAM = 10;
-
-    ///////////////////////////////////////////////////////////////////////////
-    //
-    // Cobalt 1.1 report types are below this line.
-    //
-    ////////////////////////////////////////////////////////////////////////////
 
     // For each system_profile SP and each event_vector EV, produces the total
     // count of all occurrences on all devices in the fleet with system profile
@@ -536,8 +369,6 @@ message ReportDefinition {
     // "widget-consumer" at least once in the seven-day period ending
     // yesterday.
     //
-    // TODO(fxbug.dev/91035): support in progress.
-    //
     // Input metric types: STRING
     //
     // Local aggregation period: DAYS_1, DAYS_7 or DAYS_30.
@@ -556,34 +387,7 @@ message ReportDefinition {
   }
   ReportType report_type = 3;
 
-  ////////////////  Fields specific to some report types /////////////////
-
-  // A level of random noise to use when encoding observations for local
-  // differential privacy.
-  enum LocalPrivacyNoiseLevel {
-    // local_privacy_noise_level must be explicitly set when using
-    // Basic RAPPOR.
-    NOISE_LEVEL_UNSET = 0;
-
-    // p = 0.0, q = 1.0
-    NONE = 1;
-
-    // p = 0.01, q = 0.99
-    SMALL = 2;
-
-    // p = 0.1, q = 0.9
-    MEDIUM = 3;
-
-    // p = 0.25, q = 0.75
-    LARGE = 4;
-  }
-
-  // This field is used with all report types that use local differential
-  // privacy in Cobalt 1.0:
-  //
-  // SIMPLE_OCCURRENCE_COUNT
-  // UNIQUE_N_DAY_ACTIVES.
-  LocalPrivacyNoiseLevel local_privacy_noise_level = 4;
+  ////////////////  Fields for reports with privacy enabled  /////////////////
 
   // The level of differential privacy applied to the report. Each level
   // corresponds to an epsilon value in the shuffled model. The mapping
@@ -694,104 +498,27 @@ message ReportDefinition {
   // * STRING_COUNTS
   uint64 max_count = 25;
 
-  // Explicit list of known string values. Either this or |candidate_file|
-  // should be used, not both. Used for the hashed |component_name|
-  // field for several Report types.
-  //
-  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-  repeated string candidate_list = 8 [(cobalt_options).hide_on_client = true];
+  ////////////////  Fields specific to some report types /////////////////
 
   // Simple name or full path to file containing known string values.
   //
-  // In Cobalt 1.0 this field is used for |component_names|. Either this or
-  // |candidate_list| should be used, not both.
-  //
-  // In Cobalt 1.1 this field is used only for reports of type STRING.
+  // This field is used only for reports of type STRING.
   string candidate_file = 9;
 
   // A specification of integer-range buckets for a histogram.
   //
-  // In Cobalt 1.0:
-  // This field is used only with the INT_RANGE_HISTOGRAM Report type, but
-  // not used when the Metric type is INT_HISTOGRAM because in that case the
-  // MetricDefinition already contains an instance of IntegerBuckets.
-  //
-  // In Cobalt 1.1:
   // This field is for reports of type UNIQUE_DEVICE_HISTOGRAMS,
-  // HOURLY_VALUE_HISTOGRAMS, and FLEETWIDE_HISTOGRAMS--but for
+  // HOURLY_VALUE_HISTOGRAMS, and FLEETWIDE_HISTOGRAMS -- but for
   // FLEETWIDE_HISTOGRAMS only with metrics of type INTEGER, not with metrics of
   // type INTEGER_HISTOGRAM, because in that case the MetricDefinition already
   // contains an instance of IntegerBuckets.
   IntegerBuckets int_buckets = 10;
-
-  // This field is required for the UNIQUE_N_DAY_ACTIVES and
-  // PER_DEVICE_NUMERIC_STATS Report types. It is not used with any other
-  // report types.
-  //
-  // Used to specify the length in days of the rolling window for that
-  // report type. Cobalt will send a separate Observation for each
-  // WindowSize specified.
-  //
-  // TODO(fxbug.dev/87151): make this a reserved name and ID once support for
-  // |aggregation_window| is done and existing reports are updated.
-  //
-  // This field will be deleted in Cobalt 1.1 and replaced with
-  // |local_aggregation_period|.
-  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-  repeated WindowSize window_size = 11;
-
-  // A time window in units of days or hours over which to aggregate events
-  // on-device. Cobalt will send a separate Observation for each
-  // OnDeviceAggregationWindow specified.
-  //
-  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-  repeated OnDeviceAggregationWindow aggregation_window = 16;
 
   // This field can be used with all Report types. When set, the generated
   // report will exclude an Observation if there are not at least
   // |reporting_threshold| number of distinct devices reporting Observations
   // with the same ObservationMetadata.
   uint32 reporting_threshold = 13;
-
-  // How to aggregate numeric values on a device.
-  //
-  // This enum will be deleted in Cobalt 1.1 and replaced with
-  // the LocalAggregationProcedure enum.
-  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-  enum OnDeviceAggregationType {
-    // Sum the values.
-    SUM = 0;
-
-    // Take the minimum value.
-    MIN = 1;
-
-    // Take the maximum value.
-    MAX = 2;
-  }
-
-  // This field is required for the PER_DEVICE_NUMERIC_STATS report type.
-  // It is not used with any other report type.
-  //
-  // Used to specify how numeric values should be aggregated on-device.
-  // If SUM is chosen, each device will generate an Observation containing
-  // the sum of logged numeric values over a specified aggregation window.
-  // If MIN (resp., MAX) is chosen, an Observation for this report will
-  // contain the minimum (resp., maximum) numeric value logged during the
-  // aggregation window.
-  //
-  // This field will be deleted in Cobalt 1.1 and replaced with the
-  // field |local_aggregation_procedure|.
-  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-  OnDeviceAggregationType aggregation_type = 14;
-
-  // This field is optional for the NUMERIC_AGGREGATION report type.  It is not
-  // used with any other report type.
-  //
-  // Used to specify which additional percentiles to include in the report
-  // output.  Each value should be between 0 and 100.
-  //
-  // TODO(fxbug.dev/45463): Delete when all users move to Cobalt 1.1.
-  repeated uint32 percentiles = 15;
 
   // The on-device function computed on the metric during the aggregation
   // window.
@@ -801,8 +528,7 @@ message ReportDefinition {
     // Numerical statistic aggregation procedures to be used with reports
     // of type UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
     // UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS.
-    // TODO(fxbug.dev/87151): Rename these to remove the '_PROCEDURE' suffix once the
-    //               'OnDeviceAggregationType' enum is removed.
+    // TODO(fxbug.dev/87151): Rename these to remove the '_PROCEDURE' suffix.
     SUM_PROCEDURE = 1;
     MIN_PROCEDURE = 2;
     MAX_PROCEDURE = 3;
@@ -902,14 +628,6 @@ message ReportDefinition {
   // The specified experiment ids must be found in one of the project's experiments_namespaces.
   repeated int64 experiment_id = 104;
 
-  // Configuration of differentially private release for this report.
-  DifferentialPrivacyConfig dp_release_config = 101;
-
-  // Overrides the location to where Cobalt exports this Report.
-  // This field is implementation-specific. If omitted Cobalt will use its
-  // default settings to determine the location of the exported report.
-  string export_location_override = 102;
-
   // This field is required for reports of type UNIQUE_DEVICE_COUNTS,
   // UNIQUE_DEVICE_HISTOGRAMS, UNIQUE_DEVICE_STRING_COUNTS, and
   // HOURLY_VALUE_HISTOGRAMS. The value for these reports must be SELECT_LAST,
@@ -932,17 +650,17 @@ enum SystemProfileSelectionPolicy {
   // SELECT_DEFAULT must not be used.
   SELECT_DEFAULT = 0;
 
-  // Always report the last SystemProfile seen in the aggregation_window. For
+  // Always report the last SystemProfile seen in the aggregation window. For
   // Cobalt 1.1 this will be the last SystemProfile seen *at the time of an
   // event* in the aggregation window.
   SELECT_LAST = 1;
 
-  // Always report the first SystemProfile seen in the aggregation_window. For
+  // Always report the first SystemProfile seen in the aggregation window. For
   // Cobalt 1.1 this will be the first SystemProfile seen *at the time of an
   // event* in the aggregation window.
   SELECT_FIRST = 2;
 
-  // Report all system profiles in the aggregation_window. For most report
+  // Report all system profiles in the aggregation window. For most report
   // types, this is the most sensible value to use. For reports that depend on
   // some concept of uniqueness (such as UNIQUE_DEVICE_COUNTS,
   // UNIQUE_DEVICE_HISTOGRAMS, UNIQUE_DEVICE_STRING_COUNTS, and
@@ -953,11 +671,6 @@ enum SystemProfileSelectionPolicy {
   //
   // Only applicable to Cobalt 1.1 metrics.
   REPORT_ALL = 3;
-}
-
-message DifferentialPrivacyConfig {
-  float epsilon = 1;
-  float delta = 2;
 }
 
 // A specification of a field from SystemProfile. These are used in a

@@ -437,10 +437,10 @@ func TestValidateTimeZonePolicyOtherTimeZoneRequired(t *testing.T) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Tests concerning INT_HISTOGRAM, INTEGER and INTEGER_HISTOGRAM metrics.
+// Tests concerning INTEGER and INTEGER_HISTOGRAM metrics.
 ////////////////////////////////////////////////////////////////////////////////
 
-// Test that int_buckets can only be set if the metric type is INT_HISTOGRAM or INTEGER_HISTOGRAM.
+// Test that int_buckets can only be set if the metric type is INTEGER_HISTOGRAM.
 func TestValidateIntBucketsRequiredForIntegerHistogramsOnly(t *testing.T) {
 	for _, mt := range metricTypesExcept(config.MetricDefinition_INTEGER_HISTOGRAM) {
 		m := makeValidMetric(mt)

@@ -145,20 +145,20 @@ correct order.
 
 For example, in c++, rather than having a method like:
 ```c++
-void LogEvent(const std::vector<uint32_t> &event_codes);
+void LogOccurrence(const std::vector<uint32_t> &event_codes);
 ```
 that could call down to the logger like:
 ```c++
-logger.LogEventCount(MetricId, event_codes, ...);
+logger.LogOccurrence(MetricId, event_codes, ...);
 ```
 
 You could instead use the EventCodes struct like the following:
 ```c++
-void LogEvent(const AMetricEventCodes &event_codes);
+void LogOccurrence(const AMetricEventCodes &event_codes);
 ```
 that could call down to the logger like:
 ```c++
-logger.LogEventCount(MetricId, event_codes.ToArray(), ...);
+logger.LogOccurrence(MetricId, event_codes.ToArray(), ...);
 ```
 The advantage of this method is that there is no way the event_codes will be passed down in the
 wrong order, and it's all type checked.

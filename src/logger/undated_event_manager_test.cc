@@ -228,9 +228,9 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
       GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
 
   // Create some events and save them. These will be dropped
-  auto event_record =
-      EventRecord::MakeEventRecord(project_context, testing::all_report_types::kDeviceBootsMetricId)
-          .value();
+  auto event_record = EventRecord::MakeEventRecord(
+                          project_context, testing::all_report_types::kLedgerMemoryUsageMetricId)
+                          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(1);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -241,7 +241,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   event_record = EventRecord::MakeEventRecord(project_context,
-                                              testing::all_report_types::kFeaturesActiveMetricId)
+                                              testing::all_report_types::kLedgerMemoryUsageMetricId)
                      .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(98);
   ASSERT_NE(nullptr, event_record->metric());

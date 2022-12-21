@@ -83,8 +83,8 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 		validationErrors.addError("time_zone_policy", err)
 	}
 
-	if m.IntBuckets != nil && m.MetricType != config.MetricDefinition_INT_HISTOGRAM && m.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
-		validationErrors.addError("int_buckets", fmt.Errorf("int_buckets can only be set for metrics for metric type INT_HISTOGRAM and INTEGER_HISTOGRAM"))
+	if m.IntBuckets != nil && m.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
+		validationErrors.addError("int_buckets", fmt.Errorf("int_buckets can only be set for metrics for metric type INTEGER_HISTOGRAM"))
 	}
 
 	if m.MetricSemantics == nil || len(m.MetricSemantics) == 0 {
@@ -254,18 +254,12 @@ func validateMetricTimeZone(m config.MetricDefinition) error {
 
 func validateMetricDefinitionForType(m config.MetricDefinition) error {
 	switch m.MetricType {
-	case config.MetricDefinition_EVENT_OCCURRED:
-		return validateEventOccurred(m)
-	case config.MetricDefinition_INT_HISTOGRAM:
-		return validateIntHistogram(m)
-	case config.MetricDefinition_EVENT_COUNT:
-		return nil
 	case config.MetricDefinition_OCCURRENCE:
 		return nil
 	case config.MetricDefinition_INTEGER:
 		return nil
 	case config.MetricDefinition_INTEGER_HISTOGRAM:
-		return validateIntHistogram(m)
+		return validateIntegerHistogram(m)
 	case config.MetricDefinition_STRING:
 		return validateString(m)
 	}
@@ -273,27 +267,9 @@ func validateMetricDefinitionForType(m config.MetricDefinition) error {
 	return fmt.Errorf("Unknown MetricType: %v", m.MetricType)
 }
 
-func validateEventOccurred(m config.MetricDefinition) error {
-	if len(m.MetricDimensions) == 0 || m.MetricDimensions[0].MaxEventCode == 0 {
-		return fmt.Errorf("no max_event_code specified for metric of type EVENT_OCCURRED")
-	}
-
-	if len(m.MetricDimensions) > 1 {
-		return fmt.Errorf("too many metric dimensions specified for metric of type EVENT_OCCURRED")
-	}
-
-	for i, md := range m.MetricDimensions {
-		if md.MaxEventCode == 0 {
-			return fmt.Errorf("no max_event_code specified for metric_dimension %v", i)
-		}
-	}
-
-	return nil
-}
-
-func validateIntHistogram(m config.MetricDefinition) error {
+func validateIntegerHistogram(m config.MetricDefinition) error {
 	if m.IntBuckets == nil {
-		return fmt.Errorf("no int_buckets specified for metric of type INT_HISTOGRAM")
+		return fmt.Errorf("no int_buckets specified for metric of type INTEGER_HISTOGRAM")
 	}
 
 	// TODO(fxbug.dev/87114): Validate bucket definition.

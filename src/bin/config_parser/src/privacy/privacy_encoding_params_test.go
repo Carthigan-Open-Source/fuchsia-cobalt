@@ -336,8 +336,8 @@ func TestGetSparsityForReport(t *testing.T) {
 		ReportType:           config.ReportDefinition_FLEETWIDE_MEANS,
 		EventVectorBufferMax: eventVectorBufferMax,
 	}
-	fleetwideHistogramsForIntHistogramReport := config.ReportDefinition{
-		ReportName:           "FleetwideHistogramsForIntHistogram",
+	fleetwideHistogramsForIntegerHistogramReport := config.ReportDefinition{
+		ReportName:           "FleetwideHistogramsForIntegerHistogram",
 		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		EventVectorBufferMax: eventVectorBufferMax,
 	}
@@ -396,7 +396,7 @@ func TestGetSparsityForReport(t *testing.T) {
 		{args{&integerMetric, &uniqueDeviceNumericStatsReport}, true, eventVectorBufferMax},
 		{args{&integerMetric, &hourlyValueNumericStatsReport}, true, eventVectorBufferMax},
 
-		{args{&integerHistogramMetric, &fleetwideHistogramsForIntHistogramReport}, true,
+		{args{&integerHistogramMetric, &fleetwideHistogramsForIntegerHistogramReport}, true,
 			eventVectorBufferMax * uint64(numLinearBuckets)},
 
 		{args{&stringMetric, &stringCountsReportWithNoStringBufferMax}, true, eventVectorBufferMax * numCellsPerHash * numHashes},

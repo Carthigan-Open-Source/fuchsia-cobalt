@@ -28,16 +28,6 @@ var redactTests = []struct {
 			MetaData:   &config.MetricDefinition_Metadata{},
 		},
 	},
-
-	{
-		before: &config.ReportDefinition{
-			ReportName:    "A Report!",
-			CandidateList: []string{"Candidate1", "Candidate2", "Candidate3"},
-		},
-		after: &config.ReportDefinition{
-			ReportName: "A Report!",
-		},
-	},
 }
 
 func TestRedact(t *testing.T) {
