@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
@@ -24,8 +25,8 @@ class CountAggregationProcedureTest : public testing::TestAggregationProcedure {
 
 TEST_F(CountAggregationProcedureTest, UpdateAggregateWorks) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(metric_id, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(metric_id, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex));
 
   ReportAggregate aggregate;
   const uint32_t kHourId = 1;
@@ -47,8 +48,8 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorks) {
 
 TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(metric_id, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(metric_id, kOccurrenceMetricHourlyDeviceHistogramsReportIndex));
 
   ReportAggregate aggregate;
   const uint32_t kHourId = 1;
@@ -120,7 +121,7 @@ TEST_F(CountAggregationProcedureTest, MergeAggregateDataToSet) {
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
@@ -156,7 +157,7 @@ TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorksCountAsInt) {
   uint32_t metric_id = kOccurrenceMetricMetricId;
   int report_index = kOccurrenceMetricHourlyDeviceHistogramsReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;

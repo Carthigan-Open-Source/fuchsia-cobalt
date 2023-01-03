@@ -9,6 +9,7 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
@@ -45,8 +46,8 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
 };
 
 TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
@@ -138,8 +139,8 @@ TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
 }
 
 TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
@@ -191,8 +192,8 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
 }
 
 TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
-  std::unique_ptr<AggregationProcedure> procedure =
-      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;

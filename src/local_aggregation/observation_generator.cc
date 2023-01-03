@@ -12,6 +12,7 @@
 #include "absl/strings/str_cat.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/backfill_manager.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
@@ -134,27 +135,30 @@ Status ObservationGenerator::GenerateObservationsOnce(
       logger::MetricRef metric_ref = project->RefMetric(metric);
 
       for (const ReportDefinition& report : metric->reports()) {
-        CB_ASSIGN_OR_RETURN(std::unique_ptr<AggregationProcedure> procedure,
-                            AggregationProcedure::Get(*metric, report));
+        lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> not_null_procedure =
+            AggregationProcedure::Get(*metric, report);
+        if (!not_null_procedure.ok()) {
+          generation_errors.push_back(not_null_procedure.status());
+          continue;
+        }
+        util::PinnedUniquePtr<AggregationProcedure> procedure(
+            std::move(not_null_procedure).value());
 
-        if (procedure) {
-          if (test_dont_backfill_empty_reports_ &&
-              aggregate.aggregate()->mutable_by_report_id()->count(report.id()) == 0) {
-            continue;
-          }
+        if (test_dont_backfill_empty_reports_ &&
+            aggregate.aggregate()->mutable_by_report_id()->count(report.id()) == 0) {
+          continue;
+        }
 
-          CB_ASSIGN_OR_RETURN(
-              ReportAggregate * report_aggregate,
-              procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
-                                            dont_backfill_reports_beyond_inception_));
+        CB_ASSIGN_OR_RETURN(
+            ReportAggregate * report_aggregate,
+            procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
+                                          dont_backfill_reports_beyond_inception_));
 
-          Status status =
-              GenerateObservationsForReportAggregate(aggregate, *report_aggregate, *procedure,
-                                                     &civil_time_mgr, *metric, metric_ref, report);
+        Status status = GenerateObservationsForReportAggregate(
+            aggregate, *report_aggregate, *procedure, &civil_time_mgr, *metric, metric_ref, report);
 
-          if (!status.ok()) {
-            generation_errors.push_back(status);
-          }
+        if (!status.ok()) {
+          generation_errors.push_back(status);
         }
       }
 

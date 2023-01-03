@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
@@ -25,7 +26,7 @@ class SumAndCountAggregationProcedureTest : public testing::TestAggregationProce
 TEST_F(SumAndCountAggregationProcedureTest, UpdateAggregateWorks) {
   uint32_t metric_id = kIntegerMetricMetricId;
   int report_index = kIntegerMetricFleetwideMeansReportReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
@@ -108,7 +109,7 @@ TEST_F(SumAndCountAggregationProcedureTest, MergeAggregateDataToSet) {
 TEST_F(SumAndCountAggregationProcedureTest, GenerateObservationWorks) {
   uint32_t metric_id = kIntegerMetricMetricId;
   int report_index = kIntegerMetricFleetwideMeansReportReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;

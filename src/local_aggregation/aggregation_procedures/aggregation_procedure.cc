@@ -8,6 +8,8 @@
 #include <memory>
 #include <optional>
 
+#include "src/lib/util/not_null.h"
+#include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/aggregation_procedures/at_least_once_aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/at_least_once_string_aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/count_aggregation_procedure.h"
@@ -28,20 +30,20 @@
 
 namespace cobalt::local_aggregation {
 
-lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProcedure::Get(
+lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> AggregationProcedure::Get(
     const MetricDefinition &metric, const ReportDefinition &report) {
   VLOG(5) << "Getting aggregation procedure for report type " << report.report_type();
   switch (report.report_type()) {
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
-      return {std::make_unique<CountAggregationProcedure>(metric, report)};
+      return {util::MakeNotNullUniquePtr<CountAggregationProcedure>(metric, report)};
     case ReportDefinition::UNIQUE_DEVICE_COUNTS:
       switch (report.local_aggregation_procedure()) {
         case ReportDefinition::AT_LEAST_ONCE:
-          return {std::make_unique<AtLeastOnceAggregationProcedure>(metric, report)};
+          return {util::MakeNotNullUniquePtr<AtLeastOnceAggregationProcedure>(metric, report)};
         case ReportDefinition::SELECT_FIRST:
-          return {std::make_unique<SelectFirstAggregationProcedure>(metric, report)};
+          return {util::MakeNotNullUniquePtr<SelectFirstAggregationProcedure>(metric, report)};
         case ReportDefinition::SELECT_MOST_COMMON:
-          return {std::make_unique<SelectMostCommonAggregationProcedure>(metric, report)};
+          return {util::MakeNotNullUniquePtr<SelectMostCommonAggregationProcedure>(metric, report)};
         default:
           return util::StatusBuilder(
                      StatusCode::FAILED_PRECONDITION,
@@ -61,7 +63,7 @@ lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProced
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
       switch (metric.metric_type()) {
         case MetricDefinition::OCCURRENCE:
-          return {std::make_unique<CountAggregationProcedure>(metric, report)};
+          return {util::MakeNotNullUniquePtr<CountAggregationProcedure>(metric, report)};
         case MetricDefinition::INTEGER:
           return {NumericStatAggregationProcedure::New(metric, report)};
         default:
@@ -77,16 +79,21 @@ lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> AggregationProced
       }
       break;
     case ReportDefinition::FLEETWIDE_HISTOGRAMS:
-      return {std::make_unique<IntegerHistogramAggregationProcedure>(metric, report)};
+      return {util::MakeNotNullUniquePtr<IntegerHistogramAggregationProcedure>(metric, report)};
     case ReportDefinition::FLEETWIDE_MEANS:
-      return {std::make_unique<SumAndCountAggregationProcedure>(metric, report)};
+      return {util::MakeNotNullUniquePtr<SumAndCountAggregationProcedure>(metric, report)};
     case ReportDefinition::STRING_COUNTS:
-      return {std::make_unique<StringHistogramAggregationProcedure>(metric, report)};
+      return {util::MakeNotNullUniquePtr<StringHistogramAggregationProcedure>(metric, report)};
     case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS:
-      return {std::make_unique<AtLeastOnceStringAggregationProcedure>(metric, report)};
+      return {util::MakeNotNullUniquePtr<AtLeastOnceStringAggregationProcedure>(metric, report)};
     default:
-      // This is a non cobalt 1.1 report type, should be silently ignored.
-      return {nullptr};
+      return util::StatusBuilder(StatusCode::FAILED_PRECONDITION, "Report of unexpected type: ")
+          .AppendMsg(report.report_type())
+          .WithContext("Customer", metric.customer_name())
+          .WithContext("Project", metric.project_name())
+          .WithContexts(metric, report)
+          .LogError()
+          .Build();
   }
 }
 
@@ -146,8 +153,7 @@ bool AggregationProcedure::IsValidEventType(Event::TypeCase type) const {
     case MetricDefinition::STRING:
       return type == Event::TypeCase::kStringEvent;
     default:
-      LOG(ERROR) << DebugString() << ": Metric of type " << metric_type_
-                 << " does not appear to be a cobalt 1.1 metric";
+      LOG(ERROR) << DebugString() << ": Metric of unexpected type: " << metric_type_;
       return false;
   }
 }
@@ -175,9 +181,8 @@ AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
     default:
       return util::StatusBuilder(StatusCode::INVALID_ARGUMENT)
           .AppendMsg(DebugString())
-          .AppendMsg(": Metric of type")
+          .AppendMsg(": Unexpected metric of type")
           .AppendMsg(metric_type_)
-          .AppendMsg(" does not appear to be a Cobalt 1.1 metric")
           .LogError()
           .Build();
   }

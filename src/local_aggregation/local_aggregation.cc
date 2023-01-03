@@ -10,6 +10,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/civil_time_manager.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
@@ -102,28 +103,31 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
   const SystemProfile &unfiltered_system_profile = *event_record.system_profile();
 
   for (const auto &report : event_record.metric()->reports()) {
-    CB_ASSIGN_OR_RETURN(std::unique_ptr<AggregationProcedure> procedure,
-                        AggregationProcedure::Get(*event_record.metric(), report));
-    if (procedure) {
-      CB_ASSIGN_OR_RETURN(
-          ReportAggregate * report_aggregate,
-          procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
-                                        dont_backfill_reports_beyond_inception_));
-
-      // Get the filtered global system profile for this report.
-      SystemProfile filtered_system_profile;
-      encoder::SystemData::FilteredSystemProfile(report, unfiltered_system_profile,
-                                                 &filtered_system_profile);
-
-      // Calculate the hash of the final filtered system profile.
-      uint64_t system_profile_hash = util::Farmhash64(filtered_system_profile.SerializeAsString());
-
-      procedure->UpdateAggregate(event_record, *report_aggregate, system_profile_hash,
-                                 event_timestamp);
-
-      // Make sure the final filtered system profile is stored.
-      aggregate.StoreFilteredSystemProfile(system_profile_hash, filtered_system_profile);
+    lib::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> not_null_procedure =
+        AggregationProcedure::Get(*event_record.metric(), report);
+    if (!not_null_procedure.ok()) {
+      continue;
     }
+
+    util::PinnedUniquePtr<AggregationProcedure> procedure(std::move(not_null_procedure).value());
+    CB_ASSIGN_OR_RETURN(
+        ReportAggregate * report_aggregate,
+        procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
+                                      dont_backfill_reports_beyond_inception_));
+
+    // Get the filtered global system profile for this report.
+    SystemProfile filtered_system_profile;
+    encoder::SystemData::FilteredSystemProfile(report, unfiltered_system_profile,
+                                               &filtered_system_profile);
+
+    // Calculate the hash of the final filtered system profile.
+    uint64_t system_profile_hash = util::Farmhash64(filtered_system_profile.SerializeAsString());
+
+    procedure->UpdateAggregate(event_record, *report_aggregate, system_profile_hash,
+                               event_timestamp);
+
+    // Make sure the final filtered system profile is stored.
+    aggregate.StoreFilteredSystemProfile(system_profile_hash, filtered_system_profile);
   }
 
   return aggregate.Save();

@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
@@ -158,7 +159,8 @@ TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
   auto [_, daily_report_type, hourly_report_type, integer_sequence, expected_value] = GetParam();
 
   uint32_t metric_id = kIntegerMetricMetricId;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, daily_report_type);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(metric_id, daily_report_type));
 
   CheckDebugString(daily_report_type, *procedure);
 
@@ -204,7 +206,8 @@ TEST_P(NumericStatAggregationProcedureTest, GenerateHourlyObservations) {
   auto [_, daily_report_type, hourly_report_type, integer_sequence, expected_value] = GetParam();
 
   uint32_t metric_id = kIntegerMetricMetricId;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, hourly_report_type);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(metric_id, hourly_report_type));
 
   CheckDebugString(daily_report_type, *procedure);
 

@@ -44,7 +44,8 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     return GetMetricDef(metric_id).reports(report_index);
   }
 
-  std::unique_ptr<AggregationProcedure> GetProcedureFor(uint32_t metric_id, int report_index) {
+  util::NotNullUniquePtr<AggregationProcedure> GetProcedureFor(uint32_t metric_id,
+                                                               int report_index) {
     current_metric_id_ = metric_id;
     current_report_index_ = report_index;
 

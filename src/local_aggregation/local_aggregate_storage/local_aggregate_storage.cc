@@ -8,6 +8,7 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/local_aggregate_storage/delayed_local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregate_storage/immediate_local_aggregate_storage.h"
@@ -80,18 +81,14 @@ void LocalAggregateStorage::MigrateAggregationPeriodBucket(
 bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket,
                                                  const MetricDefinition& metric_definition,
                                                  const ReportDefinition& report_def) {
-  lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> procedure_or =
+  lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> procedure_or =
       AggregationProcedure::Get(metric_definition, report_def);
   if (!procedure_or.ok()) {
     LOG(ERROR) << "Failed to create aggregation procedure to migrate REPORT_ALL data for report "
                << metric_definition.id() << "-" << report_def.id() << ": " << procedure_or.status();
     return false;
   }
-  std::unique_ptr<AggregationProcedure> procedure = std::move(procedure_or).value();
-  if (procedure == nullptr) {
-    // This is a non cobalt 1.1 report type, should be silently ignored.
-    return false;
-  }
+  util::PinnedUniquePtr<AggregationProcedure> procedure(std::move(procedure_or).value());
 
   google::protobuf::RepeatedPtrField<SystemProfileAggregate>* system_profile_aggregates =
       bucket.mutable_system_profile_aggregates();

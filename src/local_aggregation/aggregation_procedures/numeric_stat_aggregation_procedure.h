@@ -9,6 +9,7 @@
 #include <set>
 #include <vector>
 
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/event_record.h"
 #include "src/public/lib/statusor/statusor.h"
@@ -19,8 +20,8 @@ namespace cobalt::local_aggregation {
 
 class NumericStatAggregationProcedure : public AggregationProcedure {
  public:
-  static std::unique_ptr<NumericStatAggregationProcedure> New(const MetricDefinition &metric,
-                                                              const ReportDefinition &report);
+  static lib::statusor::StatusOr<util::NotNullUniquePtr<NumericStatAggregationProcedure>> New(
+      const MetricDefinition &metric, const ReportDefinition &report);
 
   explicit NumericStatAggregationProcedure(const MetricDefinition &metric,
                                            const ReportDefinition &report);

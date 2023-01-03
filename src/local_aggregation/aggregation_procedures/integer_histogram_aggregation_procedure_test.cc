@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
@@ -60,7 +61,7 @@ class IntegerHistogramAggregationProcedureTest : public testing::TestAggregation
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
   uint32_t metric_id = kIntegerMetricMetricId;
   int report_index = kIntegerMetricFleetwideHistogramsReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
@@ -81,7 +82,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksInteger) {
 TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateWorksIntegerHistogram) {
   uint32_t metric_id = kIntegerHistogramMetricMetricId;
   int report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 100;
@@ -170,7 +171,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger) {
   uint32_t metric_id = kIntegerMetricMetricId;
   int report_index = kIntegerMetricFleetwideHistogramsReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;
@@ -207,7 +208,7 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
 TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksIntegerHistogram) {
   uint32_t metric_id = kIntegerHistogramMetricMetricId;
   int report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate aggregate;
   const uint32_t kNumEventCodes = 10;

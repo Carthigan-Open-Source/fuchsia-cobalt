@@ -9,6 +9,7 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
@@ -51,7 +52,7 @@ class AtLeastOnceStringAggregationProcedureTest : public testing::TestAggregatio
 TEST_F(AtLeastOnceStringAggregationProcedureTest, UpdateAggregate1DayReport) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   ReportAggregate report_aggregate;
   const uint32_t kDayIndex = 10000;
@@ -180,7 +181,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeAggregateDataToSet) {
 TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   const uint64_t system_profile_hash = uint64_t{2222};
   const uint32_t kDayIndex = 10000;
@@ -282,7 +283,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport)
 TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportExpedited) {
   uint32_t metric_id = kExpeditedStringMetricMetricId;
   int report_index = kExpeditedStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   const uint64_t system_profile_hash = uint64_t{2222};
   const uint32_t kDayIndex = 10000;
@@ -399,7 +400,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
 TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   const uint64_t system_profile_hash = uint64_t{2222};
   const uint32_t kDayIndex = 10000;
@@ -516,7 +517,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
        GenerateObservation7DaysReportWithDifferentEventVectors) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   const uint64_t system_profile_hash = uint64_t{2222};
 
@@ -666,7 +667,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
 TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReportExpedited) {
   uint32_t metric_id = kExpeditedStringMetricMetricId;
   int report_index = kExpeditedStringMetricUniqueDeviceStringCountsReport7DaysReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
 
   const uint64_t system_profile_hash = uint64_t{2222};
   const uint32_t kDayIndex = 10000;
@@ -786,7 +787,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
 TEST_F(AtLeastOnceStringAggregationProcedureTest, RejectExcessStrings) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(metric_id, report_index);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
   uint32_t string_buffer_max = GetStringBufferMax();
 
   ReportAggregate report_aggregate;
@@ -841,8 +842,8 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, RejectExcessStrings) {
 
 TEST_F(AtLeastOnceStringAggregationProcedureTest,
        GenerateObservation7DaysReportRejectExcessStrings) {
-  std::unique_ptr<AggregationProcedure> procedure = GetProcedureFor(
-      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex));
   const uint32_t string_buffer_max = GetStringBufferMax();
 
   ReportAggregate report_aggregate;

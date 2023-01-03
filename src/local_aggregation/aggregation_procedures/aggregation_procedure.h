@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/civil_time_manager.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
@@ -78,7 +79,7 @@ class AggregationProcedure {
 
   // AggregationProcedure::Get returns the appropriate AggregationProcedure for the given
   // metric/report.
-  static lib::statusor::StatusOr<std::unique_ptr<AggregationProcedure>> Get(
+  static lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> Get(
       const MetricDefinition &metric, const ReportDefinition &report);
 
   // Get a `ReportAggregate` from `aggregate` for a `report_id`.

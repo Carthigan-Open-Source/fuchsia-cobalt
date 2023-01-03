@@ -8,6 +8,8 @@
 #include <limits>
 #include <memory>
 
+#include "src/lib/util/not_null.h"
+#include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
@@ -20,25 +22,32 @@ NumericStatAggregationProcedure::NumericStatAggregationProcedure(const MetricDef
                                                                  const ReportDefinition &report)
     : AggregationProcedure(metric, report) {}
 
-std::unique_ptr<NumericStatAggregationProcedure> NumericStatAggregationProcedure::New(
-    const MetricDefinition &metric, const ReportDefinition &report) {
+lib::statusor::StatusOr<util::NotNullUniquePtr<NumericStatAggregationProcedure>>
+NumericStatAggregationProcedure::New(const MetricDefinition &metric,
+                                     const ReportDefinition &report) {
   switch (report.local_aggregation_procedure()) {
     case ReportDefinition::SUM_PROCEDURE:
-      return std::make_unique<SumNumericStatAggregationProcedure>(metric, report);
+      return {util::MakeNotNullUniquePtr<SumNumericStatAggregationProcedure>(metric, report)};
     case ReportDefinition::MIN_PROCEDURE:
-      return std::make_unique<MinNumericStatAggregationProcedure>(metric, report);
+      return {util::MakeNotNullUniquePtr<MinNumericStatAggregationProcedure>(metric, report)};
     case ReportDefinition::MAX_PROCEDURE:
-      return std::make_unique<MaxNumericStatAggregationProcedure>(metric, report);
+      return {util::MakeNotNullUniquePtr<MaxNumericStatAggregationProcedure>(metric, report)};
     case ReportDefinition::MEAN:
-      return std::make_unique<MeanNumericStatAggregationProcedure>(metric, report);
+      return {util::MakeNotNullUniquePtr<MeanNumericStatAggregationProcedure>(metric, report)};
     case ReportDefinition::MEDIAN:
-      return std::make_unique<MedianNumericStatAggregationProcedure>(metric, report);
+      return {util::MakeNotNullUniquePtr<MedianNumericStatAggregationProcedure>(metric, report)};
     case ReportDefinition::PERCENTILE_N:
-      return std::make_unique<PercentileNNumericStatAggregationProcedure>(metric, report);
+      return {
+          util::MakeNotNullUniquePtr<PercentileNNumericStatAggregationProcedure>(metric, report)};
     default:
-      LOG(ERROR) << "Unexpected aggregation procedure " << report.local_aggregation_procedure()
-                 << ". Nothing will be collected " << report.report_name();
-      return nullptr;
+      return util::StatusBuilder(StatusCode::FAILED_PRECONDITION,
+                                 "Report has unexpected aggregation procedure: ")
+          .AppendMsg(report.local_aggregation_procedure())
+          .WithContext("Customer", metric.customer_name())
+          .WithContext("Project", metric.project_name())
+          .WithContexts(metric, report)
+          .LogError()
+          .Build();
   }
 }
 

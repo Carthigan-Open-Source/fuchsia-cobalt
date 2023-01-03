@@ -14,43 +14,40 @@ namespace cobalt::local_aggregation {
 class AggregationProcedureTest : public testing::TestAggregationProcedure {};
 
 TEST_F(AggregationProcedureTest, GetWorks) {
-  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
-  ASSERT_NE(count_aggregation_procedure, nullptr);
+  util::PinnedUniquePtr<AggregationProcedure> count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex));
   EXPECT_EQ(count_aggregation_procedure->DebugString(), "COUNT");
   EXPECT_TRUE(count_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
 
-  count_aggregation_procedure = GetProcedureFor(kOccurrenceMetricMetricId,
-                                                kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
-  ASSERT_NE(count_aggregation_procedure, nullptr);
-  EXPECT_EQ(count_aggregation_procedure->DebugString(), "COUNT");
-  EXPECT_TRUE(count_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
+  util::PinnedUniquePtr<AggregationProcedure> another_count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex));
+  EXPECT_EQ(another_count_aggregation_procedure->DebugString(), "COUNT");
+  EXPECT_TRUE(
+      another_count_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
 
-  auto sum_and_count_aggregation_procedure =
-      GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideMeansReportReportIndex);
-  ASSERT_NE(sum_and_count_aggregation_procedure, nullptr);
+  util::PinnedUniquePtr<AggregationProcedure> sum_and_count_aggregation_procedure(
+      GetProcedureFor(kIntegerMetricMetricId, kIntegerMetricFleetwideMeansReportReportIndex));
   EXPECT_EQ(sum_and_count_aggregation_procedure->DebugString(), "SUM_AND_COUNT");
   EXPECT_TRUE(
       sum_and_count_aggregation_procedure->IsValidEventType(Event::TypeCase::kIntegerEvent));
 
-  auto at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
-  ASSERT_NE(at_least_once_aggregation_procedure, nullptr);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex));
   EXPECT_EQ(at_least_once_aggregation_procedure->DebugString(), "AT_LEAST_ONCE");
   EXPECT_TRUE(
       at_least_once_aggregation_procedure->IsValidEventType(Event::TypeCase::kOccurrenceEvent));
 
-  auto at_least_once_string_aggregation_procedure = GetProcedureFor(
-      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
-  ASSERT_NE(at_least_once_string_aggregation_procedure, nullptr);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_string_aggregation_procedure(
+      GetProcedureFor(kStringMetricMetricId,
+                      kStringMetricUniqueDeviceStringCountsReport1DayReportIndex));
   EXPECT_EQ(at_least_once_string_aggregation_procedure->DebugString(), "AT_LEAST_ONCE_STRING");
   EXPECT_TRUE(
       at_least_once_string_aggregation_procedure->IsValidEventType(Event::TypeCase::kStringEvent));
 }
 
 TEST_F(AggregationProcedureTest, UpdateHourlyAggregate) {
-  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -76,8 +73,8 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregate) {
 }
 
 TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectLastSystemProfile) {
-  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -113,8 +110,8 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectLastSystemProfile) {
 }
 
 TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectFirstSystemProfile) {
-  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -150,8 +147,8 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateSelectFirstSystemProfile) 
 }
 
 TEST_F(AggregationProcedureTest, UpdateHourlyAggregateReportAllSystemProfile) {
-  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportAllReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportAllReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GT(event_vector_buffer_max, 0u);
@@ -205,8 +202,8 @@ TEST_F(AggregationProcedureTest, UpdateHourlyAggregateReportAllSystemProfile) {
 }
 
 TEST_F(AggregationProcedureTest, UpdateDailyAggregate) {
-  std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -232,8 +229,8 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregate) {
 }
 
 TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectLast) {
-  std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -269,9 +266,9 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectLast) {
 }
 
 TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectFirst) {
-  std::unique_ptr<AggregationProcedure> select_first_aggregation_procedure =
+  util::PinnedUniquePtr<AggregationProcedure> select_first_aggregation_procedure(
       GetProcedureFor(kOccurrenceMetricMetricId,
-                      kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex);
+                      kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -306,8 +303,9 @@ TEST_F(AggregationProcedureTest, UpdateDailyAggregateSelectFirst) {
 }
 
 TEST_F(AggregationProcedureTest, UpdateDailyAggregateReportAll) {
-  std::unique_ptr<AggregationProcedure> select_first_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> select_first_aggregation_procedure(
+      GetProcedureFor(kOccurrenceMetricMetricId,
+                      kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GT(event_vector_buffer_max, 0u);
@@ -368,8 +366,9 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
   const uint32_t kDayIndex = 10000;
   ReportAggregate aggregate;
 
-  std::unique_ptr<AggregationProcedure> report_all_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> report_all_aggregation_procedure(
+      GetProcedureFor(kOccurrenceMetricMetricId,
+                      kOccurrenceMetricUniqueDeviceCountsReportAllReport1DayReportIndex));
 
   int64_t first_event_time = util::DayIndexToUnixSeconds(kDayIndex) + 4800;
   uint64_t first_system_profile_hash = uint64_t{213};
@@ -387,8 +386,8 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectLast) {
                             util::FromUnixSeconds(second_event_time));
 
   // Merge the second system profile aggregates into the first one.
-  std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport1DayReportIndex));
   ASSERT_TRUE(aggregate.daily().by_day_index().contains(kDayIndex));
   bucket = aggregate.mutable_daily()->mutable_by_day_index()->at(kDayIndex);
   ASSERT_EQ(bucket.system_profile_aggregates_size(), 2u);
@@ -418,8 +417,8 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   uint32_t kHourId = 10000;
   ReportAggregate aggregate;
 
-  std::unique_ptr<AggregationProcedure> report_all_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportAllReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> report_all_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportAllReportIndex));
 
   int64_t first_event_time = util::HourIdToUnixSeconds(kHourId);
   uint64_t first_system_profile_hash = uint64_t{213};
@@ -439,8 +438,8 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
   ASSERT_EQ(bucket.system_profile_aggregates(1).by_event_code_size(), event_vector_buffer_max);
 
   // Merge the second system profile aggregates into the first one.
-  std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex));
   ASSERT_TRUE(aggregate.hourly().by_hour_id().contains(kHourId));
   bucket = aggregate.mutable_hourly()->mutable_by_hour_id()->at(kHourId);
   ASSERT_EQ(bucket.system_profile_aggregates_size(), 2u);
@@ -461,8 +460,8 @@ TEST_F(AggregationProcedureTest, MergeSystemProfileAggregatesForSelectFirst) {
 }
 
 TEST_F(AggregationProcedureTest, GenerateHourlyObservation) {
-  std::unique_ptr<AggregationProcedure> count_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> count_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex));
 
   uint64_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -494,8 +493,8 @@ TEST_F(AggregationProcedureTest, GenerateHourlyObservation) {
 }
 
 TEST_F(AggregationProcedureTest, GenerateDailyObservation) {
-  std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex));
 
   uint32_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -530,8 +529,8 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservation) {
 }
 
 TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectLast) {
-  std::unique_ptr<AggregationProcedure> at_least_once_aggregation_procedure = GetProcedureFor(
-      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex);
+  util::PinnedUniquePtr<AggregationProcedure> at_least_once_aggregation_procedure(GetProcedureFor(
+      kOccurrenceMetricMetricId, kOccurrenceMetricUniqueDeviceCountsReport7DaysReportIndex));
 
   uint32_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_GE(event_vector_buffer_max, 0u);
@@ -567,9 +566,9 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectLast) {
 }
 
 TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectFirst) {
-  std::unique_ptr<AggregationProcedure> select_first_aggregation_procedure =
+  util::PinnedUniquePtr<AggregationProcedure> select_first_aggregation_procedure(
       GetProcedureFor(kOccurrenceMetricMetricId,
-                      kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportIndex);
+                      kOccurrenceMetricUniqueDeviceCountsSelectFirstReport7DaysReportIndex));
 
   uint32_t event_vector_buffer_max = GetEventVectorBufferMax();
   ASSERT_EQ(event_vector_buffer_max, 1u);
