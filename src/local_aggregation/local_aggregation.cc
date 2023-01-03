@@ -15,7 +15,6 @@
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/metadata_builder.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
@@ -27,15 +26,15 @@ namespace cobalt::local_aggregation {
 
 LocalAggregation::LocalAggregation(
     const CobaltConfig &cfg, const logger::ProjectContextFactory &global_project_context_factory,
-    system_data::SystemDataInterface &system_data, MetadataBuilder &metadata_builder,
-    util::FileSystem &fs, const logger::ObservationWriter &observation_writer,
+    system_data::SystemDataInterface &system_data, util::FileSystem &fs,
+    const logger::ObservationWriter &observation_writer,
     util::CivilTimeConverterInterface &civil_time_converter,
     logger::InternalMetrics *internal_metrics)
     : global_project_context_factory_(global_project_context_factory),
-      aggregate_storage_(LocalAggregateStorage::New(
-          cfg.local_aggregate_store_strategy, cfg.local_aggregate_store_dir, fs,
-          global_project_context_factory, metadata_builder,
-          cfg.storage_quotas.per_project_reserved_bytes)),
+      aggregate_storage_(LocalAggregateStorage::New(cfg.local_aggregate_store_strategy,
+                                                    cfg.local_aggregate_store_dir, fs,
+                                                    global_project_context_factory, system_data,
+                                                    cfg.storage_quotas.per_project_reserved_bytes)),
       civil_time_converter_(civil_time_converter),
       observation_generator_(
           *aggregate_storage_, global_project_context_factory, system_data, observation_writer,
@@ -113,8 +112,8 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
 
       // Get the filtered global system profile for this report.
       SystemProfile filtered_system_profile;
-      MetadataBuilder::FilteredSystemProfile(report, unfiltered_system_profile,
-                                             &filtered_system_profile);
+      encoder::SystemData::FilteredSystemProfile(report, unfiltered_system_profile,
+                                                 &filtered_system_profile);
 
       // Calculate the hash of the final filtered system profile.
       uint64_t system_profile_hash = util::Farmhash64(filtered_system_profile.SerializeAsString());

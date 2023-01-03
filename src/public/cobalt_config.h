@@ -242,8 +242,7 @@ struct CobaltConfig {
   // information is not available at logging time.
   bool generate_observations_with_current_system_profile = false;
 
-  // |system_data_cache_path|: The absolute path where the MetadataBuilder will cache its
-  // previously seen SystemData.
+  // |system_data_cache_path|: DEPRECATED The file or folder specified here will be deleted.
   std::string system_data_cache_path;
 
   // |upload_schedule|: config values provided to the UploadScheduler.

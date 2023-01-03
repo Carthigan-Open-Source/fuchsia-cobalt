@@ -16,6 +16,7 @@
 #include "src/pb/common.pb.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/registry/metric_definition.pb.h"
+#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::system_data {
 
@@ -122,6 +123,10 @@ class SystemData : public SystemDataInterface {
 
   // Overrides the stored SystemProfile. Useful for testing.
   void OverrideSystemProfile(const SystemProfile& profile);
+
+  // Filters a SystemProfile to only the SystemProfileFields in the given ReportDefinition.
+  static void FilteredSystemProfile(const ReportDefinition& report, const SystemProfile& profile_in,
+                                    SystemProfile* profile_out);
 
  private:
   void PopulateSystemProfile();

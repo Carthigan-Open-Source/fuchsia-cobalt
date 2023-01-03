@@ -4,8 +4,11 @@
 
 #include "src/system_data/system_data.h"
 
+#include <stdint.h>
+
 #include <cstring>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -13,6 +16,7 @@
 #include "src/logging.h"
 #include "src/pb/common.pb.h"
 #include "src/pb/observation_batch.pb.h"
+#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::system_data {
 
@@ -154,6 +158,48 @@ void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
 void SystemData::OverrideSystemProfile(const SystemProfile& profile) {
   system_profile_ = profile;
   NotifyChange();
+}
+
+void SystemData::FilteredSystemProfile(const ReportDefinition& report,
+                                       const SystemProfile& profile_in,
+                                       SystemProfile* profile_out) {
+  for (const int field : report.system_profile_field()) {
+    switch (field) {
+      case SystemProfileField::OS:
+        profile_out->set_os(profile_in.os());
+        break;
+      case SystemProfileField::ARCH:
+        profile_out->set_arch(profile_in.arch());
+        break;
+      case SystemProfileField::BOARD_NAME:
+        profile_out->set_board_name(profile_in.board_name());
+        break;
+      case SystemProfileField::PRODUCT_NAME:
+        profile_out->set_product_name(profile_in.product_name());
+        break;
+      case SystemProfileField::SYSTEM_VERSION:
+        profile_out->set_system_version(profile_in.system_version());
+        break;
+      case SystemProfileField::APP_VERSION:
+        profile_out->set_app_version(profile_in.app_version());
+        break;
+      case SystemProfileField::CHANNEL:
+        profile_out->set_channel(profile_in.channel());
+        break;
+      case SystemProfileField::BUILD_TYPE:
+        profile_out->set_build_type(profile_in.build_type());
+        break;
+      case SystemProfileField::EXPERIMENT_IDS:
+        std::set<int64_t> report_experiment_ids(report.experiment_id().begin(),
+                                                report.experiment_id().end());
+        for (const int64_t experiment_id : profile_in.experiment_ids()) {
+          if (report_experiment_ids.count(experiment_id) > 0) {
+            profile_out->add_experiment_ids(experiment_id);
+          }
+        }
+        break;
+    }
+  }
 }
 
 void SystemData::ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {

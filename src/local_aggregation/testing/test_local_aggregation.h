@@ -16,13 +16,12 @@ class TestLocalAggregation : public LocalAggregation {
  public:
   TestLocalAggregation(const CobaltConfig &cfg,
                        const logger::ProjectContextFactory &global_project_context_factory,
-                       system_data::SystemDataInterface &system_data,
-                       MetadataBuilder &metadata_builder, util::FileSystem &fs,
+                       system_data::SystemDataInterface &system_data, util::FileSystem &fs,
                        const logger::ObservationWriter &observation_writer,
                        util::CivilTimeConverterInterface &civil_time_converter,
                        logger::InternalMetrics *internal_metrics = nullptr)
-      : LocalAggregation(cfg, global_project_context_factory, system_data, metadata_builder, fs,
-                         observation_writer, civil_time_converter, internal_metrics) {}
+      : LocalAggregation(cfg, global_project_context_factory, system_data, fs, observation_writer,
+                         civil_time_converter, internal_metrics) {}
 
   Status AddEvent(const logger::EventRecord &event_record,
                   const std::chrono::system_clock::time_point &event_timestamp) override {

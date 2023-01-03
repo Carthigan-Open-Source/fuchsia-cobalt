@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
+#include "src/lib/util/clock.h"
 #include "src/lib/util/hash.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
@@ -18,7 +19,6 @@
 #include "src/local_aggregation/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/system_data/fake_system_data.h"
@@ -70,11 +70,8 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
-    metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<DelayedLocalAggregateStorage>(
-        local_aggregation_store_path(), fs(), *global_project_context_factory_, *metadata_builder_,
+        local_aggregation_store_path(), fs(), *global_project_context_factory_, system_data_,
         per_project_reserved_bytes, writeback_delay);
   }
 
@@ -84,7 +81,6 @@ class DelayedLocalAggregateStorageTest : public util::testing::TestWithFiles {
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   std::unique_ptr<DelayedLocalAggregateStorage> storage_;
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
 };
 
 TEST_F(DelayedLocalAggregateStorageTest, CanReadAlreadyWrittenFiles) {
@@ -729,10 +725,8 @@ TEST_F(DelayedLocalAggregateStorageTestDeadlock, NoDeadlock) {
     mock_clock.increment_by(std::chrono::hours(24 * 100));
     util::FakeValidatedClock validated_clock(&mock_clock);
     validated_clock.SetAccurate(true);
-    MetadataBuilder metadata_builder(system_data, &validated_clock, system_data_cache_path(), fs());
-    metadata_builder.SnapshotSystemData();
     DelayedLocalAggregateStorage storage(local_aggregation_store_path(), fs(),
-                                         global_project_context_factory, metadata_builder, 0,
+                                         global_project_context_factory, system_data, 0,
                                          std::chrono::milliseconds(100));
 
     StatusOr<MetricAggregateRef> agg_or =

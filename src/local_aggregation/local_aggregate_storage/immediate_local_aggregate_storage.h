@@ -14,9 +14,9 @@
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/cobalt_registry.pb.h"
+#include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {
 
@@ -53,7 +53,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   ImmediateLocalAggregateStorage(
       std::string base_directory, util::FileSystem &fs,
       const logger::ProjectContextFactory &global_project_context_factory,
-      MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes);
+      system_data::SystemDataInterface &system_data, int64_t per_project_reserved_bytes);
 
   // Disable copy and assignment
   ImmediateLocalAggregateStorage(ImmediateLocalAggregateStorage const &) = delete;
@@ -106,7 +106,7 @@ class ImmediateLocalAggregateStorage : public LocalAggregateStorage {
   util::FileSystem &fs_;
   util::ConsistentProtoStore proto_store_;
   const logger::ProjectContextFactory &global_project_context_factory_;
-  MetadataBuilder &metadata_builder_;
+  system_data::SystemDataInterface &system_data_;
   std::map<lib::MetricIdentifier, MetricAggregate> aggregates_;
   FilteredSystemProfiles filtered_system_profiles_;
   bool filtered_system_profiles_changed_ = false;

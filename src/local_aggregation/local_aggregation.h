@@ -15,7 +15,6 @@
 #include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
@@ -33,15 +32,14 @@ class LocalAggregation {
   // |cfg|: A reference to the CobaltConfig used to construct the CobaltService.
   // |global_project_context_factory|: The current global registry.
   // |system_data|: Used by the ObservationGenerator to get the current SystemProfile.
-  // |metadata_builder|: Used to construct LocalAggregateStorage.
   // |fs|: An instance of util::FileSystem
   // |observation_writer|: An implementation of the ObservationWriter interface.
   // |civil_time_converter|: Converts a `time_point` to a civil time for a given time zone.
   // |internal_metrics|: A possibly null pointer to an InternalMetrics instance.
   LocalAggregation(const CobaltConfig &cfg,
                    const logger::ProjectContextFactory &global_project_context_factory,
-                   system_data::SystemDataInterface &system_data, MetadataBuilder &metadata_builder,
-                   util::FileSystem &fs, const logger::ObservationWriter &observation_writer,
+                   system_data::SystemDataInterface &system_data, util::FileSystem &fs,
+                   const logger::ObservationWriter &observation_writer,
                    util::CivilTimeConverterInterface &civil_time_converter,
                    logger::InternalMetrics *internal_metrics = nullptr);
 

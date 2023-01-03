@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
+#include "src/lib/util/clock.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
@@ -60,12 +61,9 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
-    metadata_builder_->SnapshotSystemData();
     storage_ = LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Immediate,
                                           test_folder(), fs(), *global_project_context_factory_,
-                                          *metadata_builder_, per_project_reserved_bytes);
+                                          system_data_, per_project_reserved_bytes);
   }
 
  protected:
@@ -74,7 +72,6 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   std::unique_ptr<LocalAggregateStorage> storage_;
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
 };
 
 TEST_F(LocalAggregateStorageTest, HandlesBookkeepingAsExpected) {

@@ -22,7 +22,6 @@
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
 #include "src/observation_store/observation_store_internal.pb.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/system_data/client_secret.h"
@@ -79,10 +78,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
     system_data_.SetVersion("never used");
-    metadata_builder_->SnapshotSystemData();
     test_writer_ = std::make_unique<logger::testing::FakeObservationStore>();
     observation_writer_ = std::make_unique<logger::ObservationWriter>(*test_writer_, nullptr);
   }
@@ -97,8 +93,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     };
 
     return std::make_unique<LocalAggregation>(cfg, *global_project_context_factory_, system_data_,
-                                              *metadata_builder_, fs(), *observation_writer_,
-                                              *civil_time_converter_);
+                                              fs(), *observation_writer_, *civil_time_converter_);
   }
 
   void OverrideRegistry(const std::string& registryBase64) {
@@ -160,7 +155,6 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
  private:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
 };
 
 TEST_F(LocalAggregationTest, AddEventWorks) {

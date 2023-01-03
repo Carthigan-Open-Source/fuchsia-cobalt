@@ -19,7 +19,6 @@
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -81,9 +80,6 @@ class LoggerTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted().Unwrap();
     observation_writer_ = std::make_unique<ObservationWriter>(
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
-    metadata_builder_->SnapshotSystemData();
 
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
@@ -92,9 +88,9 @@ class LoggerTest : public util::testing::TestWithFiles {
 
     project_context_factory_ = GetTestProjectContextFactory(registry_base64);
 
-    local_aggregation_ = std::make_unique<TestLocalAggregation>(
-        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
-        *observation_writer_, *civil_time_converter_);
+    local_aggregation_ =
+        std::make_unique<TestLocalAggregation>(cfg, *project_context_factory_, system_data_, fs(),
+                                               *observation_writer_, *civil_time_converter_);
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr).Unwrap();
 
@@ -154,7 +150,6 @@ class LoggerTest : public util::testing::TestWithFiles {
   std::shared_ptr<UndatedEventManager> undated_event_manager_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
 
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<TestLocalAggregation> local_aggregation_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
@@ -480,8 +475,6 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted().Unwrap();
     observation_writer_ = std::make_unique<ObservationWriter>(
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ =
-        std::make_unique<MetadataBuilder>(system_data_, system_data_cache_path(), fs());
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
 
@@ -491,9 +484,9 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     project_context_factory_ =
         GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
 
-    local_aggregation_ = std::make_unique<TestLocalAggregation>(
-        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
-        *observation_writer_, *civil_time_converter_);
+    local_aggregation_ =
+        std::make_unique<TestLocalAggregation>(cfg, *project_context_factory_, system_data_, fs(),
+                                               *observation_writer_, *civil_time_converter_);
 
     std::vector<uint32_t> empty_experiment_ids = {};
     logger_ = std::make_unique<Logger>(
@@ -511,7 +504,6 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 
  private:
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   system_data::FakeSystemData system_data_;

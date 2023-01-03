@@ -11,6 +11,7 @@
 
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
+#include "src/lib/util/clock.h"
 #include "src/lib/util/hash.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
@@ -18,7 +19,6 @@
 #include "src/local_aggregation/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/cobalt_registry.pb.h"
 #include "src/system_data/fake_system_data.h"
@@ -68,11 +68,8 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
-    metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_folder(), fs(), *global_project_context_factory_, *metadata_builder_,
+        test_folder(), fs(), *global_project_context_factory_, system_data_,
         per_project_reserved_bytes);
   }
 
@@ -81,7 +78,6 @@ class ImmediateLocalAggregateStorageTest : public util::testing::TestWithFiles {
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   std::unique_ptr<util::IncrementingSystemClock> mock_clock_;
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ImmediateLocalAggregateStorage> storage_;
 };
 
@@ -702,11 +698,8 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
     validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
-    metadata_builder_->SnapshotSystemData();
     storage_ = std::make_unique<ImmediateLocalAggregateStorage>(
-        test_subfolder(), fs(), *global_project_context_factory_, *metadata_builder_, 0);
+        test_subfolder(), fs(), *global_project_context_factory_, system_data_, 0);
   }
 
  protected:
@@ -716,7 +709,6 @@ class ImmediateLocalAggregateStorageMissingDirectoryTest : public util::testing:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   std::unique_ptr<util::IncrementingSystemClock> mock_clock_;
   std::unique_ptr<util::FakeValidatedClock> validated_clock_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ImmediateLocalAggregateStorage> storage_;
 };
 

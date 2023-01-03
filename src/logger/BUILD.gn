@@ -294,7 +294,6 @@ source_set("event_loggers_test") {
     ":logger_test_utils",
     "$cobalt_root/src/lib/util/testing:test_with_files",
     "$cobalt_root/src/local_aggregation:local_aggregation",
-    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/system_data:fake_system_data",
     "//third_party/googletest:gtest",
     "//third_party/protobuf:protobuf_lite",
@@ -319,7 +318,6 @@ source_set("logger_test") {
     ":logger",
     ":logger_test_utils",
     "$cobalt_root/src/lib/util/testing:test_with_files",
-    "$cobalt_root/src/pb:metadata_builder",
     "$cobalt_root/src/system_data:fake_system_data",
     "//third_party/googletest:gtest",
   ]
@@ -343,7 +341,6 @@ source_set("undated_event_manager_test") {
     ":logger_test_utils",
     ":undated_event_manager",
     "$cobalt_root/src/lib/util/testing:test_with_files",
-    "$cobalt_root/src/pb:metadata_builder",
     "//third_party/googletest:gtest",
   ]
 }

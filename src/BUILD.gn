@@ -13,7 +13,7 @@ group("tests") {
     "local_aggregation:tests",
     "logger:tests",
     "observation_store:tests",
-    "pb:tests",
+    "pb:deprecated_tests",
     "public:tests",
     "registry:tests",
     "system_data:unittests",

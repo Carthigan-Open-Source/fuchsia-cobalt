@@ -30,7 +30,7 @@ proto_library("pb") {
   extra_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
-proto_library("system_data_history") {
+proto_library("deprecated_system_data_history") {
   proto_in_dir = "$cobalt_root"
   cc_generator_options = "lite"
   sources = [ "system_data_history.proto" ]
@@ -38,7 +38,7 @@ proto_library("system_data_history") {
   deps = [ ":pb" ]
 }
 
-source_set("metadata_builder") {
+source_set("deprecated_metadata_builder") {
   sources = [
     "metadata_builder.cc",
     "metadata_builder.h",
@@ -46,7 +46,7 @@ source_set("metadata_builder") {
   public_deps = [ ":pb" ]
 
   deps = [
-    ":system_data_history",
+    ":deprecated_system_data_history",
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:consistent_proto_store",
     "$cobalt_root/src/lib/util:datetime_util",
@@ -57,11 +57,11 @@ source_set("metadata_builder") {
   ]
 }
 
-source_set("tests") {
+source_set("deprecated_tests") {
   testonly = true
   sources = [ "metadata_builder_test.cc" ]
   deps = [
-    ":metadata_builder",
+    ":deprecated_metadata_builder",
     ":pb",
     "$cobalt_root/src:logging",
     "$cobalt_root/src/lib/util:clock",

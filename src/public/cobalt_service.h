@@ -20,7 +20,6 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logger/undated_event_manager.h"
 #include "src/observation_store/observation_store.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
 #include "src/public/diagnostics_interface.h"
@@ -154,7 +153,6 @@ class CobaltService : public CobaltServiceInterface {
   util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_to_analyzer_;
   util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_to_shuffler_;
   util::PinnedUniquePtr<uploader::ShippingManager> shipping_manager_;
-  MetadataBuilder metadata_builder_;
   logger::ObservationWriter observation_writer_;
   util::PinnedUniquePtr<util::CivilTimeConverterInterface> civil_time_converter_;
   local_aggregation::LocalAggregation local_aggregation_;

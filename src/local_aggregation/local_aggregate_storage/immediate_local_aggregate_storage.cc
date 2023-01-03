@@ -11,22 +11,22 @@
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/statusor/status_macros.h"
+#include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {
 
 ImmediateLocalAggregateStorage::ImmediateLocalAggregateStorage(
     std::string base_directory, util::FileSystem &fs,
     const logger::ProjectContextFactory &global_project_context_factory,
-    MetadataBuilder &metadata_builder, int64_t per_project_reserved_bytes)
+    system_data::SystemDataInterface &system_data, int64_t per_project_reserved_bytes)
     : LocalAggregateStorage(per_project_reserved_bytes),
       base_directory_(std::move(base_directory)),
       fs_(fs),
       proto_store_(fs_),
       global_project_context_factory_(global_project_context_factory),
-      metadata_builder_(metadata_builder) {
+      system_data_(system_data) {
   std::string filtered_system_profiles_file =
       absl::StrCat(base_directory_, "/", kFilteredSystemProfilesFile);
   if (fs_.FileExists(filtered_system_profiles_file)) {
@@ -140,7 +140,7 @@ void ImmediateLocalAggregateStorage::MigrateStoredData() {
         continue;
       }
       bool changed = LocalAggregateStorage::MigrateStoredData(
-          metric_aggregate, *ctx->GetMetric(metric), metadata_builder_);
+          metric_aggregate, *ctx->GetMetric(metric), system_data_);
       if (changed) {
         status = proto_store_.Write(absl::StrCat(base_directory_, "/", metric.customer_id(), "/",
                                                  metric.project_id(), "/", metric.metric_id()),

@@ -21,7 +21,6 @@
 #include "src/logger/logger_interface.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/pb/metadata_builder.h"
 #include "src/pb/observation.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -74,9 +73,6 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     observation_encrypter_ = EncryptedMessageMaker::MakeUnencrypted().Unwrap();
     observation_writer_ = std::make_unique<ObservationWriter>(
         *observation_store_, update_recipient_.get(), observation_encrypter_.get());
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, validated_clock_.get(),
-                                                          system_data_cache_path(), fs());
-    metadata_builder_->SnapshotSystemData();
     CobaltConfig cfg = {.client_secret = system_data::ClientSecret::GenerateNewSecret()};
 
     cfg.local_aggregation_backfill_days = 0;
@@ -85,9 +81,9 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     project_context_factory_ =
         GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
 
-    local_aggregation_ = std::make_unique<TestLocalAggregation>(
-        cfg, *project_context_factory_, system_data_, *metadata_builder_, fs(),
-        *observation_writer_, *civil_time_converter_);
+    local_aggregation_ =
+        std::make_unique<TestLocalAggregation>(cfg, *project_context_factory_, system_data_, fs(),
+                                               *observation_writer_, *civil_time_converter_);
 
     internal_logger_ = std::make_unique<testing::FakeLogger>();
     internal_metrics_ =
@@ -114,7 +110,6 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
  private:
   std::unique_ptr<FakeObservationStore> observation_store_;
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::unique_ptr<EncryptedMessageMaker> observation_encrypter_;
   system_data::FakeSystemData system_data_;

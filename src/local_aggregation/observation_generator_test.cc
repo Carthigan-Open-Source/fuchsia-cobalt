@@ -32,7 +32,6 @@
 #include "src/observation_store/file_observation_store.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
-#include "src/pb/metadata_builder.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
@@ -113,11 +112,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
     starting_time_ = system_clock_->now();
     test_clock_ = std::make_unique<util::FakeValidatedClock>(system_clock_.get());
     test_clock_->SetAccurate(true);
-    metadata_builder_ = std::make_unique<MetadataBuilder>(system_data_, test_clock_.get(),
-                                                          system_data_cache_path(), fs());
     // The current SystemProfile has a system version of 101 and 1 experiment ID.
     system_data_.SetVersion("101");
-    metadata_builder_->SnapshotSystemData();
     SetRegistry();
   }
 
@@ -126,7 +122,7 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
         util::WrapNotNullUniquePtr(std::move(registry)).value());
     aggregate_storage_ = LocalAggregateStorage::New(
         LocalAggregateStorage::StorageStrategy::Immediate, local_aggregation_store_path(), fs(),
-        *project_context_factory_, *metadata_builder_, 0);
+        *project_context_factory_, system_data_, 0);
     project_context_ = GetProjectContext();
   }
 
@@ -176,7 +172,6 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
   std::unique_ptr<util::FakeValidatedClock> test_clock_;
   std::chrono::system_clock::time_point starting_time_;
 
-  std::unique_ptr<MetadataBuilder> metadata_builder_;
   std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
   // The `ProjectContext` for the test customer and project.
   std::shared_ptr<const logger::ProjectContext> project_context_;
@@ -1238,7 +1233,7 @@ class BasicLogger : public logger::testing::FakeLogger {
 TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
   aggregate_storage_ = LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Delayed,
                                                   local_aggregation_store_path(), fs(),
-                                                  *project_context_factory_, *metadata_builder_, 0);
+                                                  *project_context_factory_, system_data_, 0);
   observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(), nullptr,
                                                     test_folder() + "/obs_store");
   BasicLogger logger(this);

@@ -12,24 +12,24 @@
 #include "src/local_aggregation/local_aggregate_storage/delayed_local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregate_storage/immediate_local_aggregate_storage.h"
 #include "src/logging.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/statusor/statusor.h"
+#include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {
 
 std::unique_ptr<LocalAggregateStorage> LocalAggregateStorage::New(
     StorageStrategy strategy, std::string base_directory, util::FileSystem& fs,
     const logger::ProjectContextFactory& global_project_context_factory,
-    MetadataBuilder& metadata_builder, int64_t per_project_reserved_bytes) {
+    encoder::SystemDataInterface& system_data, int64_t per_project_reserved_bytes) {
   switch (strategy) {
     case StorageStrategy::Immediate:
       return std::make_unique<ImmediateLocalAggregateStorage>(
-          std::move(base_directory), fs, global_project_context_factory, metadata_builder,
+          std::move(base_directory), fs, global_project_context_factory, system_data,
           per_project_reserved_bytes);
 
     case StorageStrategy::Delayed:
       return std::make_unique<DelayedLocalAggregateStorage>(
-          std::move(base_directory), fs, global_project_context_factory, metadata_builder,
+          std::move(base_directory), fs, global_project_context_factory, system_data,
           per_project_reserved_bytes);
   }
 }
@@ -51,14 +51,13 @@ const ReportDefinition* FindReportDefinition(const MetricDefinition& metric_defi
 void LocalAggregateStorage::MigrateAggregationPeriodBucket(
     AggregationPeriodBucket& bucket, util::TimeInfo time_info, int64_t timestamp,
     const MetricDefinition& metric_definition, const ReportDefinition& report_def,
-    const MetadataBuilder& metadata_builder) {
-  // Get the system profile that was active at the time of the aggregated events.
-  SystemProfile system_profile =
-      metadata_builder.GetSystemProfile(metric_definition, report_def, time_info);
-
-  // Build the filtered system profile for this report.
+    const encoder::SystemDataInterface& system_data) {
+  // Build the filtered system profile for this report. We use the device's current system profile
+  // even though it may not be the one that was active at the time of the aggregated events. Most
+  // devices have already completed this migration, so the effect should be small.
   SystemProfile filtered_system_profile;
-  MetadataBuilder::FilteredSystemProfile(report_def, system_profile, &filtered_system_profile);
+  encoder::SystemData::FilteredSystemProfile(report_def, system_data.system_profile(),
+                                             &filtered_system_profile);
   uint64_t system_profile_hash = util::Farmhash64(filtered_system_profile.SerializeAsString());
 
   // Add the new SystemProfileAggregate for this filtered system profile.
@@ -114,7 +113,7 @@ bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket
 
 bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
                                               const MetricDefinition& metric_definition,
-                                              const MetadataBuilder& metadata_builder) {
+                                              const encoder::SystemDataInterface& system_data) {
   bool changed = false;
 
   if (metric.deprecated_by_system_profile_size() > 0) {
@@ -152,7 +151,7 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
             changed = true;
             MigrateAggregationPeriodBucket(bucket, util::TimeInfo::FromHourId(hour_id),
                                            util::HourIdToUnixSeconds(hour_id), metric_definition,
-                                           *report_def, metadata_builder);
+                                           *report_def, system_data);
             LOG(INFO) << "Migrated the local aggregate data to store SystemProfiles "
                          "for report: "
                       << report_id << " hour id: " << hour_id;
@@ -174,7 +173,7 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
             changed = true;
             MigrateAggregationPeriodBucket(bucket, util::TimeInfo::FromDayIndex(day_index),
                                            util::DayIndexToUnixSeconds(day_index),
-                                           metric_definition, *report_def, metadata_builder);
+                                           metric_definition, *report_def, system_data);
             LOG(INFO) << "Migrated the local aggregate data to store SystemProfiles "
                          "for report: "
                       << report_id << " day index: " << day_index;

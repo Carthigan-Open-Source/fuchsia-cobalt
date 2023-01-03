@@ -16,7 +16,6 @@
 #include "src/logger/observation_writer.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/metadata_builder.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/status.h"
 #include "src/registry/report_definition.pb.h"
@@ -110,6 +109,13 @@ class ObservationGenerator {
                                         std::map<uint64_t, SystemProfile>* system_profile_cache,
                                         const LocalAggregateStorage::MetricAggregateRef& aggregate,
                                         const SystemProfile& current_filtered_system_profile) const;
+
+  // BuildFromProfile constructs an ObservationMetadata instance based on the provided
+  // SystemProfile.
+  static std::unique_ptr<ObservationMetadata> BuildFromProfile(const logger::MetricRef& metric,
+                                                               const ReportDefinition& report,
+                                                               uint32_t day_index,
+                                                               const SystemProfile& profile);
 
   // Merge any unset fields in |to| with the values in |from|.
   static void MergeSystemProfiles(SystemProfile* to, const SystemProfile& from);
