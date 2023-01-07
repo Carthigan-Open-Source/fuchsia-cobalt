@@ -88,20 +88,6 @@ message SystemProfile {
   // not know the channel.
   string channel = 9;
 
-  // This is a string representation of the current realm. Realm is a software-
-  // distribution identifier that is more general than |channel|. A realm
-  // corresponds to one or more channels. The values are system-specific. For
-  // example on Fuchsia the "Dogfood" realm might contain the "fishood_release",
-  // "teamfood_release", and "dogfood_release" channels.
-  //
-  // The value '<unset>' means the system did not notify Cobalt of the current
-  // channel.
-  //
-  // The value '<unknown>' means the system explicitly notified Cobalt it did
-  // not know the channel.
-  //
-  string realm = 10;
-
   // An enumerated representation of the current build type.
   //
   // The value `UNKNOWN_TYPE` means the system failed to supply a build type.
@@ -117,6 +103,6 @@ message SystemProfile {
   repeated int64 experiment_ids = 13
      ;
 
-  reserved 3, 6, 7, 12;
-  reserved "build_level", "experiments", "experiment_tokens";
+  reserved 3, 6, 7, 10, 12;
+  reserved "build_level", "experiments", "realm", "experiment_tokens";
 }
