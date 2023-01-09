@@ -15,14 +15,16 @@ namespace cobalt::lib::statusor::status_macros {
 
 using cobalt::Status;
 
-static Status MakeStatus(cobalt::StatusCode code, const std::string& message) {
+namespace {
+
+Status MakeStatus(cobalt::StatusCode code, const std::string& message) {
   return Status(code, message);
 }
 
 // Log the error at the given severity, optionally with a stack trace.
 // If log_severity is NUM_SEVERITIES, nothing is logged.
-static void LogError(const Status& status, const char* /*filename*/, int /*line*/, int log_severity,
-                     bool /*should_log_stack_trace*/) {
+void LogError(const Status& status, const char* /*filename*/, int /*line*/, int log_severity,
+              bool /*should_log_stack_trace*/) {
   if (log_severity != google::NUM_SEVERITIES) {
     std::string stack_trace;
     switch (log_severity) {
@@ -52,9 +54,9 @@ static void LogError(const Status& status, const char* /*filename*/, int /*line*
 // NUM_SEVERITIES).  If should_log_stack_trace is true, the stack
 // trace is included in the log message (ignored if should_log is
 // false).
-static Status MakeError(const char* filename, int line, cobalt::StatusCode code,
-                        const std::string& message, bool should_log, int log_severity,
-                        bool should_log_stack_trace) {
+Status MakeError(const char* filename, int line, cobalt::StatusCode code,
+                 const std::string& message, bool should_log, int log_severity,
+                 bool should_log_stack_trace) {
   if (code == cobalt::StatusCode::OK) {
     LOG(ERROR) << "Cannot create error with status OK";
     code = cobalt::StatusCode::UNKNOWN;
@@ -65,6 +67,8 @@ static Status MakeError(const char* filename, int line, cobalt::StatusCode code,
   }
   return status;
 }
+
+}  // namespace
 
 // This method is written out-of-line rather than in the header to avoid
 // generating a lot of inline code for error cases in all callers.

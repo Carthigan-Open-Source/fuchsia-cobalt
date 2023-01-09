@@ -2,8 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/fuzzing/fuzzer.gni")
-import("//build/fuzzing/fuzzer_package.gni")
+import("//build/fuzz.gni")
 import("//build/test.gni")
 import("BUILD.generated.gni")
 import("BUILD.generated_tests.gni")
@@ -48,6 +47,9 @@ if (current_cpu == "arm64" && (is_fuchsia || is_linux)) {
 
 # TODO(46139): remove this added source.
 crypto_sources += [ "src/decrepit/xts/xts.c" ]
+
+# TODO(46139): Required for TPM2.0 TSS Library //third_party/tpm2-tss.
+crypto_sources += [ "src/decrepit/cfb/cfb.c" ]
 
 ################
 # libcrypto.so #
@@ -248,7 +250,9 @@ if (!is_kernel) {
       deps = [ ":ssl_test" ]
     }
     fuchsia_test_package("boringssl_tests") {
-      test_components = crypto_test_components + [ ":ssl_test_component" ]
+      # ssl_test_component is disabled until upstream fixes b/261632678 which
+      # is breaking one of the tests and we roll the fix in
+      test_components = crypto_test_components  # + [ ":ssl_test_component" ]
       deps = [
         "//src/connectivity/network/netstack:component",
         "//src/sys/stash:stash_secure_v2",
@@ -274,7 +278,10 @@ if (!is_kernel) {
   # Upstream BoringSSL defines a `fuzzers` global variable in the generated
   # GNI files; we rename it to avoid colliding with the similarly-named parameter
   # on the fuzzer_package.
+  #
+  # TODO(fxbug.dev/105707): Remove once `fuzzers` parameter is removed.
   fuzzer_names = fuzzers
+  fuzzers = []
 
   # Explicitly remove the arm_cpuinfo fuzzer, which tests Linux-specific routines
   if (is_fuchsia) {
@@ -282,7 +289,7 @@ if (!is_kernel) {
   }
 
   foreach(name, fuzzer_names) {
-    fuzzer("${name}_fuzzer") {
+    cpp_fuzzer("${name}_fuzzer") {
       visibility = [ ":*" ]
       sources = [ "src/fuzz/${name}.cc" ]
       configs += [ ":fuzz_config" ]
@@ -293,10 +300,35 @@ if (!is_kernel) {
     }
   }
 
-  fuzzer_package("boringssl_fuzzers") {
-    cpp_fuzzers = []
+  if (is_fuchsia) {
     foreach(name, fuzzer_names) {
-      cpp_fuzzers += [ ":${name}_fuzzer" ]
+      fuchsia_fuzzer_component("${name}_fuzzer_component") {
+        manifest = "meta/${name}_fuzzer.cml"
+        deps = [ ":${name}_fuzzer" ]
+      }
+    }
+
+    fuchsia_fuzzer_package("boringssl-fuzzers") {
+      cpp_fuzzer_components = []
+      foreach(name, fuzzer_names) {
+        cpp_fuzzer_components += [ ":${name}_fuzzer_component" ]
+      }
+    }
+
+    group("boringssl_fuzzers") {
+      testonly = true
+      deps = [ ":boringssl-fuzzers" ]
+    }
+  } else {
+    group("boringssl_fuzzers") {
+      testonly = true
+      deps = []
+      foreach(fuzzer, fuzzer_names) {
+        # TODO(fxbug.dev/95381): Cobalt does not use fuzzers, and this
+        # was causing missing target issues. Comment out the line to fix the
+        # build.
+        # deps += [ ":${name}_fuzzer" ]
+      }
     }
   }
 }
@@ -333,7 +365,6 @@ config("internal_config") {
     "BORINGSSL_SHARED_LIBRARY",
     "OPENSSL_SMALL",
   ]
-  cflags = [ "-Wno-deprecated-builtins" ]
   if (is_linux) {
     # pthread_rwlock_t on Linux requires a feature flag.
     defines += [ "_XOPEN_SOURCE=700" ]

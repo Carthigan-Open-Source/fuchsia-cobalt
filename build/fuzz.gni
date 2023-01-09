@@ -4,11 +4,11 @@
 
 # third_party/boringssl expects these templates to be present. We do not yet
 # support fuzzing in cobalt's core repo, so we stub the templates out.
-template("fuzzer") {
+template("cpp_fuzzer") {
   not_needed([ "target_name" ])
   not_needed(invoker, "*")
 }
 
-set_defaults("fuzzer") {
+set_defaults("cpp_fuzzer") {
   configs = []
 }
