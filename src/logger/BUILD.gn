@@ -123,6 +123,7 @@ source_set("observation_writer") {
 
 source_set("logger_interface") {
   sources = [
+    "at_time_point_logger_interface.h",
     "logger_interface.h",
     "types.h",
   ]

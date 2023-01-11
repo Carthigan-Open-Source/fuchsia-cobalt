@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "src/local_aggregation/local_aggregation.h"
+#include "src/logger/at_time_point_logger_interface.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
@@ -20,14 +21,14 @@
 
 namespace cobalt::logger {
 
-// Concrete implementation of LoggerInterface.
+// Concrete implementation of both LoggerInterface and AtTimePointLoggerInterface.
 //
 // After constructing a Logger use the Log*() methods to Log Events to Cobalt.
 //
 // There should be an instance of Logger for each client-side Project.
 // On a Fuchsia system instances of Logger are created by the Cobalt FIDL
 // service for each FIDL connection from a client project.
-class Logger : public LoggerInterface {
+class Logger : public LoggerInterface, public AtTimePointLoggerInterface {
  public:
   // Constructor for a Logger when the system clock is, and will remain, accurate.
   //
@@ -117,6 +118,41 @@ class Logger : public LoggerInterface {
   Status LogString(uint32_t metric_id, const std::string& string_value,
                    const std::vector<uint32_t>& event_codes) override;
 
+  // Logs that an occurrence event happened at a particular point in time given
+  // by |event_timestamp|. In contrast, the corresponding method without the |event_timestamp|
+  // parameter assumes that the event happened at the time the method is called.
+  // This method implements the one in the AtTimePointLoggerInterface and is intended to be used
+  // on platforms where Cobalt does not run as a service.
+  Status LogOccurrence(uint32_t metric_id, uint64_t count, const std::vector<uint32_t>& event_codes,
+                       const std::chrono::system_clock::time_point& event_timestamp) override;
+
+  // Logs that an integer log event happened at a particular point in time given
+  // by |event_timestamp|. In contrast, the corresponding method without the |event_timestamp|
+  // parameter assumes that the event happened at the time the method is called.
+  // This method implements the one in the AtTimePointLoggerInterface and is intended to be used
+  // on platforms where Cobalt does not run as a service.
+  Status LogInteger(uint32_t metric_id, int64_t value, const std::vector<uint32_t>& event_codes,
+                    const std::chrono::system_clock::time_point& event_timestamp) override;
+
+  // Logs that an integer histogram log event happened at a particular point in
+  // time given by |event_timestamp|. In contrast, the corresponding method without the
+  // |event_timestamp|
+  // parameter assumes that the event happened at the time the method is called.
+  // This method implements the one in the AtTimePointLoggerInterface and is intended to be used
+  // on platforms where Cobalt does not run as a service.
+  Status LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
+                             const std::vector<uint32_t>& event_codes,
+                             const std::chrono::system_clock::time_point& event_timestamp) override;
+
+  // Logs that an string log event happened at a particular point in time given
+  // by |event_timestamp|. In contrast, the corresponding method without the |event_timestamp|
+  // parameter assumes that the event happened at the time the method is called.
+  // This method implements the one in the AtTimePointLoggerInterface and is intended to be used
+  // on platforms where Cobalt does not run as a service.
+  Status LogString(uint32_t metric_id, const std::string& string_value,
+                   const std::vector<uint32_t>& event_codes,
+                   const std::chrono::system_clock::time_point& event_timestamp) override;
+
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) is logged
   // for every call to Logger along with which method was called.
   void RecordLoggerCall(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method) override {
@@ -133,10 +169,18 @@ class Logger : public LoggerInterface {
  private:
   friend class LoggerTest;
 
-  // Constructs an appropriate event logger and sends it an |event_record| to log.
+  // Constructs an appropriate event logger and sends it an |event_record|. The timestamp for the
+  // event record is determined by the current time.
   // All experiment IDs are added to the event_logger.
   Status Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
              std::unique_ptr<EventRecord> event_record);
+
+  // Constructs an appropriate event logger and sends it an |event_record| with given
+  // |event_timestamp| to log.
+  // All experiment IDs are added to the event_logger.
+  Status LogAtTimePoint(uint32_t metric_id, MetricDefinition::MetricType metric_type,
+                        std::unique_ptr<EventRecord> event_record,
+                        const std::chrono::system_clock::time_point& event_timestamp);
 
   // ProjectContext is shared as it is used in all created EventRecords, which can outlive the
   // Logger class.

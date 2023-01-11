@@ -20,6 +20,7 @@
 #include "src/logger/project_context_factory.h"
 #include "src/logger/undated_event_manager.h"
 #include "src/observation_store/observation_store.h"
+#include "src/public/clockless_cobalt_service_interface.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
 #include "src/public/diagnostics_interface.h"
@@ -50,9 +51,11 @@ namespace cobalt {
 // auto logger = service.NewLogger(project_context);
 // logger.LogEvent(Event);
 //
-class CobaltService : public CobaltServiceInterface {
+class CobaltService : public CobaltServiceInterface, public ClocklessCobaltServiceInterface {
  public:
   static lib::statusor::StatusOr<std::unique_ptr<CobaltService>> Create(CobaltConfig cfg);
+  static lib::statusor::StatusOr<std::unique_ptr<ClocklessCobaltServiceInterface>> CreateClockless(
+      CobaltConfig cfg);
 
   CobaltService(const CobaltService &) = delete;
   CobaltService(CobaltService &&) = delete;
@@ -68,6 +71,9 @@ class CobaltService : public CobaltServiceInterface {
 
   std::unique_ptr<logger::LoggerInterface> NewLogger(uint32_t customer_id, uint32_t project_id,
                                                      std::vector<uint32_t> experiment_ids) override;
+
+  std::unique_ptr<logger::AtTimePointLoggerInterface> NewAtTimePointLogger(
+      uint32_t customer_id, uint32_t project_id) override;
 
  private:
   explicit CobaltService(CobaltConfig cfg,
@@ -109,6 +115,11 @@ class CobaltService : public CobaltServiceInterface {
   // Test-only method that generates aggregated observations for aggregation periods with day index
   // less than or equal to final_day_index_utc (including hourly observations).
   Status GenerateAggregatedObservations(uint32_t final_day_index_utc) override;
+
+  // Generates aggregated observations for aggregation periods that have ended
+  // before |timestamp| in the time zone associated with the metric.
+  Status GenerateAggregatedObservations(
+      const std::chrono::system_clock::time_point &timestamp) override;
 
   [[nodiscard]] uint64_t num_observations_added() const override {
     return observation_store_->num_observations_added();

@@ -97,6 +97,11 @@ lib::statusor::StatusOr<std::unique_ptr<CobaltService>> CobaltService::Create(Co
       new CobaltService(std::move(cfg), std::move(global_project_context_factory)));
 }
 
+lib::statusor::StatusOr<std::unique_ptr<ClocklessCobaltServiceInterface>> CobaltService::CreateClockless(
+    CobaltConfig cfg) {
+  return Create(std::move(cfg));
+}
+
 void CobaltService::CleanUpLegacyFileOrDirectory(const std::string &file_or_directory) {
   if (!file_or_directory.empty() && fs_->FileExists(file_or_directory)) {
     if (!fs_->DeleteRecursive(file_or_directory)) {
@@ -157,6 +162,13 @@ std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
 std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(uint32_t customer_id,
                                                                   uint32_t project_id) {
   return NewLogger(customer_id, project_id, true, {});
+}
+
+std::unique_ptr<logger::AtTimePointLoggerInterface> CobaltService::NewAtTimePointLogger(
+    uint32_t customer_id, uint32_t project_id) {
+  return NewLogger(global_project_context_factory_.NewProjectContext(
+                       lib::CustomerIdentifier(customer_id).ForProject(project_id)),
+                   true, {});
 }
 
 std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
@@ -255,6 +267,18 @@ Status CobaltService::GenerateAggregatedObservations(uint32_t final_day_index_ut
 
   if (!status.ok()) {
     LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: " << status;
+    return status;
+  }
+
+  return Status::OkStatus();
+}
+
+Status CobaltService::GenerateAggregatedObservations(
+    const std::chrono::system_clock::time_point &timestamp) {
+  Status status = local_aggregation_.GenerateAggregatedObservations(timestamp);
+  if (!status.ok()) {
+    LOG(ERROR) << "Got error while trying to GenerateAggregatedObservations: "
+               << status.error_message();
     return status;
   }
 
