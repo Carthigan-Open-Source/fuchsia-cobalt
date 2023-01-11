@@ -78,6 +78,10 @@ class ObservationGenerator {
   // can be called manually while testing to avoid having to wait.
   Status GenerateObservationsOnce(std::chrono::system_clock::time_point system_time);
 
+  void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) {
+    internal_metrics_.reset(internal_metrics);
+  }
+
  private:
   void Run(util::SystemClockInterface* clock);
 
@@ -113,6 +117,7 @@ class ObservationGenerator {
   const logger::ProjectContextFactory& global_project_context_factory_;
   system_data::SystemDataInterface& system_data_;
   const logger::ObservationWriter& observation_writer_;
+  logger::InternalMetricsPtr internal_metrics_;
   std::unique_ptr<util::SteadyClockInterface> steady_clock_;
   std::chrono::steady_clock::time_point next_generate_obs_;
   std::chrono::seconds generate_obs_interval_;

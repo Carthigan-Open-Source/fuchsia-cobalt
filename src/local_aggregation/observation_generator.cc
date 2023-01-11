@@ -111,6 +111,7 @@ Status ObservationGenerator::GenerateObservations(
 
 Status ObservationGenerator::GenerateObservationsOnce(
     std::chrono::system_clock::time_point system_time) {
+  logger::InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_->Flusher();
   CivilTimeManager civil_time_mgr(system_time, civil_time_converter_);
   util::TimeInfo utc_time_info = civil_time_mgr.GetInitialUtc();
   LOG(INFO) << "Generating aggregated observations for periods ending before system time: "

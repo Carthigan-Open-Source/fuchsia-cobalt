@@ -152,7 +152,6 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   // Monotonic clock was not advanced, so the day index is the current one.
   ASSERT_EQ(kSystemTimePoint, local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
-  internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
   EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
             kInaccurateClockEventsCachedMigratedMetricId);
@@ -185,7 +184,6 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   // Monotonic clock was not advanced, so the day index is the current one.
   ASSERT_EQ(kSystemTimePoint, local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
-  internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
   EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
             kInaccurateClockEventsCachedMigratedMetricId);
@@ -220,7 +218,6 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   // Day index is from the previous day, due to the monotonic time advancing one day.
   ASSERT_EQ(kSystemTimePoint - std::chrono::hours(24), local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
-  internal_metrics_->Flush();
   EXPECT_EQ(1, internal_logger_->call_count());
   EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
             kInaccurateClockEventsCachedMigratedMetricId);
@@ -289,7 +286,6 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
               local_aggregation_->metric_id(i));
     EXPECT_EQ(start_time + std::chrono::hours(24 * i), local_aggregation_->timestamp(i));
   }
-  internal_metrics_->Flush();
   // Two internal metric calls for the number of cached and dropped events.
   EXPECT_EQ(2, internal_logger_->call_count());
   EXPECT_EQ(internal_logger_->last_event_logged().metric_id(),
@@ -315,9 +311,9 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   ASSERT_NE(nullptr, event_record->metric());
 
   // One day later, the clock is finally accurate, try to save an event, this will generate
-  // observations. (This scenario is not very likely, as the clock should report accurate around the
-  // same time as the flush, but this allows us to verify the steady clock time being after the
-  // flush time results in a correct date setting.)
+  // observations. (This scenario is not very likely, as the clock should report accurate around
+  // the same time as the flush, but this allows us to verify the steady clock time being after
+  // the flush time results in a correct date setting.)
   mock_steady_clock_->increment_by(std::chrono::hours(24));
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
@@ -325,7 +321,6 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   ASSERT_EQ(1, local_aggregation_->num_events_added());
   // Day index is from the previous day, due to the monotonic time advancing one day.
   ASSERT_EQ(kSystemTimePoint + std::chrono::hours(24), local_aggregation_->last_timestamp());
-  internal_metrics_->Flush();
   // No internal metric calls for the number of cached events.
   EXPECT_EQ(0, internal_logger_->call_count());
 }

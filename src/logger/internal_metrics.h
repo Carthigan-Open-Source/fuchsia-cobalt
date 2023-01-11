@@ -23,6 +23,21 @@ namespace cobalt::logger {
 // metrics.
 class InternalMetrics {
  public:
+  // InternalMetricsFlusher calls Flush on the contained InternalMetrics whenever it goes out of
+  // scope.
+  class InternalMetricsFlusher {
+   public:
+    ~InternalMetricsFlusher() { metrics_->Flush(); }
+
+   private:
+    friend class InternalMetrics;
+    // We only want InternalMetrics to be able to construct an InternalMetricsFlusher.
+    explicit InternalMetricsFlusher(InternalMetrics* metrics) : metrics_(metrics) {
+      metrics_->IncrementFlushers();
+    }
+    InternalMetrics* metrics_;
+  };
+
   // Returns a pointer to an InternalMetrics object which can be used for
   // collecting cobalt-internal metrics.
   //
@@ -91,9 +106,27 @@ class InternalMetrics {
   virtual void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
                                           int event_type) = 0;
 
-  // Flush queued internal metrics.
+  // Used to ensure that internal metrics data is flushed before a scope is exited.
+  //
+  // All calls to InternalMetrics methods should only be made after a Flusher has been created.
+  InternalMetricsFlusher Flusher() { return InternalMetricsFlusher(this); }
+
+ protected:
+  friend class InternalMetricsPauseWrapper;
+  // Flushes queued internal metrics.
+  //
+  // This is necessary because we collect some metrics in places where a lock is
+  // held (for example inside of LocalAggregation). If we immediately logged
+  // again, this would cause a deadlock as we are still holding the lock, but
+  // the logger call requires taking it again. With the queue-and-flush model,
+  // we make sure that all of the internal metrics logging is done once at the
+  // end when no more locks are held.
   virtual void Flush() = 0;
 
+  // Notifies the internal metrics implementation that a flusher has been created.
+  virtual void IncrementFlushers() = 0;
+
+ public:
   // Returns true if this is an instance of the real implementation of
   // InternalMetrics that will really do internal logging and false if this
   // is a fake or no-op implementation.
@@ -134,8 +167,11 @@ class NoOpInternalMetrics : public InternalMetrics {
   void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
                                   int event_type) override {}
 
+ protected:
   void Flush() override {}
+  void IncrementFlushers() override {}
 
+ public:
   [[nodiscard]] bool IsRealImpl() const override { return false; }
 
   ~NoOpInternalMetrics() override = default;
@@ -170,14 +206,20 @@ class InternalMetricsImpl : public InternalMetrics {
   void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,
                                   int event_type) override;
 
+ protected:
   void Flush() override;
+  void IncrementFlushers() override;
 
+ public:
   [[nodiscard]] bool IsRealImpl() const override { return true; }
 
   ~InternalMetricsImpl() override = default;
 
  private:
+  void Queue(std::function<void()>&& lambda);
+
   struct Protected {
+    int32_t flusher_count = 0;
     std::vector<std::function<void()>> queued_lambdas;
   };
   util::ProtectedFields<Protected> fields_;
@@ -284,6 +326,7 @@ class InternalMetricsPauseWrapper : public InternalMetrics {
   void ResumeLogging() { paused_ = false; }
 
   void Flush() override { wrapped_internal_metrics_->Flush(); }
+  void IncrementFlushers() override { wrapped_internal_metrics_->IncrementFlushers(); }
 
   [[nodiscard]] bool IsRealImpl() const override { return wrapped_internal_metrics_->IsRealImpl(); }
 

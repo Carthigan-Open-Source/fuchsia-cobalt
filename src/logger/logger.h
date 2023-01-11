@@ -120,6 +120,7 @@ class Logger : public LoggerInterface {
   // LoggerCalled (cobalt_internal::metrics::logger_calls_made_migrated) is logged
   // for every call to Logger along with which method was called.
   void RecordLoggerCall(LoggerCallsMadeMigratedMetricDimensionLoggerMethod method) override {
+    InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
     internal_metrics_.LoggerCalled(method, project_context_->project());
   }
 

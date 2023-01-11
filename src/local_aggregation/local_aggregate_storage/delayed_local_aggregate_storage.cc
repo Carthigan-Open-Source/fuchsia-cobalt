@@ -222,8 +222,12 @@ void DelayedLocalAggregateStorage::Run() {
         std::scoped_lock<std::mutex> data_lock(data_mutex_);
         size = static_cast<int64_t>(aggregates_.ByteSizeLong());
       }
-      internal_metrics_->TrackDiskUsage(
-          logger::InternalMetrics::StorageClass::LocalAggregateStorage, size);
+
+      {
+        logger::InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_->Flusher();
+        internal_metrics_->TrackDiskUsage(
+            logger::InternalMetrics::StorageClass::LocalAggregateStorage, size);
+      }
 
       // Lock the class so no new calls to GetMetricAggregate will return until the data has
       // written.
