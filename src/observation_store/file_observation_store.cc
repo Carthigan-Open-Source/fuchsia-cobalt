@@ -53,7 +53,9 @@ FileObservationStore::FileObservationStore(size_t max_bytes_per_observation,
     // If it doesn't exist, create it here.
     // TODO(fxbug.dev/3752): If MakeDirectory doesn't work, we should fail over to
     // MemoryObservationStore.
-    CHECK(fs_.MakeDirectory(root_directory_));
+    if (!fs_.MakeDirectory(root_directory_)) {
+      LOG(ERROR) << "Failed to create FileObservationStore directory: " << root_directory_;
+    }
   }
 
   {
