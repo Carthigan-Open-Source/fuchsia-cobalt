@@ -122,6 +122,7 @@ Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
 Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
                              const std::vector<uint32_t>& event_codes,
                              const std::chrono::system_clock::time_point& event_timestamp) {
+  InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
   internal_metrics_.LoggerCalled(LoggerMethod::LogOccurrence, project_context_->project());
   CB_ASSIGN_OR_RETURN(auto event_record, EventRecord::MakeEventRecord(project_context_, metric_id));
   OccurrenceEvent* occurrence_event = event_record->event()->mutable_occurrence_event();
@@ -135,6 +136,7 @@ Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
 Status Logger::LogInteger(uint32_t metric_id, int64_t value,
                           const std::vector<uint32_t>& event_codes,
                           const std::chrono::system_clock::time_point& event_timestamp) {
+  InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
   internal_metrics_.LoggerCalled(LoggerMethod::LogInteger, project_context_->project());
   CB_ASSIGN_OR_RETURN(auto event_record, EventRecord::MakeEventRecord(project_context_, metric_id));
   IntegerEvent* integer_event = event_record->event()->mutable_integer_event();
@@ -147,6 +149,7 @@ Status Logger::LogInteger(uint32_t metric_id, int64_t value,
 Status Logger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
                                    const std::vector<uint32_t>& event_codes,
                                    const std::chrono::system_clock::time_point& event_timestamp) {
+  InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
   internal_metrics_.LoggerCalled(LoggerMethod::LogIntegerHistogram, project_context_->project());
   CB_ASSIGN_OR_RETURN(auto event_record, EventRecord::MakeEventRecord(project_context_, metric_id));
   IntegerHistogramEvent* integer_histogram_event =
@@ -160,6 +163,7 @@ Status Logger::LogIntegerHistogram(uint32_t metric_id, HistogramPtr histogram,
 Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
                          const std::vector<uint32_t>& event_codes,
                          const std::chrono::system_clock::time_point& event_timestamp) {
+  InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
   internal_metrics_.LoggerCalled(LoggerMethod::LogString, project_context_->project());
   CB_ASSIGN_OR_RETURN(auto event_record, EventRecord::MakeEventRecord(project_context_, metric_id));
   StringEvent* string_event = event_record->event()->mutable_string_event();
