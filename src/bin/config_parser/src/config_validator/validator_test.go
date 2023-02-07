@@ -110,6 +110,42 @@ func TestValidateProjectConfigDatasVersion(t *testing.T) {
 	}
 }
 
+func TestValidateProjectConfigDatasCustomerExperimentNamespaces(t *testing.T) {
+	configs := []config_parser.ProjectConfigData{
+		{
+			CustomerName:                  "cobalt_internal",
+			CustomerId:                    2147483647,
+			ProjectName:                   "project3",
+			ProjectId:                     3,
+			Contact:                       "project3@customer5.com",
+			CobaltVersion:                 config_parser.CobaltVersion1,
+			CustomerExperimentsNamespaces: []interface{}{"customer_experiment_namespace"},
+		},
+	}
+	err := ValidateProjectConfigDatas(configs)
+	if err == nil {
+		t.Errorf("Validation did not catch expected error for experiments in internal customers")
+	}
+}
+
+func TestValidateProjectConfigDatasProjectExperimentNamespaces(t *testing.T) {
+	configs := []config_parser.ProjectConfigData{
+		{
+			CustomerName:                 "cobalt_internal",
+			CustomerId:                   2147483647,
+			ProjectName:                  "project3",
+			ProjectId:                    3,
+			Contact:                      "project3@customer5.com",
+			CobaltVersion:                config_parser.CobaltVersion1,
+			ProjectExperimentsNamespaces: []interface{}{"customer_experiment_namespace"},
+		},
+	}
+	err := ValidateProjectConfigDatas(configs)
+	if err == nil {
+		t.Errorf("Validation did not catch expected error for experiments in internal projects")
+	}
+}
+
 func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
 	projectConfigFile := config.ProjectConfigFile{
 		MetricDefinitions: []*config.MetricDefinition{

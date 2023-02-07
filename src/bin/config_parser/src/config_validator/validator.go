@@ -13,6 +13,11 @@ import (
 	"strings"
 )
 
+const (
+	CobaltInternalCustomerId = 2147483647
+	OtherInternalCustomerId  = 299999
+)
+
 // validationErrors is used to package up nested validation errors in a structured way
 //
 // The method validationErrors::err() converts this into an error type (or nil if no entries have been added to errors)
@@ -90,6 +95,10 @@ func ValidateProjectConfigDatas(configs []config_parser.ProjectConfigData) error
 func validateProjectConfigData(c *config_parser.ProjectConfigData) (err error) {
 	if c.CobaltVersion == config_parser.CobaltVersion0 {
 		return fmt.Errorf("Cobalt version 0.1 configs are no longer supported")
+	}
+
+	if (c.CustomerId == CobaltInternalCustomerId || c.CustomerId == OtherInternalCustomerId) && (len(c.CustomerExperimentsNamespaces) > 0 || len(c.ProjectExperimentsNamespaces) > 0) {
+		return fmt.Errorf("Internal customer %d can not contain experiments", c.CustomerId)
 	}
 
 	if err = validateConfiguredMetricDefinitions(c.ProjectConfigFile.MetricDefinitions); err != nil {
