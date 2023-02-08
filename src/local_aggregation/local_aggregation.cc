@@ -41,11 +41,9 @@ LocalAggregation::LocalAggregation(
           *aggregate_storage_, global_project_context_factory, system_data, observation_writer,
           logger::PrivacyEncoder::MakeSecurePrivacyEncoder(), civil_time_converter,
           cfg.generate_observations_with_current_system_profile,
-          cfg.test_dont_backfill_empty_reports, cfg.dont_backfill_reports_beyond_inception,
-          cfg.local_aggregation_backfill_days + 1),
+          cfg.test_dont_backfill_empty_reports, cfg.local_aggregation_backfill_days + 1),
       storage_quotas_(cfg.storage_quotas),
-      internal_metrics_(internal_metrics),
-      dont_backfill_reports_beyond_inception_(cfg.dont_backfill_reports_beyond_inception) {
+      internal_metrics_(internal_metrics) {
   CHECK(SlushSize() > 0)
       << "There is no space in slush! The number of cobalt customers * per_project_reserved_bytes "
          "is greater than total_capacity_bytes. Please reduce per_project_reserved_bytes or "
@@ -112,8 +110,7 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
     util::PinnedUniquePtr<AggregationProcedure> procedure(std::move(not_null_procedure).value());
     CB_ASSIGN_OR_RETURN(
         ReportAggregate * report_aggregate,
-        procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr,
-                                      dont_backfill_reports_beyond_inception_));
+        procedure->GetReportAggregate(aggregate.aggregate(), report.id(), &civil_time_mgr));
 
     // Get the filtered global system profile for this report.
     SystemProfile filtered_system_profile;

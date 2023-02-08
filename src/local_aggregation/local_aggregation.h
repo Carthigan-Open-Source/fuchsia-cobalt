@@ -104,7 +104,6 @@ class LocalAggregation {
   bool is_disabled_ = false;
   StorageQuotas storage_quotas_;
   logger::InternalMetricsPtr internal_metrics_;
-  bool dont_backfill_reports_beyond_inception_;
 };
 
 }  // namespace cobalt::local_aggregation

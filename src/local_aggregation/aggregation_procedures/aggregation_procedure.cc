@@ -112,12 +112,11 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
 }
 
 lib::statusor::StatusOr<ReportAggregate *> AggregationProcedure::GetReportAggregate(
-    MetricAggregate *metric_aggregate, uint32_t report_id, CivilTimeManager *civil_time_mgr,
-    bool dont_backfill_reports_beyond_inception) const {
+    MetricAggregate *metric_aggregate, uint32_t report_id, CivilTimeManager *civil_time_mgr) const {
   bool new_report = (metric_aggregate->mutable_by_report_id()->count(report_id) == 0);
   ReportAggregate *report_aggregate = &(*metric_aggregate->mutable_by_report_id())[report_id];
 
-  if (dont_backfill_reports_beyond_inception && new_report) {
+  if (new_report) {
     // For a newly found report, set the initial last day_index/hour_id to the last completed
     // aggregation period. This method is only called if the report is new since the last
     // aggregation run, which should have been at most an hour earlier, and it has not received any

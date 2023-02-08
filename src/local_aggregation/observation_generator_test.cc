@@ -144,13 +144,11 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
                                      util::CivilTimeConverterInterface& civil_time_converter,
                                      logger::InternalMetrics* internal_metrics = nullptr,
                                      bool generate_observations_with_current_system_profile = false,
-                                     bool test_dont_backfill_empty_reports = false,
-                                     bool dont_backfill_reports_beyond_inception = true) {
+                                     bool test_dont_backfill_empty_reports = false) {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
-        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports,
-        dont_backfill_reports_beyond_inception);
+        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports);
     observation_generator_->ResetInternalMetrics(internal_metrics);
   }
 
@@ -1290,8 +1288,7 @@ class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
                                      util::CivilTimeConverterInterface& civil_time_converter,
                                      logger::InternalMetrics* internal_metrics = nullptr,
                                      bool generate_observations_with_current_system_profile = false,
-                                     bool test_dont_backfill_empty_reports = false,
-                                     bool dont_backfill_reports_beyond_inception = true) {
+                                     bool test_dont_backfill_empty_reports = false) {
     std::unique_ptr<logger::PrivacyEncoder> privacy_encoder =
         std::make_unique<logger::PrivacyEncoder>(
             std::make_unique<TestSecureRandomNumberGenerator>(0),
@@ -1299,8 +1296,7 @@ class PrivacyObservationGeneratorTest : public ObservationGeneratorTest {
     observation_generator_ = std::make_unique<ObservationGenerator>(
         *aggregate_storage_, *project_context_factory_, system_data_, observation_writer,
         std::move(privacy_encoder), civil_time_converter,
-        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports,
-        dont_backfill_reports_beyond_inception);
+        generate_observations_with_current_system_profile, test_dont_backfill_empty_reports);
     observation_generator_->ResetInternalMetrics(internal_metrics);
   }
 };

@@ -55,7 +55,6 @@ class ObservationGenerator {
                        util::CivilTimeConverterInterface& civil_time_converter,
                        bool generate_observations_with_current_system_profile,
                        bool test_dont_backfill_empty_reports,
-                       bool dont_backfill_reports_beyond_inception,
                        uint32_t backfill_manager_days = kDefaultBackfillManagerDays);
 
   // Start begins the background thread to generate observations on a fixed schedule. This method
@@ -133,7 +132,6 @@ class ObservationGenerator {
   util::CivilTimeConverterInterface& civil_time_converter_;
   bool generate_observations_with_current_system_profile_;
   bool test_dont_backfill_empty_reports_;
-  bool dont_backfill_reports_beyond_inception_;
 
   std::thread worker_thread_;
   struct ProtectedFields {
