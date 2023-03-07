@@ -10,11 +10,21 @@ import "src/pb/common.proto";
 
 message GlobalAggregates {
   // Map from the customer ID to all the aggregates stored for that customer.
-  map<uint32, CustomerAggregates> by_customer_id = 1;
+  map<uint32, DeprecatedCustomerAggregates> DEPRECATED_by_customer_id = 1;
+
+  repeated MetricAggregateEntry metric_aggregates = 3;
 
   // A cache of all of the filtered system profiles currently referenced in the
   // aggregate data.
   FilteredSystemProfiles filtered_system_profiles = 2;
+}
+
+message MetricAggregateEntry {
+  uint32 customer_id = 1;
+  uint32 project_id = 2;
+  uint32 metric_id = 3;
+
+  MetricAggregate aggregate = 4;
 }
 
 message FilteredSystemProfiles {
@@ -24,17 +34,17 @@ message FilteredSystemProfiles {
 }
 
 // All of the aggregate data for one customer.
-message CustomerAggregates {
+message DeprecatedCustomerAggregates {
   // A map of the customer's project ID to all the aggregates stored for that
   // project.
-  map<uint32, ProjectAggregates> by_project_id = 1;
+  map<uint32, DeprecatedProjectAggregates> DEPRECATED_by_project_id = 1;
 }
 
 // All of the aggregate data for one project.
-message ProjectAggregates {
+message DeprecatedProjectAggregates {
   // A map of the project's metric ID to all the aggregates stored for that
   // metric.
-  map<uint32, MetricAggregate> by_metric_id = 1;
+  map<uint32, MetricAggregate> DEPRECATED_by_metric_id = 1;
 }
 
 // All of the aggregate data for one metric.

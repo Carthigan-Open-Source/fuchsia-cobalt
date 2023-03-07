@@ -59,7 +59,6 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   DelayedLocalAggregateStorage &operator=(DelayedLocalAggregateStorage const &) = delete;
 
   ~DelayedLocalAggregateStorage() override;
-  bool HasMetricAggregate(lib::MetricIdentifier metric);
   lib::statusor::StatusOr<MetricAggregateRef> GetMetricAggregate(
       lib::MetricIdentifier metric) override;
 
@@ -92,6 +91,12 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
       uint64_t system_profile_hash) const override;
 
  private:
+  // MigrateStoreStructure restructures the data when the structure has changed.
+  //
+  // This has happened once:
+  //  Migrate nested maps of data -> flat repeated field
+  void MigrateStoreStructure();
+
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes
   // MetricAggregate files, and project directories that do not exist in the CobaltRegistry.
   //
