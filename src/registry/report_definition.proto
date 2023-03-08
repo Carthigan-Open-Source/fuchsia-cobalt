@@ -33,7 +33,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 32
+// Next ID: 33
 message ReportDefinition {
   reserved 4, 5, 6, 7, 8, 11, 14, 15, 16, 12, 101, 102;
   reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
@@ -513,6 +513,18 @@ message ReportDefinition {
   // type INTEGER_HISTOGRAM, because in that case the MetricDefinition already
   // contains an instance of IntegerBuckets.
   IntegerBuckets int_buckets = 10;
+
+  // The interval with which clients will generate and upload observations.
+  enum ReportingInterval {
+    REPORTING_INTERVAL_UNSET = 0;
+    HOURS_1 = 1;
+    DAYS_1 = 2;
+  }
+
+  // This field is optional for FLEETWIDE_OCCURRENCE_COUNTS reports, and is only
+  // supported by some client platforms. If not set, the reporting interval
+  // defaults to 1 hour for FLEETWIDE_OCCURRENCE_COUNTS reports.
+  ReportingInterval reporting_interval = 32;
 
   // This field can be used with all Report types. When set, the generated
   // report will exclude an Observation if there are not at least

@@ -642,6 +642,96 @@ func TestValidateNoHourlyReports(t *testing.T) {
 	}
 }
 
+func TestValidateEnabledReportingInterval(t *testing.T) {
+	unsupportedReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+	}
+
+	reportingIntervalValues := []config.ReportDefinition_ReportingInterval{
+		config.ReportDefinition_HOURS_1,
+		config.ReportDefinition_DAYS_1,
+	}
+
+	// Check supported report types.
+	r := makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
+
+	// Unset reporting interval is valid.
+	if err := validateReportingInterval(r, true); err != nil {
+		t.Errorf("Rejected report with no reporting interval set: %v", err)
+	}
+
+	// All reporting interval values are valid.
+	for _, reportingInterval := range reportingIntervalValues {
+		r.ReportingInterval = reportingInterval
+		if err := validateReportingInterval(r, true); err != nil {
+			t.Errorf("Rejected report with valid %v reporting interval set: %v", reportingInterval, err)
+		}
+	}
+
+	// Check unsupported report types.
+	for _, reportType := range unsupportedReportTypes {
+		r := makeValidReportWithType(reportType)
+
+		// Unset reporting interval is valid.
+		if err := validateReportingInterval(r, true); err != nil {
+			t.Errorf("Rejected report with no reporting interval set: %v", err)
+		}
+
+		// Only the unset reporting interval is allowed on non-supported report types.
+		for _, reportingInterval := range reportingIntervalValues {
+			r.ReportingInterval = reportingInterval
+			if err := validateReportingInterval(r, true); err == nil {
+				t.Errorf("No error returned for report type %v with reporting interval %v", r.ReportType, r.ReportingInterval)
+			}
+		}
+	}
+}
+
+func TestValidateDisabledReportingInterval(t *testing.T) {
+	allReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		config.ReportDefinition_FLEETWIDE_MEANS,
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
+		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
+		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
+		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS,
+	}
+
+	reportingIntervalValues := []config.ReportDefinition_ReportingInterval{
+		config.ReportDefinition_HOURS_1,
+		config.ReportDefinition_DAYS_1,
+	}
+
+	for _, reportType := range allReportTypes {
+		r := makeValidReportWithType(reportType)
+
+		// Unset reporting interval is valid.
+		if err := validateReportingInterval(r, false); err != nil {
+			t.Errorf("Rejected report with no reporting interval set: %v", err)
+		}
+
+		// Verify an error is returned when setting reporting interval when the feature is disabled.
+		for _, reportingInterval := range reportingIntervalValues {
+			r.ReportingInterval = reportingInterval
+			if err := validateReportingInterval(r, false); err == nil {
+				t.Errorf("No error returned for report type %v with reporting interval %v", r.ReportType, r.ReportingInterval)
+			}
+		}
+	}
+}
+
 // Test that deleted report IDs are not reused.
 func TestDeletedReportIds(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)

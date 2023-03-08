@@ -14,7 +14,8 @@ import (
 // This file contains logic to validate list of ReportDefinition protos in MetricDefinition protos.
 
 var (
-	noHourlyReports = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
+	noHourlyReports        = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
+	allowReportingInterval = flag.Bool("allow_reporting_interval", false, "Allow the `reporting_interval` to be set in reports.")
 )
 
 // Maps MetricTypes to valid ReportTypes.
@@ -228,6 +229,10 @@ func validateReports(m config.MetricDefinition, r config.ReportDefinition) error
 		reportErrors.addError("expedited_sending", err)
 	}
 
+	if err := validateReportingInterval(r, *allowReportingInterval); err != nil {
+		reportErrors.addError("reporting_interval", err)
+	}
+
 	switch r.ReportType {
 
 	case config.ReportDefinition_STRING_COUNTS:
@@ -356,6 +361,21 @@ func validateNoHourlyReports(m config.MetricDefinition, r config.ReportDefinitio
 		return fmt.Errorf("hourly reports are not allowed")
 	}
 	return fmt.Errorf("report of type %v is not expected", r.ReportType)
+}
+
+// Validates the `reporting_interval` field.
+func validateReportingInterval(r config.ReportDefinition, allowed bool) error {
+	// Currently only FLEETWIDE_OCCURRENCE_COUNTS reports potentially support
+	// setting the `reporting_interval` flag.
+	switch r.ReportingInterval {
+	case config.ReportDefinition_REPORTING_INTERVAL_UNSET:
+		return nil
+	default:
+		if allowed && r.ReportType == config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS {
+			return nil
+		}
+		return fmt.Errorf("setting `reporting_interval` is not allowed for type %v", r.ReportType)
+	}
 }
 
 /////////////////////////////////////////////////////////////////
