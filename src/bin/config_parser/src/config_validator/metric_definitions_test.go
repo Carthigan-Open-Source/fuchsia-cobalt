@@ -21,7 +21,7 @@ func TestValidateUniqueMetricId(t *testing.T) {
 	m2.MetricName = "name2"
 	m2.Id = 2
 
-	metrics := []*config.MetricDefinition{&m1, &m2}
+	metrics := []*config.MetricDefinition{m1, m2}
 
 	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
 		t.Error("Accepted metric definitions with identical ids.")
@@ -42,7 +42,7 @@ func TestValidateUniqueMetricName(t *testing.T) {
 	m2.MetricName = "name"
 	m2.Id = 3
 
-	metrics := []*config.MetricDefinition{&m1, &m2}
+	metrics := []*config.MetricDefinition{m1, m2}
 	if err := validateConfiguredMetricDefinitions(metrics); err == nil {
 		t.Error("Accepted metric definitions with identical names.")
 	}
@@ -53,16 +53,16 @@ func TestValidMetricWithNoDimensions(t *testing.T) {
 	for _, mt := range metricTypesExcept() {
 		m := makeValidMetric(mt)
 		m.MetricDimensions = nil
-		if err := validateMetricDefinition(makeValidMetric(mt)); err != nil {
-			t.Errorf("Rejected valid %v metric with no dimension: %v", mt.String(), err)
+		if err := validateMetricDefinition(m); err != nil {
+			t.Errorf("Rejected valid %v metric with no dimension: %v", m.String(), err)
 		}
 	}
 
 	for _, mt := range metricTypesExcept() {
 		m := makeValidMetric(mt)
-		addDimensions(&m, 2)
-		if err := validateMetricDefinition(makeValidMetric(mt)); err != nil {
-			t.Errorf("Rejected valid %v metric with 2+ dimensions: %v", mt.String(), err)
+		addDimensions(m, 2)
+		if err := validateMetricDefinition(m); err != nil {
+			t.Errorf("Rejected valid %v metric with 2+ dimensions: %v", m.String(), err)
 		}
 	}
 }
@@ -172,7 +172,7 @@ func TestValidateMetadataReleaseStageNotSet(t *testing.T) {
 func TestValidateEventCodesMaxEventCodeTooBig(t *testing.T) {
 	for _, mt := range metricTypesExcept() {
 		m := makeValidMetric(mt)
-		addDimensions(&m, 1)
+		addDimensions(m, 1)
 		m.MetricDimensions[0].MaxEventCode = 1024
 		m.MetricDimensions[0].EventCodes = map[uint32]string{
 			1: "hello_world",
@@ -203,7 +203,7 @@ func TestValidateMetricDimensionsTooManyVariants(t *testing.T) {
 
 func TestValidateMetricDimensionsDimensionNames(t *testing.T) {
 	m := makeSomeValidMetric()
-	addDimensions(&m, 2)
+	addDimensions(m, 2)
 	m.MetricDimensions[1].Dimension = ""
 
 	if err := validateMetricDimensions(m); err == nil {
@@ -224,7 +224,7 @@ func TestValidateMetricDimensionsDimensionNames(t *testing.T) {
 
 func TestValidateMetricDimensionsEventCodeAlias(t *testing.T) {
 	m := makeSomeValidMetric()
-	addDimensions(&m, 1)
+	addDimensions(m, 1)
 	m.MetricDimensions[0].EventCodes = map[uint32]string{
 		0: "CodeName",
 		1: "CodeName",
@@ -270,7 +270,7 @@ func TestValidateMetricDimensionsEventCodeAlias(t *testing.T) {
 
 func TestValidateEventCodesIndexLargerThanMax(t *testing.T) {
 	m := makeSomeValidMetric()
-	addDimensions(&m, 1)
+	addDimensions(m, 1)
 	m.MetricDimensions[0].MaxEventCode = 100
 	m.MetricDimensions[0].EventCodes = map[uint32]string{
 		1:   "hello_world",
@@ -284,7 +284,7 @@ func TestValidateEventCodesIndexLargerThanMax(t *testing.T) {
 
 func TestAllowNoEventCodesWhenMaxEventCodeIsSet(t *testing.T) {
 	m := makeSomeValidMetric()
-	addDimensions(&m, 1)
+	addDimensions(m, 1)
 	m.MetricDimensions[0].EventCodes = nil
 
 	if err := validateMetricDimensions(m); err == nil {
@@ -300,7 +300,7 @@ func TestAllowNoEventCodesWhenMaxEventCodeIsSet(t *testing.T) {
 
 func TestValidateEventCodesNoEventCodes(t *testing.T) {
 	m := makeSomeValidMetric()
-	addDimensions(&m, 1)
+	addDimensions(m, 1)
 	m.MetricDimensions[0].EventCodes = map[uint32]string{}
 
 	if err := validateMetricDimensions(m); err == nil {
@@ -513,8 +513,8 @@ func metricTypesExceptList(remove []config.MetricDefinition_MetricType) (s []con
 	return
 }
 
-func makeValidMetadata() config.MetricDefinition_Metadata {
-	return config.MetricDefinition_Metadata{
+func makeValidMetadata() *config.MetricDefinition_Metadata {
+	return &config.MetricDefinition_Metadata{
 		ExpirationDate:  time.Now().AddDate(1, 0, 0).Format(dateFormat),
 		Owner:           []string{"google@example.com"},
 		MaxReleaseStage: config.ReleaseStage_DEBUG,
@@ -530,12 +530,12 @@ func addDimensions(m *config.MetricDefinition, numDim int) {
 	}
 }
 
-func makeValidBaseMetric(t config.MetricDefinition_MetricType) config.MetricDefinition {
+func makeValidBaseMetric(t config.MetricDefinition_MetricType) *config.MetricDefinition {
 	metadata := makeValidMetadata()
-	return config.MetricDefinition{
+	return &config.MetricDefinition{
 		Id:         1,
 		MetricName: "the_metric_name",
-		MetaData:   &metadata,
+		MetaData:   metadata,
 		MetricType: t,
 		MetricSemantics: []config.MetricSemantics{
 			config.MetricSemantics_METRIC_SEMANTICS_UNSPECIFIED,
@@ -543,30 +543,30 @@ func makeValidBaseMetric(t config.MetricDefinition_MetricType) config.MetricDefi
 	}
 }
 
-func makeValidOccurrenceMetric() config.MetricDefinition {
+func makeValidOccurrenceMetric() *config.MetricDefinition {
 	return makeValidBaseMetric(config.MetricDefinition_OCCURRENCE)
 }
 
-func makeValidIntegerMetric() config.MetricDefinition {
+func makeValidIntegerMetric() *config.MetricDefinition {
 	m := makeValidBaseMetric(config.MetricDefinition_INTEGER)
 	m.MetricUnits = config.MetricUnits_SECONDS
 	return m
 }
 
-func makeValidIntegerHistogramMetric() config.MetricDefinition {
+func makeValidIntegerHistogramMetric() *config.MetricDefinition {
 	m := makeValidBaseMetric(config.MetricDefinition_INTEGER_HISTOGRAM)
 	m.MetricUnits = config.MetricUnits_SECONDS
 	m.IntBuckets = &config.IntegerBuckets{}
 	return m
 }
 
-func makeValidStringMetric() config.MetricDefinition {
+func makeValidStringMetric() *config.MetricDefinition {
 	m := makeValidBaseMetric(config.MetricDefinition_STRING)
 	m.StringCandidateFile = "some_file"
 	return m
 }
 
-func makeValidMetric(t config.MetricDefinition_MetricType) config.MetricDefinition {
+func makeValidMetric(t config.MetricDefinition_MetricType) *config.MetricDefinition {
 	switch t {
 	case config.MetricDefinition_OCCURRENCE:
 		return makeValidOccurrenceMetric()
@@ -580,7 +580,7 @@ func makeValidMetric(t config.MetricDefinition_MetricType) config.MetricDefiniti
 	return makeValidOccurrenceMetric()
 }
 
-func makeSomeValidMetric() config.MetricDefinition {
+func makeSomeValidMetric() *config.MetricDefinition {
 	return makeValidOccurrenceMetric()
 }
 

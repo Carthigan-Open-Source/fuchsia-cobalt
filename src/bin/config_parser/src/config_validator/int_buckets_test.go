@@ -85,7 +85,7 @@ func TestValidateIntBuckets(t *testing.T) {
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS)
 
 	// Test that an IntBuckets without a linear or exponential bucket defined returns an error.
-	bucket := config.IntegerBuckets{}
+	bucket := &config.IntegerBuckets{}
 	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("Uninitialized int_buckets should return an error.")
 	}

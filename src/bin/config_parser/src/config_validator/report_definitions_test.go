@@ -12,20 +12,20 @@ import (
 
 // makeValidReport returns a valid instance of config.ReportDefinition which
 // can be modified to fail various validation checks for testing purposes.
-func makeValidReport() config.ReportDefinition {
+func makeValidReport() *config.ReportDefinition {
 	return makeValidReportWithNameAndType("the_report_name", config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
 }
 
-func makeValidReportWithType(t config.ReportDefinition_ReportType) config.ReportDefinition {
+func makeValidReportWithType(t config.ReportDefinition_ReportType) *config.ReportDefinition {
 	return makeValidReportWithNameAndType("the_report_name", t)
 }
 
-func makeValidReportWithName(name string) config.ReportDefinition {
+func makeValidReportWithName(name string) *config.ReportDefinition {
 	return makeValidReportWithNameAndType(name, config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
 }
 
-func makeValidReportWithNameAndType(name string, t config.ReportDefinition_ReportType) config.ReportDefinition {
-	return config.ReportDefinition{
+func makeValidReportWithNameAndType(name string, t config.ReportDefinition_ReportType) *config.ReportDefinition {
+	return &config.ReportDefinition{
 		Id:           10,
 		ReportName:   name,
 		ReportType:   t,

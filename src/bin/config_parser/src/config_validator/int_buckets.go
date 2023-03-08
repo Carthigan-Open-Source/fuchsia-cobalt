@@ -12,7 +12,7 @@ import (
 // This file contains logic to validate integer_buckets in protos.
 
 // Check that int_buckets is set for the correct metrics and reports.
-func checkHasIntBuckets(m config.MetricDefinition, r config.ReportDefinition) error {
+func checkHasIntBuckets(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	if m.MetricType == config.MetricDefinition_INTEGER_HISTOGRAM {
 		// IntBuckets should be defined in the metric.
 		if m.IntBuckets == nil {
@@ -44,23 +44,23 @@ func checkHasIntBuckets(m config.MetricDefinition, r config.ReportDefinition) er
 	return nil
 }
 
-func validateIntBucketsForReport(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateIntBucketsForReport(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	if err := checkHasIntBuckets(m, r); err != nil {
 		return err
 	}
 
 	if r.IntBuckets != nil {
 		// If it exists, the report bucket config takes priority.
-		return validateIntBuckets(*r.IntBuckets, r)
+		return validateIntBuckets(r.IntBuckets, r)
 	} else if m.IntBuckets != nil {
-		return validateIntBuckets(*m.IntBuckets, r)
+		return validateIntBuckets(m.IntBuckets, r)
 	}
 
 	return nil
 }
 
 // Validate the fields in an int_buckets.
-func validateIntBuckets(bucket config.IntegerBuckets, r config.ReportDefinition) error {
+func validateIntBuckets(bucket *config.IntegerBuckets, r *config.ReportDefinition) error {
 	if bucket_value := bucket.GetLinear(); bucket_value != nil {
 		if bucket_value.NumBuckets < 1 {
 			return fmt.Errorf("Linear bucket must set a num_buckets greater than or equal to 1.")

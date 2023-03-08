@@ -45,7 +45,7 @@ func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (er
 
 		metricLookup[metric.Id] = metric
 
-		if err = validateMetricDefinition(*metric); err != nil {
+		if err = validateMetricDefinition(metric); err != nil {
 			metricErrors.addError(metric.MetricName, err)
 		}
 
@@ -55,7 +55,7 @@ func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (er
 }
 
 // Validate a single MetricDefinition.
-func validateMetricDefinition(m config.MetricDefinition) (err error) {
+func validateMetricDefinition(m *config.MetricDefinition) (err error) {
 	validationErrors := newValidationErrors("field")
 	if !validNameRegexp.MatchString(m.MetricName) {
 		validationErrors.addError("metric_name", fmt.Errorf("metric names must match the regular expression '%v'", validNameRegexp))
@@ -70,8 +70,8 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 	}
 
 	if m.MetaData == nil {
-		validationErrors.addError("meta_data", fmt.Errorf("meta_data is not set, additionally, in meta_data: %v", validateMetadata(config.MetricDefinition_Metadata{})))
-	} else if err := validateMetadata(*m.MetaData); err != nil {
+		validationErrors.addError("meta_data", fmt.Errorf("meta_data is not set, additionally, in meta_data: %v", validateMetadata(&config.MetricDefinition_Metadata{})))
+	} else if err := validateMetadata(m.MetaData); err != nil {
 		validationErrors.addError("meta_data", err)
 	}
 
@@ -108,7 +108,7 @@ func validateMetricDefinition(m config.MetricDefinition) (err error) {
 }
 
 // Validate a single instance of Metadata.
-func validateMetadata(m config.MetricDefinition_Metadata) (err error) {
+func validateMetadata(m *config.MetricDefinition_Metadata) (err error) {
 	errors := []string{}
 
 	if len(m.ExpirationDate) == 0 {
@@ -145,7 +145,7 @@ func validateMetadata(m config.MetricDefinition_Metadata) (err error) {
 }
 
 // Validate the event_codes and max_event_code fields.
-func validateMetricDimensions(m config.MetricDefinition) error {
+func validateMetricDimensions(m *config.MetricDefinition) error {
 	if len(m.MetricDimensions) == 0 {
 		// A metric definition is allowed to not have any metric dimensions.
 		return nil
@@ -213,7 +213,7 @@ func validateMetricDimensions(m config.MetricDefinition) error {
 	return nil
 }
 
-func validateMetricUnits(m config.MetricDefinition) error {
+func validateMetricUnits(m *config.MetricDefinition) error {
 	hasMetricUnits := m.MetricUnits != config.MetricUnits_METRIC_UNITS_OTHER
 	hasMetricUnitsOther := len(m.MetricUnitsOther) > 0
 	if m.MetricType != config.MetricDefinition_INTEGER && m.MetricType != config.MetricDefinition_INTEGER_HISTOGRAM {
@@ -229,7 +229,7 @@ func validateMetricUnits(m config.MetricDefinition) error {
 	return nil
 }
 
-func validateMetricTimeZone(m config.MetricDefinition) error {
+func validateMetricTimeZone(m *config.MetricDefinition) error {
 	if m.TimeZonePolicy == config.MetricDefinition_OTHER_TIME_ZONE {
 		if m.OtherTimeZone == "" {
 			return fmt.Errorf("metrics with TimeZonePolicy OTHER_TIME_ZONE must specify other_time_zone")
@@ -252,7 +252,7 @@ func validateMetricTimeZone(m config.MetricDefinition) error {
 // Validation for specific metric types:
 ///////////////////////////////////////////////////////////////
 
-func validateMetricDefinitionForType(m config.MetricDefinition) error {
+func validateMetricDefinitionForType(m *config.MetricDefinition) error {
 	switch m.MetricType {
 	case config.MetricDefinition_OCCURRENCE:
 		return nil
@@ -267,7 +267,7 @@ func validateMetricDefinitionForType(m config.MetricDefinition) error {
 	return fmt.Errorf("Unknown MetricType: %v", m.MetricType)
 }
 
-func validateIntegerHistogram(m config.MetricDefinition) error {
+func validateIntegerHistogram(m *config.MetricDefinition) error {
 	if m.IntBuckets == nil {
 		return fmt.Errorf("no int_buckets specified for metric of type INTEGER_HISTOGRAM")
 	}
@@ -283,7 +283,7 @@ func validateIntegerHistogram(m config.MetricDefinition) error {
 	return nil
 }
 
-func validateString(m config.MetricDefinition) error {
+func validateString(m *config.MetricDefinition) error {
 	if m.StringCandidateFile == "" {
 		return fmt.Errorf("no string_candidate_file specified for metric of type STRING")
 	}

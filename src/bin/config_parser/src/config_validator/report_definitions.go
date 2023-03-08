@@ -65,7 +65,7 @@ var ReportAllOnlyReports = map[config.ReportDefinition_ReportType]bool{
 	config.ReportDefinition_STRING_COUNTS:               true,
 }
 
-func validateReportDefinitions(m config.MetricDefinition) error {
+func validateReportDefinitions(m *config.MetricDefinition) error {
 	reportErrors := newValidationErrors("report")
 
 	reportIds := map[uint32]int{}
@@ -83,7 +83,7 @@ func validateReportDefinitions(m config.MetricDefinition) error {
 		}
 		reportNames[r.ReportName] = true
 
-		if err := validateReportDefinitionForMetric(m, *r); err != nil {
+		if err := validateReportDefinitionForMetric(m, r); err != nil {
 			reportErrors.addError(r.ReportName, err)
 			continue
 		}
@@ -106,7 +106,7 @@ func validateReportDefinitions(m config.MetricDefinition) error {
 }
 
 // Validate a single instance of a ReportDefinition with its associated metric.
-func validateReportDefinitionForMetric(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateReportDefinitionForMetric(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	for _, deletedReportId := range m.DeletedReportIds {
 		if r.Id == deletedReportId {
 			return fmt.Errorf("IDs from previously deleted reports are being reused, choose a new report ID for %v", r.Id)
@@ -141,7 +141,7 @@ func validateReportDefinitionForMetric(m config.MetricDefinition, r config.Repor
 }
 
 // Validate that the system profile field does not have and app_version.
-func validateReportHasNoAppVersionField(r config.ReportDefinition) error {
+func validateReportHasNoAppVersionField(r *config.ReportDefinition) error {
 	for _, spf := range r.GetSystemProfileField() {
 		if spf == config.SystemProfileField_APP_VERSION {
 			return fmt.Errorf("app_version must not be part of the" +
@@ -152,7 +152,7 @@ func validateReportHasNoAppVersionField(r config.ReportDefinition) error {
 }
 
 // Validate a single instance of a ReportDefinition.
-func validateReportDefinition(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateReportDefinition(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	if !validNameRegexp.MatchString(r.ReportName) {
 		return fmt.Errorf("Invalid report name. Report names must match the regular expression '%v'", validNameRegexp)
 	}
@@ -193,12 +193,12 @@ func validateReportType(mt config.MetricDefinition_MetricType, rt config.ReportD
 }
 
 // Validates ReportDefinitions of some types.
-func validateReportDefinitionForType(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateReportDefinitionForType(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	return validateReports(m, r)
 }
 
 // Validate reports.
-func validateReports(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	reportErrors := newValidationErrors("field")
 
 	if r.PrivacyLevel == config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
@@ -248,7 +248,7 @@ func validateReports(m config.MetricDefinition, r config.ReportDefinition) error
 	return reportErrors.err()
 }
 
-func validateLocalAggregationPeriod(r config.ReportDefinition) error {
+func validateLocalAggregationPeriod(r *config.ReportDefinition) error {
 	switch r.ReportType {
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS,
@@ -270,7 +270,7 @@ func validateLocalAggregationPeriod(r config.ReportDefinition) error {
 	return nil
 }
 
-func validateLocalAggregationProcedure(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateLocalAggregationProcedure(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	switch r.ReportType {
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
 		switch r.LocalAggregationProcedure {
@@ -321,7 +321,7 @@ func validateLocalAggregationProcedure(m config.MetricDefinition, r config.Repor
 	return nil
 }
 
-func validateExpeditedSending(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateExpeditedSending(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	if !r.ExpeditedSending {
 		return nil
 	}
@@ -344,7 +344,7 @@ func validateExpeditedSending(m config.MetricDefinition, r config.ReportDefiniti
 }
 
 // Validates there are no hourly reports.
-func validateNoHourlyReports(m config.MetricDefinition, r config.ReportDefinition) error {
+func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	// Currently the hourly reports are identified by the report type only.
 	switch r.ReportType {
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
@@ -364,7 +364,7 @@ func validateNoHourlyReports(m config.MetricDefinition, r config.ReportDefinitio
 }
 
 // Validates the `reporting_interval` field.
-func validateReportingInterval(r config.ReportDefinition, allowed bool) error {
+func validateReportingInterval(r *config.ReportDefinition, allowed bool) error {
 	// Currently only FLEETWIDE_OCCURRENCE_COUNTS reports potentially support
 	// setting the `reporting_interval` flag.
 	switch r.ReportingInterval {
@@ -382,7 +382,7 @@ func validateReportingInterval(r config.ReportDefinition, allowed bool) error {
 // Validation for specific report types:
 /////////////////////////////////////////////////////////////////
 
-func validateStringCountsReportDef(r config.ReportDefinition) error {
+func validateStringCountsReportDef(r *config.ReportDefinition) error {
 	if r.IntBuckets != nil {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
 	}
@@ -393,7 +393,7 @@ func validateStringCountsReportDef(r config.ReportDefinition) error {
 	return nil
 }
 
-func validateUniqueDeviceStringCountsReportDef(r config.ReportDefinition) error {
+func validateUniqueDeviceStringCountsReportDef(r *config.ReportDefinition) error {
 	if r.IntBuckets != nil {
 		return fmt.Errorf("int_buckets can not be specified for report of type %s.", r.ReportType)
 	}
@@ -411,7 +411,7 @@ func validateUniqueDeviceStringCountsReportDef(r config.ReportDefinition) error 
 // only be called with reports for which that field is required.
 /////////////////////////////////////////////////////////////////
 
-func validatePoissonFields(r config.ReportDefinition) error {
+func validatePoissonFields(r *config.ReportDefinition) error {
 	if r.UsePoissonMechanismForPrivacy {
 		if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
 			return fmt.Errorf("use_poisson_mechanism_for_privacy should only be set when privacy_level is not NO_ADDED_PRIVACY")
@@ -439,7 +439,7 @@ func validatePoissonFields(r config.ReportDefinition) error {
 	return nil
 }
 
-func validateMinValueMaxValue(r config.ReportDefinition) error {
+func validateMinValueMaxValue(r *config.ReportDefinition) error {
 	switch r.PrivacyLevel {
 	case
 		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN:
@@ -483,7 +483,7 @@ func validateMinValueMaxValue(r config.ReportDefinition) error {
 	return nil
 }
 
-func validateMaxCount(r config.ReportDefinition) error {
+func validateMaxCount(r *config.ReportDefinition) error {
 	switch r.PrivacyLevel {
 	case
 		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN:
