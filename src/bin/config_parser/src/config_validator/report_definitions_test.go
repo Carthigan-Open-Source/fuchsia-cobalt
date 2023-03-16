@@ -610,6 +610,31 @@ func TestValidateExpeditedSending(t *testing.T) {
 	}
 }
 
+func TestValidateMaxReleaseStage(t *testing.T) {
+	// Default valid metric uses DEBUG max_release_stage.
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	if err := validateMaxReleaseStage(m, r); err != nil {
+		t.Errorf("Rejected report with no max_release_stage: %v", err)
+	}
+	r.MaxReleaseStage = config.ReleaseStage_DEBUG
+	if err := validateMaxReleaseStage(m, r); err != nil {
+		t.Errorf("Rejected report with the same max_release_stage as the metric: %v", err)
+	}
+	r.MaxReleaseStage = config.ReleaseStage_FISHFOOD
+	if err := validateMaxReleaseStage(m, r); err == nil {
+		t.Error("Accepted report with max_release_stage later than in the metric")
+	}
+	m.MetaData.MaxReleaseStage = config.ReleaseStage_FISHFOOD
+	if err := validateMaxReleaseStage(m, r); err != nil {
+		t.Errorf("Rejected report with the same max_release_stage as the metric: %v", err)
+	}
+	m.MetaData.MaxReleaseStage = config.ReleaseStage_DOGFOOD
+	if err := validateMaxReleaseStage(m, r); err != nil {
+		t.Errorf("Rejected report with max_release_stage earlier than the metric: %v", err)
+	}
+}
+
 func TestValidateNoHourlyReports(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	dailyReportTypes := []config.ReportDefinition_ReportType{

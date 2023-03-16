@@ -246,21 +246,6 @@ message MetricDefinition {
   repeated uint32 deleted_report_ids = 26;
 }
 
-// Stages in the release cycle of a component. Each Cobalt project declares
-// its current ReleaseStage in its ProjectContext. Each Metric declares
-// the maximum ReleaseStage for which it is allowed to be collected.
-// For example a DEBUG Metric will not be collected in a FISHFOOD release .
-enum ReleaseStage {
-  RELEASE_STAGE_NOT_SET = 0;
-
-  DEBUG = 10;
-  FISHFOOD = 20;
-  DOGFOOD = 40;
-
-  // Generally-available
-  GA = 99;
-}
-
 enum MetricUnits {
   METRIC_UNITS_OTHER = 0;
 

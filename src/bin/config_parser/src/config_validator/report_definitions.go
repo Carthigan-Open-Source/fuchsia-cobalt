@@ -229,6 +229,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		reportErrors.addError("expedited_sending", err)
 	}
 
+	if err := validateMaxReleaseStage(m, r); err != nil {
+		reportErrors.addError("max_release_stage", err)
+	}
+
 	if err := validateReportingInterval(r, *allowReportingInterval); err != nil {
 		reportErrors.addError("reporting_interval", err)
 	}
@@ -339,6 +343,16 @@ func validateExpeditedSending(m *config.MetricDefinition, r *config.ReportDefini
 	}
 	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
 		return fmt.Errorf("The expedited_sending can not be enabled unless the privacy_level field is set to NO_ADDED_PRIVACY")
+	}
+	return nil
+}
+
+func validateMaxReleaseStage(m *config.MetricDefinition, r *config.ReportDefinition) error {
+	if r.MaxReleaseStage == config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+		return nil
+	}
+	if r.MaxReleaseStage > m.MetaData.MaxReleaseStage {
+		return fmt.Errorf("report is collected in report stage %v which is later than its metric which has a report stage of %v", r.MaxReleaseStage, m.MetaData.MaxReleaseStage)
 	}
 	return nil
 }

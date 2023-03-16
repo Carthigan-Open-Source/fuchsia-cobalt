@@ -626,7 +626,7 @@ message ReportDefinition {
   bool expedited_sending = 29;
 
   ///////////////////  Fields used by all report types ///////////////////
-  // Next id: 105
+  // Next id: 106
 
   // The list of SystemProfileFields to include in each row of the report.
   // Optional.
@@ -649,6 +649,9 @@ message ReportDefinition {
   // for this report, system_profile_selection specifies which system profile to
   // report for each device.
   SystemProfileSelectionPolicy system_profile_selection = 103;
+
+  // Maximum ReleaseStage for which this Report is allowed to be collected.
+  ReleaseStage max_release_stage = 105;
 }
 
 // A specification for SystemProfile selection policy.
@@ -699,6 +702,32 @@ enum SystemProfileField {
   EXPERIMENT_IDS = 9;
   reserved 6, 8;
   reserved "REALM", "EXPERIMENT_TOKENS";
+}
+
+// Stages in the release cycle of a component. Each Cobalt customer determines
+// its current ReleaseStage when initializing the CobaltService. Each Metric
+// and Report can declare the maximum ReleaseStage for which it is allowed to
+// be collected. For example a DEBUG Metric will not be collected from a device
+// running a FISHFOOD release.
+enum ReleaseStage {
+  RELEASE_STAGE_NOT_SET = 0;
+
+  // A test build. Also called "eng". Only use this value when the device is
+  // running test builds as all metrics/reports will be collected.
+  DEBUG = 10;
+  // Small, internal prototype. Used for testing a new feature internally,
+  // usually within the team or a small group.
+  FISHFOOD = 20;
+  // An internal release for testing with internal users.
+  DOGFOOD = 40;
+  // An open beta, for testing with internal and external users.
+  OPEN_BETA = 60;
+
+  // Generally-available. The final stage of a release. Also called
+  // "production". If unsure of which release stage the device is running, it
+  // is safest to fallback to this value (which is the default if no value is
+  // set), to avoid inadvertently collecting metric/report data.
+  GA = 99;
 }
 
 // ExponentialIntegerBuckets is used to define a partition of the integers into
