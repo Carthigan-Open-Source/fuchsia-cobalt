@@ -32,6 +32,7 @@ LocalAggregation::LocalAggregation(
     util::CivilTimeConverterInterface &civil_time_converter,
     logger::InternalMetrics *internal_metrics)
     : global_project_context_factory_(global_project_context_factory),
+      system_data_(system_data),
       aggregate_storage_(LocalAggregateStorage::New(cfg.local_aggregate_store_strategy,
                                                     cfg.local_aggregate_store_dir, fs,
                                                     global_project_context_factory, system_data,
@@ -101,6 +102,19 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
   const SystemProfile &unfiltered_system_profile = *event_record.system_profile();
 
   for (const auto &report : event_record.metric()->reports()) {
+    if (report.max_release_stage() != ReleaseStage::RELEASE_STAGE_NOT_SET &&
+        system_data_.release_stage() > report.max_release_stage()) {
+      // Quietly ignore this report.
+      LOG_FIRST_N(INFO, 10) << "Not logging to report `"
+                            << event_record.project_context()->FullMetricName(
+                                   *event_record.metric())
+                            << "." << report.report_name() << "` because its max_release_stage ("
+                            << report.max_release_stage()
+                            << ") is lower than the device's current release_stage: "
+                            << system_data_.release_stage();
+      continue;
+    }
+
     lib::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> not_null_procedure =
         AggregationProcedure::Get(*event_record.metric(), report);
     if (!not_null_procedure.ok()) {

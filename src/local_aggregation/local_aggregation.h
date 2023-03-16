@@ -97,6 +97,7 @@ class LocalAggregation {
 
  private:
   const logger::ProjectContextFactory &global_project_context_factory_;
+  const system_data::SystemDataInterface &system_data_;
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
   util::CivilTimeConverterInterface &civil_time_converter_;
   ObservationGenerator observation_generator_;
