@@ -49,6 +49,9 @@ class NotNullUniquePtr {
   template <class U>
   friend class NotNullUniquePtr;
 
+  template <class U>
+  friend class NotNullSharedPtr;
+
   // Private constructor. ptr *must* be non null.
   template <typename U>
   explicit NotNullUniquePtr(std::unique_ptr<U> ptr) : ptr_(std::move(ptr)) {
@@ -81,17 +84,17 @@ class NotNullUniquePtr {
   std::unique_ptr<T> ptr_;
 };
 
-// MakeNotNullUniquePtr is equivalent to std::make_unique, and constructs a NotNullUniquePtr that is
-// guaranteed to not be null.
+// MakeNotNullUniquePtr is equivalent to std::make_unique, and constructs a NotNullUniquePtr that
+// is guaranteed to not be null.
 template <typename T, class... Args>
 constexpr NotNullUniquePtr<T> MakeNotNullUniquePtr(Args&&... args) {
   return NotNullUniquePtr<T>(std::make_unique<T>(std::forward<Args>(args)...));
 }
 
-// WrapNotNullUniquePtrOrDefault allows converting std::unique_ptr into a NotNullUniquePtr. It does
-// this by taking arguments for a fallback constructor after the std::unique_ptr argument. If the
-// provided std::unique_ptr happens to be null, the fallback constructor will be used. This way the
-// pointer is guaranteed never to be null.
+// WrapNotNullUniquePtrOrDefault allows converting std::unique_ptr into a NotNullUniquePtr. It
+// does this by taking arguments for a fallback constructor after the std::unique_ptr argument. If
+// the provided std::unique_ptr happens to be null, the fallback constructor will be used. This
+// way the pointer is guaranteed never to be null.
 template <typename T, typename U, class... Args>
 constexpr NotNullUniquePtr<U> WrapNotNullUniquePtrOrDefault(std::unique_ptr<U>&& other,
                                                             Args&&... args) {
@@ -101,8 +104,8 @@ constexpr NotNullUniquePtr<U> WrapNotNullUniquePtrOrDefault(std::unique_ptr<U>&&
   return NotNullUniquePtr<U>(std::make_unique<T>(std::forward<Args>(args)...));
 }
 
-// TESTONLY_TakeRawPointer takes a (possible null) pointer to an object of type T. If the pointer is
-// non-null, it will return a NotNullUniquePtr<T> that takes ownership of the provided pointer.
+// TESTONLY_TakeRawPointer takes a (possible null) pointer to an object of type T. If the pointer
+// is non-null, it will return a NotNullUniquePtr<T> that takes ownership of the provided pointer.
 // Otherwise it will CHECK-fail.
 template <typename T>
 constexpr NotNullUniquePtr<T> TESTONLY_TakeRawPointer(T* other) {
@@ -159,10 +162,9 @@ class PinnedUniquePtr {
   // Construct the PinnedUniquePtr from an existing NotNullUniquePtr. This invalidates the source
   // ptr, and pins the managed object in place.
   template <typename U>
-  explicit PinnedUniquePtr(NotNullUniquePtr<U>&& other) : ptr_(std::move(other.ptr_)) {
+  PinnedUniquePtr(NotNullUniquePtr<U>&& other)  // NOLINT(google-explicit-constructor)
+      : ptr_(std::move(other.ptr_)) {
     // Invariants that must be true if we are to trust this class.
-    static_assert(sizeof(std::unique_ptr<T>) == sizeof(PinnedUniquePtr<T>),
-                  "PinnedUniquePtr must have zero space overhead.");
     static_assert(sizeof(std::unique_ptr<T>) == sizeof(PinnedUniquePtr<T>),
                   "PinnedUniquePtr must have zero space overhead.");
     static_assert(!std::is_copy_constructible<PinnedUniquePtr<T>>::value,
@@ -183,6 +185,12 @@ class PinnedUniquePtr {
     return *this;
   }
 
+  template <typename U>
+  PinnedUniquePtr& operator=(NotNullUniquePtr<U>& other) {
+    ptr_ = std::move(other.ptr_);
+    return *this;
+  }
+
   // Access the contained ptr. Guaranteed never to return null.
   [[nodiscard]] T* get() const noexcept { return ptr_.get(); }
   T* operator->() const noexcept { return ptr_.operator->(); }
@@ -196,6 +204,60 @@ class PinnedUniquePtr {
   PinnedUniquePtr(PinnedUniquePtr const&) = delete;
   PinnedUniquePtr(PinnedUniquePtr&&) = delete;
 };
+
+template <class T>
+class NotNullSharedPtr {
+ public:
+  template <typename U>
+  friend constexpr lib::statusor::StatusOr<NotNullSharedPtr<U>> MaybeWrapNotNullSharedPtr(
+      std::shared_ptr<U>&& other);
+
+  // Construct the NotNullSharedPtr from an existing NotNullUniquePtr. This invalidates the source
+  // ptr, and pins the managed object in place.
+  template <typename U>
+  explicit NotNullSharedPtr(NotNullUniquePtr<U>&& other) : ptr_(std::move(other.ptr_)) {
+    // Invariants that must be true if we are to trust this class.
+    static_assert(sizeof(std::shared_ptr<T>) == sizeof(NotNullSharedPtr<T>),
+                  "NotNullSharedPtr must have zero space overhead.");
+    static_assert(std::is_copy_constructible<NotNullSharedPtr<T>>::value,
+                  "NotNullSharedPtr must be copy constructible.");
+    static_assert(std::is_copy_assignable<NotNullSharedPtr<T>>::value,
+                  "NotNullSharedPtr must be copy assignable.");
+    static_assert(!std::is_default_constructible<NotNullSharedPtr<T>>::value,
+                  "NotNullSharedPtr must have no default constructor.");
+    static_assert(std::is_move_constructible<NotNullSharedPtr<T>>::value,
+                  "NotNullSharedPtr must be move constructible.");
+    static_assert(std::is_move_assignable<NotNullSharedPtr<T>>::value,
+                  "NotNullSharedPtr must be move assignable.");
+  }
+
+  template <typename U>
+  NotNullSharedPtr& operator=(NotNullUniquePtr<U>&& other) {
+    ptr_ = std::move(other.ptr_);
+    return *this;
+  }
+
+  // Access the contained ptr. Guaranteed never to return null.
+  [[nodiscard]] T* get() const noexcept { return ptr_.get(); }
+  T* operator->() const noexcept { return ptr_.operator->(); }
+  T& operator*() const noexcept { return ptr_.operator*(); }
+
+ private:
+  template <typename U>
+  explicit NotNullSharedPtr(std::shared_ptr<U> other) : ptr_(std::move(other)) {}
+
+  std::shared_ptr<T> ptr_;
+};
+
+template <typename T>
+constexpr lib::statusor::StatusOr<NotNullSharedPtr<T>> MaybeWrapNotNullSharedPtr(
+    std::shared_ptr<T>&& other) {
+  if (other) {
+    return NotNullSharedPtr<T>(std::move(other));
+  }
+  return Status(StatusCode::FAILED_PRECONDITION,
+                "Pointer provided to MaybeWrapNotNullSharedPointer is null");
+}
 
 }  // namespace cobalt::util
 

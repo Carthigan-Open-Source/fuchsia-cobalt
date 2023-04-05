@@ -10,8 +10,11 @@
 #include <utility>
 #include <vector>
 
+#include "src/lib/util/clock.h"
+#include "src/lib/util/not_null.h"
 #include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/at_time_point_logger_interface.h"
+#include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
@@ -33,7 +36,7 @@ class Logger : public LoggerInterface, public AtTimePointLoggerInterface {
   // Constructor for a Logger when the system clock is, and will remain, accurate.
   //
   // |project_context| The ProjectContext of the client-side project for which
-  // the Logger will log events. Must not be null.
+  // the Logger will log events.
   //
   // |local_aggregation| The system's singleton instance of LocalAggregation.
   // This must remain valid as long as the Logger is being used. The Logger
@@ -56,7 +59,7 @@ class Logger : public LoggerInterface, public AtTimePointLoggerInterface {
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
-  Logger(std::unique_ptr<ProjectContext> project_context,
+  Logger(util::NotNullUniquePtr<ProjectContext> project_context,
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
          util::CivilTimeConverterInterface& civil_time_converter,
@@ -65,7 +68,7 @@ class Logger : public LoggerInterface, public AtTimePointLoggerInterface {
   // Constructor for a Logger when the clock is not yet accurate.
   //
   // |project_context| The ProjectContext of the client-side project for which
-  // the Logger will log events. Must not be null.
+  // the Logger will log events.
   //
   // |local_aggregation| The system's singleton instance of LocalAggregation.
   // This must remain valid as long as the Logger is being used. The Logger
@@ -94,7 +97,7 @@ class Logger : public LoggerInterface, public AtTimePointLoggerInterface {
   // |internal_metrics| An instance of InternalMetrics, used internally by the
   // Logger to send metrics about Cobalt to Cobalt. If nullptr, no such internal
   // logging will be performed by this Logger.
-  Logger(std::unique_ptr<ProjectContext> project_context,
+  Logger(util::NotNullUniquePtr<ProjectContext> project_context,
          local_aggregation::LocalAggregation& local_aggregation,
          ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
          util::ValidatedClockInterface* validated_clock,
@@ -184,7 +187,7 @@ class Logger : public LoggerInterface, public AtTimePointLoggerInterface {
 
   // ProjectContext is shared as it is used in all created EventRecords, which can outlive the
   // Logger class.
-  const std::shared_ptr<const ProjectContext> project_context_;
+  const util::NotNullSharedPtr<const ProjectContext> project_context_;
 
   local_aggregation::LocalAggregation& local_aggregation_;
   const ObservationWriter& observation_writer_;

@@ -36,7 +36,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 
 }  // namespace
 
-Logger::Logger(std::unique_ptr<ProjectContext> project_context,
+Logger::Logger(util::NotNullUniquePtr<ProjectContext> project_context,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::CivilTimeConverterInterface& civil_time_converter,
@@ -45,7 +45,7 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context,
              nullptr, civil_time_converter, std::weak_ptr<UndatedEventManager>(),
              std::move(experiment_ids), internal_metrics) {}
 
-Logger::Logger(std::unique_ptr<ProjectContext> project_context,
+Logger::Logger(util::NotNullUniquePtr<ProjectContext> project_context,
                local_aggregation::LocalAggregation& local_aggregation,
                ObservationWriter& observation_writer, system_data::SystemDataInterface& system_data,
                util::ValidatedClockInterface* validated_clock,
@@ -61,7 +61,6 @@ Logger::Logger(std::unique_ptr<ProjectContext> project_context,
       undated_event_manager_(std::move(undated_event_manager)),
       experiment_ids_(std::move(experiment_ids)),
       internal_metrics_(internal_metrics) {
-  CHECK(project_context_);
   if (!validated_clock_) {
     local_validated_clock_ =
         std::make_unique<util::AlwaysAccurateClock>(std::make_unique<util::SystemClock>());

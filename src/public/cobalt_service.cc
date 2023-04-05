@@ -185,11 +185,17 @@ std::unique_ptr<logger::Logger> CobaltService::NewLogger(uint32_t customer_id, u
 }
 
 std::unique_ptr<logger::Logger> CobaltService::NewLogger(
-    std::unique_ptr<logger::ProjectContext> project_context, bool include_internal_logger,
+    std::unique_ptr<logger::ProjectContext> project_context_in, bool include_internal_logger,
     std::vector<uint32_t> experiment_ids) {
-  if (project_context == nullptr) {
+  lib::statusor::StatusOr<util::NotNullUniquePtr<logger::ProjectContext>> not_null_project_context =
+      util::WrapNotNullUniquePtr(std::move(project_context_in));
+
+  if (!not_null_project_context.ok()) {
     return nullptr;
   }
+
+  util::NotNullUniquePtr<logger::ProjectContext> project_context =
+      std::move(not_null_project_context.value());
 
   cobalt::logger::InternalMetrics *metrics =
       include_internal_logger ? internal_metrics_.get() : nullptr;

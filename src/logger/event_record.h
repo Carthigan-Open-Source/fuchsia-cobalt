@@ -10,12 +10,14 @@
 #include <third_party/abseil-cpp/absl/strings/str_cat.h>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/not_null.h"
 #include "src/lib/util/status_builder.h"
 #include "src/logger/project_context.h"
 #include "src/logging.h"
 #include "src/pb/common.pb.h"
 #include "src/pb/event.pb.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 
@@ -27,6 +29,14 @@ class EventRecord {
  public:
   static lib::statusor::StatusOr<std::unique_ptr<EventRecord>> MakeEventRecord(
       std::shared_ptr<const ProjectContext> project_context, uint32_t metric_id) {
+    CB_ASSIGN_OR_RETURN(util::NotNullSharedPtr<const ProjectContext> context,
+                        util::MaybeWrapNotNullSharedPtr(std::move(project_context)));
+
+    return MakeEventRecord(context, metric_id);
+  }
+
+  static lib::statusor::StatusOr<std::unique_ptr<EventRecord>> MakeEventRecord(
+      util::NotNullSharedPtr<const ProjectContext> project_context, uint32_t metric_id) {
     std::unique_ptr<EventRecord> record(new EventRecord(std::move(project_context), metric_id));
 
     if (record->metric_) {
@@ -71,14 +81,14 @@ class EventRecord {
   }
 
  private:
-  EventRecord(std::shared_ptr<const ProjectContext> project_context, uint32_t metric_id)
+  EventRecord(util::NotNullSharedPtr<const ProjectContext> project_context, uint32_t metric_id)
       : project_context_(std::move(project_context)),
         event_(std::make_unique<Event>()),
         system_profile_(std::make_unique<SystemProfile>()) {
     metric_ = project_context_->GetMetric(metric_id);
   }
 
-  const std::shared_ptr<const ProjectContext> project_context_;
+  const util::NotNullSharedPtr<const ProjectContext> project_context_;
   const MetricDefinition* metric_;
   std::unique_ptr<Event> event_;
   std::unique_ptr<SystemProfile> system_profile_;
