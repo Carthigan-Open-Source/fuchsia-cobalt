@@ -10,7 +10,7 @@ field and producing aggregated reports.
 Cobalt includes a suite of features for preserving user privacy and anonymity
 while giving product owners the data they need to improve their products.
 
-- **Local Differential Privacy.** If you enable it, Cobalt can add random
+- **Differential Privacy.** If you enable it, Cobalt can add random
 noise on the client during metrics collection.
 - **Shuffling.** Our pipeline shuffles the collected records to break
 linkability. This also amplifies the level of differential privacy.
