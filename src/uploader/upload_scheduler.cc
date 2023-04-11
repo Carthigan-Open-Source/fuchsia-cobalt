@@ -4,6 +4,9 @@
 
 #include "src/uploader/upload_scheduler.h"
 
+#include "src/public/lib/status.h"
+#include "src/public/lib/statusor/statusor.h"
+
 namespace cobalt::uploader {
 
 // Definition of the static constant declared in shipping_manager.h.
@@ -12,22 +15,34 @@ namespace cobalt::uploader {
 // std::chrono::seconds::max() effectively sets the wait time to zero.
 constexpr std::chrono::seconds UploadScheduler::kMaxSeconds(999999999);
 
+lib::statusor::StatusOr<UploadScheduler> UploadScheduler::Create(UploadScheduleConfig cfg) {
+  if (cfg.jitter < 0.0 || cfg.jitter >= 1.0) {
+    return Status(StatusCode::INVALID_ARGUMENT, "Jitter must be in the range [0.0, 1.0)");
+  }
+  if (cfg.min_interval.count() < 0) {
+    return Status(StatusCode::INVALID_ARGUMENT,
+                  "min_interval must be greater than or equal to zero");
+  }
+  if (cfg.initial_interval.count() > cfg.target_interval.count()) {
+    return Status(StatusCode::INVALID_ARGUMENT,
+                  "initial_interval must be less than or equal to target_interval");
+  }
+  if (cfg.min_interval.count() > cfg.target_interval.count()) {
+    return Status(StatusCode::INVALID_ARGUMENT,
+                  "min_interval must be less than or equal to target_interval");
+  }
+  if (cfg.target_interval.count() > kMaxSeconds.count()) {
+    return Status(StatusCode::INVALID_ARGUMENT, "target_interval must be less than kMaxSeconds");
+  }
+
+  return UploadScheduler(cfg);
+}
+
 UploadScheduler::UploadScheduler(UploadScheduleConfig config)
     : current_interval_(config.initial_interval),
       target_interval_(config.target_interval),
       min_interval_(config.min_interval),
-      jitter_(config.jitter) {
-  CHECK_GE(jitter_, 0);
-  CHECK_LT(jitter_, 1);
-  CHECK_GE(min_interval_.count(), 0);
-  CHECK_LE(current_interval_.count(), target_interval_.count());
-  CHECK_LE(min_interval_.count(), target_interval_.count());
-  CHECK_LE(target_interval_.count(), kMaxSeconds.count());
-}
-
-UploadScheduler::UploadScheduler(std::chrono::seconds target_interval,
-                                 std::chrono::seconds min_interval)
-    : UploadScheduler(UploadScheduleConfig{target_interval, min_interval, target_interval, 0}) {}
+      jitter_(config.jitter) {}
 
 std::chrono::seconds UploadScheduler::Interval() {
   auto interval = current_interval_;

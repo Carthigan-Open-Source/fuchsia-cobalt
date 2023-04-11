@@ -77,7 +77,8 @@ class CobaltService : public CobaltServiceInterface, public ClocklessCobaltServi
 
  private:
   explicit CobaltService(CobaltConfig cfg,
-                         logger::ProjectContextFactory &&global_project_context_factory);
+                         logger::ProjectContextFactory &&global_project_context_factory,
+                         const uploader::UploadScheduler &upload_scheduler);
 
   std::unique_ptr<logger::Logger> NewLogger(std::unique_ptr<logger::ProjectContext> project_context,
                                             bool include_internal_logger,

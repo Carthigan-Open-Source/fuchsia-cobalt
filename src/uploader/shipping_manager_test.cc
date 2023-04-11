@@ -116,7 +116,8 @@ class ShippingManagerTest : public ::testing::Test {
  protected:
   void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
             DiagnosticsInterface* diagnostics = nullptr) {
-    UploadScheduler upload_scheduler(schedule_interval, min_interval);
+    UploadScheduler upload_scheduler =
+        UploadScheduler::Create({schedule_interval, min_interval, schedule_interval, 0.0}).value();
     http_client_ = new FakeHTTPClient();
     shipping_manager_ = std::make_unique<ClearcutV1ShippingManager>(
         upload_scheduler, observation_store_, encrypt_to_shuffler_.get(),

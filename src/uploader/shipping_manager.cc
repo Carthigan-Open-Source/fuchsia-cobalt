@@ -13,6 +13,7 @@
 #include "src/logging.h"
 #include "src/pb/clearcut_extensions.pb.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/uploader/upload_scheduler.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {
@@ -424,8 +425,7 @@ void ShippingManager::WaitUntilWorkerWaiting(std::chrono::seconds max_wait) {
 LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& observation_store,
                                            util::EncryptedMessageMaker* encrypt_to_analyzer,
                                            std::string output_file_path, util::FileSystem& fs)
-    : ShippingManager({std::chrono::seconds::zero(), std::chrono::seconds::zero()},
-                      observation_store, encrypt_to_analyzer),
+    : ShippingManager(UploadScheduler::ZeroInterval(), observation_store, encrypt_to_analyzer),
       output_file_path_(std::move(output_file_path)),
       fs_(fs) {}
 

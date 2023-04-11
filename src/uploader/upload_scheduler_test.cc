@@ -9,7 +9,10 @@
 namespace cobalt::uploader {
 
 TEST(UploadScheduler, NoBackoff) {
-  auto scheduler = UploadScheduler(std::chrono::hours(1), std::chrono::seconds(0));
+  UploadScheduler scheduler =
+      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
+                                                   std::chrono::hours(1), 0.0})
+          .value();
 
   // Interval stays at 3600 seconds forever
   EXPECT_EQ(scheduler.Interval(), std::chrono::seconds(3600));
@@ -19,8 +22,10 @@ TEST(UploadScheduler, NoBackoff) {
 }
 
 TEST(UploadScheduler, QuickBackoff) {
-  auto scheduler = UploadScheduler(UploadScheduleConfig{
-      std::chrono::hours(1), std::chrono::seconds(0), std::chrono::minutes(10), 0});
+  UploadScheduler scheduler =
+      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
+                                                   std::chrono::minutes(10), 0})
+          .value();
 
   auto expected_seconds = {600, 1200, 2400, 3600};
   for (auto seconds : expected_seconds) {
@@ -35,8 +40,10 @@ TEST(UploadScheduler, QuickBackoff) {
 }
 
 TEST(UploadScheduler, LongBackoff) {
-  auto scheduler = UploadScheduler(UploadScheduleConfig{
-      std::chrono::hours(1), std::chrono::seconds(0), std::chrono::seconds(3), 0});
+  UploadScheduler scheduler =
+      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
+                                                   std::chrono::seconds(3), 0})
+          .value();
 
   // Backoff should double every call to Interval, until the interval is >= 1
   // hour.
@@ -53,8 +60,10 @@ TEST(UploadScheduler, LongBackoff) {
 }
 
 TEST(UploadScheduler, JitterBounds) {
-  auto scheduler = UploadScheduler(UploadScheduleConfig{
-      std::chrono::hours(1), std::chrono::seconds(0), std::chrono::minutes(10), .1});
+  UploadScheduler scheduler =
+      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
+                                                   std::chrono::minutes(10), .1})
+          .value();
 
   // Without jitter the expected intervals are {600, 1200, 2400, 3600}
   // Jitter will add or subtract a random value up to 10% of the current
