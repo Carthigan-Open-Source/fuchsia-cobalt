@@ -152,36 +152,30 @@ func TestValidatePoissonFields(t *testing.T) {
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_COUNTS
 
 	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
-	r.UsePoissonMechanismForPrivacy = true
+	r.PoissonMean = 1.0
 	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with `use_poisson_mechanism_for_privacy` set but with NO_ADDED_PRIVACY privacy level")
+		t.Error("Accepted report definition with `poisson_mean` set but with NO_ADDED_PRIVACY privacy level")
 	}
 
 	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PoissonMean = 0.0
 	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with a nontrivial privacy level and `use_poisson_mechanism_for_privacy` set, but without `poisson_mean`")
+		t.Error("Accepted report definition with a nontrivial privacy level, but without `poisson_mean`")
 	}
 
-	r.UsePoissonMechanismForPrivacy = false
-	r.PoissonMean = 1.0
-	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with `poisson_mean` set while `use_poisson_mechanism_for_privacy` was not selected")
-	}
-
-	r.UsePoissonMechanismForPrivacy = true
 	r.PoissonMean = -1.0
 	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with negative `poisson_mean`")
+		t.Error("Accepted report definition with a nontrivial privacy level, but negative `poisson_mean`")
 	}
 
 	r.PoissonMean = 1.0
 	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with `use_poisson_mechanism_for_privacy` set but `num_index_points` unset")
+		t.Error("Accepted report definition with a nontrivial privacy level, but `num_index_points` unset")
 	}
 
 	r.NumIndexPoints = 1
 	if err := validatePoissonFields(r); err != nil {
-		t.Error("Rejected report definition with `use_poisson_mechanism_for_privacy` and valid privacy settings")
+		t.Error("Rejected report definition with a nontrivial privacy level and valid privacy settings")
 	}
 
 	stringSketchParams := config.StringSketchParameters{
@@ -191,21 +185,21 @@ func TestValidatePoissonFields(t *testing.T) {
 
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
 	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted STRING_COUNTS report definition with `use_poisson_mechanism_for_privacy` set but `string_sketch_params` unset")
+		t.Error("Accepted STRING_COUNTS report definition with a nontrivial privacy level, but `string_sketch_params` unset")
 	}
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
 	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted UNIQUE_DEVICE_STRING_COUNTS report definition with `use_poisson_mechanism_for_privacy` set but `string_sketch_params` unset")
+		t.Error("Accepted UNIQUE_DEVICE_STRING_COUNTS report definition with a nontrivial privacy level, but `string_sketch_params` unset")
 	}
 
 	r.StringSketchParams = &stringSketchParams
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
 	if err := validatePoissonFields(r); err != nil {
-		t.Error("Rejected STRING_COUNTS report definition with `use_poisson_mechanism_for_privacy` and valid privacy settings")
+		t.Error("Rejected STRING_COUNTS report definition with a nontrivial privacy level and valid privacy settings")
 	}
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
 	if err := validatePoissonFields(r); err != nil {
-		t.Error("Rejected UNIQUE_DEVICE_STRING_COUTNS report definition with `use_poisson_mechanism_for_privacy` and valid privacy settings")
+		t.Error("Rejected UNIQUE_DEVICE_STRING_COUTNS report definition with a nontrivial privacy level and valid privacy settings")
 	}
 }
 

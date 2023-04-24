@@ -53,6 +53,8 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		MinValue:             minValue,
 		MaxValue:             maxValue,
 		EventVectorBufferMax: eventVectorBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	mediumPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:           "MediumPrivacyFleetwideOccurrenceCounts",
@@ -61,6 +63,8 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		MinValue:             minValue,
 		MaxValue:             maxValue,
 		EventVectorBufferMax: eventVectorBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	lowPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:           "LowPrivacyFleetwideOccurrenceCounts",
@@ -69,6 +73,8 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		MinValue:             minValue,
 		MaxValue:             maxValue,
 		EventVectorBufferMax: eventVectorBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	noAddedPrivacyFleetwideOccurrenceCountsReport := config.ReportDefinition{
 		ReportName:   "NoAddedPrivacyFleetwideOccurrenceCounts",
@@ -82,6 +88,8 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		MaxCount:             maxCount,
 		EventVectorBufferMax: smallEventVectorBufferMax,
 		StringBufferMax:      stringBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	noAddedPrivacyStringCountsReport := config.ReportDefinition{
 		ReportName:      "NoAddedPrivacyStringCounts",
@@ -104,8 +112,9 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		report *config.ReportDefinition
 	}
 	type expectedParams struct {
-		probBitFlip    float64
-		numIndexPoints uint32
+		usePoissonMechanismForPrivacy bool
+		poissonMean                   float64
+		numIndexPoints                uint32
 	}
 	var tests = []struct {
 		input    args
@@ -115,30 +124,31 @@ func TestPopulateParamsForReportLargeRange(t *testing.T) {
 		// For each report, the sparsity is |eventCodeBufferMax| = 10 and the target
 		// population is 15000.
 		//
-		// The best-match record has key (1.0, 10000, 10) and no string sketch params are populated.
-		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.019537480548024178, 4}},
-		// The best-match record has key (5.0, 10000, 10) and no string sketch params are populated.
-		{args{&occurrenceMetric, &mediumPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0014028092846274376, 10}},
-		// The best-match record has key (10.0, 10000, 10) and no string sketch params are populated.
-		{args{&occurrenceMetric, &lowPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0008652620017528534, 12}},
-		// The best-match record has key (1.0, 10000, 10) and string sketch params are populated.
-		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{0.019537480548024178, 4}},
-		// The reports have no added privacy, so all parameters should be 0.
-		{args{&occurrenceMetric, &noAddedPrivacyFleetwideOccurrenceCountsReport}, expectedParams{0.0, 0}},
-		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{0.0, 0}},
-		// The report has no privacy level set, so both ProbBitFlip and NumIndexPoints should remain 0.
+		// These reports uses the Poisson mechanism, so all parameters should be unchanged and sketch params should not be populated..
+		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, expectedParams{true, 20.0, 25}},
+		{args{&occurrenceMetric, &mediumPrivacyFleetwideOccurrenceCountsReport}, expectedParams{true, 20.0, 25}},
+		{args{&occurrenceMetric, &lowPrivacyFleetwideOccurrenceCountsReport}, expectedParams{true, 20.0, 25}},
+		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{true, 20.0, 25}},
+		// These reports have no added privacy, so all parameters should be 0.
+		{args{&occurrenceMetric, &noAddedPrivacyFleetwideOccurrenceCountsReport}, expectedParams{false, 0.0, 0}},
+		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{false, 0.0, 0}},
+		// The report has no privacy level set, so both PoissonMean and NumIndexPoints should remain 0.
 		// (All real reports should have a privacy level, enforced by the config validator.
 		// However, we want to allow test reports with an unset privacy level.)
-		{args{&occurrenceMetric, &unsetPrivacyLevelReport}, expectedParams{0.0, 0}},
+		{args{&occurrenceMetric, &unsetPrivacyLevelReport}, expectedParams{false, 0.0, 0}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)
 		if err != nil {
 			t.Errorf("populateParamsForReport() failed for report %s: %v", test.input.report.ReportName, err)
 		} else {
-			if test.input.report.ProbBitFlip != test.expected.probBitFlip {
-				t.Errorf("populateParamsForReport() wrote incorrect ProbBitFlip for report %s: expected %f, got %f",
-					test.input.report.ReportName, test.expected.probBitFlip, test.input.report.ProbBitFlip)
+			if test.input.report.UsePoissonMechanismForPrivacy != test.expected.usePoissonMechanismForPrivacy {
+				t.Errorf("populateParamsForReport() wrote incorrect UsePoissonMechanismForPrivacy for report %s: expected %t, got %t",
+					test.input.report.ReportName, test.expected.usePoissonMechanismForPrivacy, test.input.report.UsePoissonMechanismForPrivacy)
+			}
+			if test.input.report.PoissonMean != test.expected.poissonMean {
+				t.Errorf("populateParamsForReport() wrote incorrect PoissonMean for report %s: expected %f, got %f",
+					test.input.report.ReportName, test.expected.poissonMean, test.input.report.PoissonMean)
 			}
 			if test.input.report.NumIndexPoints != test.expected.numIndexPoints {
 				t.Errorf("populateParamsForReport() wrote incorrect NumIndexPoints for report %s: expected %d, got %d",
@@ -185,6 +195,8 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		MinValue:             minValue,
 		MaxValue:             maxValue,
 		EventVectorBufferMax: eventVectorBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	highPrivacyFleetwideHistogramsReport := config.ReportDefinition{
 		ReportName:           "HighPrivacyFleetwideHistograms",
@@ -193,6 +205,8 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		MaxCount:             maxCount,
 		EventVectorBufferMax: eventVectorBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	highPrivacyUniqueDeviceStringCountsReport := config.ReportDefinition{
 		ReportName:           "HighPrivacyUniqueDeviceStringCounts",
@@ -200,6 +214,8 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		PrivacyLevel:         config.ReportDefinition_HIGH_PRIVACY,
 		EventVectorBufferMax: smallEventVectorBufferMax,
 		StringBufferMax:      stringBufferMax,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
@@ -212,8 +228,9 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		report *config.ReportDefinition
 	}
 	type expectedParams struct {
-		probBitFlip    float64
-		numIndexPoints uint32
+		usePoissonMechanismForPrivacy bool
+		poissonMean                   float64
+		numIndexPoints                uint32
 	}
 	var tests = []struct {
 		input    args
@@ -223,17 +240,14 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		// Valid inputs:
 		// For each report, the target population is 15000.
 		//
+		// These reports uses the Poisson mechanism, so all parameters should be unchanged and sketch params should not be populated..
 		// The sparsity is |eventCodeBufferMax| = 5.
-		// The best-match record has key (1.0, 10000, 10).
 		{args{&occurrenceMetric, &highPrivacyFleetwideOccurrenceCountsReport}, true,
-			expectedParams{0.019537480548024178, uint32(maxValue + 1)}},
+			expectedParams{true, 20.0, 25}},
 		// The sparsity is |eventCodeBufferMax| * |numLinearBuckets| = 10.
-		// The best-match record has key (1.0, 10000, 10).
 		{args{&integerMetric, &highPrivacyFleetwideHistogramsReport}, true,
-			expectedParams{0.019537480548024178, uint32(maxCount + 1)}},
-		// The best-match record has key (1.0, 10000, 10) identifying the noise parameter, and the number
-		// of index points should be 1 since that is the max count sent per string..
-		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, true, expectedParams{0.019537480548024178, 1}},
+			expectedParams{true, 20.0, 25}},
+		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, true, expectedParams{true, 20.0, 25}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)
@@ -242,9 +256,13 @@ func TestPopulateParamsForSmallRangeReport(t *testing.T) {
 		} else if !test.valid && err == nil {
 			t.Errorf("populateParamsForReport() accepted invalid input: metric %s, report %s", test.input.metric.MetricName, test.input.report.ReportName)
 		} else {
-			if test.input.report.ProbBitFlip != test.expected.probBitFlip {
-				t.Errorf("populateParamsForReport() wrote incorrect ProbBitFlip for report %s: expected %f, got %f",
-					test.input.report.ReportName, test.expected.probBitFlip, test.input.report.ProbBitFlip)
+			if test.input.report.UsePoissonMechanismForPrivacy != test.expected.usePoissonMechanismForPrivacy {
+				t.Errorf("populateParamsForReport() wrote incorrect UsePoissonMechanismForPrivacy for report %s: expected %t, got %t",
+					test.input.report.ReportName, test.expected.usePoissonMechanismForPrivacy, test.input.report.UsePoissonMechanismForPrivacy)
+			}
+			if test.input.report.PoissonMean != test.expected.poissonMean {
+				t.Errorf("populateParamsForReport() wrote incorrect PoissonMean for report %s: expected %f, got %f",
+					test.input.report.ReportName, test.expected.poissonMean, test.input.report.PoissonMean)
 			}
 			if test.input.report.NumIndexPoints != test.expected.numIndexPoints {
 				t.Errorf("populateParamsForReport() wrote incorrect NumIndexPoints for report %s: expected %d, got %d",
@@ -290,12 +308,6 @@ func TestPopulateStringSketchParams(t *testing.T) {
 		PrivacyLevel:    config.ReportDefinition_NO_ADDED_PRIVACY,
 		StringBufferMax: stringBufferMax,
 	}
-	poissonReport := config.ReportDefinition{
-		ReportName:                    "PoissonMechanismReport",
-		ReportType:                    config.ReportDefinition_STRING_COUNTS,
-		PrivacyLevel:                  config.ReportDefinition_HIGH_PRIVACY,
-		UsePoissonMechanismForPrivacy: true,
-	}
 
 	calc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
 	if err != nil {
@@ -315,14 +327,12 @@ func TestPopulateStringSketchParams(t *testing.T) {
 		input    args
 		expected expectedParams
 	}{
-		// These reports should have the default sketch params.
-		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{true, 5, 10}},
-		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, expectedParams{true, 5, 10}},
+		// These reports uses the Poisson mechanism, so sketch params should not be populated.
+		{args{&stringMetric, &highPrivacyStringCountsReport}, expectedParams{false, 0, 0}},
+		{args{&stringMetric, &highPrivacyUniqueDeviceStringCountsReport}, expectedParams{false, 0, 0}},
 		// These reports have no added privacy, so sketch params should not be populated.
 		{args{&stringMetric, &noAddedPrivacyStringCountsReport}, expectedParams{false, 0, 0}},
 		{args{&stringMetric, &noAddedPrivacyUniqueDeviceStringCountsReport}, expectedParams{false, 0, 0}},
-		// This report uses the Poisson mechanism, so sketch params should not be populated.
-		{args{&stringMetric, &poissonReport}, expectedParams{false, 0, 0}},
 	}
 	for _, test := range tests {
 		err := populateParamsForReport(calc, test.input.metric, test.input.report)
@@ -356,19 +366,13 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		MinValue:             0,
 		MaxValue:             10,
 		EventVectorBufferMax: 10,
+		PoissonMean:          20,
+		NumIndexPoints:       25,
 	}
 	cobaltMetric := config.MetricDefinition{
 		MetricName: "CobaltMetric",
 		MetricType: config.MetricDefinition_OCCURRENCE,
 		Reports:    []*config.ReportDefinition{&cobaltReport},
-	}
-	poissonReport := config.ReportDefinition{
-		ReportName:                    "PoissonMechanismReport",
-		ReportType:                    config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		PrivacyLevel:                  config.ReportDefinition_HIGH_PRIVACY,
-		UsePoissonMechanismForPrivacy: true,
-		PoissonMean:                   20,
-		NumIndexPoints:                25,
 	}
 
 	c := ProjectConfigData{}
@@ -379,35 +383,32 @@ func TestPopulateParamsForConfig(t *testing.T) {
 		t.Errorf("Failed precondition: failed to create PrivacyEncodingParamsCalculator. Error: %v", err)
 	}
 
-	// Expect poissonReport to be unchanged by `populateParamsForConfig`.
-	poissonReportBefore := poissonReport
+	// Expect cobaltReport to be unchanged by `populateParamsForConfig`.
+	cobaltReportBefore := cobaltReport
 
 	err = populateParamsForConfig(calc, &c)
 	if err != nil {
 		t.Errorf("Failed to populate params for valid config. Error: %v", err)
 	}
 
-	var cobaltReportExpectedProbBitFlip float64 = 0.019537480548024178
-	var cobaltReportExpectedNumIndexPoints uint32 = 4
-	if cobaltReport.ProbBitFlip != cobaltReportExpectedProbBitFlip {
-		t.Errorf("Incorrect ProbBitFlip for report %s. Expected %f, got %f",
-			cobaltReport.ReportName, cobaltReportExpectedProbBitFlip, cobaltReport.ProbBitFlip)
+	if cobaltReport.PrivacyLevel > config.ReportDefinition_NO_ADDED_PRIVACY && cobaltReport.UsePoissonMechanismForPrivacy != true {
+		t.Errorf("Incorrect UsePoissonMechanismForPrivacy for report %s. Expected true, got false",
+			cobaltReport.ReportName)
 	}
-	if cobaltReport.NumIndexPoints != cobaltReportExpectedNumIndexPoints {
-		t.Errorf("Incorrect NumIndexPoints for report %s. Expected %d, got %d",
-			cobaltReport.ReportName, cobaltReportExpectedNumIndexPoints, cobaltReport.NumIndexPoints)
+	if cobaltReport.PrivacyLevel <= config.ReportDefinition_NO_ADDED_PRIVACY && cobaltReport.UsePoissonMechanismForPrivacy != false {
+		t.Errorf("Incorrect UsePoissonMechanismForPrivacy for report %s. Expected false, got true",
+			cobaltReport.ReportName)
 	}
-
-	if poissonReport.PoissonMean != poissonReportBefore.PoissonMean {
+	if cobaltReport.PoissonMean != cobaltReportBefore.PoissonMean {
 		t.Errorf("Expected that report %s would be unchanged by parameter calculation. Expected `poisson_mean` = %f, got %f",
-			poissonReport.ReportName, poissonReportBefore.PoissonMean, poissonReport.PoissonMean)
+			cobaltReport.ReportName, cobaltReportBefore.PoissonMean, cobaltReport.PoissonMean)
 	}
-	if poissonReport.NumIndexPoints != poissonReportBefore.NumIndexPoints {
+	if cobaltReport.NumIndexPoints != cobaltReportBefore.NumIndexPoints {
 		t.Errorf("Expected that report %s would be unchanged by parameter calculation. Expected `num_index_points` = %d, got %d",
-			poissonReport.ReportName, poissonReportBefore.NumIndexPoints, poissonReport.NumIndexPoints)
+			cobaltReport.ReportName, cobaltReportBefore.NumIndexPoints, cobaltReport.NumIndexPoints)
 	}
-	if poissonReport.ProbBitFlip != poissonReportBefore.ProbBitFlip {
+	if cobaltReport.ProbBitFlip != cobaltReportBefore.ProbBitFlip {
 		t.Errorf("Expected that report %s would be unchanged by parameter calculation. Expected `prob_bit_flip` = %f, got %f",
-			poissonReport.ReportName, poissonReportBefore.ProbBitFlip, poissonReport.ProbBitFlip)
+			cobaltReport.ReportName, cobaltReportBefore.ProbBitFlip, cobaltReport.ProbBitFlip)
 	}
 }

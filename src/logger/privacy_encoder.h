@@ -111,9 +111,7 @@ class PrivacyEncoder {
       const std::vector<uint64_t> &indices);
 
   // Adds noise based upon fields in the supplied |report_def|.
-  // If |prob_bit_flip| is set noise is added using the RAPPOR mechanism.
   // If |poisson_mean| is set noise is added using the Poisson mechanism.
-  // If both are set, the RAPPOR noise is added first, then the Poisson noise.
   lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(const std::vector<uint64_t> &indices,
                                                           const MetricDefinition &metric_def,
                                                           const ReportDefinition &report_def);

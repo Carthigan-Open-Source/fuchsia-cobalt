@@ -206,7 +206,7 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 	}
 
 	if err := validatePoissonFields(r); err != nil {
-		reportErrors.addError("use_poisson_mechanism_for_privacy, poisson_mean, num_index_points, or string_sketch_params", err)
+		reportErrors.addError("poisson_mean, num_index_points, or string_sketch_params", err)
 	}
 
 	if err := validateMinValueMaxValue(r); err != nil {
@@ -426,27 +426,24 @@ func validateUniqueDeviceStringCountsReportDef(r *config.ReportDefinition) error
 /////////////////////////////////////////////////////////////////
 
 func validatePoissonFields(r *config.ReportDefinition) error {
-	if r.UsePoissonMechanismForPrivacy {
-		if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
-			return fmt.Errorf("use_poisson_mechanism_for_privacy should only be set when privacy_level is not NO_ADDED_PRIVACY")
-		}
+	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
 		if r.PoissonMean == 0.0 {
-			return fmt.Errorf("poisson_mean must be set when use_poisson_mechanism_for_privacy is selected")
+			return fmt.Errorf("poisson_mean must be set when privacy_level is not NO_ADDED_PRIVACY")
 		}
 		if r.PoissonMean < 0.0 {
 			return fmt.Errorf("poisson_mean should not be negative")
 		}
 		if r.NumIndexPoints == 0 {
-			return fmt.Errorf("num_index_points must be set when use_poisson_mechanism_for_privacy is selected")
+			return fmt.Errorf("num_index_points must be set when privacy_level is not NO_ADDED_PRIVACY")
 		}
 		if r.ReportType == config.ReportDefinition_STRING_COUNTS || r.ReportType == config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS {
 			if r.GetStringSketchParams() == nil {
-				return fmt.Errorf("string_sketch_params must be set for string reports when use_poisson_mechanism_for_privacy is selected")
+				return fmt.Errorf("string_sketch_params must be set for string reports when privacy_level is not NO_ADDED_PRIVACY")
 			}
 		}
 	} else {
 		if r.PoissonMean != 0.0 {
-			return fmt.Errorf("poisson_mean should not be set when use_poisson_mechanism_for_privacy is not selected")
+			return fmt.Errorf("poisson_mean should not be set when privacy_level is not NO_ADDED_PRIVACY")
 		}
 	}
 

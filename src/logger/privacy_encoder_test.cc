@@ -1050,22 +1050,6 @@ TEST_F(PrivacyEncoderTest, AddNoiseIndexOutOfRange) {
   EXPECT_EQ(status_or.status().error_code(), StatusCode::INVALID_ARGUMENT);
 }
 
-TEST_F(PrivacyEncoderTest, AddNoiseRapporOnly) {
-  MetricDefinition metric_def;
-  ReportDefinition report_def;
-  uint32_t max_event_code = 10;
-  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
-  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
-  dim->set_dimension("dimension 1");
-  dim->set_max_event_code(max_event_code);
-  std::vector<uint64_t> indices = {1, 2, 3};
-
-  report_def.set_prob_bit_flip(1.0);
-  report_def.set_poisson_mean(0.0);
-  auto status_or = AddNoise(indices, metric_def, report_def);
-  EXPECT_TRUE(status_or.ok());
-}
-
 TEST_F(PrivacyEncoderTest, AddNoisePoissonOnly) {
   MetricDefinition metric_def;
   ReportDefinition report_def;
@@ -1077,22 +1061,6 @@ TEST_F(PrivacyEncoderTest, AddNoisePoissonOnly) {
   std::vector<uint64_t> indices = {1, 2, 3};
 
   report_def.set_prob_bit_flip(0.0);
-  report_def.set_poisson_mean(2.0);
-  auto status_or = AddNoise(indices, metric_def, report_def);
-  EXPECT_TRUE(status_or.ok());
-}
-
-TEST_F(PrivacyEncoderTest, AddNoiseRapporAndPoisson) {
-  MetricDefinition metric_def;
-  ReportDefinition report_def;
-  uint32_t max_event_code = 10;
-  report_def.set_report_type(ReportDefinition::UNIQUE_DEVICE_COUNTS);
-  MetricDefinition::MetricDimension *dim = metric_def.add_metric_dimensions();
-  dim->set_dimension("dimension 1");
-  dim->set_max_event_code(max_event_code);
-  std::vector<uint64_t> indices = {1, 2, 3};
-
-  report_def.set_prob_bit_flip(1.0);
   report_def.set_poisson_mean(2.0);
   auto status_or = AddNoise(indices, metric_def, report_def);
   EXPECT_TRUE(status_or.ok());

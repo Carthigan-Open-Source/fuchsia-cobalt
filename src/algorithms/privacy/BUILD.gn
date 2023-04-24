@@ -12,11 +12,10 @@ group("tests") {
     ":hash_test",
     ":numeric_encoding_test",
     ":poisson_test",
-    ":rappor_test",
   ]
 }
 
-source_set("rappor") {
+source_set("deprecated_rappor") {
   sources = [
     "rappor.cc",
     "rappor.h",
@@ -31,12 +30,12 @@ source_set("rappor") {
   public_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
-source_set("rappor_test") {
+source_set("deprecated_rappor_test") {
   testonly = true
   sources = [ "rappor_test.cc" ]
 
   deps = [
-    ":rappor",
+    ":deprecated_rappor",
     "$cobalt_root/src/algorithms/random:test_secure_random",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
