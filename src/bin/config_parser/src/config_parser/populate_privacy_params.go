@@ -50,7 +50,6 @@ func populateParamsForReport(calc *privacy.PrivacyEncodingParamsCalculator, metr
 	//
 	// TODO(fxbug.dev/93951): update this comment once Poisson encoding parameters are
 	// populated by the registry parser.
-	report.UsePoissonMechanismForPrivacy = true
 	return nil
 }
 

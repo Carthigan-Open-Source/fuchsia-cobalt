@@ -35,10 +35,11 @@ option go_package = "src/registry;config";
 // MetricDefinition called the owning MetricDefinition.
 // Next ID: 33
 message ReportDefinition {
-  reserved 4, 5, 6, 7, 8, 11, 14, 15, 16, 12, 101, 102;
+  reserved 4, 5, 6, 7, 8, 11, 14, 15, 16, 12, 101, 102, 31, 21;
   reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
       "expected_population_size", "expected_string_set_size", "export_location_override",
-      "local_privacy_noise_level", "output_location", "percentiles", "threshold", "window_size";
+      "local_privacy_noise_level", "output_location", "percentiles", "threshold", "window_size",
+      "use_poisson_mechanism_for_privacy", "prob_bit_flip";
 
   // Unique name for this Report within its owning MetricDefinition.
   // The name must obey the syntax of a C variable name and must have length
@@ -411,17 +412,9 @@ message ReportDefinition {
   // to set this field (use NO_ADDED_PRIVACY to disable differential privacy).
   PrivacyLevel privacy_level = 20;
 
-  // The probability of a bit being flipped when performing RAPPOR encoding for
-  // Cobalt reports.
-  //
-  // The value of this field is computed by the registry parser as a function of
-  // other privacy-related fields and an estimate of the user population size.
-  // It should not be set manually in the Cobalt registry.
-  double prob_bit_flip = 21;
-
   // The mean number of observations added per index point when performing the
   // Poisson mechanism encoding for Cobalt reports. Should be set if and only if
-  // `use_poisson_mechanism_for_privacy` is selected.
+  // `privacy_level` is not NO_ADDED_PRIVACY.
   //
   // In the future, the value of this field will be computed by the registry
   // parser as a function of other privacy-related fields and an estimate of the
@@ -431,16 +424,6 @@ message ReportDefinition {
   // TODO(fxbug.dev/93951): update this comment once the field is populated by
   // the registry parser.
   double poisson_mean = 30;
-
-  // This field is used to specify that the Poisson mechanism should be used
-  // instead of RAPPOR for privacy for Cobalt reports.
-  //
-  // This field is temporary as we switch to the Poisson mechanism as the
-  // default privacy scheme in Cobalt.
-  //
-  // TODO(fxbug.dev/93951): update this comment once the switch to the Poisson
-  // scheme is complete.
-  bool use_poisson_mechanism_for_privacy = 31;
 
   // When reporting numerical values with privacy, the values are mapped to
   // indices from 0 to num_index_points-1 with a randomized rounding method.
