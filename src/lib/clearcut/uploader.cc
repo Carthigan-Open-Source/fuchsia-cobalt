@@ -21,7 +21,7 @@ using cobalt::util::SteadyClockInterface;
 
 ClearcutUploader::ClearcutUploader(
     std::string url, util::NotNullUniquePtr<HTTPClient> client,
-    // TODO(fxbug.dev/85571): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t upload_timeout_millis, int64_t initial_backoff_millis,
     util::NotNullUniquePtr<SteadyClockInterface> steady_clock,
     util::NotNullUniquePtr<cobalt::util::SleeperInterface> sleeper)

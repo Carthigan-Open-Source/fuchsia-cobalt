@@ -51,7 +51,7 @@ class DiagnosticsInterface {
                             const std::string& project) = 0;
 
   // Used to track how much data is stored per-class on disk.
-  // TODO(fxbug.dev/85571): use named types when InternalMetrics::TrackDiskUsage is fixed.
+  // TODO(b/278930401): use named types when InternalMetrics::TrackDiskUsage is fixed.
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   virtual void TrackDiskUsage(int storageClass, int64_t bytes, int64_t byte_limit) = 0;
 

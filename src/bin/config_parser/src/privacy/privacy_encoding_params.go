@@ -7,7 +7,7 @@
 // Reports that use the Poisson encoding scheme must manually specify privacy
 // encoding parameters.
 //
-// TODO(fxbug.dev/93951): update this comment once Poisson encoding parameters are
+// TODO(b/278932979): update this comment once Poisson encoding parameters are
 // populated by the registry parser.
 
 package privacy
@@ -64,7 +64,7 @@ type PrivacyEncodingParamsCalculator struct {
 }
 
 // Returns a privacyConstants struct with hard-coded values.
-// TODO(fxbug.dev/87114): Decide how these values should be configured.
+// TODO(b/278917650): Decide how these values should be configured.
 func makePrivacyConstants() (pc privacyConstants) {
 	pc.EpsilonForPrivacyLevel = map[config.ReportDefinition_PrivacyLevel]float64{
 		config.ReportDefinition_LOW_PRIVACY:    10.0,

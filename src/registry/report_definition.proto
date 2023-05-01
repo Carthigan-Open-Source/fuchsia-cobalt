@@ -421,7 +421,7 @@ message ReportDefinition {
   // user population size. For now, it should be set manually in the Cobalt
   // registry.
   //
-  // TODO(fxbug.dev/93951): update this comment once the field is populated by
+  // TODO(b/278932979): update this comment once the field is populated by
   // the registry parser.
   double poisson_mean = 30;
 

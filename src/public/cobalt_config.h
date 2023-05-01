@@ -282,7 +282,7 @@ struct CobaltConfig {
   // TimeZonePolicy. In the future, `civil_time_converter` will be required to create a
   // CobaltService.
   //
-  // TODO(fxbug.dev/92131): Update this comment and CHECK in the CobaltService constructor
+  // TODO(b/278924073): Update this comment and CHECK in the CobaltService constructor
   // when all client implementations provide a civil time converter.
   std::unique_ptr<util::CivilTimeConverterInterface> civil_time_converter;
 

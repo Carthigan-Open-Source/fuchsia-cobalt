@@ -61,7 +61,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // retrieved.
   //
   // encrypt_to_analyzer: An EncryptedMessageMaker that will be used to encrypt the observations in
-  // an envelope before sending. TODO(fxbug.dev/3842): add nullptr check once storing
+  // an envelope before sending. TODO(b/278924679): add nullptr check once storing
   // unencrypted observations is enabled.
   ShippingManager(const UploadScheduler& upload_scheduler,
                   observation_store::ObservationStore& observation_store,
