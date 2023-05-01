@@ -4,7 +4,7 @@ package cobalt;
 
 import "src/pb/common.proto";
 import "src/pb/encrypted_message.proto";
-import "privacy/ptoken/public/core/ptoken.proto"; // .ptoken.PToken
+
 
 
 option java_multiple_files = true;
@@ -73,7 +73,4 @@ message ObservationBatch {
   // Each EncryptedMessage contains the ciphertext of an Observation that has
   // been encrypted to the public key of the Analyzer.
   repeated EncryptedMessage encrypted_observation = 2;
-
-  // Policy relevant signals. See go/logged-ptokens for additional details.
-  optional .ptoken.PToken ptoken = 9099;
 }
