@@ -419,7 +419,7 @@ message ReportDefinition {
   // In the future, the value of this field will be computed by the registry
   // parser as a function of other privacy-related fields and an estimate of the
   // user population size. For now, it should be set manually in the Cobalt
-  // registry.
+  // registry in consultation with the Cobalt team.
   //
   // TODO(b/278932979): update this comment once the field is populated by
   // the registry parser.
@@ -428,17 +428,25 @@ message ReportDefinition {
   // When reporting numerical values with privacy, the values are mapped to
   // indices from 0 to num_index_points-1 with a randomized rounding method.
   //
-  // The value of this field is computed by the registry parser as a function of
-  // other privacy-related fields and an estimate of the user population size.
-  // It should not be set manually in the Cobalt registry.
+  // In the future, the value of this field will be computed by the registry
+  // parser as a function of other privacy-related fields and an estimate of the
+  // user population size. For now, it should be set manually in the Cobalt
+  // registry in consultation with the Cobalt team.
+  //
+  // TODO(b/278932979): update this comment once the field is populated by
+  // the registry parser.
   uint32 num_index_points = 22;
 
   // When reporting strings with privacy, the strings are counted using a linear
   // sketch.
   //
-  // The value of this field is computed by the registry parser as a function of
-  // other privacy-related fields and an estimate of the user population size.
-  // It should not be set manually in the Cobalt registry.
+  // In the future, the value of this field will be computed by the registry
+  // parser as a function of other privacy-related fields and an estimate of the
+  // user population size. For now, it should be set manually in the Cobalt
+  // registry in consultation with the Cobalt team.
+  //
+  // TODO(b/278932979): update this comment once the field is populated by
+  // the registry parser.
   StringSketchParameters string_sketch_params = 27;
 
   // These fields specify the range of values that can be reported by a device
