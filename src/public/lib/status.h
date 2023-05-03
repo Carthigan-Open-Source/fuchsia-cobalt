@@ -45,9 +45,6 @@ class Status {
   void IgnoreError() {}
 
   inline static Status OkStatus() { return Status(); }
-  // DEPRECATED: Use OkStatus() instead
-  // TODO(fxbug.dev/87583): Delete this once it is no longer referenced.
-  static const Status OK;
 
  private:
   StatusCode code_ = StatusCode::OK;

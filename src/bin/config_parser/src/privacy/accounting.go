@@ -219,7 +219,7 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 	}
 	upperBound := (float64(arraySize) - 1) * float64(degree)
 	lowerBound := 0.0
-	// TODO(fxbug.dev/81972)
+	// TODO(b/195348085): Explain the choice of parameters in PLD library.
 	for order := -20; order <= 20; order++ {
 		if order == 0 {
 			continue

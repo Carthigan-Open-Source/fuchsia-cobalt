@@ -101,7 +101,7 @@ func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, met
 		var err error
 		values := make(map[uint64]float64, len(populations))
 		for _, population := range populations {
-			// TODO(fxbug.dev/87113): Support minDenominatorEstimates. Currently any report type requiring
+			// TODO(b/228513924): Support minDenominatorEstimates. Currently any report type requiring
 			// a denominator estimate will return an error and not be included.
 			var errorValue float64
 			errorValue, err = jo.errorCalculator.Estimate(metric, report, epsilon, population, 0)

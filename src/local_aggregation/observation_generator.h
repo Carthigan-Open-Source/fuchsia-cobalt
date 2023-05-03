@@ -90,7 +90,7 @@ class ObservationGenerator {
                               std::chrono::steady_clock::time_point steady_time);
 
   // GenerateObservationsForReportAggregate generates all needed observations for a given
-  // ReportAggregate, returning a Status::OK if all observations were generated.
+  // ReportAggregate, returning a StatusCode::OK if all observations were generated.
   Status GenerateObservationsForReportAggregate(
       const LocalAggregateStorage::MetricAggregateRef& aggregate, ReportAggregate& report_aggregate,
       AggregationProcedure& procedure, CivilTimeManager* civil_time_mgr,

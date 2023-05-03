@@ -6,8 +6,6 @@
 
 namespace cobalt {
 
-const Status Status::OK = Status();
-
 [[nodiscard]] inline std::string Status::ToString() const {
   if (ok()) {
     return "OK";
