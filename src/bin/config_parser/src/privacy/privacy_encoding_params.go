@@ -2,7 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// Populates privacy parameters for reports that use the RAPPOR encoding scheme.
+// Populates privacy parameters for reports. The populated privacy parameters
+// is temporarily empty due to deprecated Rappor encoding scheme.
 //
 // Reports that use the Poisson encoding scheme must manually specify privacy
 // encoding parameters.
@@ -23,9 +24,10 @@ import (
 
 // The parameters which the PrivacyEncoder needs in order to encode observations for a report.
 // The config parser will copy these values into the ReportDefinition for the corresponding report.
+//
+// TODO(b/278932979): update this struct once Poisson encoding parameters are
+// populated by the registry parser.
 type PrivacyEncodingParams struct {
-	ProbBitFlip    float64
-	NumIndexPoints uint32
 }
 
 // Constants needed in order to map the PrivacyLevel of a report to a PrivacyEncodingParams.
@@ -78,6 +80,9 @@ func makePrivacyConstants() (pc privacyConstants) {
 // Public factory method for creating a PrivacyEncodingParamsCalculator from records stored in CSV files.
 //
 // The file at |paramPath| should contain records of form {epsilon, population, sparsity, prob_bit_flip, num_index_points}.
+//
+// TODO(b/278932979): update this comment once Poisson encoding parameters are
+// populated by the registry parser.
 func NewPrivacyEncodingParamsCalculator(paramPath string) (calc *PrivacyEncodingParamsCalculator, err error) {
 	paramRecords, err := readFromCsvFile(paramPath)
 	if err != nil {
@@ -161,7 +166,10 @@ func mapPrivacyEncodingParams(records [][]string) (m map[paramsMapKey]PrivacyEnc
 }
 
 // Parses a record into a paramsMapKey and a PrivacyEncodingParams. The expected format of a record is:
-// {epsilon, population, sparsity, prob_bit_flip, num_index_points}
+// {epsilon, population, sparsity, prob_bit_flip, num_index_points}.
+//
+// TODO(b/278932979): update this comment once Poisson encoding parameters are
+// populated by the registry parser.
 func parsePrivacyEncodingRecord(record []string) (key paramsMapKey, params PrivacyEncodingParams, err error) {
 	if len(record) != 5 {
 		return key, params, fmt.Errorf("wrong record size: %d", len(record))
@@ -178,20 +186,9 @@ func parsePrivacyEncodingRecord(record []string) (key paramsMapKey, params Priva
 	if err != nil {
 		return key, params, err
 	}
-	ProbBitFlip, err := strconv.ParseFloat(record[3], 64)
-	if err != nil {
-		return key, params, err
-	}
-	NumIndexPoints, err := strconv.ParseUint(record[4], 10, 32)
-	if err != nil {
-		return key, params, err
-	}
 	key.epsilon = epsilon
 	key.population = population
 	key.sparsity = sparsity
-
-	params.ProbBitFlip = ProbBitFlip
-	params.NumIndexPoints = uint32(NumIndexPoints)
 
 	return key, params, nil
 }
@@ -247,10 +244,6 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParamsForReport(m
 // Given an |epsilon|, |population|, and |sparsity|, looks up the corresponding
 // PrivacyEncodingParams from |calc|'s paramMap.
 //
-// If |rangeSize| is smaller than the number of index points computed by |calc|, this
-// function uses that |rangeSize| as the NumIndexPoints field of the returned
-// PrivacyEncodingParams in order to avoid incurring unnecessary rounding error.
-//
 // If paramMap does not have a key which exactly matches the tuple (|epsilon|, |population|, |sparsity|),
 // then parameters are returned for the closest key which provides |epsilon|-differential privacy
 // (in the shuffled model) or better. See getBestMappedKey for more details.
@@ -265,9 +258,6 @@ func (calc *PrivacyEncodingParamsCalculator) GetPrivacyEncodingParams(epsilon fl
 		return params, fmt.Errorf("no params found for key: (epsilon=%f, population=%d, sparsity=%d)", key.epsilon, key.population, key.sparsity)
 	}
 
-	if rangeSize < uint64(params.NumIndexPoints) {
-		params.NumIndexPoints = uint32(rangeSize)
-	}
 	return params, nil
 }
 

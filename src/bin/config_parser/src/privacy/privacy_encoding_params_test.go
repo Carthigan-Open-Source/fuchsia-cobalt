@@ -37,8 +37,8 @@ func TestParsePrivacyEncodingRecord(t *testing.T) {
 		expectedParams PrivacyEncodingParams
 	}{
 		// Valid records:
-		{[]string{"1.0", "160000", "1", "0.00022002216428518295", "19"}, true, paramsMapKey{1.0, 160000, 1}, PrivacyEncodingParams{0.00022002216428518295, 19}},
-		{[]string{"1.0", "2560000", "1", "1.821480691432953e-05", "44"}, true, paramsMapKey{1.0, 2560000, 1}, PrivacyEncodingParams{1.821480691432953e-05, 44}},
+		{[]string{"1.0", "160000", "1", "0.00022002216428518295", "19"}, true, paramsMapKey{1.0, 160000, 1}, PrivacyEncodingParams{}},
+		{[]string{"1.0", "2560000", "1", "1.821480691432953e-05", "44"}, true, paramsMapKey{1.0, 2560000, 1}, PrivacyEncodingParams{}},
 
 		// Invalid records:
 		// Wrong number of columns.
@@ -594,11 +594,11 @@ func TestGetPrivacyEncodingParams(t *testing.T) {
 	}{
 		// Valid input:
 		// The best-match key is {1.0, 10000, 10}.
-		{args{1.0, 15000, 5, 4}, true, PrivacyEncodingParams{0.019537480548024178, 4}},
+		{args{1.0, 15000, 5, 4}, true, PrivacyEncodingParams{}},
 		// The best-match key is {5.0, 10000, 1}.
-		{args{10.0, 15000, 1, 12}, true, PrivacyEncodingParams{0.000906200148165226, 12}},
+		{args{10.0, 15000, 1, 12}, true, PrivacyEncodingParams{}},
 		// The rangeSize is smaller than numIndexPoints.
-		{args{10.0, 15000, 1, 6}, true, PrivacyEncodingParams{0.000906200148165226, 6}},
+		{args{10.0, 15000, 1, 6}, true, PrivacyEncodingParams{}},
 
 		// Invalid input:
 		// The target epsilon is smaller than all mapped epsilons.
@@ -720,43 +720,43 @@ func TestGetPrivacyEncodingParamsForReport(t *testing.T) {
 		// {1.0, 10000, 10}. The report has type UniqueDeviceCounts, so the NumIndexPoints field of
 		// PrivacyEncodingParams is set to 1.
 		{args{&occurrenceMetric, &highPrivacyAtLeastOnceReport}, true,
-			PrivacyEncodingParams{0.019537480548024178, 1}},
+			PrivacyEncodingParams{}},
 		// The target epsilon is 10.0 and the sparsity is 1. The best-match key is {5.0, 10000, 1}.
 		// The report has type UniqueDeviceCounts, so the NumIndexPoints field of PrivacyEncodingParams is
 		// set to 1.
 		{args{&occurrenceMetric, &lowPrivacySelectFirstReport}, true,
-			PrivacyEncodingParams{0.000906200148165226, 1}},
+			PrivacyEncodingParams{}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= |smallMaxValue|) is smaller than the number of index
 		// points computed by |calc|, so the returned NumIndexPoints should be equal to |smallMaxValue| + 1.
 		{args{&occurrenceMetric, &smallRangeSizeFleetwideOccurrenceCountsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, uint32(smallMaxValue + 1)}},
+			PrivacyEncodingParams{}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= 1) is smaller than the number of index
 		// points computed by |calc|, so the returned NumIndexPoints should be equal to 1.
 		{args{&occurrenceMetric, &noMaxValueFleetwideOccurrenceCountsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, 1}},
+			PrivacyEncodingParams{}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= largeMaxValue) is larger than the number of index points
 		// computed by |calc|, so the returned NumIndexPoints is given by the value at the best-match key.
 		{args{&occurrenceMetric, &largeRangeSizeFleetwideOccurrenceCountsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, 10}},
+			PrivacyEncodingParams{}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax| * |numLinearBuckets|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= |smallMaxCount|) is smaller than the number of index
 		// points computed by |calc|, so the returned NumIndexPoints should be equal to |smallMaxCount + 1|.
 		{args{&integerMetric, &smallRangeSizeFleetwideHistogramsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, uint32(smallMaxCount + 1)}},
+			PrivacyEncodingParams{}},
 		// The target epsilon is 10.0 and the sparsity is |eventCodeBufferMax| * |numLinearBuckets|.
 		// The best-match key is {5.0, 10000, 10}.
 		// The integer range size of the report (= |largeMaxCount|) is larger than the number of index
 		// points computed by |calc|, so the returned NumIndexPoints is given by the value at the best-match
 		// key.
 		{args{&integerMetric, &largeRangeSizeFleetwideHistogramsReport}, true,
-			PrivacyEncodingParams{0.0014028092846274376, 10}},
+			PrivacyEncodingParams{}},
 
 		// Invalid input:
 		// This report does not have a report type set.

@@ -95,8 +95,10 @@ func main() {
 		}
 	}
 
-	// Compute and write the |prob_bit_flip| and |num_index_points| fields for each ReportDefinition
-	// in |config_datas|.
+	// Compute and write fields for each ReportDefinition in |config_datas|.
+	//
+	// TODO(b/278932979): update this comment once Poisson encoding parameters are
+	// populated by the registry parser.
 	if err := config_parser.PopulatePrivacyParams(config_datas); err != nil {
 		fail("populate privacy parameters", err)
 	}

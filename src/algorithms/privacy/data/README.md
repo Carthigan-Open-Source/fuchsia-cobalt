@@ -1,5 +1,8 @@
 # Privacy encoding data
 
+**Note**
+The file 'privacy_encoding_params' and 'string_sketch_params' are deprecated due to deprecated Rappor privacy scheme. prob_bit_flip is removed from ReportDefinition.
+
 The file 'privacy_encoding_params' in this directory is used to calculate
 parameters to the PrivacyEncoder for each Cobalt report with added privacy,
 other than StringCounts reports (see below).
