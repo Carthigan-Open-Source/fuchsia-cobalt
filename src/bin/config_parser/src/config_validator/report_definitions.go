@@ -6,6 +6,7 @@ package config_validator
 
 import (
 	"config"
+	"errors"
 	"flag"
 	"fmt"
 	"math"
@@ -17,6 +18,9 @@ var (
 	noHourlyReports        = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
 	allowReportingInterval = flag.Bool("allow_reporting_interval", false, "Allow the `reporting_interval` to be set in reports.")
 )
+
+// errIllegalHourlyReport is returned in validations when no_hourly_reports is set and an hourly report is encountered.
+var errIllegalHourlyReport = errors.New("hourly reports are not allowed")
 
 // Maps MetricTypes to valid ReportTypes.
 var allowedReportTypes = map[config.MetricDefinition_MetricType]map[config.ReportDefinition_ReportType]bool{
@@ -366,13 +370,17 @@ func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinit
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		return nil
-	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
+	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS:
+		if r.ReportingInterval == config.ReportDefinition_DAYS_1 {
+			return nil
+		}
+		fallthrough
+	case config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_STRING_COUNTS:
-		return fmt.Errorf("hourly reports are not allowed")
+		return errIllegalHourlyReport
 	}
 	return fmt.Errorf("report of type %v is not expected", r.ReportType)
 }
