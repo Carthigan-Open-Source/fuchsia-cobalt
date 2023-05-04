@@ -205,25 +205,6 @@ Status EventLogger::ValidateEvent(const EventRecord& /*event_record*/) {
 Status EventLogger::ValidateEventCodes(const MetricDefinition& metric,
                                        const RepeatedField<uint32_t>& event_codes,
                                        const std::string& full_metric_name) {
-  // Special case: Users of the version of the Log*() method that takes
-  // a single event code as opposed to a vector of event codes use the
-  // convention of passing a zero value for the single event code in the
-  // case that the metric does not have any metric dimensions defined. We have
-  // no way of distinguishing here that case from the case in which the user
-  // invoked the other version of the method and explicitly passed a vector of
-  // length one containing a single zero event code. Therefore we must accept
-  // a single 0 event code when there are no metric dimensions defined.
-  // The packing of multiple event codes into a single integer field in an
-  // Observation (see config/packed_event_codes.h) does not distinguish
-  // between a single event code with value 0 and an empty list of event codes.
-  // Therefore the server also cannot tell the difference between these two
-  // cases just by looking at an Observation and relies on the metric definition
-  // to distinguish them. Consequently there is no harm in us passing the
-  // single zero value to the Encoder: It will produce the same Observation
-  // whether or not we do.
-  if (metric.metric_dimensions_size() == 0 && event_codes.size() == 1 && event_codes.Get(0) == 0) {
-    return Status::OkStatus();
-  }
   // When new dimensions are added to a metric, they can only be appended, not deleted or inserted.
   // Because of this, and because metric definitions may change before the matching code does, we
   // want to accept events where fewer than the expected number of event_codes have been provided.

@@ -86,32 +86,8 @@ source_set("project_configs_test") {
   configs += [ "$cobalt_root:cobalt_config" ]
 }
 
-source_set("packed_event_codes") {
-  sources = [
-    "packed_event_codes.cc",
-    "packed_event_codes.h",
-  ]
-
-  configs += [ "$cobalt_root:cobalt_config" ]
-}
-source_set("packed_event_codes_test") {
-  testonly = true
-
-  sources = [ "packed_event_codes_test.cc" ]
-
-  deps = [
-    ":packed_event_codes",
-    "//third_party/googletest:gtest",
-  ]
-
-  configs += [ "$cobalt_root:cobalt_config" ]
-}
-
 group("tests") {
   testonly = true
 
-  deps = [
-    ":packed_event_codes_test",
-    ":project_configs_test",
-  ]
+  deps = [ ":project_configs_test" ]
 }
