@@ -1857,4 +1857,122 @@ TEST_F(PrivacyObservationGeneratorTest, GeneratesWeeklyPrivateObservationsBackfi
   }
 }
 
+TEST_F(PrivacyObservationGeneratorTest, SkipsReportsNotInTheReleaseStage) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kOccurrenceMetricPrivacyMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  SystemProfile system_profile;
+  system_profile.set_os(SystemProfile::FUCHSIA);
+  system_profile.set_system_version("100");
+  uint64_t system_profile_hash = util::Farmhash64(system_profile.SerializeAsString());
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kOccurrenceMetricPrivacyMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kOccurrenceMetricPrivacyNotCollectedDebugReportReportId];
+    report->mutable_daily()->set_last_day_index(start_day_index - 1);
+    SystemProfileAggregate* system_profile_agg =
+        (*report->mutable_daily()->mutable_by_day_index())[start_day_index]
+            .add_system_profile_aggregates();
+    system_profile_agg->set_system_profile_hash(system_profile_hash);
+    system_profile_agg->add_by_event_code()
+        ->mutable_data()
+        ->mutable_at_least_once()
+        ->set_at_least_once(true);
+    aggregate.StoreFilteredSystemProfile(system_profile_hash, system_profile);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->metric_id() == privacy::kOccurrenceMetricPrivacyMetricId &&
+            metadata->report_id() ==
+                privacy::kOccurrenceMetricPrivacyNotCollectedDebugReportReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+  // No observations should be generated for the DEBUG report on the GA device.
+  EXPECT_EQ(observations.size(), 0);
+  EXPECT_EQ(contribution_count, 0);
+  EXPECT_EQ(metadatas.size(), 0);
+}
+
+TEST_F(PrivacyObservationGeneratorTest, SkipsMetricsNotInTheReleaseStage) {
+  const MetricDefinition* metric =
+      project_context_->GetMetric(privacy::kNotCollectedDebugMetricMetricId);
+  std::unique_ptr<util::UtcTimeConverter> converter = std::make_unique<util::UtcTimeConverter>();
+  CB_ASSERT_OK_AND_ASSIGN(uint32_t start_day_index,
+                          util::TimePointToDayIndex(starting_time_, *converter, *metric));
+
+  SystemProfile system_profile;
+  system_profile.set_os(SystemProfile::FUCHSIA);
+  system_profile.set_system_version("100");
+  uint64_t system_profile_hash = util::Farmhash64(system_profile.SerializeAsString());
+  {
+    MetricAggregateRef aggregate = GetMetricAggregate(privacy::kNotCollectedDebugMetricMetricId);
+    ReportAggregate* report =
+        &(*aggregate.aggregate()->mutable_by_report_id())
+            [privacy::kNotCollectedDebugMetricUniqueDeviceCountsReport1DayReportId];
+    report->mutable_daily()->set_last_day_index(start_day_index - 1);
+    SystemProfileAggregate* system_profile_agg =
+        (*report->mutable_daily()->mutable_by_day_index())[start_day_index]
+            .add_system_profile_aggregates();
+    system_profile_agg->set_system_profile_hash(system_profile_hash);
+    system_profile_agg->add_by_event_code()
+        ->mutable_data()
+        ->mutable_at_least_once()
+        ->set_at_least_once(true);
+    aggregate.StoreFilteredSystemProfile(system_profile_hash, system_profile);
+    ASSERT_TRUE(aggregate.Save().ok());
+  }
+
+  std::vector<Observation> observations;
+  std::vector<ObservationMetadata> metadatas;
+  int contribution_count = 0;
+  TestObservationStoreWriter test_writer(
+      [&observations, &metadatas, &contribution_count](
+          std::unique_ptr<observation_store::StoredObservation> observation,
+          std::unique_ptr<ObservationMetadata> metadata) {
+        if (metadata->metric_id() == privacy::kNotCollectedDebugMetricMetricId &&
+            metadata->report_id() ==
+                privacy::kNotCollectedDebugMetricUniqueDeviceCountsReport1DayReportId) {
+          metadatas.push_back(*metadata);
+          if (observation->has_unencrypted()) {
+            observations.push_back(observation->unencrypted());
+          }
+          if (!observation->contribution_id().empty()) {
+            contribution_count++;
+          }
+        }
+      });
+
+  logger::ObservationWriter observation_writer(test_writer, nullptr);
+  ConstructObservationGenerator(observation_writer, *converter);
+  GenerateObservationsOnce(util::FromUnixSeconds(util::DayIndexToUnixSeconds(start_day_index + 1)));
+
+  // No observations should be generated for the DEBUG metric on the GA device.
+  EXPECT_EQ(observations.size(), 0);
+  EXPECT_EQ(contribution_count, 0);
+  EXPECT_EQ(metadatas.size(), 0);
+}
+
 }  // namespace cobalt::local_aggregation

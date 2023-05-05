@@ -124,6 +124,11 @@ Status ObservationGenerator::GenerateObservationsOnce(
 
     for (lib::MetricIdentifier metric_identifier : project->ListMetrics()) {
       const MetricDefinition* metric = project->GetMetric(metric_identifier);
+      if (system_data_.release_stage() > metric->meta_data().max_release_stage()) {
+        // Quietly ignore metric not collected in this device's release stage.
+        continue;
+      }
+
       lib::statusor::StatusOr<LocalAggregateStorage::MetricAggregateRef> aggregate_or =
           aggregate_storage_.GetMetricAggregate(metric_identifier);
       if (!aggregate_or.ok()) {
@@ -134,6 +139,12 @@ Status ObservationGenerator::GenerateObservationsOnce(
       logger::MetricRef metric_ref = project->RefMetric(metric);
 
       for (const ReportDefinition& report : metric->reports()) {
+        if (report.max_release_stage() != ReleaseStage::RELEASE_STAGE_NOT_SET &&
+            system_data_.release_stage() > report.max_release_stage()) {
+          // Quietly ignore report not collected in this device's release stage.
+          continue;
+        }
+
         lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> not_null_procedure =
             AggregationProcedure::Get(*metric, report);
         if (!not_null_procedure.ok()) {
