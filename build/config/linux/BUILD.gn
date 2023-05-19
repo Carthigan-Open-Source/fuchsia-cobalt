@@ -45,9 +45,14 @@ config("compiler") {
 }
 
 config("sysroot") {
-  cflags = [ "--sysroot=$sysroot" ]
+  cflags = [ "--sysroot=" + rebase_path(sysroot, root_build_dir) ]
   ldflags = cflags
   asmflags = cflags
+
+  rustflags = []
+  foreach(flag, ldflags) {
+    rustflags += [ "-Clink-arg=$flag" ]
+  }
 }
 
 config("target") {
