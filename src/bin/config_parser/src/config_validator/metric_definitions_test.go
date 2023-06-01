@@ -147,21 +147,12 @@ func TestValidateMetadataExpirationDateInPast(t *testing.T) {
 	}
 }
 
-func TestValidateMetadataInvalidOwner(t *testing.T) {
-	m := makeValidMetadata()
-	m.Owner = append(m.Owner, "not a valid email")
-
-	if err := validateMetadata(m); err == nil {
-		t.Error("Accepted owner with invalid email address.")
-	}
-}
-
 func TestValidateMetadataReleaseStageNotSet(t *testing.T) {
 	m := makeValidMetadata()
 	m.MaxReleaseStage = config.ReleaseStage_RELEASE_STAGE_NOT_SET
 
 	if err := validateMetadata(m); err == nil {
-		t.Error("Accepted owner with no max_release_stage set.")
+		t.Error("Accepted metadata with no max_release_stage set.")
 	}
 }
 
@@ -516,7 +507,6 @@ func metricTypesExceptList(remove []config.MetricDefinition_MetricType) (s []con
 func makeValidMetadata() *config.MetricDefinition_Metadata {
 	return &config.MetricDefinition_Metadata{
 		ExpirationDate:  time.Now().AddDate(1, 0, 0).Format(dateFormat),
-		Owner:           []string{"google@example.com"},
 		MaxReleaseStage: config.ReleaseStage_DEBUG,
 	}
 }

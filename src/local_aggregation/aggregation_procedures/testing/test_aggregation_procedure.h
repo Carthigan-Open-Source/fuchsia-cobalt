@@ -54,7 +54,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
     current_event_vector_buffer_max_ = report.event_vector_buffer_max();
     current_string_buffer_max_ = report.string_buffer_max();
 
-    auto agg_or = AggregationProcedure::Get(metric, report);
+    auto agg_or = AggregationProcedure::Get("CustomerA", "ProjectA1", metric, report);
     EXPECT_TRUE(agg_or.ok());
     return std::move(agg_or).value();
   }

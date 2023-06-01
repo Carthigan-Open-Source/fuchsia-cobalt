@@ -7,7 +7,6 @@ package config_validator
 import (
 	"config"
 	"fmt"
-	"net/mail"
 	"regexp"
 	"strings"
 	"time"
@@ -124,12 +123,6 @@ func validateMetadata(m *config.MetricDefinition_Metadata) (err error) {
 			if exp.After(maxExp) {
 				errors = append(errors, fmt.Sprintf("expiration_date must be no later than %v", maxExp.Format(dateFormat)))
 			}
-		}
-	}
-
-	for _, o := range m.Owner {
-		if _, err = mail.ParseAddress(o); err != nil {
-			errors = append(errors, fmt.Sprintf("'%v' is not a valid email address in owner field", o))
 		}
 	}
 

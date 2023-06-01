@@ -190,7 +190,6 @@ go_library("source_generator_test_files") {
   source_dir = "source_generator/source_generator_test_files"
   sources = [
     "Golden.java",
-    "GoldenFiltered.java",
     "GoldenForTesting.java",
     "GoldenWithNameMaps.java",
     "GoldenWithNs.java",
@@ -199,10 +198,6 @@ go_library("source_generator_test_files") {
     "golden.cb.h",
     "golden.cb.json",
     "golden.cb.rs",
-    "golden_filtered.cb.dart",
-    "golden_filtered.cb.go",
-    "golden_filtered.cb.h",
-    "golden_filtered.cb.rs",
     "golden_for_testing.cb.dart",
     "golden_for_testing.cb.go",
     "golden_for_testing.cb.h",

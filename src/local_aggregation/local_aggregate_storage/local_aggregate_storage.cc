@@ -78,11 +78,13 @@ void LocalAggregateStorage::MigrateAggregationPeriodBucket(
   StoreFilteredSystemProfile(system_profile_hash, filtered_system_profile);
 }
 
-bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket,
+bool LocalAggregateStorage::MigrateReportAllData(const std::string& customer_name,
+                                                 const std::string& project_name,
+                                                 AggregationPeriodBucket& bucket,
                                                  const MetricDefinition& metric_definition,
                                                  const ReportDefinition& report_def) {
   lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> procedure_or =
-      AggregationProcedure::Get(metric_definition, report_def);
+      AggregationProcedure::Get(customer_name, project_name, metric_definition, report_def);
   if (!procedure_or.ok()) {
     LOG(ERROR) << "Failed to create aggregation procedure to migrate REPORT_ALL data for report "
                << metric_definition.id() << "-" << report_def.id() << ": " << procedure_or.status();
@@ -108,7 +110,9 @@ bool LocalAggregateStorage::MigrateReportAllData(AggregationPeriodBucket& bucket
   return true;
 }
 
-bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
+bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
+                                              const std::string& project_name,
+                                              MetricAggregate& metric,
                                               const MetricDefinition& metric_definition,
                                               const encoder::SystemDataInterface& system_data) {
   bool changed = false;
@@ -155,7 +159,8 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
           }
           if (report_def->system_profile_selection() != REPORT_ALL &&
               bucket.system_profile_aggregates_size() > 1) {
-            if (MigrateReportAllData(bucket, metric_definition, *report_def)) {
+            if (MigrateReportAllData(customer_name, project_name, bucket, metric_definition,
+                                     *report_def)) {
               changed = true;
               LOG(INFO) << "Migrated the previously REPORT_ALL report " << report_id << " to: "
                         << SystemProfileSelectionPolicy_Name(
@@ -177,7 +182,8 @@ bool LocalAggregateStorage::MigrateStoredData(MetricAggregate& metric,
           }
           if (report_def->system_profile_selection() != REPORT_ALL &&
               bucket.system_profile_aggregates_size() > 1) {
-            if (MigrateReportAllData(bucket, metric_definition, *report_def)) {
+            if (MigrateReportAllData(customer_name, project_name, bucket, metric_definition,
+                                     *report_def)) {
               changed = true;
               LOG(INFO) << "Migrated the previously REPORT_ALL report " << report_id << " to: "
                         << SystemProfileSelectionPolicy_Name(

@@ -12,7 +12,6 @@ config("proto_config") {
 }
 
 _registry_protos = [
-  "annotations",
   "cobalt_registry",
   "metric_definition",
   "project",
@@ -29,7 +28,7 @@ proto_library("cobalt_registry_proto") {
     sources += [ "${name}.proto" ]
   }
 
-  import_protobuf_full = true
+  import_protobuf_full = false
   generate_python = false
   generate_go = true
   cc_generator_options = "lite"

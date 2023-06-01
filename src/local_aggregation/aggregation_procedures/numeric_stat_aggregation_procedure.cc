@@ -23,7 +23,9 @@ NumericStatAggregationProcedure::NumericStatAggregationProcedure(const MetricDef
     : AggregationProcedure(metric, report) {}
 
 lib::statusor::StatusOr<util::NotNullUniquePtr<NumericStatAggregationProcedure>>
-NumericStatAggregationProcedure::New(const MetricDefinition &metric,
+NumericStatAggregationProcedure::New(const std::string &customer_name,
+                                     const std::string &project_name,
+                                     const MetricDefinition &metric,
                                      const ReportDefinition &report) {
   switch (report.local_aggregation_procedure()) {
     case ReportDefinition::SUM_PROCEDURE:
@@ -43,8 +45,8 @@ NumericStatAggregationProcedure::New(const MetricDefinition &metric,
       return util::StatusBuilder(StatusCode::FAILED_PRECONDITION,
                                  "Report has unexpected aggregation procedure: ")
           .AppendMsg(report.local_aggregation_procedure())
-          .WithContext("Customer", metric.customer_name())
-          .WithContext("Project", metric.project_name())
+          .WithContext("Customer", customer_name)
+          .WithContext("Project", project_name)
           .WithContexts(metric, report)
           .LogError()
           .Build();

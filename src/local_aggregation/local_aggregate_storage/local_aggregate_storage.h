@@ -116,7 +116,8 @@ class LocalAggregateStorage {
   // - data that is using deprecated fields, is migrated to use the new fields
   // - data is migrated to reflect registry changes that change the way data is stored
   // Returns true if the data was changed.
-  bool MigrateStoredData(MetricAggregate &metric, const MetricDefinition &metric_definition,
+  bool MigrateStoredData(const std::string &customer_name, const std::string &project_name,
+                         MetricAggregate &metric, const MetricDefinition &metric_definition,
                          const system_data::SystemDataInterface &system_data);
 
   // GetMetricAggregate returns a pointer to the live, mutable MetricAggregate that was requested.
@@ -199,7 +200,8 @@ class LocalAggregateStorage {
                                       const ReportDefinition &report_def,
                                       const system_data::SystemDataInterface &system_data);
 
-  static bool MigrateReportAllData(AggregationPeriodBucket &bucket,
+  static bool MigrateReportAllData(const std::string &customer_name,
+                                   const std::string &project_name, AggregationPeriodBucket &bucket,
                                    const MetricDefinition &metric_definition,
                                    const ReportDefinition &report_def);
 

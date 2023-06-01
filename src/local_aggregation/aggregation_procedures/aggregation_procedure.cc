@@ -31,6 +31,7 @@
 namespace cobalt::local_aggregation {
 
 lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> AggregationProcedure::Get(
+    const std::string &customer_name, const std::string &project_name,
     const MetricDefinition &metric, const ReportDefinition &report) {
   VLOG(5) << "Getting aggregation procedure for report type " << report.report_type();
   switch (report.report_type()) {
@@ -50,8 +51,8 @@ lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> Aggregatio
                      "Report of type UNIQUE_DEVICE_COUNTS does not support selected aggregation "
                      "procedure: ")
               .AppendMsg(report.local_aggregation_procedure())
-              .WithContext("Customer", metric.customer_name())
-              .WithContext("Project", metric.project_name())
+              .WithContext("Customer", customer_name)
+              .WithContext("Project", project_name)
               .WithContexts(metric, report)
               .LogError()
               .Build();
@@ -65,14 +66,15 @@ lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> Aggregatio
         case MetricDefinition::OCCURRENCE:
           return {util::MakeNotNullUniquePtr<CountAggregationProcedure>(metric, report)};
         case MetricDefinition::INTEGER:
-          return {NumericStatAggregationProcedure::New(metric, report)};
+          return {
+              NumericStatAggregationProcedure::New(customer_name, project_name, metric, report)};
         default:
           return util::StatusBuilder(
                      StatusCode::FAILED_PRECONDITION,
                      "Report of type UNIQUE_DEVICE_HISTOGRAMS is not valid for metric of type: ")
               .AppendMsg(metric.metric_type())
-              .WithContext("Customer", metric.customer_name())
-              .WithContext("Project", metric.project_name())
+              .WithContext("Customer", customer_name)
+              .WithContext("Project", project_name)
               .WithContexts(metric, report)
               .LogError()
               .Build();
@@ -89,8 +91,8 @@ lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> Aggregatio
     default:
       return util::StatusBuilder(StatusCode::FAILED_PRECONDITION, "Report of unexpected type: ")
           .AppendMsg(report.report_type())
-          .WithContext("Customer", metric.customer_name())
-          .WithContext("Project", metric.project_name())
+          .WithContext("Customer", customer_name)
+          .WithContext("Project", project_name)
           .WithContexts(metric, report)
           .LogError()
           .Build();

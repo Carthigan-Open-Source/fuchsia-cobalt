@@ -49,8 +49,6 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 	for _, e := range c.ProjectConfigFile.MetricDefinitions {
 		e.CustomerId = c.CustomerId
 		e.ProjectId = c.ProjectId
-		e.CustomerName = c.CustomerName
-		e.ProjectName = c.ProjectName
 		if e.Id == 0 {
 			return fmt.Errorf("Metric named '%v' does not have a metric id specified.", e.MetricName)
 		}

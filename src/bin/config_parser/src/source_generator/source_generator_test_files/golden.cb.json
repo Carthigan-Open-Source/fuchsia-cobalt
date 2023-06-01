@@ -13,7 +13,6 @@
               "name": "the_metric_name",
               "id": 100,
               "metric_type": "UNSET",
-              "owners": null,
               "expiration_date": "",
               "dimensions": null,
               "max_event_code": null,
@@ -63,7 +62,6 @@
               "name": "the_other_metric_name",
               "id": 200,
               "metric_type": "OCCURRENCE",
-              "owners": null,
               "expiration_date": "",
               "dimensions": [
                 ""
@@ -98,7 +96,6 @@
               "name": "event groups",
               "id": 300,
               "metric_type": "OCCURRENCE",
-              "owners": null,
               "expiration_date": "",
               "dimensions": [
                 "The First Group",
@@ -137,7 +134,6 @@
               "name": "linear buckets",
               "id": 400,
               "metric_type": "UNSET",
-              "owners": null,
               "expiration_date": "",
               "dimensions": null,
               "max_event_code": null,
@@ -151,7 +147,6 @@
               "name": "exponential buckets",
               "id": 500,
               "metric_type": "UNSET",
-              "owners": null,
               "expiration_date": "",
               "dimensions": null,
               "max_event_code": null,
@@ -182,7 +177,6 @@
               "name": "metric",
               "id": 600,
               "metric_type": "UNSET",
-              "owners": null,
               "expiration_date": "",
               "dimensions": [
                 "First",
@@ -202,7 +196,6 @@
               "name": "second metric",
               "id": 601,
               "metric_type": "UNSET",
-              "owners": null,
               "expiration_date": "",
               "dimensions": [
                 "First",

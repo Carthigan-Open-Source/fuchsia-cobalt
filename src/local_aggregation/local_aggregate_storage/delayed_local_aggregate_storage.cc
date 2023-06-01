@@ -150,8 +150,9 @@ void DelayedLocalAggregateStorage::MigrateStoredData() {
       continue;
     }
 
-    if (LocalAggregateStorage::MigrateStoredData(*entry.mutable_aggregate(), *metric_def,
-                                                 system_data_)) {
+    if (LocalAggregateStorage::MigrateStoredData(
+            ctx->project().customer_name(), ctx->project().project_name(),
+            *entry.mutable_aggregate(), *metric_def, system_data_)) {
       changed = true;
       LOG(INFO) << "Migrated some local aggregate data for metric: " << entry.customer_id() << "-"
                 << entry.project_id() << "-" << entry.metric_id();

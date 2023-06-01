@@ -140,7 +140,8 @@ void ImmediateLocalAggregateStorage::MigrateStoredData() {
         continue;
       }
       bool changed = LocalAggregateStorage::MigrateStoredData(
-          metric_aggregate, *ctx->GetMetric(metric), system_data_);
+          ctx->project().customer_name(), ctx->project().project_name(), metric_aggregate,
+          *ctx->GetMetric(metric), system_data_);
       if (changed) {
         status = proto_store_.Write(absl::StrCat(base_directory_, "/", metric.customer_id(), "/",
                                                  metric.project_id(), "/", metric.metric_id()),

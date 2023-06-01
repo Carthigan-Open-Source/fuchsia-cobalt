@@ -138,12 +138,10 @@ func TestMakeJSONMetric(t *testing.T) {
 	jo := constructTestJsonOutputter(t)
 	name := "test_name"
 	id := uint32(123456789)
-	owners := []string{"owners", "owner2"}
 	expirationDate := "2019/11/05"
 	reports := []*config.ReportDefinition{nil, nil}
 	meta := config.MetricDefinition_Metadata{
 		ExpirationDate: expirationDate,
-		Owner:          owners,
 	}
 	dimension := []*config.MetricDefinition_MetricDimension{
 		&config.MetricDefinition_MetricDimension{
@@ -175,7 +173,6 @@ func TestMakeJSONMetric(t *testing.T) {
 		Name:                name,
 		Id:                  id,
 		MetricType:          "OCCURRENCE",
-		Owners:              owners,
 		ExpirationDate:      expirationDate,
 		Dimensions:          []string{"test_dimension"},
 		MaxEventCode:        []uint32{3},

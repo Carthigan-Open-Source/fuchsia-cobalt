@@ -23,7 +23,7 @@ import (
 var (
 	skipValidation   = flag.Bool("skip_validation", false, "Skip validating the config, write it no matter what.")
 	depFile          = flag.String("dep_file", "", "Generate a depfile (see gn documentation) that lists all the project configuration files. Requires -output_file and -config_dir.")
-	forClient        = flag.Bool("for_client", false, "Filters out the hide_on_client tagged fields")
+	forClient        = flag.Bool("for_client", false, "DEPRECATED: Filters out the hide_on_client tagged fields")
 	excludeProjects  flagList
 	includeProjects  flagList
 	includeCustomers flagList
@@ -106,11 +106,6 @@ func main() {
 	// Merge the list of project configs in a single config.CobaltRegistry.
 	c := config_parser.MergeConfigs(config_datas)
 	filtered := proto.Clone(&c).(*config.CobaltRegistry)
-
-	// Filter the fields that are not needed on the client.
-	if *forClient {
-		config_parser.FilterHideOnClient(filtered)
-	}
 
 	// Write the registry depending upon the specified flags.
 	if err := source_generator.WriteConfigFromFlags(&c, filtered); err != nil {

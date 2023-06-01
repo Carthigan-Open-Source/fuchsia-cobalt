@@ -38,7 +38,6 @@ type jsonMetric struct {
 	Name                string       `json:"name"`
 	Id                  uint32       `json:"id"`
 	MetricType          string       `json:"metric_type"`
-	Owners              []string     `json:"owners"`
 	ExpirationDate      string       `json:"expiration_date"`
 	Dimensions          []string     `json:"dimensions"`
 	MaxEventCode        []uint32     `json:"max_event_code"`
@@ -164,10 +163,8 @@ func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMet
 	}
 
 	var expirationDate string
-	var owners []string
 	if metric.GetMetaData() != nil {
 		expirationDate = metric.GetMetaData().GetExpirationDate()
-		owners = metric.GetMetaData().GetOwner()
 	}
 	var reports []jsonReport
 	for _, r := range metric.GetReports() {
@@ -190,7 +187,6 @@ func (jo *jsonOutputter) makeJSONMetric(metric *config.MetricDefinition) jsonMet
 		Name:                metric.GetMetricName(),
 		Id:                  metric.GetId(),
 		MetricType:          metric.GetMetricType().String(),
-		Owners:              owners,
 		ExpirationDate:      expirationDate,
 		Dimensions:          dimensions,
 		MaxEventCode:        maxEventCodes,

@@ -146,7 +146,8 @@ Status ObservationGenerator::GenerateObservationsOnce(
         }
 
         lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> not_null_procedure =
-            AggregationProcedure::Get(*metric, report);
+            AggregationProcedure::Get(project->project().customer_name(),
+                                      project->project().project_name(), *metric, report);
         if (!not_null_procedure.ok()) {
           generation_errors.push_back(not_null_procedure.status());
           continue;

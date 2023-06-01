@@ -221,7 +221,6 @@ template("metrics_registry") {
       "$output_name",
       "-out_dir",
       rebase_path(target_gen_dir, root_build_dir),
-      "-for_client",
       "-dep_file",
       rebase_path(depfile, root_build_dir),
     ]

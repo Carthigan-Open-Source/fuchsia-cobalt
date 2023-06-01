@@ -9,12 +9,12 @@ import "google/protobuf/descriptor.proto";
 
 option go_package = "src/registry;config";
 
-message CobaltOptions {
+message DeprecatedCobaltOptions {
   bool hide_on_client = 1;
   bool deprecated_in_1_1 = 2;
   bool added_in_1_1 = 3;
 }
 
 extend google.protobuf.FieldOptions {
-  CobaltOptions cobalt_options = 225077165;
+  DeprecatedCobaltOptions cobalt_options = 225077165;
 }

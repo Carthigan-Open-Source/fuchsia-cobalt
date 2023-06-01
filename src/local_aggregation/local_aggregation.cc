@@ -116,7 +116,9 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
     }
 
     lib::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> not_null_procedure =
-        AggregationProcedure::Get(*event_record.metric(), report);
+        AggregationProcedure::Get(event_record.project_context()->project().customer_name(),
+                                  event_record.project_context()->project().project_name(),
+                                  *event_record.metric(), report);
     if (!not_null_procedure.ok()) {
       continue;
     }

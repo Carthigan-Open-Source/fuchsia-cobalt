@@ -21,6 +21,7 @@ namespace cobalt::local_aggregation {
 class NumericStatAggregationProcedure : public AggregationProcedure {
  public:
   static lib::statusor::StatusOr<util::NotNullUniquePtr<NumericStatAggregationProcedure>> New(
+      const std::string &customer_name, const std::string &project_name,
       const MetricDefinition &metric, const ReportDefinition &report);
 
   explicit NumericStatAggregationProcedure(const MetricDefinition &metric,

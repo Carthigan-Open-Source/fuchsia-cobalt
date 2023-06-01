@@ -73,8 +73,6 @@ func TestValidateProjectConfigDatasVersion(t *testing.T) {
 			{
 				CustomerId:     5,
 				ProjectId:      3,
-				CustomerName:   "customer5",
-				ProjectName:    "project3",
 				MetricName:     "the_metric_name",
 				Id:             1,
 				TimeZonePolicy: config.MetricDefinition_UTC,
@@ -152,8 +150,6 @@ func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
 			{
 				CustomerId:     5,
 				ProjectId:      3,
-				CustomerName:   "customer5",
-				ProjectName:    "project3",
 				MetricName:     "the_metric_name",
 				Id:             1,
 				TimeZonePolicy: config.MetricDefinition_UTC,
@@ -206,8 +202,6 @@ func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
 			{
 				CustomerId:     5,
 				ProjectId:      3,
-				CustomerName:   "customer5",
-				ProjectName:    "project3",
 				MetricName:     "the_metric_name",
 				Id:             1,
 				TimeZonePolicy: config.MetricDefinition_UTC,
@@ -227,8 +221,6 @@ func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
 			{
 				CustomerId:     5,
 				ProjectId:      3,
-				CustomerName:   "customer5",
-				ProjectName:    "project3",
 				MetricName:     "the_other_metric_name",
 				Id:             2,
 				TimeZonePolicy: config.MetricDefinition_LOCAL,

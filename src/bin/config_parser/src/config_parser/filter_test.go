@@ -4,45 +4,7 @@ import (
 	"reflect"
 	"regexp"
 	"testing"
-
-	"config"
-
-	"google.golang.org/protobuf/encoding/prototext"
-	"google.golang.org/protobuf/proto"
 )
-
-var redactTests = []struct {
-	before proto.Message
-	after  proto.Message
-}{
-	{
-		before: &config.MetricDefinition{
-			MetricName: "A Metric!",
-			MetaData: &config.MetricDefinition_Metadata{
-				ExpirationDate: "A DATE!",
-				Owner:          []string{"Someone"},
-			},
-		},
-		after: &config.MetricDefinition{
-			MetricName: "A Metric!",
-			MetaData:   &config.MetricDefinition_Metadata{},
-		},
-	},
-}
-
-func TestRedact(t *testing.T) {
-	for _, tt := range redactTests {
-		if proto.Equal(tt.before, tt.after) {
-			t.Errorf("%v\n==\n%v", prototext.Format(tt.before), prototext.Format(tt.after))
-		}
-
-		redact(tt.before.ProtoReflect())
-
-		if !proto.Equal(tt.before, tt.after) {
-			t.Errorf("%v\n!=\n%v", prototext.Format(tt.before), prototext.Format(tt.after))
-		}
-	}
-}
 
 var excludeProjectsTests = []struct {
 	name              string

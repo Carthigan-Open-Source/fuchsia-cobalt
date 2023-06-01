@@ -80,6 +80,7 @@ class AggregationProcedure {
   // AggregationProcedure::Get returns the appropriate AggregationProcedure for the given
   // metric/report.
   static lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> Get(
+      const std::string &customer_name, const std::string &project_name,
       const MetricDefinition &metric, const ReportDefinition &report);
 
   // Get a `ReportAggregate` from `aggregate` for a `report_id`.

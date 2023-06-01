@@ -5,7 +5,6 @@ syntax = "proto3";
 
 package cobalt;
 
-import "src/registry/annotations.proto";
 import "src/registry/report_definition.proto";
 
 option go_package = "src/registry;config";
@@ -32,19 +31,15 @@ option go_package = "src/registry;config";
 //
 // Next ID: 27
 message MetricDefinition {
-  reserved 6, 7, 9, 13, 17, 21, 23, 24;
+  reserved 6, 7, 9, 13, 14, 15, 17, 21, 23, 24;
   reserved "event_codes", "event_code_buffer_max", "max_event_code", "parts", "proto_name",
-      "string_buffer_max", "replacement_metric_id", "no_replacement_metric";
+      "string_buffer_max", "replacement_metric_id", "no_replacement_metric", "customer_name",
+      "project_name";
 
   // Unique name for this Metric within its owning project.
   // The name must obey the syntax of a C variable name and must have length
   // at most 64.
   string metric_name = 1;
-
-  // The Cobalt registry YAML parser will automatically set the values of
-  // customer_name and project_name based on the context of the YAML file.
-  string customer_name = 14 [(cobalt_options).hide_on_client = true];
-  string project_name = 15 [(cobalt_options).hide_on_client = true];
 
   // These three numbers form this Metric's unique numerical ID in Cobalt. The
   // Cobalt registry YAML parser will automatically set the value of
@@ -216,18 +211,16 @@ message MetricDefinition {
   string other_time_zone = 25;
 
   message Metadata {
+    reserved 2;
+    reserved "owner";
+
     // The date after which this metric is no longer valid. If this field is not
     // supplied, the metric is considered currently expired, and is not
     // guaranteed to be reported by cobalt.
     //
     // The date must be expressed in yyyy/mm/dd form.
     // It may be at most one year in the future.
-    string expiration_date = 1 [(cobalt_options).hide_on_client = true];
-
-    // Primary contacts for questions/bugs regarding this metric (may be a
-    // group). This should be a fully qualified email address (e.g.
-    // my-group@test.com)
-    repeated string owner = 2 [(cobalt_options).hide_on_client = true];
+    string expiration_date = 1;
 
     // Maximum ReleaseStage for which this Metric is allowed to be collected.
     ReleaseStage max_release_stage = 4;
