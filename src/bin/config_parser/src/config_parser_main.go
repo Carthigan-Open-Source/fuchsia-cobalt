@@ -23,7 +23,6 @@ import (
 var (
 	skipValidation   = flag.Bool("skip_validation", false, "Skip validating the config, write it no matter what.")
 	depFile          = flag.String("dep_file", "", "Generate a depfile (see gn documentation) that lists all the project configuration files. Requires -output_file and -config_dir.")
-	forClient        = flag.Bool("for_client", false, "DEPRECATED: Filters out the hide_on_client tagged fields")
 	excludeProjects  flagList
 	includeProjects  flagList
 	includeCustomers flagList
