@@ -11,6 +11,8 @@
 
 namespace cobalt::util {
 
+const size_t kMaxErrorMessage = 256;
+
 StatusBuilder::StatusBuilder(const Status& original_status, util::SourceLocation location)
     : location_(location) {
   SetCode(original_status.error_code());
@@ -37,11 +39,11 @@ StatusBuilder::StatusBuilder(StatusCode status_code, const std::string& initial_
 
 #elif defined(__Fuchsia__)
 
-#define LOG_AT_LOC(location, severity)                                                       \
-  FX_LAZY_STREAM(                                                                            \
+#define LOG_AT_LOC(location, severity)                                                         \
+  FX_LAZY_STREAM(                                                                              \
       ::fuchsia_logging::LogMessage(::fuchsia_logging::LOG_##severity, (location).file_name(), \
-                                   (location).line(), nullptr, "core")                       \
-          .stream(),                                                                         \
+                                    (location).line(), nullptr, "core")                        \
+          .stream(),                                                                           \
       FX_LOG_IS_ON(severity))
 
 #else
@@ -54,7 +56,12 @@ Status StatusBuilder::Build() {
     return Status::OkStatus();
   }
 
-  Status result = Status(code_, error_message_.str(), error_details_.str());
+  std::string message = error_message_.str();
+  if (message.size() > kMaxErrorMessage) {
+    message.resize(kMaxErrorMessage);
+  }
+
+  Status result = Status(code_, message, error_details_.str());
 
   switch (log_level_) {
     case LogLevel::ERROR:

@@ -53,6 +53,15 @@ TEST(StatusBuilder, AppendMsgWorks) {
   ASSERT_EQ(status.error_message(), "Base msg more message");
 }
 
+TEST(StatusBuilder, ErrorMessageLimit) {
+  util::StatusBuilder builder(StatusCode::UNIMPLEMENTED, "Base msg");
+  for (int i = 0; i < 100; i++) {
+    builder.AppendMsg(" more message");
+  }
+  Status status = builder.Build();
+  ASSERT_EQ(status.error_message().size(), 256ul);
+}
+
 TEST(StatusBuilder, ContextFormatterWorks) {
   ReportDefinition rd;
   rd.set_report_name("Report name");
