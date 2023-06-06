@@ -38,9 +38,6 @@ class EncryptedMessageMaker {
   virtual bool Encrypt(const google::protobuf::MessageLite& message,
                        EncryptedMessage* encrypted_message) const = 0;
 
-  // Returns the EncryptionScheme used by the EncryptedMessageMaker.
-  [[nodiscard]] virtual EncryptedMessage::EncryptionScheme scheme() const = 0;
-
   // Make an UnencryptedMessageMaker.
   // Message will be serialized, but not encrypted: they will be sent in plain
   // text. This scheme must never be used in production Cobalt.
@@ -69,10 +66,6 @@ class UnencryptedMessageMaker : public EncryptedMessageMaker {
  public:
   bool Encrypt(const google::protobuf::MessageLite& message,
                EncryptedMessage* encrypted_message) const override;
-
-  [[nodiscard]] EncryptedMessage::EncryptionScheme scheme() const override {
-    return EncryptedMessage::NONE;
-  }
 };
 
 }  // namespace cobalt::util

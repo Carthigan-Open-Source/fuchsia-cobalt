@@ -50,7 +50,6 @@ TEST(KeysTests, TestShufflerCobaltEncryptionDevKey) {
   cobalt::EncryptedMessage encrypted_message;
   EncryptSomething(*std::move(maker_result.value()).Unwrap(), &encrypted_message);
 
-  EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 5u);
 }
 
@@ -65,7 +64,6 @@ TEST(KeysTests, TestAnalyzerCobaltEncryptionDevKey) {
   cobalt::EncryptedMessage encrypted_message;
   EncryptSomething(*std::move(maker_result.value()).Unwrap(), &encrypted_message);
 
-  EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 6u);
 }
 TEST(KeysTests, TestShufflerCobaltEncryptionProdKey) {
@@ -79,7 +77,6 @@ TEST(KeysTests, TestShufflerCobaltEncryptionProdKey) {
   cobalt::EncryptedMessage encrypted_message;
   EncryptSomething(*std::move(maker_result.value()).Unwrap(), &encrypted_message);
 
-  EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 3u);
 }
 
@@ -94,7 +91,6 @@ TEST(KeysTests, TestAnalyzerCobaltEncryptionProdKey) {
   cobalt::EncryptedMessage encrypted_message;
   EncryptSomething(*std::move(maker_result.value()).Unwrap(), &encrypted_message);
 
-  EXPECT_EQ(cobalt::EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(encrypted_message.key_index(), 4u);
 }
 

@@ -25,10 +25,6 @@ class HybridTinkEncryptedMessageMaker : public EncryptedMessageMaker {
   bool Encrypt(const google::protobuf::MessageLite& message,
                EncryptedMessage* encrypted_message) const override;
 
-  [[nodiscard]] EncryptedMessage::EncryptionScheme scheme() const override {
-    return EncryptedMessage::HYBRID_TINK;
-  }
-
  private:
   std::unique_ptr<::crypto::tink::HybridEncrypt> encrypter_;
   std::string context_info_;

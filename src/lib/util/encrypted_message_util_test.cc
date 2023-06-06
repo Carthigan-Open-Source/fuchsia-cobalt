@@ -44,7 +44,7 @@ TEST(EncryptedMessageUtilTest, NoEncryption) {
   Observation observation;
   observation.set_random_id(obs_id);
 
-  // Make an EncryptedMessageMaker that uses the NONE encryption scheme.
+  // Make an EncryptedMessageMaker that outputs plaintext for testing purposes.
   util::PinnedUniquePtr<EncryptedMessageMaker> maker(EncryptedMessageMaker::MakeUnencrypted());
   // Encrypt the dummy observation.
   EncryptedMessage encrypted_message;
@@ -124,8 +124,6 @@ TEST_F(EncryptedMessageMakerTest, EncryptObservation) {
   EncryptedMessage encrypted_message;
   EXPECT_TRUE(maker->Encrypt(observation, &encrypted_message));
 
-  EXPECT_TRUE(encrypted_message.public_key_fingerprint().empty());
-  EXPECT_EQ(EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(key_index, encrypted_message.key_index());
 
   // Decrypt the observation.
@@ -156,8 +154,6 @@ TEST_F(EncryptedMessageMakerTest, EncryptEnvelope) {
   // Encrypt the envelope.
   EncryptedMessage encrypted_message;
   EXPECT_TRUE(maker->Encrypt(envelope, &encrypted_message));
-  EXPECT_TRUE(encrypted_message.public_key_fingerprint().empty());
-  EXPECT_EQ(EncryptedMessage::NONE, encrypted_message.scheme());
   EXPECT_EQ(key_index, encrypted_message.key_index());
 
   // Decrypt the envelope.

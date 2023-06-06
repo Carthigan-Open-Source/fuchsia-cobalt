@@ -60,8 +60,6 @@ bool HybridTinkEncryptedMessageMaker::Encrypt(const google::protobuf::MessageLit
   std::string serialized_message;
   message.SerializeToString(&serialized_message);
 
-  VLOG(5) << "EncryptedMessage: encryption_scheme=HYBRID_TINK.";
-
   auto encrypted_result = encrypter_->Encrypt(serialized_message, context_info_);
   if (!encrypted_result.ok()) {
     VLOG(5) << "EncryptedMessage: Tink could not encrypt message: "
@@ -69,11 +67,7 @@ bool HybridTinkEncryptedMessageMaker::Encrypt(const google::protobuf::MessageLit
     return false;
   }
   encrypted_message->set_ciphertext(encrypted_result.ValueOrDie());
-  if (key_index_ == 0) {
-    encrypted_message->set_scheme(EncryptedMessage::HYBRID_TINK);
-  } else {
-    encrypted_message->set_key_index(key_index_);
-  }
+  encrypted_message->set_key_index(key_index_);
 
   return true;
 }
