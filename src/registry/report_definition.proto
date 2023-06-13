@@ -14,8 +14,7 @@ option go_package = "src/registry;config";
 //
 // A Report is associated with a Metric and this means that the Report analyzes
 // the Events that were logged to that Metric. The first step occurs on a
-// Fuchsia device where Cobalt analyzes the logged Events in order to form
-// Observations.
+// device where Cobalt analyzes the logged Events in order to form Observations.
 //
 // An Observation is built for a particular Report. The type of observation,
 // including which of several privacy-oriented Encodings is used or not, depends
@@ -24,8 +23,7 @@ option go_package = "src/registry;config";
 // The Observations are sent to the Cobalt Shuffler which shuffles them in order
 // to break linkability between Observations and linkability with the
 // originating device. Next the shuffled Observations are sent to the Analyzer
-// which aggregates Observations from all Fuchsia devices in order to generate
-// a report.
+// which aggregates Observations from all devices in order to generate a report.
 //
 // There are multiple types of Metrics and multiple types of Reports. Each
 // Report type is compatible with only some of the Metric types.
