@@ -33,11 +33,11 @@ option go_package = "src/registry;config";
 // MetricDefinition called the owning MetricDefinition.
 // Next ID: 33
 message ReportDefinition {
-  reserved 4, 5, 6, 7, 8, 11, 14, 15, 16, 12, 101, 102, 31, 21;
+  reserved 4, 5, 6, 7, 8, 9, 11, 14, 15, 16, 12, 101, 102, 31, 21;
   reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
       "expected_population_size", "expected_string_set_size", "export_location_override",
       "local_privacy_noise_level", "output_location", "percentiles", "threshold", "window_size",
-      "use_poisson_mechanism_for_privacy", "prob_bit_flip";
+      "use_poisson_mechanism_for_privacy", "prob_bit_flip", "candidate_file";
 
   // Unique name for this Report within its owning MetricDefinition.
   // The name must obey the syntax of a C variable name and must have length
@@ -352,7 +352,6 @@ message ReportDefinition {
     // (See report_row.proto)
     //
     // ReportDefinition fields particular to this type:
-    //   - candidate_file
     //   - string_buffer_max
     STRING_COUNTS = 20;
 
@@ -377,7 +376,6 @@ message ReportDefinition {
     // (See report_row.proto)
     //
     // ReportDefinition fields particular to this type:
-    //   - candidate_file
     //   - local_aggregation_period
     //   - string_buffer_max
     //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
@@ -488,11 +486,6 @@ message ReportDefinition {
   uint64 max_count = 25;
 
   ////////////////  Fields specific to some report types /////////////////
-
-  // Simple name or full path to file containing known string values.
-  //
-  // This field is used only for reports of type STRING.
-  string candidate_file = 9;
 
   // A specification of integer-range buckets for a histogram.
   //

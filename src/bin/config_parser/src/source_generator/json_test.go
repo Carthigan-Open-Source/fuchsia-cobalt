@@ -84,7 +84,6 @@ func TestMakeJSONReport(t *testing.T) {
 	jo := constructTestJsonOutputter(t)
 	name := "test_name"
 	id := uint32(123456789)
-	candidateFile := "test_file_name"
 	systemProfile := []config.SystemProfileField{config.SystemProfileField_OS, config.SystemProfileField_ARCH}
 	aggregationPercentile := uint32(80)
 	eventVectorBufferMax := uint64(10)
@@ -96,7 +95,6 @@ func TestMakeJSONReport(t *testing.T) {
 		Id:                                   id,
 		ReportType:                           config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		PrivacyLevel:                         config.ReportDefinition_LOW_PRIVACY,
-		CandidateFile:                        candidateFile,
 		EventVectorBufferMax:                 eventVectorBufferMax,
 		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   systemProfile,
@@ -118,7 +116,6 @@ func TestMakeJSONReport(t *testing.T) {
 		ReportTypeId:                         int32(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS),
 		PrivacyLevel:                         "LOW_PRIVACY",
 		ErrorEstimates:                       nil,
-		CandidateFile:                        candidateFile,
 		EventVectorBufferMax:                 eventVectorBufferMax,
 		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   []string{"OS", "ARCH"},
