@@ -4,9 +4,11 @@
 
 package privacy
 
-import "math"
-import "fmt"
-import "sort"
+import (
+	"fmt"
+	"math"
+	"sort"
+)
 
 // getPmfBinomialDistribution computes a PMF of a Binomial distribution with a truncation of a tail mass
 // We compute the probability of each outcome using the recurrent formula for computing probability of each outcome k as follows:
@@ -16,21 +18,21 @@ func getPmfBinomialDistribution(n uint, p float64, truncatedTailMass float64) (P
 	if p > 1 || p < 0 {
 		return nil, fmt.Errorf("Invalid value of input parameters for Binomial distribution. Expected number of trials to be non-negative, and probability within [0,1] range, got: n=%d and p=%f", n, p)
 	}
-	pmf := make([]float64, n+1)
-	pmfDistr := make(ProbabilityMassFunction)
-	pmf[0] = math.Pow(1-p, float64(n))
+	distr := make([]float64, n+1)
+	pmf := make(ProbabilityMassFunction)
+	distr[0] = math.Pow(1-p, float64(n))
 	for i := 1; i <= int(n); i++ {
-		pmf[i] = pmf[i-1] * p * (float64(n) + float64(1-i)) / (float64(i) * (1 - p))
+		distr[i] = distr[i-1] * p * (float64(n) + float64(1-i)) / (float64(i) * (1 - p))
 	}
 
-	minBound, maxBound := computeTruncationValueBounds(pmf, truncatedTailMass)
-	for i := range pmf {
+	minBound, maxBound := computeTruncationValueBounds(distr, truncatedTailMass)
+	for i := range distr {
 		if i >= minBound && i <= maxBound {
-			pmfDistr[float64(i)] = pmf[i]
+			pmf[i] = distr[i]
 		}
 	}
 
-	return pmfDistr, nil
+	return pmf, nil
 }
 
 // getPmfShiftedBinomialDistribution computes a PMF of a distribution D_{n,1,p}=Bin(1,1-p) +* Bin(n-1,p), where +* denotes a convolution
@@ -43,18 +45,18 @@ func getPmfShiftedBinomialDistribution(n uint, p float64, truncatedTailMass floa
 	if err != nil {
 		return nil, err
 	}
-	pmfShifted := make([]float64, n+1)
-	pmfShifted[0] = pmfBinomial[0] * p
+	shiftedDistr := make([]float64, n+1)
+	shiftedDistr[0] = pmfBinomial[0] * p
 	for i := 1; i <= int(n); i++ {
-		pmfShifted[i] = (1 - p) * pmfBinomial[float64(i-1)]
-		pmfShifted[i] += p * pmfBinomial[float64(i)]
+		shiftedDistr[i] = (1 - p) * pmfBinomial[i-1]
+		shiftedDistr[i] += p * pmfBinomial[i]
 	}
 
 	pmfShiftedDistr := make(ProbabilityMassFunction)
-	minBound, maxBound := computeTruncationValueBounds(pmfShifted, truncatedTailMass)
-	for i := range pmfShifted {
+	minBound, maxBound := computeTruncationValueBounds(shiftedDistr, truncatedTailMass)
+	for i := range shiftedDistr {
 		if i >= minBound && i <= maxBound {
-			pmfShiftedDistr[float64(i)] = pmfShifted[i]
+			pmfShiftedDistr[i] = shiftedDistr[i]
 		}
 	}
 
