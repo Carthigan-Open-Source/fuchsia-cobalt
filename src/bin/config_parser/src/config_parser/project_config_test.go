@@ -122,3 +122,77 @@ report_configs:
 		t.Error("Accepted non-unique encoding id.")
 	}
 }
+
+// Test for verifying that privacy maencahism and privacy config are parsed
+// correctly if present.
+func TestParseProjectConfigDataWithPrivacyMechanismAndConfig(t *testing.T) {
+	y := `
+metric_definitions:
+- metric_name: the_metric_name
+  id: 1
+  time_zone_policy: UTC
+  reports:
+  - report_name: the_report
+    id: 10
+    report_type: FLEETWIDE_OCCURRENCE_COUNTS
+    privacy_mechanism: DE_IDENTIFICATION
+  - report_name: the_other_report
+    id: 20
+    report_type: HOURLY_VALUE_NUMERIC_STATS
+    privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
+    shuffled_dp:
+      epsilon: 1
+      delta: 0.001
+      reporting_threshold: 10000
+      poisson_mean: 1
+`
+	c := ProjectConfigData{
+		CustomerId:    1,
+		ProjectId:     10,
+		CustomerName:  "customer_name",
+		ProjectName:   "project_name",
+		CobaltVersion: CobaltVersion1,
+	}
+
+	if err := parseProjectConfigData(y, &c); err != nil {
+		t.Error(err)
+	}
+
+	e := config.ProjectConfigFile{
+		MetricDefinitions: []*config.MetricDefinition{
+			{
+				CustomerId:     1,
+				ProjectId:      10,
+				MetricName:     "the_metric_name",
+				Id:             1,
+				TimeZonePolicy: config.MetricDefinition_UTC,
+				Reports: []*config.ReportDefinition{
+					{
+						ReportName:       "the_report",
+						Id:               10,
+						ReportType:       config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+						PrivacyMechanism: config.ReportDefinition_DE_IDENTIFICATION,
+					},
+					{
+						ReportName:       "the_other_report",
+						Id:               20,
+						ReportType:       config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+						PrivacyMechanism: config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
+						PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+							ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+								Epsilon:            1,
+								Delta:              0.001,
+								ReportingThreshold: 10000,
+								PoissonMean:        1,
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	if !proto.Equal(&e, c.ProjectConfigFile) {
+		t.Errorf("%v\n!=\n%v", prototext.Format(&e), prototext.Format(c.ProjectConfigFile))
+	}
+}

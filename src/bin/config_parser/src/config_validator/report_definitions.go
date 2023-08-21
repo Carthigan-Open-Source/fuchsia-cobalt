@@ -253,6 +253,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		}
 	}
 
+	if err := validatePrivacyMechanismAndConfig(r); err != nil {
+		reportErrors.addError("other", err)
+	}
+
 	return reportErrors.err()
 }
 
@@ -540,5 +544,46 @@ func validateMaxCount(r *config.ReportDefinition) error {
 			return fmt.Errorf("unrecognized report type %s", r.ReportType)
 		}
 	}
+	return nil
+}
+
+func validatePrivacyMechanismAndConfig(r *config.ReportDefinition) error {
+	switch r.PrivacyMechanism {
+	case config.ReportDefinition_DE_IDENTIFICATION:
+		if r.PrivacyConfig != nil {
+			return fmt.Errorf("you shouldn't specify privacy config when select DE_IDENTIFICATION")
+		}
+	case config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY:
+		if r.PrivacyConfig != nil {
+			switch op := r.PrivacyConfig.(type) {
+			case *config.ReportDefinition_ShuffledDp:
+				return validateShuffledDpConfig(op.ShuffledDp)
+			default:
+				return fmt.Errorf("you specified the wrong privacy config, you should specify shuffled_dp privacy config when select SHUFFLED_DIFFERENTIAL_PRIVACY")
+			}
+		}
+		return fmt.Errorf("you should specify shuffled_dp privacy config  when select SHUFFLED_DIFFERENTIAL_PRIVACY")
+	}
+
+	return nil
+}
+
+func validateShuffledDpConfig(c *config.ReportDefinition_ShuffledDifferentialPrivacyConfig) error {
+	if c.Epsilon <= 0 {
+		return fmt.Errorf("epsilon is %f, must be > 0", c.Epsilon)
+	}
+
+	if c.Delta <= 0 || c.Delta >= 1 {
+		return fmt.Errorf("delta %e must be > 0 and < 1", c.Delta)
+	}
+
+	if c.ReportingThreshold <= 0 {
+		return fmt.Errorf("reporting threshold must be > 0")
+	}
+
+	if c.PoissonMean <= 0.0 {
+		return fmt.Errorf("poisson_mean must be set and should not be negative")
+	}
+
 	return nil
 }
