@@ -22,7 +22,6 @@
 #   generate_binarypb: (default: false) should we generate a *.pb file with a
 #                      binary representation of the registry.
 #   generate_cc: (default: false) Should we generate a *.cb.h file and a library.
-#   generate_dart: (default: false) Should we generate a dart library.
 #   generate_rust: (default: false) Should we generate a rust crate.
 #   directories: (default: [//third_party/cobalt_config]) The directories to parse.
 #   exclude_projects: (default: []) A list of the projects to exclude from the
@@ -35,8 +34,6 @@
 #   features: (default: []) The list of features to enable.
 #   dimension_name_maps_for_metric_ids: (default: []) The list of metric ids for
 #                                       which to generate name maps.
-#
-# Note: Other args are forwarded to dart_library when generate_dart is true.
 #
 # example usage:
 #
@@ -88,12 +85,6 @@ template("metrics_registry") {
     generate_cc = invoker.generate_cc
   } else {
     generate_cc = false
-  }
-
-  if (defined(invoker.generate_dart)) {
-    generate_dart = invoker.generate_dart
-  } else {
-    generate_dart = false
   }
 
   if (defined(invoker.generate_go)) {
@@ -180,14 +171,6 @@ template("metrics_registry") {
     out_format = "${out_format}cpp "
     cc_source_file = "$target_gen_dir/$output_name.cb.h"
     generated_files += [ cc_source_file ]
-  }
-  if (generate_dart) {
-    out_format = "${out_format}dart "
-    dart_out_dir = "$target_gen_dir/${target_name}_package"
-    dart_src_dir = "$dart_out_dir/lib"
-    dart_library_name = target_name
-    dart_source_file = "$dart_src_dir/$output_name.dart"
-    generated_files += [ dart_source_file ]
   }
   if (generate_rust) {
     out_format = "${out_format}rust "
@@ -305,13 +288,6 @@ template("metrics_registry") {
       ]
     }
 
-    if (generate_dart) {
-      args += [
-        "-dart_out_dir",
-        rebase_path(dart_src_dir, root_build_dir),
-      ]
-    }
-
     if (generate_go) {
       args += [
         "-go_package",
@@ -338,57 +314,6 @@ template("metrics_registry") {
       sources = [ cc_source_file ]
 
       public_deps = [ ":$gen_target_name" ]
-    }
-  }
-
-  if (generate_dart) {
-    import("//build/dart/dart_library.gni")
-
-    dartlib = "${target_name}_dartlib"
-    group_deps += [ ":${dartlib}" ]
-
-    copy_pubspec_target_name = "${dartlib}_copy_pubspec"
-    copy_options_target_name = "${dartlib}_copy_options"
-
-    copy(copy_pubspec_target_name) {
-      sources = [ "//build/dart/empty_pubspec.yaml" ]
-
-      outputs = [ "$dart_out_dir/pubspec.yaml" ]
-    }
-
-    copy(copy_options_target_name) {
-      sources = [ "//build/dart/analysis_options.yaml" ]
-
-      outputs = [ "$dart_out_dir/analysis_options.yaml" ]
-    }
-
-    dart_library(dartlib) {
-      forward_variables_from(invoker,
-                             [
-                               "testonly",
-                               "sdk_category",
-                               "visibility",
-                             ])
-
-      package_root = dart_out_dir
-
-      package_name = dart_library_name
-
-      sources = [ rebase_path(dart_source_file, dart_src_dir) ]
-
-      if (defined(invoker.deps)) {
-        deps += invoker.deps
-      }
-
-      if (defined(invoker.public_deps)) {
-        deps += invoker.public_deps
-      }
-
-      non_dart_deps = [
-        ":$copy_options_target_name",
-        ":$copy_pubspec_target_name",
-        ":$gen_target_name",
-      ]
     }
   }
 
