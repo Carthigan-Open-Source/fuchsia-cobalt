@@ -37,18 +37,24 @@ group("boringssl-static") {
 
 if (current_cpu == "arm64" && (is_fuchsia || is_linux)) {
   crypto_sources += crypto_sources_linux_aarch64
+} else if (current_cpu == "arm64" && is_mac) {
+  crypto_sources += crypto_sources_apple_aarch64
 } else if (current_cpu == "x64" && (is_fuchsia || is_linux)) {
   crypto_sources += crypto_sources_linux_x86_64
 } else if (current_cpu == "x64" && is_mac) {
   crypto_sources += crypto_sources_apple_x86_64
+} else if (current_cpu == "riscv64" && (is_fuchsia || is_linux)) {
+  # Nothing to do here: As of 2023-03-07, only openssl contains riscv64
+  # assembly routines, but only for crypto/aes and crypto/ghash which are
+  # not part of boringssl.
 } else if (!is_kernel) {
   assert(false, "unsupported OS or CPU: $current_os/$current_cpu")
 }
 
-# TODO(46139): remove this added source.
+# TODO(https://fxbug.dev/46139): remove this added source.
 crypto_sources += [ "src/decrepit/xts/xts.c" ]
 
-# TODO(46139): Required for TPM2.0 TSS Library //third_party/tpm2-tss.
+# TODO(https://fxbug.dev/46139): Required for TPM2.0 TSS Library //third_party/tpm2-tss.
 crypto_sources += [ "src/decrepit/cfb/cfb.c" ]
 
 ################
@@ -77,18 +83,20 @@ foreach(lib_type, lib_types) {
     sources = crypto_sources
     public = crypto_headers
     public_configs = [ ":boringssl_config" ]
-    configs += [ ":internal_config" ]
-
+    configs += [
+      ":internal_config",
+      ":export_symbols",
+    ]
+    if (is_host && lib_type == "static") {
+      configs -= [ ":export_symbols" ]
+    }
     if (is_fuchsia) {
-      # TODO(46910): UBSan has found an instance of undefined behavior in this target.
-      # Disable UBSan for this target temporarily until it is migrated into CI/CQ.
-      configs += [ "//build/config:temporarily_disable_ubsan_do_not_use" ]
-
-      # TODO(60545): profile instrumentation significantly affects performance.
+      # TODO(https://fxbug.dev/60545): profile instrumentation significantly affects performance.
       configs += [ "//build/config:no_profile" ]
 
-      # boringssl should always be optimized for speed because otherwise performance is significantly
-      # worse, impacting pave and boot times on debug builds (fxb/55456)
+      # boringssl should always be optimized for speed because otherwise performance is
+      # significantly worse, impacting pave and boot times on debug builds. See
+      # https://fxbug.dev/55456.
       configs -= [ "//build/config:default_optimize" ]
       configs += [ "//build/config:optimize_speed" ]
 
@@ -104,9 +112,17 @@ foreach(lib_type, lib_types) {
     sources = ssl_sources
     public = ssl_headers
     public_configs = [ ":boringssl_config" ]
-    configs += [ ":internal_config" ]
+    configs += [
+      ":internal_config",
+      ":export_symbols",
+    ]
+    # For this and the crypto lib, do not export symbols if building a binary for the host if
+    # building a static library. This prevents potential name conflicts if this is statically
+    # included in a .so and the .so is then used via dlopen.
+    if (is_linux && lib_type == "static") {
+      configs -= [ ":export_symbols" ]
+    }
     deps = [ ":crypto-${lib_type}" ]
-
     if (is_fuchsia) {
       # boringssl should always be optimized for speed because otherwise performance is significantly
       # worse, impacting pave and boot times on debug builds (fxb/55456)
@@ -129,6 +145,13 @@ foreach(lib_name, lib_names) {
 }
 
 if (!is_kernel) {
+  import("//build/fuzz.gni")
+  import("//build/test.gni")
+
+  if (is_fuchsia) {
+    import("//build/components.gni")
+  }
+
   source_set("crypto_unsafe") {
     testonly = true
     visibility = [ ":*" ]
@@ -137,10 +160,6 @@ if (!is_kernel) {
     configs += [ ":fuzz_config" ]
 
     if (is_fuchsia) {
-      # TODO(46910): UBSan has found an instance of undefined behavior in this target.
-      # Disable UBSan for this target temporarily until it is migrated into CI/CQ.
-      configs += [ "//build/config:temporarily_disable_ubsan_do_not_use" ]
-
       # sysrand() uses Zircon system call.
       deps = [ "//src/zircon/lib/zircon" ]
     }
@@ -172,7 +191,10 @@ if (!is_kernel) {
   executable("bssl") {
     visibility = [ ":*" ]
     sources = tool_sources
-    configs += [ "//third_party/boringssl:internal_config" ]
+    configs += [
+      ":internal_config",
+      ":export_symbols",
+    ]
     deps = [
       ":crypto",
       ":ssl",
@@ -250,9 +272,7 @@ if (!is_kernel) {
       deps = [ ":ssl_test" ]
     }
     fuchsia_test_package("boringssl_tests") {
-      # ssl_test_component is disabled until upstream fixes b/261632678 which
-      # is breaking one of the tests and we roll the fix in
-      test_components = crypto_test_components  # + [ ":ssl_test_component" ]
+      test_components = crypto_test_components + [ ":ssl_test_component" ]
       deps = [
         "//src/connectivity/network/netstack:component",
         "//src/sys/stash:stash_secure_v2",
@@ -279,7 +299,7 @@ if (!is_kernel) {
   # GNI files; we rename it to avoid colliding with the similarly-named parameter
   # on the fuzzer_package.
   #
-  # TODO(fxbug.dev/105707): Remove once `fuzzers` parameter is removed.
+  # TODO(https://fxbug.dev/105707): Remove once `fuzzers` parameter is removed.
   fuzzer_names = fuzzers
   fuzzers = []
 
@@ -356,11 +376,14 @@ config("boringssl_config") {
   }
 }
 
+config("export_symbols") {
+  defines = [ "BORINGSSL_IMPLEMENTATION" ]
+}
+
 config("internal_config") {
   visibility = [ ":*" ]
   defines = [
     "BORINGSSL_ALLOW_CXX_RUNTIME",
-    "BORINGSSL_IMPLEMENTATION",
     "BORINGSSL_NO_STATIC_INITIALIZER",
     "BORINGSSL_SHARED_LIBRARY",
     "OPENSSL_SMALL",
@@ -384,11 +407,10 @@ config("test_config") {
     "src/crypto/test",
     "src/ssl/test",
   ]
-  configs = [ ":internal_config" ]
-
-  # TODO(fxbug.dev/11049): Newer googletest's are spamming about an API rename, but
-  # BoringSSL hasn't updated yet.
-  cflags = [ "-Wno-deprecated-declarations" ]
+  configs = [
+    ":internal_config",
+    ":export_symbols",
+  ]
 }
 
 config("fuzz_config") {
@@ -397,5 +419,8 @@ config("fuzz_config") {
   # BoringSSL explicitly decided against using the common LLVM fuzzing macro:
   # https://boringssl-review.googlesource.com/c/boringssl/+/31244
   defines = [ "BORINGSSL_UNSAFE_DETERMINISTIC_MODE" ]
-  configs = [ ":internal_config" ]
+  configs = [
+    ":internal_config",
+    ":export_symbols",
+  ]
 }
