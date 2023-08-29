@@ -254,7 +254,6 @@ DEFAULT_RETAIN_PATHS = ['third_party/boringssl/src']
 
 DEFAULT_MANIFEST_FILES = ['third_party/flower']
 DEFAULT_DESIRED_PREBUILTS = [
-    r':fuchsia/dart-sdk/${platform}',
     r':fuchsia/third_party/clang/${platform}',
     r':fuchsia/third_party/rust/host/${platform}',
     r':fuchsia/third_party/rust/target/x86_64-unknown-linux-gnu',

@@ -12,8 +12,6 @@ _args = [
   "--memory-per-job",
   "rust=4GB",
   "--memory-per-job",
-  "dart=1GB",
-  "--memory-per-job",
   "go=1GB",
 ]
 
