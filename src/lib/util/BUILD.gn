@@ -69,6 +69,7 @@ source_set("encrypted_message_util") {
     "$cobalt_root/src/pb",
     "//third_party/tink/cc:hybrid_encrypt",
     "//third_party/tink/cc:keyset_handle",
+    "//third_party/tink/cc/hybrid:hpke_config",
     "//third_party/tink/cc/hybrid:hybrid_config",
     "//third_party/tink/cc/util:status",
   ]

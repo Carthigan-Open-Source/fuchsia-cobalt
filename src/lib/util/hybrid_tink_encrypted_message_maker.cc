@@ -3,6 +3,7 @@
 
 #include "src/logging.h"
 #include "src/tracing.h"
+#include "third_party/tink/cc/hybrid/hpke_config.h"
 #include "third_party/tink/cc/hybrid/hybrid_config.h"
 #include "third_party/tink/cc/hybrid_encrypt.h"
 #include "third_party/tink/cc/keyset_handle.h"
@@ -24,6 +25,11 @@ MakeHybridTinkEncryptedMessageMaker(
     // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const std::string& public_keyset_bytes, const std::string& context_info, uint32_t key_index) {
   auto status = ::crypto::tink::HybridConfig::Register();
+  if (!status.ok()) {
+    return StatusFromTinkStatus(status);
+  }
+
+  status = ::crypto::tink::RegisterHpke();
   if (!status.ok()) {
     return StatusFromTinkStatus(status);
   }
