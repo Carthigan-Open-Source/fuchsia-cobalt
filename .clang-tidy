@@ -2,6 +2,7 @@
 Checks: >
   -*,
   bugprone-*,
+  -bugprone-switch-missing-default-case,
 
   clang-diagnostic-*,
   -clang-diagnostic-unused-command-line-argument,
@@ -13,6 +14,8 @@ Checks: >
   -misc-noexcept*,
   -misc-unused-parameters,
   -misc-const-correctness,
+  -misc-include-cleaner,
+  -misc-use-anonymous-namespace,
 
   modernize-*,
   -modernize-avoid-c-arrays,
@@ -22,8 +25,12 @@ Checks: >
   -modernize-use-auto,
   -modernize-use-equals-delete,
   -modernize-use-trailing-return-type,
+  -modernize-type-traits,
 
   performance-*,
+  -performance-enum-size,
+  -performance-noexcept-move-constructor,
+  -performance-avoid-endl,
   readability-*,
   -readability-function-cognitive-complexity,
   -readability-identifier-length,
@@ -33,7 +40,6 @@ Checks: >
   -readability-identifier-length,
 
 WarningsAsErrors: '*'
-AnalyzeTemporaryDtors: false
 FormatStyle:     file
 HeaderFilterRegex: '.*\.\./(keys|manifest|meta|src|util)'
 CheckOptions:
