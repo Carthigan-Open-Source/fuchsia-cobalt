@@ -32,7 +32,6 @@ go_library("config_parser") {
     "config_reader.go",
     "expand_defaults.go",
     "filter.go",
-    "git.go",
     "populate_privacy_params.go",
     "project_config.go",
     "project_list.go",

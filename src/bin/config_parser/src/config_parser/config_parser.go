@@ -11,16 +11,12 @@ package config_parser
 import (
 	"flag"
 	"fmt"
-	"time"
 )
 
 var (
-	repoUrls      flagList
-	configDirs    flagList
-	configFile    = flag.String("config_file", "", "File containing the config for a single project. Exactly one of 'repo_url', 'config_file' or 'config_dir' must be specified.")
-	customerId    = flag.Int64("customer_id", -1, "Customer Id for the config to be read. Must be set if and only if 'config_file' is set.")
-	projectId     = flag.Int64("project_id", -1, "Project Id for the config to be read. Must be set if and only if 'config_file' is set.")
-	gitTimeoutSec = flag.Int64("git_timeout", 60, "How many seconds should I wait on git commands?")
+	configDirs flagList
+	customerId = flag.Int64("customer_id", -1, "Customer Id for the config to be read. Must be set if and only if 'config_file' is set.")
+	projectId  = flag.Int64("project_id", -1, "Project Id for the config to be read. Must be set if and only if 'config_file' is set.")
 )
 
 type flagList []string
@@ -36,24 +32,14 @@ func (f *flagList) Set(value string) error {
 
 // Initialization function that is run before any main().
 func init() {
-	flag.Var(&repoUrls, "repo_url", "URL of the repository containing the config, can be specified multiple times. Exactly one of 'repo_url', 'config_file' or 'config_dir' must be specified.")
-	flag.Var(&configDirs, "config_dir", "Directory containing the config, can be specified multiple times. Exactly one of 'repo_url', 'config_file' or 'config_dir' must be specified.")
+	flag.Var(&configDirs, "config_dir", "Required. Directory containing the config, can be specified multiple times.")
 }
 
 // checkFlags verifies that the specified flags are compatible with each other.
 func checkFlags() error {
-	if (len(repoUrls) == 0) == (len(configDirs) == 0) == (*configFile == "") {
-		return fmt.Errorf("Exactly one of 'repo_url', 'config_file' and 'config_dir' must be set.")
+	if len(configDirs) == 0 {
+		return fmt.Errorf("One or more 'config_dir' must be set.")
 	}
-
-	if *configFile == "" && len(configDirs) == 0 && (*customerId >= 0 || *projectId >= 0) {
-		return fmt.Errorf("'customer_id' and 'project_id' must be set if and only if 'config_file' or 'config_dir' are set.")
-	}
-
-	if *configFile != "" && (*customerId < 0 || *projectId < 0) {
-		return fmt.Errorf("If 'config_file' is set, both 'customer_id' and 'project_id' must be set.")
-	}
-
 	return nil
 }
 
@@ -83,26 +69,7 @@ func ParseProjectConfigDataFromFlags() ([]ProjectConfigData, error) {
 	configs := []ProjectConfigData{}
 	var pc ProjectConfigData
 	var err error
-	if len(repoUrls) != 0 {
-		gitTimeout := time.Duration(*gitTimeoutSec) * time.Second
-		var repoConfigs []ProjectConfigData
-		for _, repoUrl := range repoUrls {
-			if repoConfigs, err = ReadConfigFromRepo(repoUrl, gitTimeout); err != nil {
-				return nil, err
-			}
-			if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, repoConfigs...); err != nil {
-				return nil, err
-			}
-		}
-	} else if *configFile != "" {
-		version := CobaltVersion1
-		if pc, err = ReadConfigFromYaml(*configFile, uint32(*customerId), uint32(*projectId), CobaltVersion(version)); err != nil {
-			return nil, err
-		}
-		if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, pc); err != nil {
-			return nil, err
-		}
-	} else if *customerId >= 0 && *projectId >= 0 {
+	if *customerId >= 0 && *projectId >= 0 {
 		for _, configDir := range configDirs {
 			if pc, err = ReadProjectConfigDataFromDir(configDir, uint32(*customerId), uint32(*projectId)); err != nil {
 				return nil, err
@@ -131,17 +98,12 @@ func GetConfigFilesListFromFlags() ([]string, error) {
 	if err := checkFlags(); err != nil {
 		return nil, err
 	}
-	if *configFile != "" {
-		return []string{*configFile}, nil
-	} else if len(configDirs) != 0 {
-		files := []string{}
-		var dirFiles []string
-		var err error
-		for _, configDir := range configDirs {
-			dirFiles, err = GetConfigFilesListFromConfigDir(configDir)
-			files = append(files, dirFiles...)
-		}
-		return files, err
+	files := []string{}
+	var dirFiles []string
+	var err error
+	for _, configDir := range configDirs {
+		dirFiles, err = GetConfigFilesListFromConfigDir(configDir)
+		files = append(files, dirFiles...)
 	}
-	return nil, fmt.Errorf("-dep_file requires -config_dir or -config_file")
+	return files, err
 }

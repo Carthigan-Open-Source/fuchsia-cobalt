@@ -58,24 +58,6 @@ func ReadProjectConfigDataFromDir(rootDir string, customerId uint32, projectId u
 	return c, fmt.Errorf("Could not find config for customer %d, project %d", customerId, projectId)
 }
 
-// ReadConfigFromYaml reads the configuration for a single project from a single yaml file.
-// See project_config.go for the format.
-func ReadConfigFromYaml(yamlConfigPath string, customerId uint32, projectId uint32, version CobaltVersion) (c ProjectConfigData, err error) {
-	r, err := newConfigReaderForFile(yamlConfigPath)
-	if err != nil {
-		return c, err
-	}
-
-	c.CustomerId = customerId
-	c.ProjectId = projectId
-	c.CobaltVersion = version
-	if err := ReadProjectConfigData(r, &c); err != nil {
-		return c, err
-	}
-
-	return c, nil
-}
-
 // GetConfigFilesListFromConfigDir reads the configuration for Cobalt from a
 // directory on the file system (See ReadConfigFromDir) and returns the list
 // of files which constitute the configuration. The purpose is generating a
@@ -162,50 +144,6 @@ func (r *configDirReader) Project(customerName string, projectName string) (stri
 	if err != nil {
 		return "", err
 	}
-	return string(projectConfigFile), nil
-}
-
-// configFileReader is an implementation of configReader where the configuration
-// data is stored in a single file.
-type configFileReader struct {
-	configFile string
-}
-
-// newConfigFileReader returns a pointer to a configFileReader which will read
-// the Cobalt configuration stored in the provided file.
-func newConfigFileReader(configFile string) (r *configFileReader, err error) {
-	info, err := os.Stat(configFile)
-	if err != nil {
-		return nil, err
-	}
-
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%v is not a file.", configFile)
-	}
-
-	return &configFileReader{configFile: configFile}, nil
-}
-
-// newConfigReaderForFile returns a pointer to a configReader which will read the
-// Cobalt configuration stored in the provided file.
-func newConfigReaderForFile(configFile string) (r configReader, err error) {
-	return newConfigFileReader(configFile)
-}
-
-func (r *configFileReader) Customers() (string, error) {
-	return "", fmt.Errorf("configFileReader does not have a customers list.")
-}
-
-func (r *configFileReader) CustomersFilePath() string {
-	return ""
-}
-
-func (r *configFileReader) Project(_ string, _ string) (string, error) {
-	projectConfigFile, err := ioutil.ReadFile(r.configFile)
-	if err != nil {
-		return "", err
-	}
-
 	return string(projectConfigFile), nil
 }
 

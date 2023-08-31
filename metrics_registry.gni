@@ -103,10 +103,6 @@ template("metrics_registry") {
     generate_rust = false
   }
 
-  if (defined(invoker.source)) {
-    source = invoker.source
-  }
-
   if (defined(invoker.skip_validation)) {
     skip_validation = invoker.skip_validation
   } else {
@@ -233,18 +229,11 @@ template("metrics_registry") {
       ]
     }
 
-    if (defined(source)) {
+    foreach(config_dir, cobalt_config_dirs) {
       args += [
-        "-config_file",
-        rebase_path(source, root_build_dir),
+        "-config_dir",
+        rebase_path(config_dir, root_build_dir),
       ]
-    } else {
-      foreach(config_dir, cobalt_config_dirs) {
-        args += [
-          "-config_dir",
-          rebase_path(config_dir, root_build_dir),
-        ]
-      }
     }
 
     if (defined(exclude_projects)) {

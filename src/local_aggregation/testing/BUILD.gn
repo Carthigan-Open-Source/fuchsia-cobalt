@@ -37,13 +37,12 @@ metrics_registry("test_privacy_registry") {
 
 metrics_registry("report_all_test_registry_with_select_last_set") {
   skip_validation = true
-  customer_id = 123
-  project_id = 100
+  global = true
   features = [
     "generate-config-base64",
     "testing",
   ]
-  source = "report_all_test_registry/with_select_last_set.yaml"
+  directories = [ "test_registry_with_select_last_set" ]
   namespace = "cobalt.report_all_test.with_select_last_set"
   var_name = "registry_base64"
 
@@ -51,13 +50,12 @@ metrics_registry("report_all_test_registry_with_select_last_set") {
 }
 
 metrics_registry("report_all_test_registry_with_report_all_set") {
-  customer_id = 123
-  project_id = 100
+  global = true
   features = [
     "generate-config-base64",
     "testing",
   ]
-  source = "report_all_test_registry/with_report_all_set.yaml"
+  directories = [ "test_registry_with_report_all_set" ]
   namespace = "cobalt.report_all_test.with_report_all_set"
   var_name = "registry_base64"
 

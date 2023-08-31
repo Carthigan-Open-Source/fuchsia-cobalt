@@ -7,14 +7,13 @@ visibility = [ "$cobalt_root/*" ]
 import("$cobalt_root/metrics_registry.gni")
 
 metrics_registry("all_report_types_test_registry") {
-  customer_id = 1
-  project_id = 1
+  global = true
   skip_validation = true
   features = [
     "generate-config-base64",
     "testing",
   ]
-  source = "all_report_types_test_registry.yaml"
+  directories = [ "all_report_types_test_registry" ]
   namespace = "cobalt.logger.testing.all_report_types"
   var_name = "cobalt_registry_base64"
 
@@ -68,14 +67,13 @@ metrics_registry("empty_test_registry") {
 }
 
 metrics_registry("test_registry") {
-  customer_id = 1
-  project_id = 1
+  global = true
   skip_validation = true
   features = [
     "generate-config-base64",
     "testing",
   ]
-  source = "test_registry.yaml"
+  directories = [ "test_registry" ]
   namespace = "cobalt.logger.testing.cobalt_new"
   var_name = "cobalt_registry_base64"
 
