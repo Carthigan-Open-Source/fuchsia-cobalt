@@ -4,8 +4,8 @@
 # found in the LICENSE file.
 """Checks that all TODOs refer to a valid bug"""
 
-import sys
 import os
+import sys
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -14,9 +14,12 @@ from tools import get_files
 
 # Find the root directory of the cobalt core repository (One directory up from the tools/ directory)
 cobalt_root = os.path.abspath(
-    os.path.join(os.path.join(os.path.dirname(__file__), '..')))
+    os.path.join(os.path.join(os.path.dirname(__file__), '..'))
+)
 
-VALID_MONORAIL_FORMATS = 'TODO(fxbug.dev/12345): With a colon if a message is present'
+VALID_MONORAIL_FORMATS = (
+    'TODO(fxbug.dev/12345): With a colon if a message is present'
+)
 VALID_BUGANIZER_FORMATS = 'TODO(b/12345): With a colon if a message is present'
 SKIP_VALIDATION = [
     'src/public/lib/statusor/statusor.h',  # Copied from external source
@@ -36,10 +39,12 @@ YELLOW = '\033[93m'
 
 def main(should_error=True, strict=True):
   source_files = [
-      os.path.relpath(f, cobalt_root) for f in get_files.files_to_lint(
+      os.path.relpath(f, cobalt_root)
+      for f in get_files.files_to_lint(
           ('.h', '.cc', '.go', '.rs', '.py', '.proto', '.gn', '.gni'),
           only_directories=['src', 'keys', 'tools'],
-          all_files=True)
+          all_files=True,
+      )
   ]
 
   errors = 0
@@ -54,7 +59,9 @@ def main(should_error=True, strict=True):
             print(f'{file}:{i+1}')
             print(f'{CYAN}{line}{END}')
             print(
-                f"{' ' * match.start(0)}^ {BOLD}{RED}ERROR: TODO must use the format {VALID_MONORAIL_FORMATS} for Monorail Issues or {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}"
+                f"{' ' * match.start(0)}^ {BOLD}{RED}ERROR: TODO must use the"
+                f' format {VALID_MONORAIL_FORMATS} for Monorail Issues or'
+                f' {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}'
             )
             print()
             if should_error:
@@ -63,7 +70,10 @@ def main(should_error=True, strict=True):
             print(f'{file}:{i+1}')
             print(f'{CYAN}{line}{END}')
             print(
-                f"{' ' * match.start(0)}^ {BOLD}{YELLOW}WARNING: Using deprecated TODO format. Please use {VALID_MONORAIL_FORMATS} for Monorail Issues or {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}"
+                f"{' ' * match.start(0)}^ {BOLD}{YELLOW}WARNING: Using"
+                ' deprecated TODO format. Please use'
+                f' {VALID_MONORAIL_FORMATS} for Monorail Issues or'
+                f' {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}'
             )
             print()
             if strict:

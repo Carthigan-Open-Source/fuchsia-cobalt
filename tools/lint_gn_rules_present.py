@@ -4,8 +4,8 @@
 # found in the LICENSE file.
 """Checks that all source files are present in exactly 1 gn target"""
 
-import sys
 import os
+import sys
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -15,18 +15,21 @@ from tools import get_files
 
 # Find the root directory of the cobalt core repository (One directory up from the tools/ directory)
 cobalt_root = os.path.abspath(
-    os.path.join(os.path.join(os.path.dirname(__file__), '..')))
+    os.path.join(os.path.join(os.path.dirname(__file__), '..'))
+)
 
 # When moving files into or out of src/public it is often done using symbolic
 # links. Since both copies of the file won't be in a build file, add one of them
 # to this list to allow this test to pass.
 ALLOW_ABSENCE = []
 
+
 def main():
   out_path = os.path.join(cobalt_root, 'out')
   p = subprocess.Popen(
       ['gn', 'desc', out_path, '//*', 'sources', '--format=json'],
-      stdout=subprocess.PIPE)
+      stdout=subprocess.PIPE,
+  )
   out, err = p.communicate()
 
   if p.returncode != 0:
@@ -37,8 +40,10 @@ def main():
   data = json.loads(out)
 
   present_files = [
-      os.path.relpath(f, cobalt_root) for f in get_files.files_to_lint(
-          ('.h', '.cc'), only_directories=['src', 'keys'], all_files=True)
+      os.path.relpath(f, cobalt_root)
+      for f in get_files.files_to_lint(
+          ('.h', '.cc'), only_directories=['src', 'keys'], all_files=True
+      )
   ]
 
   seen_sources = set()
@@ -47,19 +52,26 @@ def main():
     if 'sources' not in attributes.keys():
       continue
     for source in attributes['sources']:
-      if source.startswith('//out') or source.startswith(
-          '//build') or source.startswith('//third_party'):
+      if (
+          source.startswith('//out')
+          or source.startswith('//build')
+          or source.startswith('//third_party')
+      ):
         # Auto-generated or added by //build rules. Duplicates are allowed.
         continue
       if source in seen_sources:
         print(
-            f'Duplicate source detected {source} present in multiple GN targets {target}'
+            f'Duplicate source detected {source} present in multiple GN targets'
+            f' {target}'
         )
         errors += 1
       seen_sources.add(source)
 
   for needed_file in present_files:
-    if f'//{needed_file}' not in seen_sources and needed_file not in ALLOW_ABSENCE:
+    if (
+        f'//{needed_file}' not in seen_sources
+        and needed_file not in ALLOW_ABSENCE
+    ):
       print(
           f"Saw source file {needed_file} that wasn't present in any gn targets"
       )

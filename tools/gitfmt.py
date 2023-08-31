@@ -4,8 +4,8 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import sys
 import os
+import sys
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -66,8 +66,11 @@ class Formatter(object):
     # least once.
     if not self._checked or self._can_use_bin:
       return
-    print("Unable to format {} files. Try installing {}.".format(
-        self._ext, self._cmd[0]))
+    print(
+        "Unable to format {} files. Try installing {}.".format(
+            self._ext, self._cmd[0]
+        )
+    )
 
   def _can_use_binary(self):
     "Check if the binary needed to run the formatter is available."
@@ -92,15 +95,21 @@ class Formatter(object):
 class FormattingSession(object):
   """FormattingSession holds the information regarding the formatting of many
 
-   files.
+  files.
   """
 
   def __init__(self, root_dir):
     self._formatters = [
-        Formatter([".h", ".cc", ".proto"], [
-            "clang-format", "-style=file", "-fallback-style=Google",
-            "-sort-includes", "-i"
-        ]),
+        Formatter(
+            [".h", ".cc", ".proto"],
+            [
+                "clang-format",
+                "-style=file",
+                "-fallback-style=Google",
+                "-sort-includes",
+                "-i",
+            ],
+        ),
         Formatter([".h"], ["./tools/style/check-header-guards.py", "--fix"]),
         Formatter([".go"], ["gofmt", "-w"]),
         Formatter([".gn", ".gni"], ["gn", "format", "--in-place"]),
@@ -154,14 +163,19 @@ class FormattingSession(object):
 
     for f in self._formatters:
       f.maybe_print_install_msg()
-    print(("Formatted {} file(s), failed to format {} file(s) and skipped {}"
-           " file(s).").format(self._formatted, self._failed, self._skipped))
+    print(
+        (
+            "Formatted {} file(s), failed to format {} file(s) and skipped {}"
+            " file(s)."
+        ).format(self._formatted, self._failed, self._skipped)
+    )
 
 
 def _git_status():
   "Get the files that are changed."
   status_str = _run_command(
-      ["git", "status", "--ignored=no", "--ignore-submodules", "--porcelain"])
+      ["git", "status", "--ignored=no", "--ignore-submodules", "--porcelain"]
+  )
   return [
       l.split()
       for l in status_str.split("\n")
@@ -172,7 +186,8 @@ def _git_status():
 def _git_show():
   "Get the files that changed in the last git commit."
   show_str = _run_command(
-      ["git", "show", "--name-status", "--oneline", "--ignore-submodules"])
+      ["git", "show", "--name-status", "--oneline", "--ignore-submodules"]
+  )
   lines = show_str.split("\n")
   return [
       l.split()
@@ -209,10 +224,9 @@ def _git_root_dir():
   return root_dir.strip()
 
 
-def fmt(staged_only,
-        also_fmt_last_commit,
-        also_fmt_all_tracked,
-        repo_path=None):
+def fmt(
+    staged_only, also_fmt_last_commit, also_fmt_all_tracked, repo_path=None
+):
   """Format last changed files in a git repository.
 
   If staged_only is True, do not format any files that are not staged.

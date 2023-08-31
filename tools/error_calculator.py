@@ -16,15 +16,21 @@ path to the error_calculator and config_parser binaries.
 A new version of the registry is generated every time.
 """
 
-import subprocess
-import os
 import argparse
+import os
+import subprocess
 import sys
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 COBALT_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, '..'))
-PRIVACY_PARAMS = os.path.join(COBALT_ROOT_DIR, 'src', 'algorithms', 'privacy',
-                              'data', 'privacy_encoding_params')
+PRIVACY_PARAMS = os.path.join(
+    COBALT_ROOT_DIR,
+    'src',
+    'algorithms',
+    'privacy',
+    'data',
+    'privacy_encoding_params',
+)
 REGISTRY_PROTO_DEFAULT = os.path.join(COBALT_ROOT_DIR, 'out', 'registry.pb')
 POPULATION_DEFAULT = 100000
 
@@ -37,25 +43,38 @@ def estimate_from_args(error_binary, args):
     args: Python arguments defined below.
   """
   _validate_args(args)
-  estimate(error_binary, args.registry_proto, args.customer_id, args.project_id,
-           args.metric_id, args.report_id, args.population, args.epsilon,
-           args.min_denominator, args.min_value, args.max_value, args.max_count,
-           args.simple)
+  estimate(
+      error_binary,
+      args.registry_proto,
+      args.customer_id,
+      args.project_id,
+      args.metric_id,
+      args.report_id,
+      args.population,
+      args.epsilon,
+      args.min_denominator,
+      args.min_value,
+      args.max_value,
+      args.max_count,
+      args.simple,
+  )
 
 
-def estimate(error_binary,
-             registry_proto,
-             customer_id,
-             project_id,
-             metric_id,
-             report_id,
-             population,
-             epsilon=None,
-             min_denominator=None,
-             min_value=None,
-             max_value=None,
-             max_count=None,
-             simple=False):
+def estimate(
+    error_binary,
+    registry_proto,
+    customer_id,
+    project_id,
+    metric_id,
+    report_id,
+    population,
+    epsilon=None,
+    min_denominator=None,
+    min_value=None,
+    max_value=None,
+    max_count=None,
+    simple=False,
+):
   """Calls the error_calculator binary with the specified arguments.
 
   Args:
@@ -76,9 +95,12 @@ def estimate(error_binary,
     simple: Outputs a single estimate.
   """
   error_args = [
-      '-registry_proto', registry_proto, '--privacy_params', PRIVACY_PARAMS,
+      '-registry_proto',
+      registry_proto,
+      '--privacy_params',
+      PRIVACY_PARAMS,
       '--population',
-      str(population)
+      str(population),
   ]
   if epsilon:
     error_args = error_args + ['--epsilon', str(epsilon)]
@@ -96,7 +118,7 @@ def estimate(error_binary,
       str(customer_id),
       str(project_id),
       str(metric_id),
-      str(report_id)
+      str(report_id),
   ]
   subprocess.check_call([error_binary] + error_args)
 
@@ -113,11 +135,17 @@ def generate_registry(registry_proto, config_dir, config_parser):
     config_parser: Location of the binary used to generate the registry_proto.
   """
   if not config_parser:
-    sys.exit('Run \'config_parser --out_filename %s\' and try again.' %
-             registry_proto)
+    sys.exit(
+        "Run 'config_parser --out_filename %s' and try again." % registry_proto
+    )
   subprocess.check_call([
-      config_parser, '--output_file', registry_proto, '--config_dir',
-      config_dir, '--privacy_encoding_params_file', PRIVACY_PARAMS
+      config_parser,
+      '--output_file',
+      registry_proto,
+      '--config_dir',
+      config_dir,
+      '--privacy_encoding_params_file',
+      PRIVACY_PARAMS,
   ])
   print('Wrote binary encoding of registry to %s.\n' % registry_proto)
 
@@ -132,45 +160,63 @@ def add_parse_args(parser):
   """
   parser.add_argument(
       '--registry_proto',
-      help='Set a specific filepath for the binary encoding of the Cobalt Registry. Default: %s'
+      help=(
+          'Set a specific filepath for the binary encoding of the Cobalt'
+          ' Registry. Default: %s'
+      )
       % REGISTRY_PROTO_DEFAULT,
-      default=REGISTRY_PROTO_DEFAULT)
+      default=REGISTRY_PROTO_DEFAULT,
+  )
   parser.add_argument(
       '--population',
       help='Expected number of devices contributing to the report. Default: %s'
       % POPULATION_DEFAULT,
-      default=POPULATION_DEFAULT)
+      default=POPULATION_DEFAULT,
+  )
   parser.add_argument(
       '--bin_dir',
-      help='Directory containing the error_calculator and config_parser binaries. '
-      'If unset, the script attempts to find binaries based on the default '
-      'build configuration for Fuchsia and Cobalt.',
-      default=None)
+      help=(
+          'Directory containing the error_calculator and config_parser'
+          ' binaries. If unset, the script attempts to find binaries based on'
+          ' the default build configuration for Fuchsia and Cobalt.'
+      ),
+      default=None,
+  )
   parser.add_argument(
       '--epsilon',
-      help='If set, estimates the error using the specified epsilon value.')
+      help='If set, estimates the error using the specified epsilon value.',
+  )
   parser.add_argument(
       '--min_denominator',
-      help='Estimated minimum number of unique contributing devices per day.')
+      help='Estimated minimum number of unique contributing devices per day.',
+  )
   parser.add_argument(
-      '--min_value', help='Optionally overrides the report\'s MinValue field.')
+      '--min_value', help="Optionally overrides the report's MinValue field."
+  )
   parser.add_argument(
-      '--max_value', help='Optionally overrides the report\'s MaxValue field.')
+      '--max_value', help="Optionally overrides the report's MaxValue field."
+  )
   parser.add_argument(
-      '--max_count', help='Optionally overrides the report\'s MaxCount field.')
+      '--max_count', help="Optionally overrides the report's MaxCount field."
+  )
   parser.add_argument(
       '--simple',
       default=False,
       action='store_true',
-      help='Output a single error estimate.')
+      help='Output a single error estimate.',
+  )
   parser.add_argument(
-      'customer_id', help='a report\'s parent customer id', type=int)
+      'customer_id', help="a report's parent customer id", type=int
+  )
   parser.add_argument(
-      'project_id', help='a report\'s parent project id.', type=int)
+      'project_id', help="a report's parent project id.", type=int
+  )
   parser.add_argument(
-      'metric_id', help='a report\'s parent metric id.', type=int)
+      'metric_id', help="a report's parent metric id.", type=int
+  )
   parser.add_argument(
-      'report_id', help='a report\'s parent report id.', type=int)
+      'report_id', help="a report's parent report id.", type=int
+  )
 
 
 def _validate_args(args):
@@ -180,8 +226,10 @@ def _validate_args(args):
     sys.exit('--population flag is required')
   if not os.path.exists(args.registry_proto):
     sys.exit(
-        'No serialized proto found. Try running \'config_parser --out_filename %s\' and try again.'
-        % args.registry_proto)
+        "No serialized proto found. Try running 'config_parser --out_filename"
+        " %s' and try again."
+        % args.registry_proto
+    )
 
 
 if __name__ == '__main__':
@@ -205,8 +253,9 @@ if __name__ == '__main__':
   config_dir = os.path.abspath(config_dir)
   if not os.path.exists(error_binary):
     sys.exit(
-        'Error Calculator binary not found: %s.\nRun \'fx build\' and try again.'
-        % error_binary)
+        "Error Calculator binary not found: %s.\nRun 'fx build' and try again."
+        % error_binary
+    )
 
   generate_registry(args.registry_proto, config_dir, config_parser)
   estimate_from_args(error_binary, args)

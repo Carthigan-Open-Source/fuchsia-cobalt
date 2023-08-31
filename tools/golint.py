@@ -17,14 +17,15 @@ from tools import get_files
 
 def main(only_directories=[], all_files=False):
   status = 0
-  files_to_lint = get_files.files_to_lint(('.go',),
-                                          only_directories=only_directories,
-                                          all_files=all_files)
+  files_to_lint = get_files.files_to_lint(
+      ('.go',), only_directories=only_directories, all_files=all_files
+  )
 
   print('Linting %d go files' % len(files_to_lint))
   if files_to_lint:
     p = subprocess.Popen(
-        ['gofmt', '-d'] + files_to_lint, text=True, stdout=subprocess.PIPE)
+        ['gofmt', '-d'] + files_to_lint, text=True, stdout=subprocess.PIPE
+    )
     out, err = p.communicate()
 
     if p.returncode != 0:

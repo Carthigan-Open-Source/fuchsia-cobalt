@@ -5,8 +5,8 @@
 # found in the LICENSE file.
 """Lints all of Cobalt's C++ files."""
 
-import sys
 import os
+import sys
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -19,10 +19,12 @@ SRC_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir))
 OUT_DIR = os.path.abspath(os.path.join(THIS_DIR, os.pardir, 'out'))
 CLANG_TIDY = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin', 'run-clang-tidy')
 CLANG_TIDY_BINARY = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin', 'clang-tidy')
-CLANG_APPLY_REPLACEMENTS_BINARY = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin',
-                                               'clang-apply-replacements')
-CHECK_HEADER_GUARDS = os.path.join(SRC_ROOT_DIR, 'tools', 'style',
-                                   'check-header-guards.py')
+CLANG_APPLY_REPLACEMENTS_BINARY = os.path.join(
+    SRC_ROOT_DIR, 'sysroot', 'bin', 'clang-apply-replacements'
+)
+CHECK_HEADER_GUARDS = os.path.join(
+    SRC_ROOT_DIR, 'tools', 'style', 'check-header-guards.py'
+)
 
 TEST_FILE_REGEX = re.compile('.*_(unit)?tests?.cc$')
 TEST_FILE_CLANG_TIDY_CHECKS = [
@@ -38,9 +40,9 @@ def main(only_directories=[], all_files=False):
   clang_tidy_files = []
   clang_tidy_test_files = []
 
-  files_to_lint = get_files.files_to_lint(('.h', '.cc'),
-                                          only_directories=only_directories,
-                                          all_files=all_files)
+  files_to_lint = get_files.files_to_lint(
+      ('.h', '.cc'), only_directories=only_directories, all_files=all_files
+  )
 
   for full_path in files_to_lint:
     if TEST_FILE_REGEX.match(full_path):
@@ -59,9 +61,16 @@ def main(only_directories=[], all_files=False):
       status += 1
 
   clang_tidy_command = [
-      '/usr/bin/env', 'python3', CLANG_TIDY, '-clang-tidy-binary',
-      CLANG_TIDY_BINARY, '-clang-apply-replacements-binary',
-      CLANG_APPLY_REPLACEMENTS_BINARY, '-quiet', '-p', OUT_DIR
+      '/usr/bin/env',
+      'python3',
+      CLANG_TIDY,
+      '-clang-tidy-binary',
+      CLANG_TIDY_BINARY,
+      '-clang-apply-replacements-binary',
+      CLANG_APPLY_REPLACEMENTS_BINARY,
+      '-quiet',
+      '-p',
+      OUT_DIR,
   ]
   print('Running clang-tidy on %d source files' % len(clang_tidy_files))
   if clang_tidy_files:
@@ -74,9 +83,10 @@ def main(only_directories=[], all_files=False):
   if clang_tidy_test_files:
     try:
       subprocess.check_call(
-          clang_tidy_command +
-          ['-checks=%s' % ','.join(TEST_FILE_CLANG_TIDY_CHECKS)] +
-          clang_tidy_test_files)
+          clang_tidy_command
+          + ['-checks=%s' % ','.join(TEST_FILE_CLANG_TIDY_CHECKS)]
+          + clang_tidy_test_files
+      )
     except:
       status += 1
 

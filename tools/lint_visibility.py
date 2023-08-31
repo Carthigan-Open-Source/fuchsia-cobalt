@@ -4,8 +4,8 @@
 # found in the LICENSE file.
 """Checks the visibility of all cobalt gn targets"""
 
-import sys
 import os
+import sys
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -14,7 +14,8 @@ import json
 
 # Find the root directory of the cobalt core repository (One directory up from the tools/ directory)
 cobalt_root = os.path.abspath(
-    os.path.join(os.path.join(os.path.dirname(__file__), '..')))
+    os.path.join(os.path.join(os.path.dirname(__file__), '..'))
+)
 global_visibility_whitelist = ['//src/public', '//src/lib/client']
 
 # This is the list of targets that are currently used out-of-tree.
@@ -47,7 +48,8 @@ def main():
   out_path = os.path.join(cobalt_root, 'out')
   p = subprocess.Popen(
       ['gn', 'desc', out_path, '//src/*', 'visibility', '--format=json'],
-      stdout=subprocess.PIPE)
+      stdout=subprocess.PIPE,
+  )
   out, err = p.communicate()
 
   if p.returncode != 0:
@@ -110,7 +112,8 @@ def main():
       # Generate the absolute path from cobalt root referred to by the visibility_path.
       path_to_visibility_spec = os.path.join(cobalt_root, visibility_path)
       if os.path.isfile(path_to_visibility_spec) or os.path.isdir(
-          path_to_visibility_spec):
+          path_to_visibility_spec
+      ):
         # This visibility spec has been found somewhere in the cobalt core repository. Explicit
         # visibilities for extant paths is always allowed.
         continue
@@ -128,8 +131,10 @@ def main():
 
   for vis in sorted(out_of_tree_visibility.keys()):
     targets = out_of_tree_visibility[vis]
-    print('Found %s targets with out-of-tree visibility `%s`' %
-          (len(targets), vis))
+    print(
+        'Found %s targets with out-of-tree visibility `%s`'
+        % (len(targets), vis)
+    )
     for target in sorted(targets):
       print('  | %s' % target)
       errors += 1

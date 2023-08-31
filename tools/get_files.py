@@ -5,8 +5,8 @@
 # found in the LICENSE file.
 """Finds files to lint amongst all of Cobalt's files."""
 
-import sys
 import os
+import sys
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -30,8 +30,15 @@ SKIP_LINT_DIRS = [
     os.path.join(SRC_ROOT_DIR, 'third_party'),
     os.path.join(SRC_ROOT_DIR, 'build'),
     os.path.join(SRC_ROOT_DIR, 'cmake-build-debug'),
-    os.path.join(SRC_ROOT_DIR, 'src', 'bin', 'config_parser', 'src',
-                 'source_generator', 'source_generator_test_files'),
+    os.path.join(
+        SRC_ROOT_DIR,
+        'src',
+        'bin',
+        'config_parser',
+        'src',
+        'source_generator',
+        'source_generator_test_files',
+    ),
 ]
 
 
@@ -60,12 +67,16 @@ def _should_skip_dir(parent_path, name):
 # commit is found).
 def _get_diff_base():
   try:
-    upstream = _run_command('git', 'rev-parse', '--abbrev-ref',
-                            '--symbolic-full-name', '"@{u}"').strip()
+    upstream = _run_command(
+        'git', 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '"@{u}"'
+    ).strip()
   except subprocess.CalledProcessError:
     upstream = 'origin/master'
-  local_commit = _run_command('git', 'rev-list', 'HEAD',
-                              '^' + upstream).strip().split('\n')[-1]
+  local_commit = (
+      _run_command('git', 'rev-list', 'HEAD', '^' + upstream)
+      .strip()
+      .split('\n')[-1]
+  )
   if not local_commit:
     return 'HEAD'
   return _run_command('git', 'rev-parse', local_commit + '^').strip()
@@ -76,8 +87,9 @@ def _get_diff_base():
 # against HEAD if no such commit is found).
 def _get_git_files():
   diff_base = _get_diff_base()
-  return _run_command('git', 'diff', '--name-only',
-                      diff_base).strip().split('\n')
+  return (
+      _run_command('git', 'diff', '--name-only', diff_base).strip().split('\n')
+  )
 
 
 def files_to_lint(extensions, only_directories=[], all_files=False):
@@ -92,8 +104,11 @@ def files_to_lint(extensions, only_directories=[], all_files=False):
       if f.endswith(extensions):
         full_path = os.path.join(root, f)
 
-        if only_directories and len(
-            [d for d in only_directories if full_path.startswith(d)]) == 0:
+        if (
+            only_directories
+            and len([d for d in only_directories if full_path.startswith(d)])
+            == 0
+        ):
           continue
 
         if not all_files and full_path not in git_files:

@@ -16,14 +16,14 @@ _logger = logging.getLogger()
 
 
 def run_all_tests(test_dir, verbose_count=0, test_args=None):
-  """ Runs the tests in the given directory.
+  """Runs the tests in the given directory.
 
   Optionally also starts various processes that may be needed by the tests.
 
   Args:
-    test_dir {string}: Name of the directory under the "out" directory
-      containing test executables to be run.
-    test_args {list of strings}: These will be passed to each test executable.
+    test_dir: String. Name of the directory under the "out" directory containing
+      test executables to be run.
+    test_args: List of strings. These will be passed to each test executable.
 
   Returns:
     A list of strings indicating which tests failed. Returns None or to
@@ -60,8 +60,10 @@ def run_all_tests(test_dir, verbose_count=0, test_args=None):
       failure_list.append(test_executable)
     if return_code < 0:
       print("")
-      print("****** WARNING Process [%s] terminated by signal %d" %
-            (command[0], -return_code))
+      print(
+          "****** WARNING Process [%s] terminated by signal %d"
+          % (command[0], -return_code)
+      )
   if failure_list:
     return failure_list
   else:

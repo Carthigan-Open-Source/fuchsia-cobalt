@@ -11,7 +11,8 @@ import tempfile
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 SRC_ROOT_DIR = os.path.abspath(
-    os.path.join(THIS_DIR, os.pardir, os.pardir, os.pardir))
+    os.path.join(THIS_DIR, os.pardir, os.pardir, os.pardir)
+)
 
 sys.path += [os.path.join(SRC_ROOT_DIR, 'third_party', 'pyyaml', 'lib3')]
 import yaml
@@ -19,15 +20,21 @@ import yaml
 OUT_DIR = os.path.abspath(os.path.join(SRC_ROOT_DIR, 'out'))
 CONFIG_PARSER_BIN = os.path.join(OUT_DIR, 'config_parser')
 CONFIG_DIR = os.path.join(SRC_ROOT_DIR, 'third_party', 'cobalt_config')
-PRIVACY_ENCODING_PARAMS_FILE = os.path.join(SRC_ROOT_DIR, 'src', 'algorithms',
-                                            'privacy', 'data',
-                                            'privacy_encoding_params')
+PRIVACY_ENCODING_PARAMS_FILE = os.path.join(
+    SRC_ROOT_DIR,
+    'src',
+    'algorithms',
+    'privacy',
+    'data',
+    'privacy_encoding_params',
+)
 
 SYSROOT_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin')
 CLANG = os.path.join(SYSROOT_BIN, 'clang++')
 RUSTC = os.path.join(SYSROOT_BIN, 'rustc')
 GO_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'golang', 'bin', 'go')
 LINUX_SYSROOT = os.path.join(SRC_ROOT_DIR, 'sysroot')
+
 
 def main():
   customers = []
@@ -55,8 +62,9 @@ def main():
         cmd.extend(['-project_id', str(project_id)])
         if format == 'go':
           cmd.append('-go_package')
-          cmd.append('%s_%s' %
-                     (customer['customer_name'], project['project_name']))
+          cmd.append(
+              '%s_%s' % (customer['customer_name'], project['project_name'])
+          )
         out1 = subprocess.run(cmd, capture_output=True, check=True).stdout
         compile = None
         src = None
@@ -67,34 +75,47 @@ def main():
           src.flush()
           cmd = [CLANG, '-std=c++17']
           if sys.platform == 'linux':
-              cmd += ['--sysroot=' + LINUX_SYSROOT]
+            cmd += ['--sysroot=' + LINUX_SYSROOT]
           cmd += [src.name]
           compile = subprocess.Popen(cmd)
         elif format == 'rust':
           src = tempfile.NamedTemporaryFile(
-              prefix=project['project_name'], suffix='.rs')
+              prefix=project['project_name'], suffix='.rs'
+          )
           src.write(out1)
           src.flush()
           tmpdir = tempfile.TemporaryDirectory()
           cmd = [
-              RUSTC, '--out-dir', tmpdir.name, '--edition=2018',
-              '--crate-type=lib', '--crate-name=cobalt_client'
+              RUSTC,
+              '--out-dir',
+              tmpdir.name,
+              '--edition=2018',
+              '--crate-type=lib',
+              '--crate-name=cobalt_client',
           ]
           if sys.platform == 'linux':
-              cmd += ['-Clink-arg=--sysroot=' + LINUX_SYSROOT]
-          cmd += [os.path.join(SRC_ROOT_DIR, 'src', 'lib', 'client', 'rust', 'src', 'lib.rs')]
+            cmd += ['-Clink-arg=--sysroot=' + LINUX_SYSROOT]
+          cmd += [
+              os.path.join(
+                  SRC_ROOT_DIR, 'src', 'lib', 'client', 'rust', 'src', 'lib.rs'
+              )
+          ]
           subprocess.run(cmd, check=True)
           compile_cmd = [
-              RUSTC, '--out-dir', tmpdir.name, '--edition=2018', '--extern',
+              RUSTC,
+              '--out-dir',
+              tmpdir.name,
+              '--edition=2018',
+              '--extern',
               'cobalt_client=%s/libcobalt_client.rlib' % tmpdir.name,
-              '--crate-type=lib'
+              '--crate-type=lib',
           ]
           if sys.platform == 'linux':
-              compile_cmd += ['-Clink-arg=--sysroot=' + LINUX_SYSROOT]
+            compile_cmd += ['-Clink-arg=--sysroot=' + LINUX_SYSROOT]
           compile_cmd += [src.name]
-          compile = subprocess.Popen(compile_cmd,
-                                     stderr=subprocess.STDOUT,
-                                     stdout=subprocess.PIPE)
+          compile = subprocess.Popen(
+              compile_cmd, stderr=subprocess.STDOUT, stdout=subprocess.PIPE
+          )
         elif format == 'go':
           src = tempfile.NamedTemporaryFile(suffix='.go')
           src.write(out1)
@@ -104,9 +125,14 @@ def main():
           compile = subprocess.Popen([GO_BIN, 'build', '-a', src.name], env=env)
 
         if compile:
-          running_compiles.append(
-              (customer['customer_name'], project['project_name'], format, src,
-               tmpdir, compile))
+          running_compiles.append((
+              customer['customer_name'],
+              project['project_name'],
+              format,
+              src,
+              tmpdir,
+              compile,
+          ))
 
   failures = []
   for running_compile in running_compiles:
@@ -117,7 +143,8 @@ def main():
       print(stdout)
       failures.append(
           'Failed to compile generated source for project: %s/%s (language: %s)'
-          % (customer_name, project_name, format))
+          % (customer_name, project_name, format)
+      )
 
   return failures
 

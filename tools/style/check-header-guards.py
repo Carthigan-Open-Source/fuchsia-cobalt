@@ -14,7 +14,6 @@ collisions. This is useful since we munge / to _, and so
 and
     lib/abc_xyz/xyz.h
 both want to use LIB_ABC_XYZ_XYZ_H_ as a header guard.
-
 """
 
 import argparse
@@ -27,8 +26,9 @@ import sys
 
 SOURCE_ROOT = os.path.dirname(  # $root
     os.path.dirname(  # tools
-        os.path.dirname(  # style
-            os.path.realpath(os.path.abspath(__file__)))))
+        os.path.dirname(os.path.realpath(os.path.abspath(__file__)))  # style
+    )
+)
 
 SYSROOT_PREFIXES = [
     'ZIRCON_SYSTEM_PUBLIC',
@@ -37,8 +37,11 @@ SYSROOT_PREFIXES = [
 sysroot_prefix = re.compile('^(' + '|'.join(SYSROOT_PREFIXES) + ')_')
 
 PUBLIC_PREFIXES = [
-    'ZIRCON_SYSTEM_ULIB_.*_INCLUDE', 'GARNET_PUBLIC', 'PERIDOT_PUBLIC',
-    'TOPAZ_PUBLIC', 'SDK'
+    'ZIRCON_SYSTEM_ULIB_.*_INCLUDE',
+    'GARNET_PUBLIC',
+    'PERIDOT_PUBLIC',
+    'TOPAZ_PUBLIC',
+    'SDK',
 ]
 public_prefix = re.compile('^(' + '|'.join(PUBLIC_PREFIXES) + ')_')
 
@@ -60,8 +63,8 @@ def adjust_for_location(header_guard):
 
 def header_guard_from_path(path):
   """Compute the header guard from the path"""
-  assert (path.startswith(SOURCE_ROOT))
-  relative_path = path[len(SOURCE_ROOT):].strip('/')
+  assert path.startswith(SOURCE_ROOT)
+  relative_path = path[len(SOURCE_ROOT) :].strip('/')
   upper_path = relative_path.upper()
   header_guard = re.sub(disallowed_header_characters, '_', upper_path) + '_'
   header_guard = adjust_for_location(header_guard)
@@ -71,18 +74,17 @@ def header_guard_from_path(path):
 def check_file(path, fix_guards=False):
   """Check whether the file has a correct header guard.
 
-    A header guard can either be a #pragma once, or else a matching set of
-        #ifndef PATH_TO_FILE_
-        #define PATH_TO_FILE_
-        ...
-        #endif  // PATH_TO_FILE_
-    preprocessor directives, where both '.' and '/' in the path are
-    mapped to '_', and a trailing '_' is appended.
+  A header guard can either be a #pragma once, or else a matching set of
+      #ifndef PATH_TO_FILE_
+      #define PATH_TO_FILE_
+      ...
+      #endif  // PATH_TO_FILE_
+  preprocessor directives, where both '.' and '/' in the path are
+  mapped to '_', and a trailing '_' is appended.
 
-    In either the #pragma once case or the header guard case, it is
-    assumed that there is no trailing or leading whitespace.
-
-    """
+  In either the #pragma once case or the header guard case, it is
+  assumed that there is no trailing or leading whitespace.
+  """
 
   # Only check .h files
   if path[-2:] != '.h':
@@ -150,8 +152,10 @@ def check_file(path, fix_guards=False):
     if found_pragma_once:
       print('%s contained #pragma once instead of a header guard' % path)
     else:
-      print('%s did not contain a header guard or the header guard did '
-            'not match the file path' % path)
+      print(
+          '%s did not contain a header guard or the header guard did '
+          'not match the file path' % path
+      )
   else:
     print('%s contained neither a proper header guard nor #pragma once' % path)
 
@@ -246,7 +250,8 @@ def check_collisions():
 def main():
   parser = argparse.ArgumentParser()
   parser.add_argument(
-      '--fix', help='Correct wrong header guards', action='store_true')
+      '--fix', help='Correct wrong header guards', action='store_true'
+  )
   (arg_results, other_args) = parser.parse_known_args()
   fix_guards = arg_results.fix
   errors = 0
