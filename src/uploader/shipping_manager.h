@@ -126,7 +126,7 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // provided logger.
   virtual void ResetInternalMetrics(logger::InternalMetrics* internal_metrics) = 0;
 
-  enum Impl {
+  enum Impl : uint8_t {
     OTHER = 0,
 
     // This is an instance of the ClearcutV1ShippingManager

@@ -15,7 +15,7 @@ namespace cobalt {
 // A value which represents either an approximate sum or an approximate count, as a double. Used
 // when decoding observations for FleetwideMeans reports.
 struct SumOrCount {
-  enum SumOrCountType { SUM, COUNT };
+  enum SumOrCountType : uint8_t { SUM, COUNT };
   SumOrCountType type;
 
   double sum = 0;

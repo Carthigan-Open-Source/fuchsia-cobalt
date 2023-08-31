@@ -5,6 +5,8 @@
 #ifndef COBALT_SRC_PUBLIC_COBALT_SERVICE_INTERFACE_H_
 #define COBALT_SRC_PUBLIC_COBALT_SERVICE_INTERFACE_H_
 
+#include <cstdint>
+
 #include "src/logger/logger_interface.h"
 #include "src/logger/project_context.h"
 #include "src/public/lib/clock_interfaces.h"
@@ -54,7 +56,7 @@ class CobaltServiceInterface {
   // used instead of system_data().
   virtual system_data::SystemDataInterface& system_data_ref() = 0;
 
-  enum class DataCollectionPolicy {
+  enum class DataCollectionPolicy : uint8_t {
     // In COLLECT_AND_UPLOAD mode, we collect and upload data as normal.
     COLLECT_AND_UPLOAD = 1,
 

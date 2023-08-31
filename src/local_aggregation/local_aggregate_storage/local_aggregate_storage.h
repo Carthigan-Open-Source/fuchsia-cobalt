@@ -28,7 +28,7 @@ namespace cobalt::local_aggregation {
 // the embedder to chose which StorageStrategy is best.
 class LocalAggregateStorage {
  public:
-  enum class StorageStrategy {
+  enum class StorageStrategy : uint8_t {
     // Use the ImmediateLocalAggregateStorage implementation. This method writes to disk
     // synchronously after each call to SaveMetricAggregate.
     Immediate,

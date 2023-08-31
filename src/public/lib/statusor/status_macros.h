@@ -67,7 +67,7 @@ class MakeErrorStream {
 
   // When starting from an existing error status, this determines whether we'll
   // append or prepend to that status's error message.
-  enum PriorMessageHandling { kAppendToPriorMessage, kPrependToPriorMessage };
+  enum PriorMessageHandling : uint8_t { kAppendToPriorMessage, kPrependToPriorMessage };
 
   // Make an error with the given code.
   template <typename ERROR_CODE_TYPE>

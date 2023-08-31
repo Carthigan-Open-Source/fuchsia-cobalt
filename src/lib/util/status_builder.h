@@ -69,7 +69,7 @@ class [[nodiscard]] StatusBuilder {
   }
 
   // LogLevel is used to denote where the status should be logged on construction.
-  enum class LogLevel {
+  enum class LogLevel : uint8_t {
     INFO,
     WARNING,
     ERROR,

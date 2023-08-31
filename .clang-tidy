@@ -26,7 +26,6 @@ Checks: >
   -modernize-type-traits,
 
   performance-*,
-  -performance-enum-size,
   readability-*,
   -readability-function-cognitive-complexity,
   -readability-identifier-length,

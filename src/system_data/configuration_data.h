@@ -11,7 +11,7 @@
 namespace cobalt::system_data {
 
 // The environment that the Cobalt system should talk to.
-enum Environment {
+enum Environment : uint8_t {
   // The default prod environment.
   PROD = 0,
 
