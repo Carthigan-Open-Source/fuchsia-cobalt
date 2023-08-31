@@ -20,14 +20,6 @@ import yaml
 OUT_DIR = os.path.abspath(os.path.join(SRC_ROOT_DIR, 'out'))
 CONFIG_PARSER_BIN = os.path.join(OUT_DIR, 'config_parser')
 CONFIG_DIR = os.path.join(SRC_ROOT_DIR, 'third_party', 'cobalt_config')
-PRIVACY_ENCODING_PARAMS_FILE = os.path.join(
-    SRC_ROOT_DIR,
-    'src',
-    'algorithms',
-    'privacy',
-    'data',
-    'privacy_encoding_params',
-)
 
 SYSROOT_BIN = os.path.join(SRC_ROOT_DIR, 'sysroot', 'bin')
 CLANG = os.path.join(SYSROOT_BIN, 'clang++')
@@ -53,8 +45,6 @@ def main():
             CONFIG_DIR,
             '-out_format',
             format,
-            '-privacy_encoding_params_file',
-            PRIVACY_ENCODING_PARAMS_FILE,
             '-features',
             'generate-dimension-name-maps',
         ]

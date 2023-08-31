@@ -42,7 +42,6 @@ go_library("config_parser") {
     "config_reader_test.go",
     "expand_defaults_test.go",
     "filter_test.go",
-    "populate_privacy_params_test.go",
     "project_config_test.go",
     "project_list_test.go",
   ]

@@ -23,14 +23,6 @@ import sys
 
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 COBALT_ROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, '..'))
-PRIVACY_PARAMS = os.path.join(
-    COBALT_ROOT_DIR,
-    'src',
-    'algorithms',
-    'privacy',
-    'data',
-    'privacy_encoding_params',
-)
 REGISTRY_PROTO_DEFAULT = os.path.join(COBALT_ROOT_DIR, 'out', 'registry.pb')
 POPULATION_DEFAULT = 100000
 
@@ -144,8 +136,6 @@ def generate_registry(registry_proto, config_dir, config_parser):
       registry_proto,
       '--config_dir',
       config_dir,
-      '--privacy_encoding_params_file',
-      PRIVACY_PARAMS,
   ])
   print('Wrote binary encoding of registry to %s.\n' % registry_proto)
 

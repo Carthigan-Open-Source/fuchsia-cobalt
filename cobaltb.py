@@ -32,9 +32,6 @@ import tools.test_runner as test_runner
 THIS_DIR = os.path.abspath(os.path.dirname(__file__))
 SYSROOT_DIR = os.path.abspath(os.path.join(THIS_DIR, 'sysroot'))
 CONFIG_SUBMODULE_PATH = os.path.join(THIS_DIR, 'third_party', 'cobalt_config')
-PRIVACY_ENCODING_PARAMS_PATH = os.path.join(
-    THIS_DIR, 'src', 'algorithms', 'privacy', 'data', 'privacy_encoding_params'
-)
 PYTHON_CMD = os.path.join(SYSROOT_DIR, 'bin', 'python3')
 
 _logger = logging.getLogger()
@@ -263,8 +260,6 @@ def _check_config(args):
         '-config_dir',
         args.config_dir,
         '-check_only',
-        '-privacy_encoding_params_file',
-        args.privacy_encoding_params_file,
     ])
   except subprocess.CalledProcessError:
     sys.exit(1)
@@ -720,15 +715,6 @@ def main():
       help='Path to the configuration directory to be checked. Default: %s'
       % CONFIG_SUBMODULE_PATH,
       default=CONFIG_SUBMODULE_PATH,
-  )
-  sub_parser.add_argument(
-      '--privacy_encoding_params_file',
-      help=(
-          'Path to a file containing precomputed privacy encoding parameters. '
-          'Default: %s'
-      )
-      % PRIVACY_ENCODING_PARAMS_PATH,
-      default=PRIVACY_ENCODING_PARAMS_PATH,
   )
   sub_parser.add_argument(
       '--skip_check_test_configs',
