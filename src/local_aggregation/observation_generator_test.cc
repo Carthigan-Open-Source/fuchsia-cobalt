@@ -45,13 +45,13 @@ namespace cobalt::local_aggregation {
 using TimeInfo = util::TimeInfo;
 using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
 
+namespace {
+
 // The expected size in bytes of an Observation's |random_id| field.
 constexpr size_t kRandomIdSize = 8u;
 
 const lib::ProjectIdentifier kProjectIdentifier =
     lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId);
-
-namespace {
 
 std::unique_ptr<CobaltRegistry> GetRegistry(const std::string& registryBase64) {
   std::string bytes;
@@ -99,8 +99,6 @@ class FakePrivacyEncoder : public logger::PrivacyEncoder {
   bool return_private_observations_;
   int num_private_observations_;
 };
-
-}  // namespace
 
 class ObservationGeneratorTest : public util::testing::TestWithFiles {
  public:
@@ -1975,4 +1973,5 @@ TEST_F(PrivacyObservationGeneratorTest, SkipsMetricsNotInTheReleaseStage) {
   EXPECT_EQ(metadatas.size(), 0);
 }
 
+}  // namespace
 }  // namespace cobalt::local_aggregation

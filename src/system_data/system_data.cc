@@ -189,7 +189,7 @@ void SystemData::FilteredSystemProfile(const ReportDefinition& report,
       case SystemProfileField::BUILD_TYPE:
         profile_out->set_build_type(profile_in.build_type());
         break;
-      case SystemProfileField::EXPERIMENT_IDS:
+      case SystemProfileField::EXPERIMENT_IDS: {
         std::set<int64_t> report_experiment_ids(report.experiment_id().begin(),
                                                 report.experiment_id().end());
         for (const int64_t experiment_id : profile_in.experiment_ids()) {
@@ -197,6 +197,9 @@ void SystemData::FilteredSystemProfile(const ReportDefinition& report,
             profile_out->add_experiment_ids(experiment_id);
           }
         }
+      } break;
+      default:
+        LOG(ERROR) << "Ignoring unknown value for system_profile_field: " << field;
         break;
     }
   }

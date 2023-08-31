@@ -2,7 +2,6 @@
 Checks: >
   -*,
   bugprone-*,
-  -bugprone-switch-missing-default-case,
 
   clang-diagnostic-*,
   -clang-diagnostic-unused-command-line-argument,
@@ -15,7 +14,6 @@ Checks: >
   -misc-unused-parameters,
   -misc-const-correctness,
   -misc-include-cleaner,
-  -misc-use-anonymous-namespace,
 
   modernize-*,
   -modernize-avoid-c-arrays,
@@ -29,8 +27,6 @@ Checks: >
 
   performance-*,
   -performance-enum-size,
-  -performance-noexcept-move-constructor,
-  -performance-avoid-endl,
   readability-*,
   -readability-function-cognitive-complexity,
   -readability-identifier-length,

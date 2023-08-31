@@ -64,41 +64,41 @@ std::string EventLogger::TraceEvent(const EventRecord& event_record) {
   Event* event = event_record.event();
 
   std::stringstream ss;
-  ss << "Day index: " << event->day_index() << std::endl;
+  ss << "Day index: " << event->day_index() << "\n";
   if (event->has_occurrence_event()) {
     const OccurrenceEvent& e = event->occurrence_event();
-    ss << "OccurrenceEvent:" << std::endl;
+    ss << "OccurrenceEvent:\n";
     ss << "EventCodes:";
     for (uint32_t code : e.event_code()) {
       ss << " " << code;
     }
-    ss << ", Count: " << e.count() << std::endl;
+    ss << ", Count: " << e.count() << "\n";
   } else if (event->has_integer_event()) {
     const IntegerEvent& e = event->integer_event();
-    ss << "IntegerEvent:" << std::endl;
+    ss << "IntegerEvent:\n";
     ss << "EventCodes:";
     for (uint32_t code : e.event_code()) {
       ss << " " << code;
     }
-    ss << ", Value: " << e.value() << std::endl;
+    ss << ", Value: " << e.value() << "\n";
   } else if (event->has_integer_histogram_event()) {
     const IntegerHistogramEvent& e = event->integer_histogram_event();
-    ss << "IntegerHistogramEvent:" << std::endl;
+    ss << "IntegerHistogramEvent:\n";
     ss << "EventCodes:";
     for (uint32_t code : e.event_code()) {
       ss << " " << code;
     }
     for (const HistogramBucket& bucket : e.buckets()) {
-      ss << "| " << bucket.index() << " = " << bucket.count() << std::endl;
+      ss << "| " << bucket.index() << " = " << bucket.count() << "\n";
     }
   } else if (event->has_string_event()) {
     const StringEvent& e = event->string_event();
-    ss << "StringEvent:" << std::endl;
+    ss << "StringEvent:\n";
     ss << "EventCodes:";
     for (uint32_t code : e.event_code()) {
       ss << " " << code;
     }
-    ss << ", String: " << e.string_value() << std::endl;
+    ss << ", String: " << e.string_value() << "\n";
   }
 
   return ss.str();
@@ -112,8 +112,8 @@ void EventLogger::TraceLogFailure(const Status& status, const EventRecord& event
 
   LOG(INFO) << TRACE_PREFIX << "("
             << event_record.project_context()->RefMetric(event_record.metric()).FullyQualifiedName()
-            << "): Error (" << status << ")" << std::endl
-            << trace << "While trying to send report: " << report.report_name() << std::endl;
+            << "): Error (" << status << ")\n"
+            << trace << "While trying to send report: " << report.report_name() << "\n";
 }
 
 void EventLogger::TraceLogSuccess(const EventRecord& event_record, const std::string& trace) {
@@ -123,7 +123,7 @@ void EventLogger::TraceLogSuccess(const EventRecord& event_record, const std::st
 
   LOG(INFO) << TRACE_PREFIX << "("
             << event_record.project_context()->RefMetric(event_record.metric()).FullyQualifiedName()
-            << "):" << std::endl
+            << "):\n"
             << trace;
 }
 

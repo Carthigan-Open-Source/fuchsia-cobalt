@@ -52,8 +52,8 @@ class [[nodiscard]] StatusBuilder {
   // Make StatusBuilder move-only.
   StatusBuilder(const StatusBuilder& sb) = delete;
   StatusBuilder& operator=(const StatusBuilder& sb) = delete;
-  StatusBuilder(StatusBuilder&&) = default;
-  StatusBuilder& operator=(StatusBuilder&&) = default;
+  StatusBuilder(StatusBuilder&&) noexcept = default;
+  StatusBuilder& operator=(StatusBuilder&&) noexcept = default;
 
   // Converts the |StatusBuilder| into a |Status| object.
   Status Build();

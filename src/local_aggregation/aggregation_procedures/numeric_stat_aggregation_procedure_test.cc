@@ -25,6 +25,8 @@ using TimeInfo = util::TimeInfo;
 using ::testing::IsEmpty;
 using ::testing::UnorderedElementsAre;
 
+namespace {
+
 class NumericStatAggregationProcedureTest
     : public testing::TestAggregationProcedure,
       public ::testing::WithParamInterface<
@@ -52,8 +54,6 @@ class NumericStatAggregationProcedureTest
     }
   }
 };
-
-namespace {
 
 struct TestCase {
   std::string name;
@@ -125,6 +125,8 @@ std::string TestName(
     case kIntegerMetricUniqueDeviceNumericStatsReport7Day99thPercentileReportIndex:
       name += "99th_Percentile";
       break;
+    default:
+      break;
   }
   return name;
 }
@@ -150,10 +152,11 @@ void CheckDebugString(int64_t daily_report_type, const AggregationProcedure &pro
     case kIntegerMetricUniqueDeviceNumericStatsReport7Day99thPercentileReportIndex:
       ASSERT_EQ(procedure.DebugString(), "PERCENTILE_N_NUMERIC_STAT");
       break;
+    default:
+      FAIL() << "Unexpected daily_report_type: " << daily_report_type;
+      break;
   }
 }
-
-}  // namespace
 
 TEST_P(NumericStatAggregationProcedureTest, Generate7DayObservations) {
   auto [_, daily_report_type, hourly_report_type, integer_sequence, expected_value] = GetParam();
@@ -654,4 +657,5 @@ TEST_F(PercentileNNumericStatAggregationProcedureTest, MergeAggregateDataToSet) 
   EXPECT_THAT(merged_data.integer_values().value(), UnorderedElementsAre(10, 100));
 }
 
+}  // namespace
 }  // namespace cobalt::local_aggregation
