@@ -69,15 +69,24 @@ func ParseProjectConfigDataFromFlags() ([]ProjectConfigData, error) {
 	configs := []ProjectConfigData{}
 	var pc ProjectConfigData
 	var err error
+	var tempErr error
+	found := false
 	if *customerId >= 0 && *projectId >= 0 {
 		for _, configDir := range configDirs {
-			if pc, err = ReadProjectConfigDataFromDir(configDir, uint32(*customerId), uint32(*projectId)); err != nil {
-				return nil, err
+			if pc, tempErr = ReadProjectConfigDataFromDir(configDir, uint32(*customerId), uint32(*projectId)); tempErr != nil {
+				err = tempErr
+				continue
 			}
-			if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, pc); err != nil {
-				return nil, err
+			if existingCustomers, configs, tempErr = appendNewCustomers(existingCustomers, configs, pc); tempErr != nil {
+				err = tempErr
+				continue
 			}
+			found = true
 		}
+		if !found {
+			return nil, err
+		}
+		err = nil
 	} else {
 		var dirConfigs []ProjectConfigData
 		for _, configDir := range configDirs {
