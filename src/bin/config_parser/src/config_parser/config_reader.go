@@ -223,10 +223,6 @@ func MergeConfigs(l []ProjectConfigData) (s config.CobaltRegistry) {
 	customers := map[uint32]int{}
 
 	for _, c := range l {
-		if c.CobaltVersion != CobaltVersion1 {
-			continue
-		}
-
 		if _, ok := customers[c.CustomerId]; !ok {
 			customer := &config.CustomerConfig{
 				CustomerName:          c.CustomerName,

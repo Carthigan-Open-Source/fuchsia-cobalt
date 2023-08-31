@@ -155,15 +155,14 @@ func readGoldenFile(filename string) (string, error) {
 	return string(contents), nil
 }
 
-func getConfigFrom(config string, cobalt_version config_parser.CobaltVersion) config.CobaltRegistry {
+func getConfigFrom(config string) config.CobaltRegistry {
 	r := memConfigReader{}
 	r.SetProject("the_customer", "the_project", config)
 	con := config_parser.ProjectConfigData{
-		CustomerName:  "the_customer",
-		CustomerId:    10,
-		ProjectName:   "the_project",
-		ProjectId:     5,
-		CobaltVersion: cobalt_version,
+		CustomerName: "the_customer",
+		CustomerId:   10,
+		ProjectName:  "the_project",
+		ProjectId:    5,
 	}
 
 	_ = config_parser.ReadProjectConfigData(r, &con)
@@ -213,7 +212,7 @@ var cfgTests = []struct {
 
 func TestPrintConfig(t *testing.T) {
 	for _, tt := range cfgTests {
-		c := getConfigFrom(projectConfigYaml, config_parser.CobaltVersion1)
+		c := getConfigFrom(projectConfigYaml)
 		filtered := proto.Clone(&c).(*config.CobaltRegistry)
 
 		configBytes, err := tt.formatter(&c, filtered)

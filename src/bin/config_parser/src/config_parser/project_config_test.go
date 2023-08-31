@@ -36,11 +36,10 @@ metric_definitions:
     report_type: HOURLY_VALUE_NUMERIC_STATS
 `
 	c := ProjectConfigData{
-		CustomerId:    1,
-		ProjectId:     10,
-		CustomerName:  "customer_name",
-		ProjectName:   "project_name",
-		CobaltVersion: CobaltVersion1,
+		CustomerId:   1,
+		ProjectId:    10,
+		CustomerName: "customer_name",
+		ProjectName:  "project_name",
 	}
 
 	if err := parseProjectConfigData(y, &c); err != nil {
@@ -147,11 +146,10 @@ metric_definitions:
       poisson_mean: 1
 `
 	c := ProjectConfigData{
-		CustomerId:    1,
-		ProjectId:     10,
-		CustomerName:  "customer_name",
-		ProjectName:   "project_name",
-		CobaltVersion: CobaltVersion1,
+		CustomerId:   1,
+		ProjectId:    10,
+		CustomerName: "customer_name",
+		ProjectName:  "project_name",
 	}
 
 	if err := parseProjectConfigData(y, &c); err != nil {

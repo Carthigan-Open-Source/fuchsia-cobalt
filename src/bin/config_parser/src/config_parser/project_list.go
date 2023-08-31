@@ -171,40 +171,18 @@ func populateProjectConfigData(p map[string]interface{}, c *ProjectConfigData) (
 		return fmt.Errorf("Project name '%v' is invalid. Project names must match the regular expression '%v'", c.ProjectName, validNameRegexp)
 	}
 
-	c.CobaltVersion = CobaltVersion1
-	v, ok = p["cobalt_version"]
-	if ok {
-		version, ok := v.(int)
-		if !ok {
-			return fmt.Errorf("Cobalt version '%v' for project %v is not an integer.", v, c.ProjectName)
-		}
-		if version == 0 {
-			c.CobaltVersion = CobaltVersion0
-		} else if version == 1 {
-			c.CobaltVersion = CobaltVersion1
-		} else {
-			return fmt.Errorf("Version '%v' for project %v is not '1' or '0'.", version, c.ProjectName)
-		}
+	v, ok = p["project_id"]
+	if !ok {
+		return fmt.Errorf("Missing project_id for project %v.", c.ProjectName)
 	}
-
-	if c.CobaltVersion == CobaltVersion0 {
-		return fmt.Errorf("Project %v is declared to use config version 0.1, which is no longer supported.", c.ProjectName)
+	projectId, ok := v.(int)
+	if !ok {
+		return fmt.Errorf("ID '%v' for project %v is not an integer.", v, c.ProjectName)
 	}
-
-	if c.CobaltVersion == CobaltVersion1 {
-		v, ok := p["project_id"]
-		if !ok {
-			return fmt.Errorf("Missing project_id for project %v.", c.ProjectName)
-		}
-		projectId, ok := v.(int)
-		if !ok {
-			return fmt.Errorf("ID '%v' for project %v is not an integer.", v, c.ProjectName)
-		}
-		if projectId <= 0 {
-			return fmt.Errorf("ID for project %v is not a positive integer.", c.ProjectName)
-		}
-		c.ProjectId = uint32(projectId)
+	if projectId <= 0 {
+		return fmt.Errorf("ID for project %v is not a positive integer.", c.ProjectName)
 	}
+	c.ProjectId = uint32(projectId)
 
 	v, ok = p["project_contact"]
 	if !ok {

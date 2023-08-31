@@ -14,16 +14,6 @@ import (
 	"yamlpb"
 )
 
-type CobaltVersion int
-
-const (
-	// Cobalt version 0.1
-	CobaltVersion0 = iota
-
-	// Cobalt version 1.0
-	CobaltVersion1
-)
-
 // Represents the configuration of a single project.
 type ProjectConfigData struct {
 	CustomerName                  string
@@ -31,7 +21,6 @@ type ProjectConfigData struct {
 	ProjectName                   string
 	ProjectId                     uint32
 	Contact                       string
-	CobaltVersion                 CobaltVersion
 	CustomerExperimentsNamespaces []interface{}
 	ProjectExperimentsNamespaces  []interface{}
 	DeletedProjectIds             []uint32

@@ -142,7 +142,6 @@ func TestMergeConfigs(t *testing.T) {
 			ProjectName:       "project3",
 			ProjectId:         3,
 			Contact:           "project3@customer5.com",
-			CobaltVersion:     CobaltVersion1,
 			DeletedProjectIds: []uint32{4, 5},
 		},
 		{
@@ -151,7 +150,6 @@ func TestMergeConfigs(t *testing.T) {
 			ProjectName:       "project1",
 			ProjectId:         1,
 			Contact:           "project1@customer2.com",
-			CobaltVersion:     CobaltVersion1,
 			DeletedProjectIds: []uint32{2},
 		},
 		{
@@ -160,7 +158,6 @@ func TestMergeConfigs(t *testing.T) {
 			ProjectName:       "project2",
 			ProjectId:         2,
 			Contact:           "project2@customer5.com",
-			CobaltVersion:     CobaltVersion1,
 			DeletedProjectIds: []uint32{4, 5},
 		},
 	}

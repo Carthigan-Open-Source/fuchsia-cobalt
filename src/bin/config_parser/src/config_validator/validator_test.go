@@ -67,47 +67,6 @@ func TestMultipleErrorsForLevel(t *testing.T) {
 	}
 }
 
-func TestValidateProjectConfigDatasVersion(t *testing.T) {
-	projectConfigFile := config.ProjectConfigFile{
-		MetricDefinitions: []*config.MetricDefinition{
-			{
-				CustomerId:     5,
-				ProjectId:      3,
-				MetricName:     "the_metric_name",
-				Id:             1,
-				TimeZonePolicy: config.MetricDefinition_UTC,
-				Reports: []*config.ReportDefinition{
-					{
-						ReportName: "the_report",
-						Id:         10,
-						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-					},
-					{
-						ReportName: "the_other_report",
-						Id:         20,
-						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-					},
-				},
-			},
-		},
-	}
-	configs := []config_parser.ProjectConfigData{
-		{
-			CustomerName:      "customer5",
-			CustomerId:        5,
-			ProjectName:       "project3",
-			ProjectId:         3,
-			Contact:           "project3@customer5.com",
-			CobaltVersion:     config_parser.CobaltVersion0,
-			ProjectConfigFile: &projectConfigFile,
-		},
-	}
-	err := ValidateProjectConfigDatas(configs)
-	if err == nil {
-		t.Errorf("Validation did not catch expected error for cobalt version")
-	}
-}
-
 func TestValidateProjectConfigDatasCustomerExperimentNamespaces(t *testing.T) {
 	configs := []config_parser.ProjectConfigData{
 		{
@@ -116,7 +75,6 @@ func TestValidateProjectConfigDatasCustomerExperimentNamespaces(t *testing.T) {
 			ProjectName:                   "project3",
 			ProjectId:                     3,
 			Contact:                       "project3@customer5.com",
-			CobaltVersion:                 config_parser.CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"customer_experiment_namespace"},
 		},
 	}
@@ -134,7 +92,6 @@ func TestValidateProjectConfigDatasProjectExperimentNamespaces(t *testing.T) {
 			ProjectName:                  "project3",
 			ProjectId:                    3,
 			Contact:                      "project3@customer5.com",
-			CobaltVersion:                config_parser.CobaltVersion1,
 			ProjectExperimentsNamespaces: []interface{}{"customer_experiment_namespace"},
 		},
 	}
@@ -175,7 +132,6 @@ func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
 			ProjectName:       "project3",
 			ProjectId:         3,
 			Contact:           "project3@customer5.com",
-			CobaltVersion:     config_parser.CobaltVersion1,
 			DeletedProjectIds: []uint32{4, 5},
 			ProjectConfigFile: &projectConfigFile,
 		},
@@ -185,7 +141,6 @@ func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
 			ProjectName:       "project4",
 			ProjectId:         4,
 			Contact:           "project4@customer5.com",
-			CobaltVersion:     config_parser.CobaltVersion1,
 			DeletedProjectIds: []uint32{4, 5},
 			ProjectConfigFile: &projectConfigFile,
 		},
@@ -242,7 +197,6 @@ func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
 			ProjectName:       "project3",
 			ProjectId:         3,
 			Contact:           "project3@customer5.com",
-			CobaltVersion:     config_parser.CobaltVersion1,
 			ProjectConfigFile: &projectConfigFile,
 		},
 	}

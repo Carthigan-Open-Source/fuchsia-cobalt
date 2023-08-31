@@ -51,7 +51,6 @@ func TestParseCustomerList(t *testing.T) {
 			ProjectName:                   "ledger",
 			ProjectId:                     10,
 			Contact:                       "ben",
-			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{},
 			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
 		},
@@ -61,7 +60,6 @@ func TestParseCustomerList(t *testing.T) {
 			ProjectName:                   "ledger",
 			ProjectId:                     10,
 			Contact:                       "ben",
-			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"black.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{},
 			DeletedProjectIds:             []uint32{11, 1},
@@ -72,7 +70,6 @@ func TestParseCustomerList(t *testing.T) {
 			ProjectName:                   "ledger2",
 			ProjectId:                     11,
 			Contact:                       "maria",
-			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
 			DeletedProjectIds:             []uint32{10},
@@ -83,7 +80,6 @@ func TestParseCustomerList(t *testing.T) {
 			ProjectName:                   "ledger3",
 			ProjectId:                     12,
 			Contact:                       "maria",
-			CobaltVersion:                 CobaltVersion1,
 			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{},
 			DeletedProjectIds:             []uint32{10},
@@ -261,14 +257,12 @@ func TestPopulateProjectList(t *testing.T) {
 			ProjectName:                  "ledger",
 			ProjectId:                    10,
 			Contact:                      "ben,etienne",
-			CobaltVersion:                CobaltVersion1,
 			ProjectExperimentsNamespaces: []interface{}{},
 		},
 		{
 			ProjectName:                  "zircon",
 			ProjectId:                    20,
 			Contact:                      "yvonne",
-			CobaltVersion:                CobaltVersion1,
 			ProjectExperimentsNamespaces: []interface{}{},
 		},
 	}
@@ -339,43 +333,6 @@ project_contact: ben
 	}
 }
 
-// Checks validation for the cobalt_version field.
-func TestPopulateProjectListVersionValidation(t *testing.T) {
-	var y string
-	var c ProjectConfigData
-
-	y = `
-project_name: ledger
-project_id: 1
-project_contact: ben
-cobalt_version: 0
-`
-	c = ProjectConfigData{}
-	if err := parseProjectConfigDataForTest(y, &c); err == nil {
-		t.Errorf("Accepted a project with Cobalt version 0: %v", err)
-	}
-
-	y = `
-project_name: ledger
-project_contact: ben
-`
-	c = ProjectConfigData{}
-	if err := parseProjectConfigDataForTest(y, &c); err == nil {
-		t.Errorf("Accepted a project without an ID")
-	}
-
-	// Checks that an error is returned if the Cobalt version is an unexpected value.
-	y = `
-project_name: ledger
-project_contact: ben
-cobalt_version: 10
-`
-	c = ProjectConfigData{}
-	if err := parseProjectConfigDataForTest(y, &c); err == nil {
-		t.Errorf("Accepted project with invalid Cobalt version.")
-	}
-}
-
 // Checks validation for the id field.
 func TestPopulateProjectListIdValidation(t *testing.T) {
 	var y string
@@ -385,7 +342,6 @@ func TestPopulateProjectListIdValidation(t *testing.T) {
 	y = `
 project_name: ledger
 project_contact: ben
-cobalt_version: 0
 `
 	c = ProjectConfigData{}
 	if err := parseProjectConfigDataForTest(y, &c); err == nil {
@@ -407,7 +363,6 @@ project_contact: ben
 project_name: ledger
 project_id: ledger
 project_contact: ben
-cobalt_version: 0
 `
 	c = ProjectConfigData{}
 	if err := parseProjectConfigDataForTest(y, &c); err == nil {
@@ -419,7 +374,6 @@ cobalt_version: 0
 project_name: ledger
 project_id: -10
 project_contact: ben
-cobalt_version: 0
 `
 	c = ProjectConfigData{}
 	if err := parseProjectConfigDataForTest(y, &c); err == nil {
