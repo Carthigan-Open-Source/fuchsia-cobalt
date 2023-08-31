@@ -12,7 +12,7 @@
 namespace cobalt::util {
 
 template <typename T>
-using IsNotReference = typename std::enable_if<!std::is_reference<T>::value, void>::type;
+using IsNotReference = std::enable_if_t<!std::is_reference_v<T>, void>;
 
 // NamedType is used to wrap types (such as uint32_t) to allow them to be
 // disambiguated from other instances of the same type.

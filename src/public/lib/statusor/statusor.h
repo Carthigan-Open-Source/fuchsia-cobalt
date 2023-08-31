@@ -69,8 +69,8 @@ namespace cobalt::lib::statusor {
 
 template <typename T>
 class StatusOr : private internal_statusor::StatusOrData<T>,
-                 private internal_statusor::TraitsBase<std::is_copy_constructible<T>::value,
-                                                       std::is_move_constructible<T>::value> {
+                 private internal_statusor::TraitsBase<std::is_copy_constructible_v<T>,
+                                                       std::is_move_constructible_v<T>> {
   template <typename U>
   friend class StatusOr;
 

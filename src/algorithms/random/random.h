@@ -20,7 +20,7 @@ namespace cobalt {
 template <typename T>
 class BitGeneratorInterface {
  public:
-  static_assert(std::is_unsigned<T>::value,
+  static_assert(std::is_unsigned_v<T>,
                 "BitGeneratorInterface is only valid for unsigned integer types");
   using result_type = T;
 

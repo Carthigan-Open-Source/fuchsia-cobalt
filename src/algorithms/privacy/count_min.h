@@ -34,8 +34,7 @@ namespace cobalt {
 template <typename CountType>
 class CountMin {
  public:
-  static_assert(std::is_arithmetic<CountType>::value,
-                "CountMin is only valid for arithmetic types.");
+  static_assert(std::is_arithmetic_v<CountType>, "CountMin is only valid for arithmetic types.");
 
   // Returns a CountMin sketch with dimensions |num_cells_per_hash| and |num_hashes| and with
   // |num_cells_per_hash| * |num_hashes| zero-valued cells.

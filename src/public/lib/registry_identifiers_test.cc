@@ -13,10 +13,10 @@ namespace cobalt::lib {
 // All RegistryIdentifiers are used by-value, so they should always be trivially_copyable.
 // This test makes sure that doesn't change.
 TEST(RegistryIdentifiersTest, IdentifiersAreTriviallyCopyable) {
-  EXPECT_TRUE(std::is_trivially_copyable<CustomerIdentifier>::value);
-  EXPECT_TRUE(std::is_trivially_copyable<ProjectIdentifier>::value);
-  EXPECT_TRUE(std::is_trivially_copyable<MetricIdentifier>::value);
-  EXPECT_TRUE(std::is_trivially_copyable<ReportIdentifier>::value);
+  EXPECT_TRUE(std::is_trivially_copyable_v<CustomerIdentifier>);
+  EXPECT_TRUE(std::is_trivially_copyable_v<ProjectIdentifier>);
+  EXPECT_TRUE(std::is_trivially_copyable_v<MetricIdentifier>);
+  EXPECT_TRUE(std::is_trivially_copyable_v<ReportIdentifier>);
 }
 
 // All RegistryIdentifiers must be a well-known size (4 bytes per id).

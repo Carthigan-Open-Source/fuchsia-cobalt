@@ -24,6 +24,8 @@ constexpr std::chrono::system_clock::time_point kInitialTime(std::chrono::hours(
 
 class MockCivilTimeConverter : public util::CivilTimeConverterInterface {
  public:
+  // The gmock macro triggers this lint, though no traits are used in this file.
+  // NOLINTNEXTLINE(modernize-type-traits)
   MOCK_METHOD(lib::statusor::StatusOr<std::tm>, civil_time,
               (std::chrono::system_clock::time_point time, const std::string& time_zone),
               (const, override));
