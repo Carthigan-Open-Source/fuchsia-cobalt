@@ -19,7 +19,7 @@ import (
 
 // ReadConfigFromDir reads the whole configuration for Cobalt from a directory on the file system.
 // It is assumed that <rootDir>/projects.yaml contains the customers and projects list. (see project_list.go)
-// It is assumed that <rootDir>/<customerName>/<projectName>/config.yaml
+// It is assumed that <rootDir>/<customerName>/<projectName>/metrics.yaml
 // contains the configuration for a project. (see project_config.go)
 func ReadConfigFromDir(rootDir string) (c []ProjectConfigData, err error) {
 	r, err := newConfigReaderForDir(rootDir)
