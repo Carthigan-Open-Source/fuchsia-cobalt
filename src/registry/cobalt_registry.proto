@@ -66,4 +66,8 @@ message CobaltRegistry {
   reserved 1, 2, 3, 4;
   // Cobalt customer registration.
   repeated CustomerConfig customers = 5;
+
+  // Customer IDs that have been previously used and deleted from the registry.
+  // These IDs must not be reused for new customers.
+  repeated uint32 deleted_customer_ids = 6;
 }

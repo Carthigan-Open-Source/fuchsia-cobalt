@@ -14,7 +14,9 @@ import (
 	"yamlpb"
 )
 
-// Represents the configuration of a single project.
+// Represents the configuration of a single project. If `IsDeleted` is true,
+// the object represents a deleted customer and only should have a CustomerId
+// also be set.
 type ProjectConfigData struct {
 	CustomerName                  string
 	CustomerId                    uint32
@@ -25,6 +27,7 @@ type ProjectConfigData struct {
 	ProjectExperimentsNamespaces  []interface{}
 	DeletedProjectIds             []uint32
 	ProjectConfigFile             *config.ProjectConfigFile
+	IsDeletedCustomer             bool
 }
 
 // Parse the configuration for one project from the yaml string provided into

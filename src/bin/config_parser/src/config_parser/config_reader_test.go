@@ -61,6 +61,46 @@ const customersYaml = `
       project_contact: bob
 `
 
+const customersYamlWithDeletedCustomerIds = `
+customers:
+- customer_name: fuchsia
+  customer_id: 1
+  projects:
+    - project_name: ledger
+      project_id: 1
+      project_contact: bob
+    - project_name: module_usage_tracking
+      project_id: 2
+      project_contact: bob
+- customer_name: test_customer
+  customer_id: 100
+  projects:
+    - project_name: test_project
+      project_id: 1
+      project_contact: bob
+deleted_customer_ids: [200, 201, 202]
+`
+
+const customersYamlWithReusedDeletedCustomerIds = `
+customers:
+- customer_name: fuchsia
+  customer_id: 1
+  projects:
+    - project_name: ledger
+      project_id: 1
+      project_contact: bob
+    - project_name: module_usage_tracking
+      project_id: 2
+      project_contact: bob
+- customer_name: test_customer
+  customer_id: 100
+  projects:
+    - project_name: test_project
+      project_id: 1
+      project_contact: bob
+deleted_customer_ids: [100, 200, 201, 202]
+`
+
 const invalidCustomersYaml = `
 - customer_name: fuchsia
   customer_id: 1
@@ -81,8 +121,8 @@ const invalidCustomersYaml = `
 
 const projectConfigYaml = `
 metric_definitions:
-  - id: 1
-    metric_name: "MetricB1a"
+- id: 1
+  metric_name: "MetricB1a"
 `
 
 // Tests the ReadProjectConfigData function's basic functionality.
@@ -114,6 +154,37 @@ func TestReadConfig(t *testing.T) {
 
 	if 3 != len(l) {
 		t.Errorf("Expected 3 customers. Got %v.", len(l))
+	}
+}
+
+// Tests the ReadConfig function's functionality with deleted customer IDs.
+func TestReadConfigWithDeletedCustomerIds(t *testing.T) {
+	r := memConfigReader{
+		customers: customersYamlWithDeletedCustomerIds}
+	r.SetProject("fuchsia", "ledger", projectConfigYaml)
+	r.SetProject("fuchsia", "module_usage_tracking", projectConfigYaml)
+	r.SetProject("test_customer", "test_project", projectConfigYaml)
+	l := []ProjectConfigData{}
+	if err := ReadConfig(r, &l); err != nil {
+		t.Errorf("Error reading project config: %v", err)
+	}
+
+	if len(l) != 6 {
+		t.Errorf("Expected 3 customers plus 3 deleted customers. Got %v.", len(l))
+	}
+}
+
+// Tests the ReadConfig function's functionality checks for reusing deleted customer IDs.
+func TestReadConfigWithReusedDeletedCustomerIds(t *testing.T) {
+	r := memConfigReader{
+		customers: customersYamlWithReusedDeletedCustomerIds}
+	r.SetProject("fuchsia", "ledger", projectConfigYaml)
+	r.SetProject("fuchsia", "module_usage_tracking", projectConfigYaml)
+	r.SetProject("test_customer", "test_project", projectConfigYaml)
+	l := []ProjectConfigData{}
+
+	if err := ReadConfig(r, &l); err == nil {
+		t.Errorf("Error expected reusing deleted customer ID for project config: %v", l)
 	}
 }
 
@@ -160,6 +231,18 @@ func TestMergeConfigs(t *testing.T) {
 			Contact:           "project2@customer5.com",
 			DeletedProjectIds: []uint32{4, 5},
 		},
+		{
+			CustomerId:        100,
+			IsDeletedCustomer: true,
+		},
+		{
+			CustomerId:        101,
+			IsDeletedCustomer: true,
+		},
+		{
+			CustomerId:        102,
+			IsDeletedCustomer: true,
+		},
 	}
 
 	s := MergeConfigs(l)
@@ -196,6 +279,7 @@ func TestMergeConfigs(t *testing.T) {
 				},
 			},
 		},
+		DeletedCustomerIds: []uint32{100, 101, 102},
 	}
 	if !proto.Equal(&s, &expected) {
 		t.Errorf("%v != %v", s, expected)

@@ -15,6 +15,92 @@ import (
 // Basic test case for parseCustomerList.
 func TestParseCustomerList(t *testing.T) {
 	y := `
+customers:
+- customer_name: fuchsia
+  customer_id: 20
+  projects:
+  - project_name: ledger
+    project_contact: ben
+    project_id: 10
+    experiments_namespaces: ["red.green.yellow", "blue.green.yellow"]
+- customer_name: test_project
+  customer_id: 25
+  experiments_namespaces: ["black.green.yellow"]
+  projects:
+  - project_name: ledger
+    project_id: 10
+    project_contact: ben
+  deleted_project_ids: [11, 1]
+- customer_name: test_project2
+  customer_id: 26
+  experiments_namespaces: ["white.green.yellow"]
+  projects:
+  - project_name: ledger2
+    project_id: 11
+    project_contact: maria
+    experiments_namespaces: ["red.green.yellow", "blue.green.yellow"]
+  - project_name: ledger3
+    project_id: 12
+    project_contact: maria
+  deleted_project_ids: [10]
+`
+
+	e := []ProjectConfigData{
+		{
+			CustomerName:                  "fuchsia",
+			CustomerId:                    20,
+			ProjectName:                   "ledger",
+			ProjectId:                     10,
+			Contact:                       "ben",
+			CustomerExperimentsNamespaces: []interface{}{},
+			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
+		},
+		{
+			CustomerName:                  "test_project",
+			CustomerId:                    25,
+			ProjectName:                   "ledger",
+			ProjectId:                     10,
+			Contact:                       "ben",
+			CustomerExperimentsNamespaces: []interface{}{"black.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{},
+			DeletedProjectIds:             []uint32{11, 1},
+		},
+		{
+			CustomerName:                  "test_project2",
+			CustomerId:                    26,
+			ProjectName:                   "ledger2",
+			ProjectId:                     11,
+			Contact:                       "maria",
+			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
+			DeletedProjectIds:             []uint32{10},
+		},
+		{
+			CustomerName:                  "test_project2",
+			CustomerId:                    26,
+			ProjectName:                   "ledger3",
+			ProjectId:                     12,
+			Contact:                       "maria",
+			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{},
+			DeletedProjectIds:             []uint32{10},
+		},
+	}
+
+	l := []ProjectConfigData{}
+	if err := parseCustomerList(y, &l); err != nil {
+		t.Error(err)
+	}
+
+	if !cmp.Equal(e, l, cmp.Comparer(proto.Equal)) {
+		t.Errorf("%v != %v", e, l)
+	}
+}
+
+// Basic test case for parseCustomerList using the legacy format.
+// TODO(b/298263687): Remove this when the legacy format is no longer used.
+func TestParseCustomerListLegacy(t *testing.T) {
+	y := `
 - customer_name: fuchsia
   customer_id: 20
   projects:
@@ -103,6 +189,51 @@ func TestParseCustomerListDuplicateValues(t *testing.T) {
 
 	// Checks that an error is returned if a duplicate customer project_name is used.
 	y = `
+customers:
+- customer_name: fuchsia
+  customer_id: 10
+  projects:
+  - project_name: ledger
+    project_contact: ben
+- customer_name: fuchsia
+  customer_id: 11
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer list with duplicate customer project_names.")
+	}
+
+	// Checks that an error is returned if a duplicate customer id is used.
+	y = `
+customers:
+- customer_name: fuchsia
+  customer_id: 10
+  projects:
+  - project_name: ledger
+    project_contact: ben
+- customer_name: test_project
+  customer_id: 10
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer list with duplicate customer ids.")
+	}
+}
+
+// Tests that duplicated customer project_names and ids result in errors using the legacy format.
+// TODO(b/298263687): Remove this when the legacy format is no longer used.
+func TestParseCustomerListDuplicateValuesLegacy(t *testing.T) {
+	var y string
+	l := []ProjectConfigData{}
+
+	// Checks that an error is returned if a duplicate customer project_name is used.
+	y = `
 - customer_name: fuchsia
   customer_id: 10
   projects:
@@ -138,8 +269,154 @@ func TestParseCustomerListDuplicateValues(t *testing.T) {
 	}
 }
 
+// Tests that deleted customer IDs are parsed.
+func TestParseCustomerListDeletedCustomerIds(t *testing.T) {
+	y := `
+customers:
+- customer_name: fuchsia
+  customer_id: 20
+  projects:
+  - project_name: ledger
+    project_contact: ben
+    project_id: 10
+    experiments_namespaces: ["red.green.yellow", "blue.green.yellow"]
+- customer_name: test_project
+  customer_id: 25
+  experiments_namespaces: ["black.green.yellow"]
+  projects:
+  - project_name: ledger
+    project_id: 10
+    project_contact: ben
+  deleted_project_ids: [11, 1]
+- customer_name: test_project2
+  customer_id: 26
+  experiments_namespaces: ["white.green.yellow"]
+  projects:
+  - project_name: ledger2
+    project_id: 11
+    project_contact: maria
+    experiments_namespaces: ["red.green.yellow", "blue.green.yellow"]
+  - project_name: ledger3
+    project_id: 12
+    project_contact: maria
+  deleted_project_ids: [10]
+deleted_customer_ids: [100, 101, 102]
+`
+
+	e := []ProjectConfigData{
+		{
+			CustomerName:                  "fuchsia",
+			CustomerId:                    20,
+			ProjectName:                   "ledger",
+			ProjectId:                     10,
+			Contact:                       "ben",
+			CustomerExperimentsNamespaces: []interface{}{},
+			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
+		},
+		{
+			CustomerName:                  "test_project",
+			CustomerId:                    25,
+			ProjectName:                   "ledger",
+			ProjectId:                     10,
+			Contact:                       "ben",
+			CustomerExperimentsNamespaces: []interface{}{"black.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{},
+			DeletedProjectIds:             []uint32{11, 1},
+		},
+		{
+			CustomerName:                  "test_project2",
+			CustomerId:                    26,
+			ProjectName:                   "ledger2",
+			ProjectId:                     11,
+			Contact:                       "maria",
+			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{"red.green.yellow", "blue.green.yellow"},
+			DeletedProjectIds:             []uint32{10},
+		},
+		{
+			CustomerName:                  "test_project2",
+			CustomerId:                    26,
+			ProjectName:                   "ledger3",
+			ProjectId:                     12,
+			Contact:                       "maria",
+			CustomerExperimentsNamespaces: []interface{}{"white.green.yellow"},
+			ProjectExperimentsNamespaces:  []interface{}{},
+			DeletedProjectIds:             []uint32{10},
+		},
+		{
+			CustomerId:        100,
+			IsDeletedCustomer: true,
+		},
+		{
+			CustomerId:        101,
+			IsDeletedCustomer: true,
+		},
+		{
+			CustomerId:        102,
+			IsDeletedCustomer: true,
+		},
+	}
+
+	l := []ProjectConfigData{}
+	if err := parseCustomerList(y, &l); err != nil {
+		t.Error(err)
+	}
+
+	if !cmp.Equal(e, l, cmp.Comparer(proto.Equal)) {
+		t.Errorf("%v != %v", e, l)
+	}
+}
+
 // Tests the customer project_name validation logic.
 func TestParseCustomerListNameValidation(t *testing.T) {
+	var y string
+	l := []ProjectConfigData{}
+
+	// Checks that an error is returned if no customer project_name is specified.
+	y = `
+customers:
+- customer_id: 20
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer without a project_name.")
+	}
+
+	// Checks that an error is returned if the customer project_name has an invalid type.
+	y = `
+customers:
+- customer_name: 20
+  customer_id: 10
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer with invalid project_name type.")
+	}
+
+	// Checks that an error is returned if a project_name is invalid.
+	y = `
+customers:
+- customer_name: hello world
+  customer_id: 10
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer with invalid project_name.")
+	}
+}
+
+// Tests the customer project_name validation logic using the legacy format.
+// TODO(b/298263687): Remove this when the legacy format is no longer used.
+func TestParseCustomerListNameValidationLegacy(t *testing.T) {
 	var y string
 	l := []ProjectConfigData{}
 
@@ -189,6 +466,54 @@ func TestParseCustomerListIdValidation(t *testing.T) {
 
 	// Checks that an error is returned if no customer id is specified.
 	y = `
+customers:
+- customer_name: fuchsia
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer without an id.")
+	}
+
+	// Checks that an error is returned if a non-numeric customer id is specified.
+	y = `
+customers:
+- customer_id: fuchsia
+  customer_name: fuchsia
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer with non-numeric id.")
+	}
+
+	// Checks that an error is returned if a negative customer id is specified.
+	y = `
+customers:
+- customer_id: -10
+  customer_name: fuchsia
+  projects:
+  - project_name: ledger
+    project_contact: ben
+`
+
+	if err := parseCustomerList(y, &l); err == nil {
+		t.Error("Accepted customer with negative id.")
+	}
+}
+
+// Tests the customer id validation logic using the legacy format.
+// TODO(b/298263687): Remove this when the legacy format is no longer used.
+func TestParseCustomerListIdValidationLegacy(t *testing.T) {
+	var y string
+	l := []ProjectConfigData{}
+
+	// Checks that an error is returned if no customer id is specified.
+	y = `
 - customer_name: fuchsia
   projects:
   - project_name: ledger
@@ -233,7 +558,7 @@ func parseProjectListForTest(content string, l *[]ProjectConfigData) (err error)
 		panic(err)
 	}
 
-	return populateProjectList(y, l)
+	return populateProjectListFromInterface(y, l)
 }
 
 // Basic test case for populateProjectList.
@@ -296,7 +621,7 @@ func parseProjectConfigDataForTest(content string, c *ProjectConfigData) (err er
 		panic(err)
 	}
 
-	return populateProjectConfigData(y, c)
+	return populateProjectConfigDataLegacy(y, c)
 }
 
 // Checks validation for the project_name field.

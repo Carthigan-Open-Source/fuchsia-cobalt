@@ -82,9 +82,16 @@ func (ve validationErrors) err() error {
 
 func ValidateProjectConfigDatas(configs []config_parser.ProjectConfigData) error {
 	projectErrors := newValidationErrors("customer/project")
+	deletedCustomerIds := []uint32{}
 
 	for _, c := range configs {
-		if err := validateProjectConfigData(&c); err != nil {
+		if c.IsDeletedCustomer {
+			deletedCustomerIds = append(deletedCustomerIds, c.CustomerId)
+		}
+	}
+
+	for _, c := range configs {
+		if err := validateProjectConfigData(&c, deletedCustomerIds); err != nil {
 			projectErrors.addError(fmt.Sprintf("%s/%s", c.CustomerName, c.ProjectName), err)
 		}
 	}
@@ -92,7 +99,19 @@ func ValidateProjectConfigDatas(configs []config_parser.ProjectConfigData) error
 	return projectErrors.err()
 }
 
-func validateProjectConfigData(c *config_parser.ProjectConfigData) (err error) {
+func validateProjectConfigData(c *config_parser.ProjectConfigData, deletedCustomerIds []uint32) (err error) {
+	if c.IsDeletedCustomer {
+		// If a ProjectConfigData is for a deleted customer ID, no further
+		// validation is necessary.
+		return nil
+	}
+
+	for _, deletedCustomerId := range deletedCustomerIds {
+		if c.CustomerId == deletedCustomerId {
+			return fmt.Errorf("IDs from previously deleted customers are being reused, choose a new customer ID for: %v (%v)", c.CustomerName, c.CustomerId)
+		}
+	}
+
 	if (c.CustomerId == CobaltInternalCustomerId || c.CustomerId == OtherInternalCustomerId) && (len(c.CustomerExperimentsNamespaces) > 0 || len(c.ProjectExperimentsNamespaces) > 0) {
 		return fmt.Errorf("Internal customer %d can not contain experiments", c.CustomerId)
 	}

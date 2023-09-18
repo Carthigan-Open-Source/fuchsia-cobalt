@@ -29,13 +29,23 @@ LINUX_SYSROOT = os.path.join(SRC_ROOT_DIR, 'sysroot')
 
 
 def main():
-  customers = []
+  registry = []
   with open(os.path.join(CONFIG_DIR, 'projects.yaml'), 'r') as stream:
-    customers = yaml.safe_load(stream)
+    registry = yaml.safe_load(stream)
 
   running_compiles = []
-  for customer in customers:
+  # TODO(b/298263687): Remove this when the legacy format is no longer used.
+  if isinstance(registry, dict):
+    # The new projects.yaml format parses as a `dict` containing `customers` and `deleted_customer_ids`.
+    customers_list = registry['customers']
+  else:
+    # The legacy projects.yaml format parses as a `list` of projects.
+    customers_list = registry
+  for customer in customers_list:
     customer_id = customer['customer_id']
+    if customer['projects'] is None:
+      # There are no projects defined for the customer.
+      continue
     for project in customer['projects']:
       project_id = project['project_id']
       for format in ['cpp', 'rust', 'go', 'json']:
