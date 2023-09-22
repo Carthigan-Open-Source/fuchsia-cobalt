@@ -8,15 +8,15 @@
 fuchsia/third_party/clang/${platform} git_revision:8475d0a2b853f6184948b428ec679edf84ed2688
 fuchsia/third_party/rust/host/${platform} git_revision:75726cae37317c7262b69d3e9fd11a3496a88d04
 fuchsia/third_party/rust/target/x86_64-unknown-linux-gnu git_revision:75726cae37317c7262b69d3e9fd11a3496a88d04
-fuchsia/third_party/sysroot/linux git_revision:c5efd58bb42b7c7ac763306ff7653d4e3edd922f
+fuchsia/third_party/sysroot/linux git_revision:cf821ee2dbc2ed61dfc25a814dcc8d090f9fda03
 infra/3pp/tools/cpython3/${platform} version:2@3.11.3.chromium.29
 
 @Subdir bin
-fuchsia/third_party/ninja/${platform} git_revision:dff096acae2ae991d7eba324983c9455fe68dd87
+fuchsia/third_party/ninja/${platform} git_revision:d144efd7bd6ca6bb58d5afe39ff485dc36aebe83
 fuchsia/tools/buildidtool/${platform} git_revision:39c824b81c78a5cdbb8b0fbb33a053a4cb733628
 
 @Subdir golang
-fuchsia/go/${platform} git_revision:0edc819075312bc4e7ea7605c924585bbc22a12c
+fuchsia/go/${platform} git_revision:a4c4d26fe64a5fff94733da2976748794e47f772
 
 @Subdir goma
 fuchsia/third_party/goma/client/${platform} git_revision:4478f4117d6f7832a97763220060b70a93810436
