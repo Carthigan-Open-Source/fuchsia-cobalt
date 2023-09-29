@@ -34,14 +34,7 @@ def main():
     registry = yaml.safe_load(stream)
 
   running_compiles = []
-  # TODO(b/298263687): Remove this when the legacy format is no longer used.
-  if isinstance(registry, dict):
-    # The new projects.yaml format parses as a `dict` containing `customers` and `deleted_customer_ids`.
-    customers_list = registry['customers']
-  else:
-    # The legacy projects.yaml format parses as a `list` of projects.
-    customers_list = registry
-  for customer in customers_list:
+  for customer in registry['customers']:
     customer_id = customer['customer_id']
     if customer['projects'] is None:
       # There are no projects defined for the customer.

@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+customers:
 - customer_name: test
   customer_id: 1
   projects:

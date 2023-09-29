@@ -44,6 +44,7 @@ func (r *memConfigReader) SetProject(customerName string, projectName string, ya
 }
 
 const customersYaml = `
+customers:
 - customer_name: fuchsia
   customer_id: 1
   projects:
