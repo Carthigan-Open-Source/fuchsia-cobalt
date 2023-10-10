@@ -47,8 +47,8 @@ message ProjectConfig {
 
   // Identifier of the app that is expected to log the metrics for this project.
   // Depending on the platform, this may represent an "app" or "component", and
-  // the format of package names may be different.
-  string app_package_name = 7;
+  // the format of package identifiers may be different.
+  string app_package_identifier = 7;
 
   // Experiment namespaces supported for experiment ids in this project.
   repeated string experiments_namespaces = 5;
