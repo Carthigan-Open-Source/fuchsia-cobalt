@@ -45,6 +45,11 @@ message ProjectConfig {
   repeated MetricDefinition metrics = 3;
   string project_contact = 4;
 
+  // Identifier of the app that is expected to log the metrics for this project.
+  // Depending on the platform, this may represent an "app" or "component", and
+  // the format of package names may be different.
+  string app_package_name = 7;
+
   // Experiment namespaces supported for experiment ids in this project.
   repeated string experiments_namespaces = 5;
 
