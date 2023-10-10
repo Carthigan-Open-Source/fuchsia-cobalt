@@ -608,7 +608,7 @@ message ReportDefinition {
   bool expedited_sending = 29;
 
   ///////////////////  Fields used by all report types ///////////////////
-  // Next id: 108
+  // Next id: 109
 
   // The list of SystemProfileFields to include in each row of the report.
   // Optional.
@@ -634,6 +634,14 @@ message ReportDefinition {
 
   // Maximum ReleaseStage for which this Report is allowed to be collected.
   ReleaseStage max_release_stage = 105;
+
+  // Report can be collected even if the user/device has not consented.
+  // This field can only be set to true on reports that use privacy mechanisms
+  // that include differential privacy (i.e. not DE_IDENTIFICATION). The use of
+  // this field is for collecting anonymized data that is allowed even when
+  // the consent is not given. These use cases need to be specially approved
+  // by privacy reviewers.
+  bool exempt_from_consent = 108;
 
   // New Privacy API
 

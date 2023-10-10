@@ -241,6 +241,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		reportErrors.addError("reporting_interval", err)
 	}
 
+	if err := validateExemptFromConsent(r); err != nil {
+		reportErrors.addError("exempt_from_consent", err)
+	}
+
 	switch r.ReportType {
 
 	case config.ReportDefinition_STRING_COUNTS:
@@ -402,6 +406,18 @@ func validateReportingInterval(r *config.ReportDefinition, allowed bool) error {
 		}
 		return fmt.Errorf("setting `reporting_interval` is not allowed for type %v", r.ReportType)
 	}
+}
+
+// Validates the `exempt_from_consent` field.
+func validateExemptFromConsent(r *config.ReportDefinition) error {
+	if !r.ExemptFromConsent {
+		return nil
+	}
+	if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
+		return fmt.Errorf("setting `exempt_from_consent` is not allowed unless differential privacy is enabled")
+	}
+
+	return nil
 }
 
 /////////////////////////////////////////////////////////////////

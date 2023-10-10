@@ -630,6 +630,19 @@ func TestValidateMaxReleaseStage(t *testing.T) {
 	}
 }
 
+func TestValidateExemptFromConsent(t *testing.T) {
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	r.ExemptFromConsent = true
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	if err := validateExemptFromConsent(r); err == nil {
+		t.Error("Accepted report with no differential privacy and exempt_from_consent set")
+	}
+	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	if err := validateExemptFromConsent(r); err != nil {
+		t.Errorf("Rejected report with valid exempt_from_consent: %v", err)
+	}
+}
+
 func TestValidateNoHourlyReports(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	dailyReportTypes := []config.ReportDefinition_ReportType{
