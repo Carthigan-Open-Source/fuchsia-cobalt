@@ -32,6 +32,7 @@ customers:
   - project_name: ledger
     project_id: 10
     project_contact: ben
+    app_package_identifier: test.project.ledger
   deleted_project_ids: [11, 1]
 - customer_name: test_project2
   customer_id: 26
@@ -63,6 +64,7 @@ customers:
 			ProjectName:                   "ledger",
 			ProjectId:                     10,
 			Contact:                       "ben",
+			AppPackageIdentifier:          "test.project.ledger",
 			CustomerExperimentsNamespaces: []interface{}{"black.green.yellow"},
 			ProjectExperimentsNamespaces:  []interface{}{},
 			DeletedProjectIds:             []uint32{11, 1},

@@ -272,6 +272,9 @@ func toProjectConfigProto(c ProjectConfigData) *config.ProjectConfig {
 	p.ProjectName = c.ProjectName
 	p.ProjectId = c.ProjectId
 	p.ProjectContact = c.Contact
+	if c.AppPackageIdentifier != "" {
+		p.AppPackageIdentifier = c.AppPackageIdentifier
+	}
 	if c.ProjectConfigFile != nil {
 		p.Metrics = c.ProjectConfigFile.MetricDefinitions
 

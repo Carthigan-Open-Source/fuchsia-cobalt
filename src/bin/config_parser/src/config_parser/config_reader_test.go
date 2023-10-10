@@ -217,12 +217,13 @@ func TestMergeConfigs(t *testing.T) {
 			DeletedProjectIds: []uint32{4, 5},
 		},
 		{
-			CustomerName:      "customer2",
-			CustomerId:        2,
-			ProjectName:       "project1",
-			ProjectId:         1,
-			Contact:           "project1@customer2.com",
-			DeletedProjectIds: []uint32{2},
+			CustomerName:         "customer2",
+			CustomerId:           2,
+			ProjectName:          "project1",
+			ProjectId:            1,
+			Contact:              "project1@customer2.com",
+			AppPackageIdentifier: "com.customer2.project1",
+			DeletedProjectIds:    []uint32{2},
 		},
 		{
 			CustomerName:      "customer5",
@@ -256,9 +257,10 @@ func TestMergeConfigs(t *testing.T) {
 				DeletedProjectIds: []uint32{2},
 				Projects: []*config.ProjectConfig{
 					{
-						ProjectName:    "project1",
-						ProjectId:      1,
-						ProjectContact: "project1@customer2.com",
+						ProjectName:          "project1",
+						ProjectId:            1,
+						ProjectContact:       "project1@customer2.com",
+						AppPackageIdentifier: "com.customer2.project1",
 					},
 				},
 			},

@@ -23,6 +23,7 @@ type ProjectConfigData struct {
 	ProjectName                   string
 	ProjectId                     uint32
 	Contact                       string
+	AppPackageIdentifier          string
 	CustomerExperimentsNamespaces []interface{}
 	ProjectExperimentsNamespaces  []interface{}
 	DeletedProjectIds             []uint32

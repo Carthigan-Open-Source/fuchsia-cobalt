@@ -154,6 +154,10 @@ func populateProjectConfigData(p *config.ProjectConfig, c *ProjectConfigData) (e
 	}
 	c.Contact = p.ProjectContact
 
+	if p.AppPackageIdentifier != "" {
+		c.AppPackageIdentifier = p.AppPackageIdentifier
+	}
+
 	c.ProjectExperimentsNamespaces = []interface{}{}
 	if len(p.ExperimentsNamespaces) > 0 {
 		for _, en := range p.ExperimentsNamespaces {
