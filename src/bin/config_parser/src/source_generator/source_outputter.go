@@ -465,7 +465,7 @@ func getOutputFormatter(format, namespace, goPackageName, varName string, option
 	case "java":
 		return JavaOutputFactory(varName, namespaceList, options, outFilename), nil
 	case "json":
-		return JSONOutputFactory(errorCalculator), nil
+		return JSONOutputFactory(), nil
 	case "rust":
 		return RustOutputFactory(varName, namespaceList, options), nil
 	default:

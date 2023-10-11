@@ -207,7 +207,7 @@ var cfgTests = []struct {
 
 	{"golden_with_name_maps_filtered.cb.h", CppOutputFactory("config", []string{}, newOptionsWithNameMaps("300"))},
 
-	{"golden.cb.json", JSONOutputFactory(nil)},
+	{"golden.cb.json", JSONOutputFactory()},
 }
 
 func TestPrintConfig(t *testing.T) {

@@ -8,7 +8,6 @@ package source_generator
 
 import (
 	"config"
-	"privacy"
 	"reflect"
 	"testing"
 )
@@ -29,12 +28,7 @@ var testParamRecords = [][]string{
 }
 
 func constructTestJsonOutputter(t *testing.T) jsonOutputter {
-	paramsCalc, err := privacy.NewPrivacyEncodingParamsCalculatorForTesting(testParamRecords)
-	if err != nil {
-		t.Errorf("Failed to create error calculator.")
-	}
-	errorCalc := privacy.NewErrorCalculator(*paramsCalc)
-	return jsonOutputter{errorCalc}
+	return jsonOutputter{}
 }
 
 func TestConstructorsHandleNil(t *testing.T) {
@@ -58,25 +52,6 @@ func TestConstructorsHandleNil(t *testing.T) {
 	rg := jo.makeJSONRegistry(nil)
 	if reflect.DeepEqual(rg, (jsonRegistry{})) == false {
 		t.Errorf("makeJSONRegistry failed to return empty registry got = %#v", rg)
-	}
-}
-
-func TestMakeErrorEstimates(t *testing.T) {
-	jo := constructTestJsonOutputter(t)
-	r := config.ReportDefinition{
-		ReportType:                config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
-		PrivacyLevel:              config.ReportDefinition_LOW_PRIVACY,
-		LocalAggregationProcedure: config.ReportDefinition_SELECT_FIRST,
-	}
-	m := config.MetricDefinition{
-		MetricType: config.MetricDefinition_OCCURRENCE,
-	}
-
-	want := jsonError(nil)
-
-	got := jo.makeErrorEstimates(&r, &m, []uint64{10000, 100000, 1000000})
-	if reflect.DeepEqual(want, got) == false {
-		t.Errorf("makeJSONReport(%v)\n\n GOT: %v\nWANT: %v", r, got, want)
 	}
 }
 
@@ -115,7 +90,6 @@ func TestMakeJSONReport(t *testing.T) {
 		ReportType:                           "FLEETWIDE_OCCURRENCE_COUNTS",
 		ReportTypeId:                         int32(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS),
 		PrivacyLevel:                         "LOW_PRIVACY",
-		ErrorEstimates:                       nil,
 		EventVectorBufferMax:                 eventVectorBufferMax,
 		StringBufferMax:                      stringBufferMax,
 		SystemProfileField:                   []string{"OS", "ARCH"},

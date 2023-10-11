@@ -11,9 +11,7 @@ import (
 	"privacy"
 )
 
-type jsonOutputter struct {
-	errorCalculator *privacy.ErrorCalculator
-}
+type jsonOutputter struct{}
 
 // JSON export structure
 // go tags set the field name when exported to JSON data.
@@ -48,27 +46,19 @@ type jsonMetric struct {
 	Reports             []jsonReport `json:"reports"`
 }
 
-type jsonError map[string]jsonErrorEstimate
-
 type jsonReport struct {
-	Name                                 string    `json:"name"`
-	Id                                   uint32    `json:"id"`
-	ReportType                           string    `json:"report_type"`
-	ReportTypeId                         int32     `json:"report_type_id"`
-	PrivacyLevel                         string    `json:"privacy_level"`
-	ErrorEstimates                       jsonError `json:"error_estimates"`
-	EventVectorBufferMax                 uint64    `json:"event_vector_buffer_max"`
-	StringBufferMax                      uint32    `json:"string_buffer_max"`
-	SystemProfileField                   []string  `json:"system_profile_field"`
-	LocalAggregationPeriod               int32     `json:"local_aggregation_period"`
-	LocalAggregationProcedure            string    `json:"local_aggregation_procedure"`
-	LocalAggregationProcedurePercentileN uint32    `json:"local_aggregation_procedure_percentile_n"`
-	ExperimentId                         []int64   `json:"experiment_id"`
-}
-
-type jsonErrorEstimate struct {
-	Epsilon   float64            `json:"epsilon"`
-	Estimates map[uint64]float64 `json:"estimates"`
+	Name                                 string   `json:"name"`
+	Id                                   uint32   `json:"id"`
+	ReportType                           string   `json:"report_type"`
+	ReportTypeId                         int32    `json:"report_type_id"`
+	PrivacyLevel                         string   `json:"privacy_level"`
+	EventVectorBufferMax                 uint64   `json:"event_vector_buffer_max"`
+	StringBufferMax                      uint32   `json:"string_buffer_max"`
+	SystemProfileField                   []string `json:"system_profile_field"`
+	LocalAggregationPeriod               int32    `json:"local_aggregation_period"`
+	LocalAggregationProcedure            string   `json:"local_aggregation_procedure"`
+	LocalAggregationProcedurePercentileN uint32   `json:"local_aggregation_procedure_percentile_n"`
+	ExperimentId                         []int64  `json:"experiment_id"`
 }
 
 // Generates a list of evenly distributed integer values
@@ -82,48 +72,6 @@ func linspace(start, stop, num uint64) []uint64 {
 	return elements
 }
 
-func (jo *jsonOutputter) makeErrorEstimates(report *config.ReportDefinition, metric *config.MetricDefinition, populations []uint64) (estimate jsonError) {
-	if jo.errorCalculator == nil {
-		// Error calculator not provided; error estimation skipped.
-		return nil
-	}
-
-	var estimates = jsonError{}
-	for l, n := range config.ReportDefinition_PrivacyLevel_name {
-		if n == "PRIVACY_LEVEL_UNKNOWN" || n == "NO_ADDED_PRIVACY" {
-			continue
-		}
-		level := config.ReportDefinition_PrivacyLevel(l)
-		epsilon := jo.errorCalculator.ParamsCalc.Constants.EpsilonForPrivacyLevel[level]
-
-		var err error
-		values := make(map[uint64]float64, len(populations))
-		for _, population := range populations {
-			// TODO(b/228513924): Support minDenominatorEstimates. Currently any report type requiring
-			// a denominator estimate will return an error and not be included.
-			var errorValue float64
-			errorValue, err = jo.errorCalculator.Estimate(metric, report, epsilon, population, 0)
-			if err != nil {
-				break
-			}
-			values[population] = errorValue
-		}
-		if err != nil {
-			// Error estimates must compute successfully for every population value otherwise the
-			// estimates for this epsilon are not included.
-			continue
-		}
-		estimates[level.String()] = jsonErrorEstimate{
-			Epsilon:   epsilon,
-			Estimates: values,
-		}
-	}
-	if len(estimates) == 0 {
-		return nil
-	}
-	return estimates
-}
-
 // JSON struct constructors
 func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric *config.MetricDefinition) jsonReport {
 	if report == nil {
@@ -135,16 +83,12 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		systemProfileField = append(systemProfileField, f.String())
 	}
 
-	populations := linspace(10000, 10000000, 50)
-	estimates := jo.makeErrorEstimates(report, metric, populations)
-
 	return jsonReport{
 		Name:                                 report.GetReportName(),
 		Id:                                   report.GetId(),
 		ReportType:                           report.GetReportType().String(),
 		ReportTypeId:                         int32(report.GetReportType()),
 		PrivacyLevel:                         report.GetPrivacyLevel().String(),
-		ErrorEstimates:                       estimates,
 		EventVectorBufferMax:                 report.GetEventVectorBufferMax(),
 		StringBufferMax:                      report.GetStringBufferMax(),
 		SystemProfileField:                   systemProfileField,
@@ -261,9 +205,8 @@ func (jo *jsonOutputter) JSONOutput(_, filtered *config.CobaltRegistry) (outputB
 }
 
 // Returns an output formatter for JSON
-//
-// privacyParamsPath is the string path of the privacy params file to be used for error estimation.
-func JSONOutputFactory(errorCalculator *privacy.ErrorCalculator) OutputFormatter {
-	jo := jsonOutputter{errorCalculator}
+// privacy.ErrorCalculator supports old code that still passes this parameter.
+func JSONOutputFactory(_ ...*privacy.ErrorCalculator) OutputFormatter {
+	jo := jsonOutputter{}
 	return jo.JSONOutput
 }
