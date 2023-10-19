@@ -11,7 +11,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"privacy"
 	"strconv"
 	"strings"
 )
@@ -136,22 +135,13 @@ func WriteConfigFromFlags(c, filtered *config.CobaltRegistry) error {
 		return err
 	}
 
-	var errorCalc *privacy.ErrorCalculator
-	if *privacyParamsPath != "" {
-		var err error
-		errorCalc, err = privacy.NewErrorCalculatorFromPrivacyParams(*privacyParamsPath)
-		if err != nil {
-			return err
-		}
-	}
-
 	generateFilename := filenameGeneratorFromFlags()
 	generatorOptions, err := newGeneratorOptions(*features, *dimensionNameMapsForMetricIds)
 	if err != nil {
 		return err
 	}
 	for _, format := range parseOutFormatList(*outFormat) {
-		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, *generatorOptions, *outFilename, errorCalc)
+		outputFormatter, err := getOutputFormatter(format, *namespace, *goPackageName, *varName, *generatorOptions, *outFilename)
 		if err != nil {
 			return err
 		}

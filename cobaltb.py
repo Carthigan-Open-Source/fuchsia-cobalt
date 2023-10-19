@@ -19,7 +19,6 @@ import sys
 import tempfile
 
 import tools.clang_tidy as clang_tidy
-import tools.error_calculator as error_calculator
 import tools.gitfmt as gitfmt
 import tools.gnlint as gnlint
 import tools.golint as golint
@@ -113,19 +112,6 @@ def _sync_with_fuchsia(args):
 
   # Run setup.sh to ensure that any CIPD changes propagate.
   subprocess.check_call(['./setup.sh'])
-
-
-def _calculate_error(args):
-  bin_dir = args.bin_dir
-  if not bin_dir:
-    bin_dir = out_dir(args)
-  error_calculator_bin = os.path.join(bin_dir, 'error_calculator')
-  config_parser_bin = os.path.join(bin_dir, 'config_parser')
-
-  error_calculator.generate_registry(
-      args.registry_proto, CONFIG_SUBMODULE_PATH, config_parser_bin
-  )
-  error_calculator.estimate_from_args(error_calculator_bin, args)
 
 
 def _compdb(args):
@@ -865,17 +851,6 @@ def main():
       ),
   )
   sub_parser.set_defaults(func=_compdb)
-
-  ########################################################
-  # privacy command
-  ########################################################
-  sub_parser = subparsers.add_parser(
-      'calculate_error',
-      parents=[parent_parser],
-      help='Estimates the error for a Cobalt report with privacy',
-  )
-  error_calculator.add_parse_args(sub_parser)
-  sub_parser.set_defaults(func=_calculate_error)
 
   args = parser.parse_args()
   global _verbose_count

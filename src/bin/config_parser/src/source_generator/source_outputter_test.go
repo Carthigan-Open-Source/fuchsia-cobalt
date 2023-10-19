@@ -5,16 +5,14 @@
 package source_generator
 
 import (
-	"privacy"
 	"testing"
 )
 
 func TestGetOutputFormatter(t *testing.T) {
 	formats := []string{"bin", "b64", "cpp", "dart", "rust", "go", "java", "json"}
-	errorCalculator := privacy.ErrorCalculator{privacy.PrivacyEncodingParamsCalculator{}}
 
 	for _, format := range formats {
-		outputFormatter, err := getOutputFormatter(format, "ns", "package", "varName", generatorOptions{}, "", &errorCalculator)
+		outputFormatter, err := getOutputFormatter(format, "ns", "package", "varName", generatorOptions{}, "")
 		if outputFormatter == nil {
 			t.Errorf("Unexpected nil output formatter for format %v", format)
 		}
@@ -23,7 +21,7 @@ func TestGetOutputFormatter(t *testing.T) {
 		}
 	}
 
-	outputFormatter, err := getOutputFormatter("invalid_format", "ns", "package", "varName", generatorOptions{}, "", &errorCalculator)
+	outputFormatter, err := getOutputFormatter("invalid_format", "ns", "package", "varName", generatorOptions{}, "")
 	if outputFormatter != nil {
 		t.Errorf("Unexpectedly got an output formatter.")
 	}

@@ -10,7 +10,6 @@ import (
 	"bytes"
 	"config"
 	"fmt"
-	"privacy"
 	"reflect"
 	"sort"
 	"strconv"
@@ -443,7 +442,7 @@ func (so *sourceOutputter) getOutputFormatter() OutputFormatter {
 	}
 }
 
-func getOutputFormatter(format, namespace, goPackageName, varName string, options generatorOptions, outFilename string, errorCalculator *privacy.ErrorCalculator) (OutputFormatter, error) {
+func getOutputFormatter(format, namespace, goPackageName, varName string, options generatorOptions, outFilename string) (OutputFormatter, error) {
 	namespaceList := []string{}
 	if namespace != "" {
 		namespaceList = strings.Split(namespace, ".")

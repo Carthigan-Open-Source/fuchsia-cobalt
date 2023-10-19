@@ -8,7 +8,6 @@ package source_generator
 import (
 	"config"
 	"encoding/json"
-	"privacy"
 )
 
 type jsonOutputter struct{}
@@ -205,8 +204,7 @@ func (jo *jsonOutputter) JSONOutput(_, filtered *config.CobaltRegistry) (outputB
 }
 
 // Returns an output formatter for JSON
-// privacy.ErrorCalculator supports old code that still passes this parameter.
-func JSONOutputFactory(_ ...*privacy.ErrorCalculator) OutputFormatter {
+func JSONOutputFactory() OutputFormatter {
 	jo := jsonOutputter{}
 	return jo.JSONOutput
 }
