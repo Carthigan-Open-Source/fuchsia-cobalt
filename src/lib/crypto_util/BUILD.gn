@@ -8,8 +8,6 @@ static_library("crypto_util") {
   sources = [
     "errors.cc",
     "errors.h",
-    "hash.cc",
-    "hash.h",
     "random.cc",
     "random.h",
     "types.h",
@@ -27,10 +25,7 @@ source_set("random_test_utils") {
 
 source_set("tests") {
   testonly = true
-  sources = [
-    "hash_test.cc",
-    "random_test.cc",
-  ]
+  sources = [ "random_test.cc" ]
 
   deps = [
     ":crypto_util",
