@@ -16,6 +16,7 @@
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
+#include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
 #include "src/logger/project_context_factory.h"
 #include "src/logging.h"
@@ -502,6 +503,51 @@ TEST_F(DelayedLocalAggregateStorageTest, DeleteDataWorks) {
     }
   }
   ASSERT_FALSE(has_data);
+}
+
+TEST_F(DelayedLocalAggregateStorageTest, DeleteDataIsFast) {
+  std::promise<bool> complete;
+
+  // Run the test in a thread in case it hangs.
+  std::thread thread = std::thread([this, &complete]() {
+    GlobalAggregates aggregates;
+    MetricAggregateEntry* entry = aggregates.add_metric_aggregates();
+    entry->set_customer_id(123);
+    entry->set_project_id(100);
+    entry->set_metric_id(1);
+
+    // Write the updated local aggregate storage file and recreate the storage so it reads the file.
+    Status status = fs().Write(local_aggregation_store_path(), aggregates);
+    ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+    InitStorage();
+    storage_->DeleteData();
+    storage_->WaitUntilSave(kMaxWait);
+
+    // Load the written global aggregate file.
+    GlobalAggregates post_deletion_aggregates;
+    status = fs().Read(local_aggregation_store_path(), &post_deletion_aggregates);
+    ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+    bool has_data = false;
+    for (MetricAggregateEntry& entry : *post_deletion_aggregates.mutable_metric_aggregates()) {
+      if (entry.customer_id() == 123 && entry.project_id() == 100 && entry.metric_id() == 1) {
+        has_data = true;
+      }
+    }
+    ASSERT_FALSE(has_data);
+
+    complete.set_value(true);
+  });
+
+  // If the promise isn't resolved after 10 seconds, a deadlock has likely occurred.
+  if (complete.get_future().wait_for(std::chrono::seconds(10)) == std::future_status::timeout) {
+    ADD_FAILURE() << "Deadlock found";
+    thread.detach();
+    return;
+  }
+
+  thread.join();
 }
 
 TEST_F(DelayedLocalAggregateStorageTest, ShutDownIsFast) {

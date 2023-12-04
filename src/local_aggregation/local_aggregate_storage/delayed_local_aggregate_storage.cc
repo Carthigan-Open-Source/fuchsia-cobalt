@@ -77,7 +77,6 @@ void DelayedLocalAggregateStorage::DeleteData() {
   aggregates_.clear_metric_aggregates();
   aggregates_.clear_filtered_system_profiles();
   state_.lock()->data_modified = true;
-  WaitUntilSave(writeback_frequency_ * 2);
 }
 
 void DelayedLocalAggregateStorage::MigrateStoreStructure() {
