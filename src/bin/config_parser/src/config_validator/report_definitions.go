@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"privacy"
 )
 
 // This file contains logic to validate list of ReportDefinition protos in MetricDefinition protos.
@@ -245,6 +246,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		reportErrors.addError("exempt_from_consent", err)
 	}
 
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		reportErrors.addError("metric_dimensions, int_buckets, or num_index_points", err)
+	}
+
 	switch r.ReportType {
 
 	case config.ReportDefinition_STRING_COUNTS:
@@ -417,6 +422,21 @@ func validateExemptFromConsent(r *config.ReportDefinition) error {
 		return fmt.Errorf("setting `exempt_from_consent` is not allowed unless differential privacy is enabled")
 	}
 
+	return nil
+}
+
+// Validates that the max private index value fits in a signed int32.
+func validateMaxPrivateIndex(m *config.MetricDefinition, r *config.ReportDefinition) error {
+	if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
+		return nil
+	}
+	numPrivateIndices, err := privacy.GetNumPrivateIndices(m, r)
+	if err != nil {
+		return err
+	}
+	if numPrivateIndices >= math.MaxInt32 {
+		return fmt.Errorf("privacy enabled reports can not handle more than a signed int32 of possible values, try reducing the number of dimensions/events, histogram buckets, or num_index_points, current number of indices is: %v", numPrivateIndices)
+	}
 	return nil
 }
 

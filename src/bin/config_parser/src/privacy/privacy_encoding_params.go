@@ -95,7 +95,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 			config.ReportDefinition_SELECT_MOST_COMMON:
 			numEventVectors, err = 1, nil
 		case config.ReportDefinition_AT_LEAST_ONCE:
-			numEventVectors, err = getEventVectorBufferMax(metric, report), nil
+			numEventVectors, err = GetEventVectorBufferMax(metric, report), nil
 		default:
 			err = fmt.Errorf("unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
 		}
@@ -109,39 +109,12 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_STRING_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
-		numEventVectors, err = getEventVectorBufferMax(metric, report), nil
+		numEventVectors, err = GetEventVectorBufferMax(metric, report), nil
 
 	default:
 		err = fmt.Errorf("unsupported ReportType: %v", report.ReportType)
 	}
 	return numEventVectors, err
-}
-
-// Returns the maximum number of event vectors for which a device stores local aggregates.
-// This is either the event_vector_buffer_max value specified in the ReportDefinition, or
-// (if that field is unset) the total number of valid event vectors for the parent metric.
-func getEventVectorBufferMax(metric *config.MetricDefinition, report *config.ReportDefinition) (bufferMax uint64) {
-	if report.EventVectorBufferMax != 0 {
-		return report.EventVectorBufferMax
-	}
-	return numEventVectors(metric)
-}
-
-// Returns the total number of valid event vectors for a MetricDefinition.
-func numEventVectors(metric *config.MetricDefinition) (numEventVectors uint64) {
-	numEventVectors = 1
-	for _, dim := range metric.MetricDimensions {
-		numEventVectors *= uint64(numEventCodes(dim))
-	}
-	return numEventVectors
-}
-
-// A helper function returning the number of valid event codes for a MetricDimension.
-func numEventCodes(dim *config.MetricDefinition_MetricDimension) (numEventCodes uint32) {
-	if dim.MaxEventCode != 0 {
-		return dim.MaxEventCode + 1
-	}
-	return uint32(len(dim.EventCodes))
 }
 
 // Returns the max number of buckets which may be populated in a contribution for |report| for each event vector defined in |metric|.
@@ -153,7 +126,7 @@ func getPerEventVectorSparsity(metric *config.MetricDefinition, report *config.R
 	case config.MetricDefinition_INTEGER:
 		switch report.ReportType {
 		case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
-			numBuckets, err = getNumHistogramBuckets(report.IntBuckets)
+			numBuckets, err = GetNumHistogramBuckets(report.IntBuckets)
 		// An Observation for FLEETWIDE_MEANS is equivalent to a histogram with 2 buckets per event code:
 		// one representing the sum, the other representing the count.
 		case config.ReportDefinition_FLEETWIDE_MEANS:
@@ -166,26 +139,11 @@ func getPerEventVectorSparsity(metric *config.MetricDefinition, report *config.R
 			numBuckets, err = 1, nil
 		}
 	case config.MetricDefinition_INTEGER_HISTOGRAM:
-		numBuckets, err = getNumHistogramBuckets(metric.IntBuckets)
+		numBuckets, err = GetNumHistogramBuckets(metric.IntBuckets)
 	case config.MetricDefinition_STRING:
 		numBuckets, err = getPerEventVectorSparsityForString(report)
 	default:
 		err = fmt.Errorf("unsupported metric type %v", metric.MetricType)
-	}
-	return numBuckets, err
-}
-
-// Returns the number of histogram buckets in an IntegerBuckets.
-func getNumHistogramBuckets(buckets *config.IntegerBuckets) (numBuckets uint64, err error) {
-	switch buckets.Buckets.(type) {
-	case *config.IntegerBuckets_Exponential:
-		numBuckets, err = uint64(buckets.GetExponential().GetNumBuckets()), nil
-	case *config.IntegerBuckets_Linear:
-		numBuckets, err = uint64(buckets.GetLinear().GetNumBuckets()), nil
-	case nil:
-		err = fmt.Errorf("IntegerBuckets type not set")
-	default:
-		err = fmt.Errorf("unexpected IntegerBuckets type")
 	}
 	return numBuckets, err
 }
@@ -213,22 +171,4 @@ func getPerEventVectorSparsityForString(report *config.ReportDefinition) (sparsi
 	}
 
 	return
-}
-
-// Returns the dimensions of a CountMin sketch for a report of type StringCounts, or an error if
-// the report is of a different type. Currently these dimensions are hard-coded.
-func getCountMinSketchDimensionsForReport(report *config.ReportDefinition) (numCellsPerHash int32, numHashes int32, err error) {
-	switch report.ReportType {
-	case config.ReportDefinition_STRING_COUNTS,
-		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
-		{
-			numCellsPerHash = 10
-			numHashes = 5
-			err = nil
-		}
-	default:
-		err = fmt.Errorf("expected report of type StringCounts or UniqueDeviceStringCounts, found %v",
-			report.ReportType)
-	}
-	return numCellsPerHash, numHashes, err
 }

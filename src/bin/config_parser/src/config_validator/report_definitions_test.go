@@ -643,6 +643,116 @@ func TestValidateExemptFromConsent(t *testing.T) {
 	}
 }
 
+func TestValidateMaxPrivateIndex(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected report with valid max private index: %v", err)
+	}
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected private UNIQUE_DEVICE_COUNTS report with valid max private index: %v", err)
+	}
+	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
+		Dimension:    "Dimension with lots of event codes",
+		MaxEventCode: math.MaxInt32 + 1, // > INT32_MAX
+	})
+	if err := validateMaxPrivateIndex(m, r); err == nil {
+		t.Error("Accepted private UNIQUE_DEVICE_COUNTS report with too many private indices")
+	}
+
+	m = makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
+		Dimension:    "Dimension with lots of event codes",
+		MaxEventCode: 1000,
+	})
+	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.NumIndexPoints = 10
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected private FLEETWIDE_OCCURRENCE_COUNTS report with valid max private index: %v", err)
+	}
+	r.NumIndexPoints = math.MaxInt32 / 10 // * 1,000 * 10 will be > INT32_MAX
+	if err := validateMaxPrivateIndex(m, r); err == nil {
+		t.Error("Accepted private FLEETWIDE_OCCURRENCE_COUNTS report with too many private indices")
+	}
+
+	m = makeValidMetric(config.MetricDefinition_INTEGER)
+	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
+		Dimension:    "Dimension with lots of event codes",
+		MaxEventCode: 1000,
+	})
+	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_MEANS)
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.NumIndexPoints = 10
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected private FLEETWIDE_MEANS report with valid max private index: %v", err)
+	}
+	r.NumIndexPoints = math.MaxInt32 / 100 // * 1,000 * 10 will be > INT32_MAX
+	if err := validateMaxPrivateIndex(m, r); err == nil {
+		t.Error("Accepted private FLEETWIDE_MEANS report with too many private indices")
+	}
+
+	r = makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS)
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.IntBuckets = &config.IntegerBuckets{
+		Buckets: &config.IntegerBuckets_Linear{
+			Linear: &config.LinearIntegerBuckets{
+				NumBuckets: 1000,
+			},
+		},
+	}
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected private UNIQUE_DEVICE_HISTOGRAMS report with valid max private index: %v", err)
+	}
+	r.IntBuckets.GetLinear().NumBuckets = 10000000 // 10,000,000 * 1,000 > INT32_MAX
+	if err := validateMaxPrivateIndex(m, r); err == nil {
+		t.Error("Accepted private UNIQUE_DEVICE_HISTOGRAMS report with too many private indices")
+	}
+
+	m = makeValidMetric(config.MetricDefinition_INTEGER_HISTOGRAM)
+	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
+		Dimension:    "Dimension with lots of event codes",
+		MaxEventCode: 1000,
+	})
+	m.IntBuckets = &config.IntegerBuckets{
+		Buckets: &config.IntegerBuckets_Linear{
+			Linear: &config.LinearIntegerBuckets{
+				NumBuckets: 1000,
+			},
+		},
+	}
+	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_HISTOGRAMS)
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.NumIndexPoints = 1000
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected private FLEETWIDE_HISTOGRAMS report with valid max private index: %v", err)
+	}
+	m.IntBuckets.GetLinear().NumBuckets = 10000 // 10,000 * 1,000 * 1,000 > INT32_MAX
+	if err := validateMaxPrivateIndex(m, r); err == nil {
+		t.Error("Accepted private FLEETWIDE_HISTOGRAMS report with too many private indices")
+	}
+
+	m = makeValidMetric(config.MetricDefinition_STRING)
+	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
+		Dimension:    "Dimension with lots of event codes",
+		MaxEventCode: 1000,
+	})
+	r = makeValidReportWithType(config.ReportDefinition_STRING_COUNTS)
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	if err := validateMaxPrivateIndex(m, r); err != nil {
+		t.Errorf("Rejected private STRING_COUNTS report with valid max private index: %v", err)
+	}
+	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
+		Dimension:    "Dimension with lots of event codes",
+		MaxEventCode: 1000000, // 1,000,000 * 1,000 * 50 (string count-min constants) will be > INT32_MAX
+	})
+	if err := validateMaxPrivateIndex(m, r); err == nil {
+		t.Error("Accepted private STRING_COUNTS report with too many private indices")
+	}
+}
+
 func TestValidateNoHourlyReports(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	dailyReportTypes := []config.ReportDefinition_ReportType{

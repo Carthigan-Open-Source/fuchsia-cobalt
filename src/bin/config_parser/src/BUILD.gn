@@ -94,6 +94,7 @@ go_library("privacy") {
 
   sources = [
     "accounting.go",
+    "privacy_calculations.go",
     "privacy_encoding_params.go",
     "refined_privacy_encoding_params.go",
   ]
@@ -101,6 +102,7 @@ go_library("privacy") {
   # Add test files
   sources += [
     "accounting_test.go",
+    "privacy_calculations_test.go",
     "privacy_encoding_params_test.go",
     "refined_privacy_encoding_params_test.go",
   ]
