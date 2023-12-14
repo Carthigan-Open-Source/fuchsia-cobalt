@@ -6,6 +6,7 @@
 
 #include <sstream>
 
+#include "absl/strings/str_cat.h"
 #include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/metric_definition.pb.h"
@@ -34,7 +35,7 @@ std::string MetricRef::ProjectDebugString() const {
 #ifdef PROTO_LITE
   return project_->project_name();
 #else
-  return project_->DebugString();
+  return absl::StrCat(*project_);
 #endif
 }
 
@@ -107,7 +108,7 @@ std::string ProjectContext::DebugString() const {
 #ifdef PROTO_LITE
   return project_.project_name();
 #else
-  return project_.DebugString();
+  return absl::StrCat(project_);
 #endif
 }
 

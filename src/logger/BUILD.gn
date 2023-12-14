@@ -55,6 +55,7 @@ source_set("project_context") {
   deps = [
     "$cobalt_root/src/lib/util:status_builder",
     "$cobalt_root/src/public/lib:registry_identifiers",
+    "//third_party/abseil-cpp/absl/strings",
   ]
   public_deps = [
     "$cobalt_root/src:logging",
