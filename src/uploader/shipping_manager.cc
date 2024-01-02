@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "src/lib/util/protected_fields.h"
+#include "src/lib/util/thread.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
@@ -71,6 +72,7 @@ void ShippingManager::Start() {
 
   std::thread t([this] { this->Run(); });
   worker_thread_ = std::move(t);
+  util::NameThread("upload-thread", worker_thread_);
 }
 
 void ShippingManager::NotifyObservationsAdded() {

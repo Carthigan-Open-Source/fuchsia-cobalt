@@ -8,11 +8,13 @@
 #include <set>
 
 #include "src/lib/util/file_system.h"
+#include "src/lib/util/thread.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
+#include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/status.h"
 #include "src/public/lib/statusor/statusor.h"
@@ -42,6 +44,7 @@ DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
 
   std::thread t([this] { this->Run(); });
   writeback_thread_ = std::move(t);
+  util::NameThread("writeback-thread", writeback_thread_);
 }
 
 DelayedLocalAggregateStorage::~DelayedLocalAggregateStorage() {

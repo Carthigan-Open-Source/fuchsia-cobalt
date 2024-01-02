@@ -327,3 +327,11 @@ group("tests") {
     ":status_builder_test",
   ]
 }
+
+source_set("thread") {
+  sources = [
+    "thread.cc",
+    "thread.h",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}

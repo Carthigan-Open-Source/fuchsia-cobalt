@@ -13,10 +13,12 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/not_null.h"
+#include "src/lib/util/thread.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/backfill_manager.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/observation_writer.h"
+#include "src/logging.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/public/lib/status_codes.h"
 #include "src/public/lib/statusor/status_macros.h"
@@ -61,6 +63,7 @@ void ObservationGenerator::Start(util::SystemClockInterface* clock) {
   locked->shut_down = false;
   LOG(INFO) << "Starting ObservationGenerator Worker Thread";
   worker_thread_ = std::thread([this, clock]() mutable { this->Run(clock); });
+  util::NameThread("observation-generation-thread", worker_thread_);
 }
 
 void ObservationGenerator::ShutDown() {

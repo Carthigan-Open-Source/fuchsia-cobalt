@@ -24,6 +24,7 @@ source_set("local_aggregate_storage") {
     "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/lib/util:not_null",
     "$cobalt_root/src/lib/util:protected_fields",
+    "$cobalt_root/src/lib/util:thread",
     "$cobalt_root/src/local_aggregation:proto",
     "$cobalt_root/src/local_aggregation/aggregation_procedures",
     "$cobalt_root/src/logger:internal_metrics",

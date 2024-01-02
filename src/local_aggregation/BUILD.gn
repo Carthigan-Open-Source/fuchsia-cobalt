@@ -143,6 +143,7 @@ source_set("observation_generator") {
     "$cobalt_root/src/lib/util:clock",
     "$cobalt_root/src/lib/util:datetime_util",
     "$cobalt_root/src/lib/util:not_null",
+    "$cobalt_root/src/lib/util:thread",
     "$cobalt_root/src/logger:project_context_factory",
     "$cobalt_root/src/public/lib/statusor",
     "aggregation_procedures",
