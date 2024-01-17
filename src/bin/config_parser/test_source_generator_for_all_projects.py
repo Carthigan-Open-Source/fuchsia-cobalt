@@ -14,7 +14,7 @@ SRC_ROOT_DIR = os.path.abspath(
     os.path.join(THIS_DIR, os.pardir, os.pardir, os.pardir)
 )
 
-sys.path += [os.path.join(SRC_ROOT_DIR, 'third_party', 'pyyaml', 'lib3')]
+sys.path += [os.path.join(SRC_ROOT_DIR, 'third_party', 'pyyaml', 'lib')]
 import yaml
 
 OUT_DIR = os.path.abspath(os.path.join(SRC_ROOT_DIR, 'out'))
