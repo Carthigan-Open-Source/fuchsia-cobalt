@@ -12,7 +12,7 @@
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"
 #include "src/logging.h"
-#include "src/pb/clearcut_extensions.pb.h"
+#include "src/pb/encrypted_message.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/uploader/upload_scheduler.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
@@ -21,7 +21,6 @@ namespace cobalt::uploader {
 
 using observation_store::ObservationStore;
 using EnvelopeHolder = ObservationStore::EnvelopeHolder;
-using cobalt::clearcut_extensions::LogEventExtension;
 
 namespace {
 
@@ -354,10 +353,9 @@ std::unique_ptr<EnvelopeHolder> ClearcutV1ShippingManager::SendEnvelopeToBackend
 
 Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelope& envelope,
                                                                     size_t envelope_size) {
-  auto log_extension = std::make_unique<LogEventExtension>();
+  EncryptedMessage encrypted_message;
 
-  if (!encrypt_to_shuffler_->Encrypt(envelope,
-                                     log_extension->mutable_cobalt_encrypted_envelope())) {
+  if (!encrypt_to_shuffler_->Encrypt(envelope, &encrypted_message)) {
     LOG_FIRST_N(ERROR, 10) << "Failed to encrypt an envelope to the shuffler. Dropping envelope.";
     return Status::OkStatus();
   }
@@ -376,7 +374,7 @@ Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelo
 
   lib::clearcut::LogRequest request;
   request.set_log_source(log_source_id_);
-  request.add_log_event()->SetAllocatedExtension(LogEventExtension::ext, log_extension.release());
+  request.add_log_event()->set_source_extension(encrypted_message.SerializeAsString());
 
   Status status;
   {

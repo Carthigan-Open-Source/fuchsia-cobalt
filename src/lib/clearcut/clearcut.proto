@@ -13,7 +13,7 @@ message ClientInfo {
 message LogEvent {
   optional int32 event_code = 11;
 
-  extensions 1000 to max;
+  optional bytes source_extension = 6;
 }
 
 message LogRequest {

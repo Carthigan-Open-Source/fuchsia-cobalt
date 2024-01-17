@@ -21,13 +21,12 @@
 #include "src/logging.h"
 #include "src/observation_store/memory_observation_store.h"
 #include "src/observation_store/observation_store.h"
-#include "src/pb/clearcut_extensions.pb.h"
+#include "src/pb/encrypted_message.pb.h"
 #include "src/system_data/fake_system_data.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {
 
-using cobalt::clearcut_extensions::LogEventExtension;
 using lib::statusor::StatusOr;
 using logger::PerProjectBytesUploadedMigratedMetricDimensionStatus::Succeeded;
 using logger::testing::FakeLogger;
@@ -58,12 +57,11 @@ class FakeHTTPClient : public lib::HTTPClient {
     req.ParseFromString(request.body);
     EXPECT_GT(req.log_event_size(), 0);
     for (const auto& event : req.log_event()) {
-      EXPECT_TRUE(event.HasExtension(LogEventExtension::ext));
-      const clearcut_extensions::LogEventExtension& log_event =
-          event.GetExtension(LogEventExtension::ext);
+      EXPECT_TRUE(event.has_source_extension());
+      EncryptedMessage encrypted_envelope;
+      encrypted_envelope.ParseFromString(event.source_extension());
       Envelope recovered_envelope;
-      EXPECT_TRUE(
-          recovered_envelope.ParseFromString(log_event.cobalt_encrypted_envelope().ciphertext()));
+      EXPECT_TRUE(recovered_envelope.ParseFromString(encrypted_envelope.ciphertext()));
       EXPECT_EQ(1, recovered_envelope.batch_size());
       EXPECT_EQ(kMetricId, recovered_envelope.batch(0).meta_data().metric_id());
       observation_count += recovered_envelope.batch(0).encrypted_observation_size();

@@ -17,6 +17,7 @@ source_set("shipping_manager") {
     "$cobalt_root/src/lib/util:proto_serialization",
     "$cobalt_root/src/lib/util:thread",
     "$cobalt_root/src/logger:internal_metrics",
+    "$cobalt_root/src/pb",
     "$cobalt_root/src/public:cobalt_config",
     "$cobalt_root/src/public:diagnostics_interface",
     "$cobalt_root/src/public/lib:registry_identifiers",

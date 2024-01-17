@@ -8,7 +8,6 @@ import("//third_party/protobuf/proto_library.gni")
 
 proto_library("pb") {
   sources = [
-    "clearcut_extensions.proto",
     "common.proto",
     "encrypted_message.proto",
     "envelope.proto",
@@ -23,7 +22,6 @@ proto_library("pb") {
   generate_python = false
   cc_generator_options = "lite"
   deps = [
-    "$cobalt_root/src/lib/clearcut:clearcut_proto",
     "$cobalt_root/src/registry:cobalt_registry_proto",
     "//third_party/boringssl",
   ]
