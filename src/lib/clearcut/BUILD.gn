@@ -7,10 +7,16 @@ visibility = [ "$cobalt_root/*" ]
 import("//third_party/protobuf/proto_library.gni")
 
 proto_library("clearcut_proto") {
-  sources = [ "clearcut.proto" ]
+  sources = [
+    "clearcut.proto",
+    "clearcut_log_source.proto",
+  ]
+  import_dirs = [ "$cobalt_root" ]
+  proto_in_dir = "$cobalt_root"
   import_protobuf_full = true
   generate_python = false
   cc_generator_options = "lite"
+  extra_configs = [ "$cobalt_root:cobalt_config" ]
 }
 
 source_set("clearcut") {

@@ -1,0 +1,9 @@
+syntax = "proto2";
+
+package cobalt.clearcut_protos.LogSourceEnum;
+
+enum LogSource {
+  UNKNOWN = -1;
+  TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL = 844;
+  TURQUOISE_COBALT_SHUFFLER_INPUT_PROD = 1176;
+}
