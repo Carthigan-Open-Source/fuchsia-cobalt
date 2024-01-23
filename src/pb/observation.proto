@@ -141,7 +141,23 @@ message StringHistogramObservation {
   // The string that hashes to the bytes value in the ith position in
   // |string_hashes| corresponds to the bucket with index i in each of the
   // |bucket_indices| values in |string_histograms|.
+  //
+  // Only one of `string_hashes` or `string_hashes_ff64` should be used.
+  //
+  // TODO(b/321745113): Deprecate string_hashes after Cobalt's backend supports
+  // `string_hashes_ff64`.
   repeated bytes string_hashes = 1;
+
+  // List of hashes of strings (hashed using Farmhash Fingerprint64).
+  // The string that hashes to the bytes value in the ith position in
+  // |string_hashes| corresponds to the bucket with index i in each of the
+  // |bucket_indices| values in |string_histograms|.
+  //
+  // Only one of `string_hashes` or `string_hashes_ff64` should be used.
+  //
+  // Note, Cobalt's backend does not yet support this field and it shouldn't be
+  // used.
+  repeated bytes string_hashes_ff64 = 3;
 
   repeated IndexHistogram string_histograms = 2;
 }
@@ -153,11 +169,11 @@ message StringHistogramObservation {
 // privacy level will be transported from client to server in the form of
 // PrivateIndexObservations.
 //
-// The field |index| of a PrivateIndexObservation is an index into an enumeration
-// of the set of possible Observations of another type (after bucketing some
-// parameters, as specified in the ReportDefinition for which the Observation was
-// generated.) The details of this enumeration depend on the type of Observation
-// which was given to the PrivacyEncoder.
+// The field |index| of a PrivateIndexObservation is an index into an
+// enumeration of the set of possible Observations of another type (after
+// bucketing some parameters, as specified in the ReportDefinition for which the
+// Observation was generated.) The details of this enumeration depend on the
+// type of Observation which was given to the PrivacyEncoder.
 message PrivateIndexObservation {
   uint64 index = 1;
 }
@@ -171,12 +187,13 @@ message HistogramBucket {
   uint32 index = 1;
   // The count for that bucket.
   uint64 count = 2;
-};
+}
 
 // Observations of this type are used to signal that a given device was
 // collecting data for a given report, over some window of time. This
 // Observation type has no required fields.
 //
-// ReportParticipationObservations are produced by the PrivacyEncoder and consumed by the
-// ReportGenerator for reports that use local differential privacy.
+// ReportParticipationObservations are produced by the PrivacyEncoder and
+// consumed by the ReportGenerator for reports that use local differential
+// privacy.
 message ReportParticipationObservation {}

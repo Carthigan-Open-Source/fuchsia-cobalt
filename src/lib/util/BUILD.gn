@@ -303,6 +303,16 @@ source_set("hash") {
   deps = [ "//third_party/github.com/google/farmhash" ]
 }
 
+source_set("hash_test") {
+  testonly = true
+  sources = [ "hash_test.cc" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [
+    ":hash",
+    "//third_party/googletest:gtest",
+  ]
+}
+
 source_set("named_type") {
   sources = [ "named_type.h" ]
 }
@@ -322,6 +332,7 @@ group("tests") {
     ":datetime_util_test",
     ":encrypted_message_util_test",
     ":file_util_test",
+    ":hash_test",
     ":protected_fields_test",
     ":sleeper_test",
     ":status_builder_test",
