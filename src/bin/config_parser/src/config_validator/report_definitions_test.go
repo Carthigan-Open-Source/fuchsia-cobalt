@@ -925,18 +925,19 @@ func TestDeletedReportIds(t *testing.T) {
 
 func TestValidatePrivacyMechanismAndConfig(t *testing.T) {
 	// Default valid metric uses DEBUG max_release_stage.
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
-	if err := validatePrivacyMechanismAndConfig(r); err != nil {
+	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
 		t.Errorf("Rejected report with no privacy mechanism: %v", err)
 	}
 
 	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
-	if err := validatePrivacyMechanismAndConfig(r); err != nil {
+	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
 		t.Errorf("Rejected report with privacy mechanism DE_IDENTIFICATION: %v", err)
 	}
 
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
-	if err := validatePrivacyMechanismAndConfig(r); err == nil {
+	if err := validatePrivacyMechanismAndConfig(m, r); err == nil {
 		t.Errorf("Didn't rejected report with privacy mechanism SHUFFLED_DIFFERENTIAL_PRIVACY and empty config: %v", err)
 	}
 
@@ -948,8 +949,33 @@ func TestValidatePrivacyMechanismAndConfig(t *testing.T) {
 			PoissonMean:        1,
 		},
 	}
-	if err := validatePrivacyMechanismAndConfig(r); err != nil {
+	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
 		t.Errorf("Rejected report with privacy mechanism SHUFFLED_DIFFERENTIAL_PRIVACY and not empty config: %v", err)
+	}
+}
+
+func TestValidateShuffledDpReportPrivacy(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
+	r.PrivacyConfig = &config.ReportDefinition_ShuffledDp{
+		ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+			Epsilon:            1,
+			Delta:              1e-10,
+			ReportingThreshold: 1000,
+			PoissonMean:        0.085937,
+		},
+	}
+
+	if err := validateReportPoissonMean(m, r); err != nil {
+		t.Errorf("Rejected report with valid privacy parameters with: %v", err)
+	}
+
+	r.PrivacyConfig.(*config.ReportDefinition_ShuffledDp).ShuffledDp.PoissonMean = 0.07
+	if err := validateReportPoissonMean(m, r); err == nil {
+		t.Error("Accepted report with invalid privacy parameters")
 	}
 }
 

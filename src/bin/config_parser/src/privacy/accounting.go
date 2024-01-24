@@ -7,9 +7,10 @@ package privacy
 
 import (
 	"fmt"
-	"gonum.org/v1/gonum/dsp/fourier"
 	"math"
 	"math/cmplx"
+
+	"gonum.org/v1/gonum/dsp/fourier"
 )
 
 // ProbabilityMassFunction represents a mass function of a discrete probability distribution
@@ -140,7 +141,13 @@ func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, trun
 	// Compute final array length, so it will contain enough space for all coefficients for target discretization
 	minKey1, maxKey1 := minMaxKeyValues(pmf1)
 	minKey2, maxKey2 := minMaxKeyValues(pmf2)
-	finalArrayLength := maxKey1 + maxKey2 + 1 - minKey1 - minKey2
+	minArrayLength := maxKey1 + maxKey2 + 1 - minKey1 - minKey2
+	// The running time of fft operations depends upon the length of the array and
+	// the size of the largest prime divisor of the length of the array. We use
+	// the next factor of 2 to improve performance.
+	//
+	// TODO(b/296499492): Find something better similar to scipy.fft.next_fast_len
+	finalArrayLength := int(math.Pow(2, math.Ceil(math.Log2(float64(minArrayLength)))))
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
 	shiftedDistr1, err := convertMapToShiftedArray(pmf1, finalArrayLength)
@@ -152,8 +159,6 @@ func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, trun
 		return nil, err
 	}
 
-	// TODO(b/296499492): Is it possible to optimize this by choosing a slightly larger array length,
-	// similar to scipy.fft.next_fast_len in Python?
 	fft := fourier.NewFFT(int(finalArrayLength))
 	coeff1 := fft.Coefficients(nil, shiftedDistr1.array)
 	coeff2 := fft.Coefficients(nil, shiftedDistr2.array)
@@ -247,9 +252,13 @@ func convolveHomogeneousDistributions(pmf ProbabilityMassFunction, numTimes uint
 
 	// Final array length defines how many Fourier coefficients we will compute.
 	// It should be large enough to store distrArray (the initial array).
-	// TODO(b/296499492): Is it possible to optimize this by choosing a slightly larger array length,
-	// similar to scipy.fft.next_fast_len in Python?
-	finalArrayLength := maxBound - minBound + 1
+	minArrayLength := maxBound - minBound + 1
+	// The running time of fft operations depends upon the length of the array and
+	// the size of the largest prime divisor of the length of the array. We use
+	// the next factor of 2 to improve performance.
+	//
+	// TODO(b/296499492): Find something better similar to scipy.fft.next_fast_len
+	finalArrayLength := int(math.Pow(2, math.Ceil(math.Log2(float64(minArrayLength)))))
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
 	shiftedDistr, err := convertMapToShiftedArray(pmf, finalArrayLength)

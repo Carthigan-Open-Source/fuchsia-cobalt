@@ -83,6 +83,34 @@ func findBoundary(fn func(x float64) bool) float64 {
 	return c1
 }
 
+// Assuming fn(x) is true for lowGuess <= x < n (for some n) and false for
+// x >= n, this function will return some value y such that fn(y) is false and
+// n - precision < y < n + precision.
+func findBoundaryFloat(fn func(x float64) bool, lowGuess float64, highGuess float64, precision float64) float64 {
+	l := lowGuess
+	h := highGuess
+
+	for {
+		if !fn(h) {
+			break
+		}
+
+		l = h
+		h = h * 2
+	}
+
+	for (h - l) > precision {
+		mid := l + (h-l)/2
+		if fn(mid) {
+			l = mid
+		} else {
+			h = mid
+		}
+	}
+
+	return h
+}
+
 // Creates a privacy loss distribution relative to one observation being added.
 //
 // The Poisson mechanism for computing a scalar-valued function f outputs
@@ -198,6 +226,7 @@ func newPoissonPld(lambda float64, sparsity uint64, discretization float64, trun
 type PoissonParameterCalculator struct {
 	discretization float64
 	truncation     float64
+	precision      float64
 }
 
 // Builds a new PoissonParameterCalculator with default discretization and truncation parameters.
@@ -205,15 +234,28 @@ func NewPoissonParameterCalculator() PoissonParameterCalculator {
 	return PoissonParameterCalculator{
 		discretization: 1e-5,
 		truncation:     1e-15,
+		precision:      1e-5,
 	}
 }
 
 // Checks if the provided lambda for the specified sparsity provides privacy at the specified epsilon and delta..
 func (c PoissonParameterCalculator) IsPrivate(lambda float64, sparsity uint64, epsilon float64, delta float64) bool {
+	if lambda == 0 {
+		return false
+	}
+
 	pld, err := newPoissonPld(lambda, sparsity, c.discretization, c.truncation)
 	if err != nil {
 		return false
 	}
 
 	return pld.getDeltaForPrivacyLossDistribution(epsilon) < delta
+}
+
+func (c PoissonParameterCalculator) GetBestPoissonMean(sparsity uint64, epsilon float64, delta float64) float64 {
+	fn := func(x float64) bool {
+		return !c.IsPrivate(x, sparsity, epsilon, delta)
+	}
+
+	return findBoundaryFloat(fn, 0.0, 1.0, c.precision)
 }

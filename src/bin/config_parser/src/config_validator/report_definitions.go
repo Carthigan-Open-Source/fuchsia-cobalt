@@ -18,6 +18,7 @@ import (
 var (
 	noHourlyReports        = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
 	allowReportingInterval = flag.Bool("allow_reporting_interval", false, "Allow the `reporting_interval` to be set in reports.")
+	validatePoissonMean    = flag.Bool("validate_poisson_mean", false, "Validate that the specified poisson_mean is sufficient to provide the specified privacy level.")
 )
 
 // errIllegalHourlyReport is returned in validations when no_hourly_reports is set and an hourly report is encountered.
@@ -262,7 +263,7 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		}
 	}
 
-	if err := validatePrivacyMechanismAndConfig(r); err != nil {
+	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
 		reportErrors.addError("other", err)
 	}
 
@@ -583,7 +584,7 @@ func validateMaxCount(r *config.ReportDefinition) error {
 	return nil
 }
 
-func validatePrivacyMechanismAndConfig(r *config.ReportDefinition) error {
+func validatePrivacyMechanismAndConfig(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	switch r.PrivacyMechanism {
 	case config.ReportDefinition_DE_IDENTIFICATION:
 		if r.PrivacyConfig != nil {
@@ -593,12 +594,33 @@ func validatePrivacyMechanismAndConfig(r *config.ReportDefinition) error {
 		if r.PrivacyConfig != nil {
 			switch op := r.PrivacyConfig.(type) {
 			case *config.ReportDefinition_ShuffledDp:
-				return validateShuffledDpConfig(op.ShuffledDp)
+				if err := validateShuffledDpConfig(op.ShuffledDp); err != nil {
+					return err
+				}
+
+				if *validatePoissonMean {
+					return validateReportPoissonMean(m, r)
+				}
+
+				return nil
 			default:
 				return fmt.Errorf("you specified the wrong privacy config, you should specify shuffled_dp privacy config when select SHUFFLED_DIFFERENTIAL_PRIVACY")
 			}
 		}
 		return fmt.Errorf("you should specify shuffled_dp privacy config  when select SHUFFLED_DIFFERENTIAL_PRIVACY")
+	}
+
+	return nil
+}
+
+func validateReportPoissonMean(m *config.MetricDefinition, r *config.ReportDefinition) error {
+	p, err := privacy.GetPrivacyParamsForReport(m, r)
+	if err != nil {
+		return err
+	}
+
+	if err := p.Validate(); err != nil {
+		return err
 	}
 
 	return nil

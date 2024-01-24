@@ -12,8 +12,12 @@ import (
 )
 
 func cmpFloat() cmp.Option {
+	return cmpFloatDelta(1e-10)
+}
+
+func cmpFloatDelta(precision float64) cmp.Option {
 	return cmp.Comparer(func(x, y float64) bool {
-		return math.Abs(x-y) < 1e-10
+		return math.Abs(x-y) < precision
 	})
 }
 
@@ -63,6 +67,29 @@ func TestFindBoundary(t *testing.T) {
 
 	if got := findBoundary(fn); got != expected {
 		t.Errorf("Expected findBoundary(fn) = %v but got %v.", expected, got)
+	}
+}
+
+func getBoundaryFn(boundary float64) func(float64) bool {
+	return func(x float64) bool { return x < boundary }
+}
+
+func TestFindBoundaryFloat(t *testing.T) {
+	low := 0.0
+	high := 10.0
+	precision := 0.01
+
+	expected := 3.0
+
+	x := findBoundaryFloat(getBoundaryFn(expected), low, high, precision)
+	if !cmp.Equal(x, expected, cmpFloatDelta(precision)) {
+		t.Errorf("findBoundaryError expected %v but got %v", expected, x)
+	}
+
+	expected = 20.0
+	x = findBoundaryFloat(getBoundaryFn(expected), low, high, precision)
+	if !cmp.Equal(x, expected, cmpFloatDelta(precision)) {
+		t.Errorf("findBoundaryError expected %v but got %v", expected, x)
 	}
 }
 
@@ -149,5 +176,23 @@ func TestPldRemoveOne(t *testing.T) {
 
 	if diff := cmp.Diff(expectedPmf, res.pmf, cmpFloat()); diff != "" {
 		t.Errorf("%v.PoissonRemovePld() pmf diff (-want +got):\n%s", res.pmf, diff)
+	}
+}
+
+func TestIsPrivate(t *testing.T) {
+	c := NewPoissonParameterCalculator()
+
+	lambda := 85.937
+	epsilon := 1.0
+	delta := 1e-10
+	sparsity := uint64(1)
+
+	if !c.IsPrivate(lambda, sparsity, epsilon, delta) {
+		t.Errorf("IsPrivate unexpectedly false")
+	}
+
+	lambda = lambda - 10
+	if c.IsPrivate(lambda, sparsity, epsilon, delta) {
+		t.Errorf("IsPrivate unexpectedly true")
 	}
 }
