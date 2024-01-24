@@ -27,6 +27,7 @@ source_set("shipping_manager") {
   ]
   public_deps = [
     "$cobalt_root/src/lib/clearcut",
+    "$cobalt_root/src/lib/clearcut:clearcut_proto",
     "$cobalt_root/src/logger:logger_interface",
     "$cobalt_root/src/observation_store",
     "$cobalt_root/src/observation_store:observation_store_update_recipient",

@@ -14,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/clearcut/clearcut.pb.h"
+#include "src/lib/clearcut/clearcut_log_source.pb.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/logger/fake_logger.h"
@@ -27,6 +28,9 @@
 
 namespace cobalt::uploader {
 
+using cobalt::clearcut_protos::LogRequest;
+using cobalt::clearcut_protos::LogResponse;
+using cobalt::clearcut_protos::LogSourceEnum::TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL;
 using lib::statusor::StatusOr;
 using logger::PerProjectBytesUploadedMigratedMetricDimensionStatus::Succeeded;
 using logger::testing::FakeLogger;
@@ -53,7 +57,7 @@ class FakeHTTPClient : public lib::HTTPClient {
       lib::HTTPRequest request, std::chrono::steady_clock::time_point /*ignored*/) override {
     std::unique_lock<std::mutex> lock(mutex);
 
-    lib::clearcut::LogRequest req;
+    LogRequest req;
     req.ParseFromString(request.body);
     EXPECT_GT(req.log_event_size(), 0);
     for (const auto& event : req.log_event()) {
@@ -70,7 +74,7 @@ class FakeHTTPClient : public lib::HTTPClient {
 
     lib::HTTPResponse response;
     response.http_code = http_response_code_to_return;
-    lib::clearcut::LogResponse resp;
+    LogResponse resp;
     resp.SerializeToString(&response.response);
 
     std::promise<StatusOr<lib::HTTPResponse>> response_promise;
@@ -122,8 +126,7 @@ class ShippingManagerTest : public ::testing::Test {
         encrypt_to_analyzer_.get(),
         std::make_unique<lib::clearcut::ClearcutUploader>(
             "https://test.com", util::TESTONLY_TakeRawPointer(http_client_)),
-        diagnostics,
-        /*log_source_id=*/11, /*max_attempts_per_upload=*/1);
+        diagnostics, TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL, /*max_attempts_per_upload=*/1);
     shipping_manager_->Start();
   }
 

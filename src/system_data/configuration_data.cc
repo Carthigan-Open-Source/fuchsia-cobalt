@@ -4,14 +4,14 @@
 
 #include "src/system_data/configuration_data.h"
 
+#include "src/lib/clearcut/clearcut_log_source.pb.h"
+
 namespace cobalt::system_data {
 
-// IDs of the Clearcut log sources (Cobalt Shuffler Input) that Cobalt can write to.
-//
-// Can be used to write logs for Clearcut's demo application.
-// static const int32_t kClearcutDemoSource = 177;
-static const int32_t kLogSourceIdDevel = 844;
-static const int32_t kLogSourceIdProd = 1176;
+using cobalt::clearcut_protos::LogSourceEnum::LogSource;
+using cobalt::clearcut_protos::LogSourceEnum::TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL;
+using cobalt::clearcut_protos::LogSourceEnum::TURQUOISE_COBALT_SHUFFLER_INPUT_PROD;
+using cobalt::clearcut_protos::LogSourceEnum::UNKNOWN;
 
 const char* EnvironmentString(const Environment& environment) {
   switch (environment) {
@@ -28,14 +28,14 @@ std::ostream& operator<<(std::ostream& os, Environment environment) {
   return os << EnvironmentString(environment);
 }
 
-int32_t ConfigurationData::GetLogSourceId() const {
+LogSource ConfigurationData::GetLogSourceId() const {
   switch (environment_) {
     case PROD:
-      return kLogSourceIdProd;
+      return TURQUOISE_COBALT_SHUFFLER_INPUT_PROD;
     case DEVEL:
-      return kLogSourceIdDevel;
+      return TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL;
     case LOCAL:
-      return 0;
+      return UNKNOWN;
   }
 }
 

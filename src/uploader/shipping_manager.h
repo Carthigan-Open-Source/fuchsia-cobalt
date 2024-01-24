@@ -15,6 +15,7 @@
 #include <thread>
 #include <vector>
 
+#include "src/lib/clearcut/clearcut_log_source.pb.h"
 #include "src/lib/clearcut/uploader.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/file_system.h"
@@ -251,16 +252,16 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 // You must call ResetInternalMetrics() to set up internal logging.
 class ClearcutV1ShippingManager : public ShippingManager {
  public:
-  ClearcutV1ShippingManager(
-      const UploadScheduler& upload_scheduler,
-      observation_store::ObservationStore& observation_store,
-      util::EncryptedMessageMaker* encrypt_to_shuffler,
-      util::EncryptedMessageMaker* encrypt_to_analyzer,
-      std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
-      DiagnosticsInterface* diagnostics,
-      int32_t log_source_id = system_data::defaultConfigurationData.GetLogSourceId(),
-      size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,
-      std::string api_key = "cobalt-default-api-key");
+  ClearcutV1ShippingManager(const UploadScheduler& upload_scheduler,
+                            observation_store::ObservationStore& observation_store,
+                            util::EncryptedMessageMaker* encrypt_to_shuffler,
+                            util::EncryptedMessageMaker* encrypt_to_analyzer,
+                            std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
+                            DiagnosticsInterface* diagnostics,
+                            cobalt::clearcut_protos::LogSourceEnum::LogSource log_source_id =
+                                system_data::defaultConfigurationData.GetLogSourceId(),
+                            size_t max_attempts_per_upload = lib::clearcut::kMaxRetries,
+                            std::string api_key = "cobalt-default-api-key");
 
   // The destructor will stop the worker thread and wait for it to stop
   // before exiting.
@@ -297,7 +298,7 @@ class ClearcutV1ShippingManager : public ShippingManager {
 
   const std::string api_key_;
   util::EncryptedMessageMaker* encrypt_to_shuffler_;
-  const int32_t log_source_id_;
+  const cobalt::clearcut_protos::LogSourceEnum::LogSource log_source_id_;
 };
 
 // A concrete subclass of ShippingManager for capturing data locally to a file.

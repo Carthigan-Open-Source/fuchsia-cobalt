@@ -8,6 +8,8 @@
 #include <iostream>
 #include <string>
 
+#include "src/lib/clearcut/clearcut_log_source.pb.h"
+
 namespace cobalt::system_data {
 
 // The environment that the Cobalt system should talk to.
@@ -41,7 +43,7 @@ class ConfigurationData {
   [[nodiscard]] const char* GetEnvironmentString() const { return EnvironmentString(environment_); }
 
   // Get the Clearcut Log Source ID that Cobalt should write its logs to.
-  [[nodiscard]] int32_t GetLogSourceId() const;
+  [[nodiscard]] cobalt::clearcut_protos::LogSourceEnum::LogSource GetLogSourceId() const;
 
  private:
   const Environment environment_;

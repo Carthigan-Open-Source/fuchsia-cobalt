@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/clearcut/clearcut.pb.h"
+#include "src/lib/clearcut/clearcut_log_source.pb.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/sleeper.h"
@@ -19,6 +20,10 @@
 namespace cobalt::lib::clearcut {
 
 using cobalt::StatusCode;
+using cobalt::clearcut_protos::LogEvent;
+using cobalt::clearcut_protos::LogRequest;
+using cobalt::clearcut_protos::LogResponse;
+using cobalt::clearcut_protos::LogSourceEnum::TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL;
 using cobalt::util::FakeSleeper;
 using cobalt::util::IncrementingSteadyClock;
 using std::chrono::steady_clock;
@@ -99,8 +104,7 @@ class UploaderTest : public ::testing::Test {
  public:
   [[nodiscard]] Status UploadClearcutDemoEvent(int32_t event_code, int32_t max_retries = 1) const {
     LogRequest request;
-    constexpr int32_t kClearcutDemoSource = 12345;
-    request.set_log_source(kClearcutDemoSource);
+    request.set_log_source(TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL);
     request.add_log_event()->set_event_code(event_code);
     auto status = uploader->UploadEvents(&request, max_retries);
     return status;

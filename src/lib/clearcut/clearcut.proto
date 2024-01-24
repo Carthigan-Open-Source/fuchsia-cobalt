@@ -4,10 +4,15 @@
 
 syntax = "proto2";
 
-package cobalt.lib.clearcut;
+package cobalt.clearcut_protos;
+
+import "src/lib/clearcut/clearcut_log_source.proto";
 
 message ClientInfo {
-  optional int32 client_type = 1;
+  enum ClientType {
+    FUCHSIA = 17;
+  }
+  optional ClientType client_type = 1;
 }
 
 message LogEvent {
@@ -18,7 +23,7 @@ message LogEvent {
 
 message LogRequest {
   optional ClientInfo client_info = 1;
-  optional int32 log_source = 2 [default = -1];
+  optional LogSourceEnum.LogSource log_source = 2 [default = UNKNOWN];
   repeated LogEvent log_event = 3;
 }
 

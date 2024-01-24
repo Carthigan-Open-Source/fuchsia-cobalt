@@ -7,6 +7,8 @@
 #include <mutex>
 #include <utility>
 
+#include "src/lib/clearcut/clearcut.pb.h"
+#include "src/lib/clearcut/clearcut_log_source.pb.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/lib/util/thread.h"
 #include "src/logger/internal_metrics_config.cb.h"
@@ -21,6 +23,8 @@ namespace cobalt::uploader {
 
 using observation_store::ObservationStore;
 using EnvelopeHolder = ObservationStore::EnvelopeHolder;
+using cobalt::clearcut_protos::LogRequest;
+using cobalt::clearcut_protos::LogSourceEnum::LogSource;
 
 namespace {
 
@@ -320,7 +324,7 @@ ClearcutV1ShippingManager::ClearcutV1ShippingManager(
     std::unique_ptr<lib::clearcut::ClearcutUploaderInterface> clearcut,
     DiagnosticsInterface* diagnostics,
     // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    int32_t log_source_id, size_t max_attempts_per_upload, std::string api_key)
+    LogSource log_source_id, size_t max_attempts_per_upload, std::string api_key)
     : ShippingManager(upload_scheduler, observation_store, encrypt_to_analyzer),
       max_attempts_per_upload_(max_attempts_per_upload),
       clearcut_(std::move(clearcut)),
@@ -372,7 +376,7 @@ Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelo
   VLOG(5) << name() << " worker: Sending Envelope of size " << envelope_size
           << " bytes to clearcut.";
 
-  lib::clearcut::LogRequest request;
+  LogRequest request;
   request.set_log_source(log_source_id_);
   request.add_log_event()->set_source_extension(encrypted_message.SerializeAsString());
 

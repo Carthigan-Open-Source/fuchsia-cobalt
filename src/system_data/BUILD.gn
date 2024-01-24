@@ -10,6 +10,7 @@ source_set("configuration_data") {
     "configuration_data.h",
   ]
   configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [ "$cobalt_root/src/lib/clearcut:clearcut_proto" ]
   visibility += [ "//src/cobalt/bin/app:lib" ]
 }
 

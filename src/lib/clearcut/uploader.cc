@@ -16,6 +16,9 @@ namespace cobalt::lib::clearcut {
 
 using cobalt::Status;
 using cobalt::StatusCode;
+using cobalt::clearcut_protos::ClientInfo;
+using cobalt::clearcut_protos::LogRequest;
+using cobalt::clearcut_protos::LogResponse;
 using cobalt::util::SleeperInterface;
 using cobalt::util::SteadyClockInterface;
 
@@ -85,7 +88,7 @@ Status ClearcutUploader::TryUploadEvents(LogRequest* log_request,
                   "clearcut server");
   }
 
-  log_request->mutable_client_info()->set_client_type(kFuchsiaClientType);
+  log_request->mutable_client_info()->set_client_type(ClientInfo::FUCHSIA);
   HTTPResponse response;
   // Because we will be moving the request body into the Post() method it will not be available to
   // us later. Here we keep an escaped copy of the request body just in case we need to use it

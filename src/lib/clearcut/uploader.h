@@ -21,7 +21,6 @@
 
 namespace cobalt::lib::clearcut {
 
-static const int32_t kFuchsiaClientType = 17;
 static const int32_t kMaxRetries = 8;  // Wait between tries: 0.25s 0.5.s 1s 2s 4s 8s 16s
 static const int64_t kInitialBackoffMillis = 250;
 
@@ -31,10 +30,13 @@ class ClearcutUploaderInterface {
   virtual ~ClearcutUploaderInterface() = default;
 
   // Uploads the |log_request|  with retries.
-  virtual Status UploadEvents(LogRequest *log_request, int32_t max_retries) = 0;
+  virtual Status UploadEvents(cobalt::clearcut_protos::LogRequest *log_request,
+                              int32_t max_retries) = 0;
 
   // Uploads the |log_request|  with kMaxRetries retries.
-  Status UploadEvents(LogRequest *log_request) { return UploadEvents(log_request, kMaxRetries); }
+  Status UploadEvents(cobalt::clearcut_protos::LogRequest *log_request) {
+    return UploadEvents(log_request, kMaxRetries);
+  }
 
   // Resets the internal metrics to use the provided logger.
   void ResetInternalMetrics(logger::InternalMetrics *internal_metrics = nullptr) {
@@ -77,11 +79,13 @@ class ClearcutUploader : public ClearcutUploaderInterface {
                    util::NotNullUniquePtr<cobalt::util::SleeperInterface> sleeper =
                        util::MakeNotNullUniquePtr<cobalt::util::Sleeper>());
 
-  Status UploadEvents(LogRequest *log_request, int32_t max_retries) override;
+  Status UploadEvents(cobalt::clearcut_protos::LogRequest *log_request,
+                      int32_t max_retries) override;
 
  private:
   // Tries once to upload |log_request|.
-  Status TryUploadEvents(LogRequest *log_request, std::chrono::steady_clock::time_point deadline);
+  Status TryUploadEvents(cobalt::clearcut_protos::LogRequest *log_request,
+                         std::chrono::steady_clock::time_point deadline);
 
   const std::string url_;
   const util::PinnedUniquePtr<HTTPClient> client_;
