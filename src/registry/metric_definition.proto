@@ -32,9 +32,9 @@ option go_package = "src/registry;config";
 // Next ID: 27
 message MetricDefinition {
   reserved 6, 7, 9, 13, 14, 15, 17, 21, 23, 24;
-  reserved "event_codes", "event_code_buffer_max", "max_event_code", "parts", "proto_name",
-      "string_buffer_max", "replacement_metric_id", "no_replacement_metric", "customer_name",
-      "project_name";
+  reserved "event_codes", "event_code_buffer_max", "max_event_code", "parts",
+      "proto_name", "string_buffer_max", "replacement_metric_id",
+      "no_replacement_metric", "customer_name", "project_name";
 
   // Unique name for this Metric within its owning project.
   // The name must obey the syntax of a C variable name and must have length
@@ -54,8 +54,8 @@ message MetricDefinition {
   // Next ID: 12
   enum MetricType {
     reserved 1, 2, 3, 4, 5, 6, 7, 9999;
-    reserved "CUSTOM", "ELAPSED_TIME", "EVENT_COUNT", "EVENT_OCCURRED", "FRAME_RATE",
-        "INT_HISTOGRAM", "MEMORY_USAGE", "STRING_USED";
+    reserved "CUSTOM", "ELAPSED_TIME", "EVENT_COUNT", "EVENT_OCCURRED",
+        "FRAME_RATE", "INT_HISTOGRAM", "MEMORY_USAGE", "STRING_USED";
 
     UNSET = 0;
 
@@ -114,7 +114,7 @@ message MetricDefinition {
     // not recommended to associate the zero event code with a meaningful
     // label. Instead, omit the zero event code and your reports will contain
     // event code labels of `<code 0>` when the event code was not specified,
-    // or specify an explict zero value with a label of `Unknown` or `Unset`.
+    // or specify an explicit zero value with a label of `Unknown` or `Unset`.
     map<uint32, string> event_codes = 2;
 
     // max_event_code is the maximal value for any event in this dimension.
@@ -206,8 +206,8 @@ message MetricDefinition {
   // The TimeZonePolicy for this Metric (Optional. Defaults to UTC)
   TimeZonePolicy time_zone_policy = 10;
 
-  // An IANA time zone identifier (https://iana.org/time-zones). Should be set if
-  // and only if the metric's `time_zone_policy` is OTHER_TIME_ZONE.
+  // An IANA time zone identifier (https://iana.org/time-zones). Should be set
+  // if and only if the metric's `time_zone_policy` is OTHER_TIME_ZONE.
   string other_time_zone = 25;
 
   message Metadata {

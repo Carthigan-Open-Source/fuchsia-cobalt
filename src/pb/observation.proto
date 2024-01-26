@@ -147,9 +147,6 @@ message StringHistogramObservation {
   // |bucket_indices| values in |string_histograms|.
   //
   // Only one of `string_hashes` or `string_hashes_ff64` should be used.
-  //
-  // Note, Cobalt's backend does not yet support this field and it shouldn't be
-  // used.
   repeated bytes string_hashes_ff64 = 3;
 
   repeated IndexHistogram string_histograms = 2;
