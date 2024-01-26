@@ -137,16 +137,9 @@ message IndexHistogramObservation {
 // STRING_COUNTS
 // UNIQUE_DEVICE_STRING_COUNTS
 message StringHistogramObservation {
-  // List of hashes of strings (hashed using Farmhash Fingerprint128).
-  // The string that hashes to the bytes value in the ith position in
-  // |string_hashes| corresponds to the bucket with index i in each of the
-  // |bucket_indices| values in |string_histograms|.
-  //
-  // Only one of `string_hashes` or `string_hashes_ff64` should be used.
-  //
-  // TODO(b/321745113): Deprecate string_hashes after Cobalt's backend supports
-  // `string_hashes_ff64`.
-  repeated bytes string_hashes = 1;
+  // TODO(b/322409910): Delete string_hashes after clients stop sending
+  // `field.
+  repeated bytes string_hashes = 1 [deprecated = true];
 
   // List of hashes of strings (hashed using Farmhash Fingerprint64).
   // The string that hashes to the bytes value in the ith position in

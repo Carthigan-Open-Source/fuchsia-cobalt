@@ -5,6 +5,7 @@ Checks: >
 
   clang-diagnostic-*,
   -clang-diagnostic-unused-command-line-argument,
+  -clang-diagnostic-deprecated-declarations,
 
   google-*,
   -google-runtime-references,
