@@ -522,7 +522,7 @@ message ReportDefinition {
     // Numerical statistic aggregation procedures to be used with reports
     // of type UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
     // UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS.
-    // TODO(fxbug.dev/87151): Rename these to remove the '_PROCEDURE' suffix.
+    // TODO(fxbug.dev/42168241): Rename these to remove the '_PROCEDURE' suffix.
     SUM_PROCEDURE = 1;
     MIN_PROCEDURE = 2;
     MAX_PROCEDURE = 3;

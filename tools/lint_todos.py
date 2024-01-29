@@ -18,7 +18,7 @@ cobalt_root = os.path.abspath(
 )
 
 VALID_MONORAIL_FORMATS = (
-    'TODO(fxbug.dev/12345): With a colon if a message is present'
+    'TODO(fxbug.dev/42074368): With a colon if a message is present'
 )
 VALID_BUGANIZER_FORMATS = 'TODO(b/12345): With a colon if a message is present'
 SKIP_VALIDATION = [

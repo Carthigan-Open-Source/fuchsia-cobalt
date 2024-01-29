@@ -60,7 +60,7 @@ class DiagnosticsInterface {
   // |event_type|: tracks what the state is (1: Below quota, 2: Above quota, 3: Above quota and log
   //               rejected).
   //
-  // TODO(fxbug.dev/96540): Remove default implementation once this is implemented in Fuchsia.
+  // TODO(fxbug.dev/42178669): Remove default implementation once this is implemented in Fuchsia.
   virtual void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project, int event_type) {}
 };
 

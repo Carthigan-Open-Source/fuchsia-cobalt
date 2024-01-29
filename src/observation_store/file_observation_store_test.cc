@@ -372,7 +372,7 @@ TEST_F(FileObservationStoreTest, HandlesCorruptFiles) {
 }
 
 #if __has_feature(address_sanitizer) && defined(__Fuchsia__)
-// Skip this test under ASAN in Fuchsia. See: fxbug.dev/85575
+// Skip this test under ASAN in Fuchsia. See: fxbug.dev/42166489
 #else
 TEST_F(FileObservationStoreTest, StressTest) {
   std::random_device rd;

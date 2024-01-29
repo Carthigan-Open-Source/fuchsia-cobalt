@@ -292,7 +292,7 @@ struct CobaltConfig {
 
   // |enable_replacement_metrics|: DEPRECATED Determines whether or not replacement_metric_id should
   // be honored
-  // TODO(fxbug.dev/111165): Remove this once it is no longer referenced anywhere.
+  // TODO(fxbug.dev/42062466): Remove this once it is no longer referenced anywhere.
   bool enable_replacement_metrics = false;
 
   // |start_worker_threads|: Determines whether or not to start the worker threads.

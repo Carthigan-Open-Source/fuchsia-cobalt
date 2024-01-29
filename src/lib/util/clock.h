@@ -23,7 +23,7 @@ namespace cobalt::util {
 // The SystemClockInterface used in the constructor must remain valid for the entire lifetime of
 // this class.
 //
-// TODO(fxbug.dev/87103): Remove this once it is no longer used.
+// TODO(fxbug.dev/42168188): Remove this once it is no longer used.
 class SystemClockRef : public SystemClockInterface {
  public:
   explicit SystemClockRef(SystemClockInterface* ref) : ref_(ref) {}

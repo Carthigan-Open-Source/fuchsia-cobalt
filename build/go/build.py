@@ -115,7 +115,7 @@ def main():
           # EEXIST occurs if two gopath entries share the same parent name
           if e.errno != errno.EEXIST:
             raise
-        # TODO(fxbug.dev/3037): the following check might not be necessary anymore.
+        # TODO(fxbug.dev/42105225): the following check might not be necessary anymore.
         tgt = os.path.join(dstdir, os.path.basename(dst))
         # The source tree is effectively read-only once the build begins.
         # Therefore it is an error if tgt is in the source tree. At first

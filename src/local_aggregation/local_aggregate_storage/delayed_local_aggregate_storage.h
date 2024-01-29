@@ -100,7 +100,7 @@ class DelayedLocalAggregateStorage : public LocalAggregateStorage {
   // DeleteOutdatedMetrics walks the filesystem from the |base_directory_| down and deletes
   // MetricAggregate files, and project directories that do not exist in the CobaltRegistry.
   //
-  // TODO(fxbug.dev/51390): Customers that are not present in the registry should be deleted
+  // TODO(fxbug.dev/42128576): Customers that are not present in the registry should be deleted
   // too.
   void DeleteOutdatedMetrics();
 
