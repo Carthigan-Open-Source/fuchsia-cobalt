@@ -384,7 +384,8 @@ func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinit
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS,
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		return nil
-	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS:
+	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		config.ReportDefinition_STRING_COUNTS:
 		if r.ReportingInterval == config.ReportDefinition_DAYS_1 {
 			return nil
 		}
@@ -392,8 +393,7 @@ func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinit
 	case config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
-		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-		config.ReportDefinition_STRING_COUNTS:
+		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
 		return errIllegalHourlyReport
 	}
 	return fmt.Errorf("report of type %v is not expected", r.ReportType)
@@ -407,7 +407,7 @@ func validateReportingInterval(r *config.ReportDefinition, allowed bool) error {
 	case config.ReportDefinition_REPORTING_INTERVAL_UNSET:
 		return nil
 	default:
-		if allowed && r.ReportType == config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS {
+		if allowed && (r.ReportType == config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS || r.ReportType == config.ReportDefinition_STRING_COUNTS) {
 			return nil
 		}
 		return fmt.Errorf("setting `reporting_interval` is not allowed for type %v", r.ReportType)
