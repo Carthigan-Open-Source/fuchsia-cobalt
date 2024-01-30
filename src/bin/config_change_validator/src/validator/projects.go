@@ -10,30 +10,28 @@ import (
 )
 
 func CompareProjects(oldCfg, newCfg *config.ProjectConfig, ignoreCompatChecks bool) error {
-	newMetrics := map[string]*config.MetricDefinition{}
-	newMetricIds := map[uint32]bool{}
+	newMetrics := map[uint32]*config.MetricDefinition{}
 	for _, metric := range newCfg.Metrics {
-		newMetrics[metric.MetricName] = metric
-		newMetricIds[metric.Id] = true
+		newMetrics[metric.Id] = metric
 	}
 
-	oldMetrics := map[string]*config.MetricDefinition{}
+	oldMetrics := map[uint32]*config.MetricDefinition{}
 	newlyDeletedMetricIds := map[uint32]string{}
 	for _, metric := range oldCfg.Metrics {
-		oldMetrics[metric.MetricName] = metric
-		_, ok := newMetricIds[metric.Id]
+		oldMetrics[metric.Id] = metric
+		_, ok := newMetrics[metric.Id]
 		if !ok {
 			newlyDeletedMetricIds[metric.Id] = metric.MetricName
 		}
 	}
 
 	// Validation for all metrics.
-	for name, oldMetric := range oldMetrics {
-		newMetric, ok := newMetrics[name]
+	for oldMetricId, oldMetric := range oldMetrics {
+		newMetric, ok := newMetrics[oldMetricId]
 		if ok {
 			err := CompareMetrics(oldMetric, newMetric, ignoreCompatChecks)
 			if err != nil {
-				return fmt.Errorf("for metric named '%s': %v", name, err)
+				return fmt.Errorf("for metric named '%s': %v", oldMetric.MetricName, err)
 			}
 		}
 	}

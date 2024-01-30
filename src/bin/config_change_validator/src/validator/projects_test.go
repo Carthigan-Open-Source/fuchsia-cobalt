@@ -64,3 +64,60 @@ func TestDeletedMetricIds(t *testing.T) {
 		t.Errorf("rejected change when deleted metric IDs were added, got %v", err)
 	}
 }
+
+func TestMovedMetricsWithDeletedReports(t *testing.T) {
+	oldCfg := &config.ProjectConfig{
+		Metrics: []*config.MetricDefinition{
+			{
+				Id:         1,
+				MetricName: "metric_a",
+				CustomerId: 1,
+				ProjectId:  2,
+				MetricType: config.MetricDefinition_INTEGER,
+				MetaData: &config.MetricDefinition_Metadata{
+					MaxReleaseStage: config.ReleaseStage_GA,
+				},
+				Reports: []*config.ReportDefinition{
+					{
+						Id:         1,
+						ReportName: "report_1",
+					},
+					{
+						Id:         2,
+						ReportName: "report_2",
+					},
+				},
+			},
+		},
+	}
+	newCfg := &config.ProjectConfig{
+		Metrics: []*config.MetricDefinition{
+			{
+				Id:         2,
+				MetricName: "metric_a",
+				CustomerId: 1,
+				ProjectId:  2,
+				MetricType: config.MetricDefinition_INTEGER,
+				MetaData: &config.MetricDefinition_Metadata{
+					MaxReleaseStage: config.ReleaseStage_GA,
+				},
+				Reports: []*config.ReportDefinition{
+					{
+						Id:         1,
+						ReportName: "report_1",
+					},
+				},
+			},
+		},
+		DeletedMetricIds: []uint32{1},
+	}
+
+	err := CompareProjects(oldCfg, newCfg, false)
+	if err != nil {
+		t.Errorf("rejected valid change, got %v", err)
+	}
+
+	if err = CompareProjects(oldCfg, newCfg, true); err != nil {
+		t.Errorf("rejected valid change when ignoreCompatChecks=true, got %v", err)
+	}
+}
