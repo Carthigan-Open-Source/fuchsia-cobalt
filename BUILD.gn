@@ -24,6 +24,9 @@ config("cobalt_config") {
       "//zircon/system/ulib/syslog/include",
     ]
   }
+
+  # TODO(b/321745113): remove -Wno-deprecated-declarations once the deprecated string_hashes field is removed.
+  cflags = [ "-Wno-deprecated-declarations" ]
 }
 
 group("tests") {
