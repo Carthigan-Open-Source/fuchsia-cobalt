@@ -19,7 +19,7 @@
 
 #define INIT_LOGGING(val)
 
-#define VLOG(verboselevel) FX_VLOGST(verboselevel, "core")
+#define VLOG(verboselevel) ((void)verboselevel); FX_LOGST(DEBUG, "core")
 #define LOG(level) FX_LOGST(level, "core")
 #define LOG_FIRST_N(verboselevel, n) FX_LOGST_FIRST_N(verboselevel, n, "core")
 
