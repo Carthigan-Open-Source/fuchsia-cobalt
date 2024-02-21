@@ -110,7 +110,27 @@ message AggregationPeriodBucket {
   // entries may be stored in different buckets for days that make up the
   // aggregation period. Apply string_buffer_max limits to the combination of
   // all the string_hashes found in all the aggregation period buckets.
+  //
+  // Only one of `string_hashes` or `string_hashes_ff64` should be used.
+  //
+  // TODO(b/321745113): Deprecate string_hashes after Cobalt local aggregation supports
+  // `string_hashes_ff64`.
   repeated bytes string_hashes = 2;
+
+  // Used for metrics of type STRING only. The list is append only, as the
+  // indexes into the list appear below in the StringHistogram.histogram map.
+  // This list should not exceed string_buffer_max entries per aggregation
+  // period bucket.
+  // WARNING: for multi-day aggregation periods, more than string_buffer_max
+  // entries may be stored in different buckets for days that make up the
+  // aggregation period. Apply string_buffer_max limits to the combination of
+  // all the string_hashes found in all the aggregation period buckets.
+  //
+  // Only one of `string_hashes` or `string_hashes_ff64` should be used.
+  //
+  // Note, Cobalt local aggregation does not yet support this field and it shouldn't be
+  // used.
+  repeated bytes string_hashes_ff64 = 6;
 
   // Aggregates for this report, with the filtered system profile they apply
   // to. SELECT_FIRST and SELECT_LAST reports will have only a single entry.
