@@ -179,6 +179,10 @@ message MetricDefinition {
   repeated MetricSemantics metric_semantics = 20;
 
   // The path to a list of candidate strings for a metric of type STRING.
+  // The path should be relative to the root of the Cobalt registry, for
+  // instance "fuchsia/test_app2/application_names.txt". String candidate
+  // files should ideally be placed in the same registry and directory as the
+  // project that uses it.
   //
   // This is a required field for metrics of type STRING.
   string string_candidate_file = 22;
