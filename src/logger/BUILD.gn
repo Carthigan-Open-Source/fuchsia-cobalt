@@ -456,6 +456,7 @@ source_set("privacy_encoder_test") {
     "$cobalt_root/src/lib/util:hash",
     "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
+    "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]
 }

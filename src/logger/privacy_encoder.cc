@@ -9,6 +9,8 @@
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/statusor/status_macros.h"
 
+using google::protobuf::RepeatedPtrField;
+
 namespace cobalt::logger {
 namespace {
 
@@ -393,10 +395,15 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
                                       string_histogram.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
+    // TODO(b/322409910): Delete usage of legacy hash after clients no longer store them. Use legacy
+    // hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
+    const RepeatedPtrField<std::string> &string_hashes =
+        observation.string_histogram().string_hashes().empty()
+            ? observation.string_histogram().string_hashes_ff64()
+            : observation.string_histogram().string_hashes();
     CB_ASSIGN_OR_RETURN(
         CountMin<uint64_t> count_min,
-        MakeCountMinSketch(string_histogram, observation.string_histogram().string_hashes(),
-                           num_cells_per_hash, num_hashes));
+        MakeCountMinSketch(string_histogram, string_hashes, num_cells_per_hash, num_hashes));
 
     for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
       CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
@@ -414,6 +421,8 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
   return occurred_indices;
 }
 
+// TODO(b/321745113): Support Farmhash Fingerprint 64 string hashes in unique device string counts
+// report privacy encoding.
 lib::statusor::StatusOr<std::vector<uint64_t>>
 PrivacyEncoder::PrepareIndexVectorForUniqueDeviceStringCountsReport(
     const Observation &observation, const MetricDefinition &metric_def,
@@ -464,9 +473,8 @@ uint64_t PrivacyEncoder::ClipCount(uint64_t count, const ReportDefinition &repor
 }
 
 lib::statusor::StatusOr<CountMin<uint64_t>> PrivacyEncoder::MakeCountMinSketch(
-    const IndexHistogram &string_histogram,
-    const google::protobuf::RepeatedPtrField<std::string> &string_hashes, size_t num_cells_per_hash,
-    size_t num_hashes) {
+    const IndexHistogram &string_histogram, const RepeatedPtrField<std::string> &string_hashes,
+    size_t num_cells_per_hash, size_t num_hashes) {
   auto count_min = CountMin<uint64_t>::MakeSketch(num_cells_per_hash, num_hashes);
   for (int i = 0; i < string_histogram.bucket_indices_size(); ++i) {
     const std::string &string_hash =
