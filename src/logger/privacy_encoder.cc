@@ -12,13 +12,6 @@
 using google::protobuf::RepeatedPtrField;
 
 namespace cobalt::logger {
-namespace {
-
-// The dimensions of a CountMin sketch for a report of type StringCounts.
-const size_t kNumCountMinCellsPerHash = 10;
-const size_t kNumCountMinHashes = 5;
-
-}  // namespace
 
 PrivacyEncoder::PrivacyEncoder(std::unique_ptr<SecureBitGeneratorInterface<uint32_t>> secure_gen,
                                std::unique_ptr<BitGeneratorInterface<uint32_t>> gen)
@@ -147,7 +140,7 @@ lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinCellsPerHash(
   switch (report_def.report_type()) {
     case ReportDefinition::STRING_COUNTS:
     case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
-      return kNumCountMinCellsPerHash;
+      return report_def.string_sketch_params().num_cells_per_hash();
     }
     default: {
       return Status(StatusCode::INVALID_ARGUMENT,
@@ -161,7 +154,7 @@ lib::statusor::StatusOr<size_t> PrivacyEncoder::GetNumCountMinHashes(
   switch (report_def.report_type()) {
     case ReportDefinition::STRING_COUNTS:
     case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
-      return kNumCountMinHashes;
+      return report_def.string_sketch_params().num_hashes();
     }
     default: {
       return Status(StatusCode::INVALID_ARGUMENT,
