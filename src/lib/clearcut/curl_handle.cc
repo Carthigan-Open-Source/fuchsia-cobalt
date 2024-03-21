@@ -76,7 +76,7 @@ Status CurlHandle::CURLCodeToStatus(CURLcode code) {
   return Status(StatusCode::INTERNAL, curl_easy_strerror(code), details);
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 StatusOr<HTTPResponse> CurlHandle::Post(const std::string &url, std::string body) {
   CB_RETURN_IF_ERROR(Setopt(CURLOPT_URL, url.c_str()));
   CB_RETURN_IF_ERROR(Setopt(CURLOPT_POSTFIELDSIZE, body.size()));

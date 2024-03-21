@@ -137,7 +137,7 @@ message IndexHistogramObservation {
 // STRING_COUNTS
 // UNIQUE_DEVICE_STRING_COUNTS
 message StringHistogramObservation {
-  // TODO(b/322409910): Delete string_hashes after clients stop sending
+  // TODO(https://fxbug.dev/322409910): Delete string_hashes after clients stop sending
   // `field.
   repeated bytes string_hashes = 1 [deprecated = true];
 
@@ -171,7 +171,7 @@ message PrivateIndexObservation {
 // A pair consisting of a bucket index and a count. Each bucket is
 // an integer range. The definition of the buckets and their indices
 // is given in the MetricDefinition.
-// TODO(b/262785064): don't use this for the public LoggerInterface.
+// TODO(https://fxbug.dev/262785064): don't use this for the public LoggerInterface.
 message HistogramBucket {
   // The index of one of the buckets.
   uint32 index = 1;

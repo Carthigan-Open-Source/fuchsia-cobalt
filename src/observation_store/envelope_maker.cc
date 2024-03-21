@@ -11,7 +11,7 @@
 
 namespace cobalt::observation_store {
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 EnvelopeMaker::EnvelopeMaker(size_t max_bytes_each_observation, size_t max_num_bytes)
     : max_bytes_each_observation_(max_bytes_each_observation), max_num_bytes_(max_num_bytes) {}
 

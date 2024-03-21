@@ -33,7 +33,7 @@ namespace cobalt::logger::testing {
 using ExpectedReportParticipationObservations = std::set<std::pair<MetricReportId, uint32_t>>;
 
 // A mock ObservationStore.
-// TODO(b/278925674): Move this to a more appropriate location (Perhaps in
+// TODO(https://fxbug.dev/278925674): Move this to a more appropriate location (Perhaps in
 // src/observation_store)
 class FakeObservationStore : public ::cobalt::observation_store::ObservationStoreWriterInterface {
  public:

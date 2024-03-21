@@ -11,7 +11,7 @@ template("go_binary") {
   forward_variables_from(invoker, [ "visibility" ])
 
   go_build(target_name) {
-    # TODO(fxbug.dev/42136747): Deprecate `gopackage` in favor of `library`.
+    # TODO(https://fxbug.dev/42136747): Deprecate `gopackage` in favor of `library`.
     if (defined(invoker.gopackage)) {
       gopackages = [ invoker.gopackage ]
     }

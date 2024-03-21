@@ -14,7 +14,7 @@ metric_definitions:
         privacy_level: NO_ADDED_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
-        # TODO(fxbug.dev/42166340): This is an invalid configuration.
+        # TODO(https://fxbug.dev/42166340): This is an invalid configuration.
         # system_profile_selection should not be set for
         # FLEETWIDE_OCCURRENCE_COUNTS metrics, and requires setting
         # skip_validation = true in BUILD.gn

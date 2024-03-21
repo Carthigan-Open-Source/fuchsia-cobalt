@@ -41,7 +41,7 @@ func getFilenameGenerator(outFile, outFilename, outDir, dartOutDir string) func(
 }
 
 // parseOutFormatList parses a space-separated list of output formats.
-// TODO(b/278917650): Switch to comma-separated.
+// TODO(https://fxbug.dev/278917650): Switch to comma-separated.
 func parseOutFormatList(outFormat string) []string {
 	return strings.FieldsFunc(outFormat, func(c rune) bool { return c == ' ' })
 }

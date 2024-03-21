@@ -38,7 +38,7 @@ void CopyEventCodes(const std::vector<uint32_t>& event_codes, EventType* event) 
 
 }  // namespace
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status FakeLogger::LogOccurrence(uint32_t metric_id, uint64_t count,
                                  const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;
@@ -53,7 +53,7 @@ Status FakeLogger::LogOccurrence(uint32_t metric_id, uint64_t count,
   return Status::OkStatus();
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status FakeLogger::LogInteger(uint32_t metric_id, int64_t value,
                               const std::vector<uint32_t>& event_codes) {
   call_count_ += 1;

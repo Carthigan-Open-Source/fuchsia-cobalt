@@ -113,8 +113,8 @@ message AggregationPeriodBucket {
   //
   // Only one of `string_hashes` or `string_hashes_ff64` should be used.
   //
-  // TODO(b/321745113): Deprecate string_hashes after Cobalt local aggregation supports
-  // `string_hashes_ff64`.
+  // TODO(https://fxbug.dev/321745113): Deprecate string_hashes after Cobalt local aggregation
+  // supports `string_hashes_ff64`.
   repeated bytes string_hashes = 2;
 
   // Used for metrics of type STRING only. The list is append only, as the

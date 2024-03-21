@@ -51,8 +51,8 @@ class DiagnosticsInterface {
                             const std::string& project) = 0;
 
   // Used to track how much data is stored per-class on disk.
-  // TODO(b/278930401): use named types when InternalMetrics::TrackDiskUsage is fixed.
-  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(https://fxbug.dev/278930401): use named types when InternalMetrics::TrackDiskUsage is
+  // fixed. NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   virtual void TrackDiskUsage(int storageClass, int64_t bytes, int64_t byte_limit) = 0;
 
   // Used to track what the quota state of each project on the system is.
@@ -60,7 +60,8 @@ class DiagnosticsInterface {
   // |event_type|: tracks what the state is (1: Below quota, 2: Above quota, 3: Above quota and log
   //               rejected).
   //
-  // TODO(fxbug.dev/42178669): Remove default implementation once this is implemented in Fuchsia.
+  // TODO(https://fxbug.dev/42178669): Remove default implementation once this is implemented in
+  // Fuchsia.
   virtual void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project, int event_type) {}
 };
 

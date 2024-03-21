@@ -75,7 +75,7 @@ Status DecodePrivateIndexAsDouble(
 cobalt::Status DecodePrivateIndexAsSumOrCount(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t min_value, int64_t max_value, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count) {
   uint64_t event_vector_index = 0;
@@ -135,7 +135,7 @@ Status DecodePrivateIndexAsHistogramBucketIndex(
 Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     uint64_t index,
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>& metric_dimensions,
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t max_bucket_index, uint64_t max_count, uint64_t num_index_points,
     std::vector<uint32_t>* event_vector, uint32_t* bucket_index, double* bucket_count) {
   uint64_t event_vector_index = 0;

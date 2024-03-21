@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	// TODO(b/278914731): Remove once these flags aren't used.
+	// TODO(https://fxbug.dev/278914731): Remove once these flags aren't used.
 	oldCfg = flag.String("old_config", "", "Path of the old generated config. DEPRECATED")
 	newCfg = flag.String("new_config", "", "Path of the new generated config. DEPRECATED")
 

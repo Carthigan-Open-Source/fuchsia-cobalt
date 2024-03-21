@@ -97,7 +97,7 @@ void PopulateBoardName(SystemProfile* profile) {}
 
 }  // namespace
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 SystemData::SystemData(const std::string& product_name, const std::string& board_name_suggestion,
                        ReleaseStage release_stage, const std::string& version,
                        SystemProfile::BuildType build_type,

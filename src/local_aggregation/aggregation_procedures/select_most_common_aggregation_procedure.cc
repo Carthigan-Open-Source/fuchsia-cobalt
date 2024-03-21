@@ -16,7 +16,7 @@ SelectMostCommonAggregationProcedure::SelectMostCommonAggregationProcedure(
 void SelectMostCommonAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData &aggregate_data,
     AggregationPeriodBucket & /*bucket*/) {
-  // TODO(b/278938040): Handle the case where event_record is malformed.
+  // TODO(https://fxbug.dev/278938040): Handle the case where event_record is malformed.
   aggregate_data.set_count(aggregate_data.count() +
                            event_record.event()->occurrence_event().count());
 }

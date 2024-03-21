@@ -161,7 +161,7 @@ class NoOpInternalMetrics : public InternalMetrics {
   void SetSoftwareDistributionInfoCalled(
       SetSoftwareDistributionInfoCalledMigratedEventCodes event_codes) override {}
 
-  // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
   void TrackDiskUsage(StorageClass storage_class, size_t bytes, int64_t max_bytes) override {}
 
   void LocalAggregationQuotaEvent(const lib::ProjectIdentifier& project_identifier,

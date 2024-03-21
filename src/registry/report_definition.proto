@@ -417,7 +417,7 @@ message ReportDefinition {
   // user population size. For now, it should be set manually in the Cobalt
   // registry in consultation with the Cobalt team.
   //
-  // TODO(b/295053509): update this comment once the field is populated by
+  // TODO(https://fxbug.dev/295053509): update this comment once the field is populated by
   // the registry parser.
   double poisson_mean = 30;
 
@@ -429,7 +429,7 @@ message ReportDefinition {
   // user population size. For now, it should be set manually in the Cobalt
   // registry in consultation with the Cobalt team.
   //
-  // TODO(b/278932979): update this comment once the field is populated by
+  // TODO(https://fxbug.dev/278932979): update this comment once the field is populated by
   // the registry parser.
   uint32 num_index_points = 22;
 
@@ -441,7 +441,7 @@ message ReportDefinition {
   // user population size. For now, it should be set manually in the Cobalt
   // registry in consultation with the Cobalt team.
   //
-  // TODO(b/278932979): update this comment once the field is populated by
+  // TODO(https://fxbug.dev/278932979): update this comment once the field is populated by
   // the registry parser.
   StringSketchParameters string_sketch_params = 27;
 
@@ -522,7 +522,7 @@ message ReportDefinition {
     // Numerical statistic aggregation procedures to be used with reports
     // of type UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
     // UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS.
-    // TODO(fxbug.dev/42168241): Rename these to remove the '_PROCEDURE' suffix.
+    // TODO(https://fxbug.dev/42168241): Rename these to remove the '_PROCEDURE' suffix.
     SUM_PROCEDURE = 1;
     MIN_PROCEDURE = 2;
     MAX_PROCEDURE = 3;
@@ -686,7 +686,7 @@ message ReportDefinition {
     // ShuffledDifferentialPrivacyConfig. For now, it should be set manually in
     // the Cobalt registry in consultation with the Cobalt team.
     //
-    // TODO(b/295053509): update this comment once the field is auto populated by
+    // TODO(https://fxbug.dev/295053509): update this comment once the field is auto populated by
     // the registry parser.
     double poisson_mean = 4;
   }

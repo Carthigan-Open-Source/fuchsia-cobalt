@@ -8,7 +8,7 @@ namespace cobalt::testing {
 
 std::unique_ptr<CobaltRegistry> MutateProject(
     std::unique_ptr<CobaltRegistry> registry,
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t customer_id, uint32_t project_id,
     const std::function<void(ProjectConfig* project)>& mutate_project) {
   for (auto& customer : *registry->mutable_customers()) {

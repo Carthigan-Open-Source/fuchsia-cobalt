@@ -18,7 +18,7 @@ AtLeastOnceAggregationProcedure::AtLeastOnceAggregationProcedure(const MetricDef
 void AtLeastOnceAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord & /*event_record*/, AggregateData &aggregate_data,
     AggregationPeriodBucket & /*bucket*/) {
-  // TODO(b/278938040): Handle the case where event_record is malformed.
+  // TODO(https://fxbug.dev/278938040): Handle the case where event_record is malformed.
   aggregate_data.mutable_at_least_once()->set_at_least_once(true);
 }
 

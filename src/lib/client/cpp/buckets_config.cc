@@ -14,7 +14,7 @@ uint32_t IntegerBucketConfig::BucketIndex(int64_t val) const {
     return 0;
   }
 
-  // TODO(b/278918086): Maybe switch to binary search?
+  // TODO(https://fxbug.dev/278918086): Maybe switch to binary search?
   for (uint32_t i = 1; i < floors_.size(); i++) {
     if (val >= floors_[i - 1] && val < floors_[i]) {
       return i;
@@ -51,7 +51,7 @@ int64_t IntegerBucketConfig::BucketFloor(uint32_t index) const {
   return floor;
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateLinear(int64_t floor,
                                                                        uint32_t num_buckets,
                                                                        uint32_t step_size) {
@@ -74,7 +74,7 @@ std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateLinear(int64_t f
 }
 
 std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateExponential(
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     int64_t floor, uint32_t num_buckets, uint32_t initial_step, uint32_t step_multiplier) {
   if (num_buckets == 0) {
     LOG(ERROR) << "ExponentialIntegerBucket with 0 buckets.";

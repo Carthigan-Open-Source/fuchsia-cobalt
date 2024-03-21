@@ -15,7 +15,7 @@ namespace cobalt::logger {
 
 namespace {
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void PopulateProject(uint32_t customer_id, uint32_t project_id, const std::string& customer_name,
                      const std::string& project_name, Project* project) {
   project->set_customer_id(customer_id);

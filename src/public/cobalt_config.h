@@ -282,8 +282,8 @@ struct CobaltConfig {
   // TimeZonePolicy. In the future, `civil_time_converter` will be required to create a
   // CobaltService.
   //
-  // TODO(b/278924073): Update this comment and CHECK in the CobaltService constructor
-  // when all client implementations provide a civil time converter.
+  // TODO(https://fxbug.dev/278924073): Update this comment and CHECK in the CobaltService
+  // constructor when all client implementations provide a civil time converter.
   std::unique_ptr<util::CivilTimeConverterInterface> civil_time_converter;
 
   // |diagnostics|: The implementation to send diagnostic information about the functioning of the
@@ -292,7 +292,7 @@ struct CobaltConfig {
 
   // |enable_replacement_metrics|: DEPRECATED Determines whether or not replacement_metric_id should
   // be honored
-  // TODO(fxbug.dev/42062466): Remove this once it is no longer referenced anywhere.
+  // TODO(https://fxbug.dev/42062466): Remove this once it is no longer referenced anywhere.
   bool enable_replacement_metrics = false;
 
   // |start_worker_threads|: Determines whether or not to start the worker threads.

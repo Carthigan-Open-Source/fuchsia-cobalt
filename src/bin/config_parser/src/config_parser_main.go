@@ -96,7 +96,7 @@ func main() {
 
 	// Compute and write fields for each ReportDefinition in |config_datas|.
 	//
-	// TODO(b/278932979): update this comment once Poisson encoding parameters are
+	// TODO(https://fxbug.dev/278932979): update this comment once Poisson encoding parameters are
 	// populated by the registry parser.
 	if err := config_parser.PopulatePrivacyParams(config_datas); err != nil {
 		fail("populate privacy parameters", err)

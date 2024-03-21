@@ -260,7 +260,7 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
 
     // Check each one of the observations.
     for (int i = 0; i < expected_num_observations; i++) {
-      // TODO(b/278913456): Extract the serialized observation.
+      // TODO(https://fxbug.dev/278913456): Extract the serialized observation.
     }
   }
 

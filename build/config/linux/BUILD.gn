@@ -23,7 +23,7 @@ config("compiler") {
     "-Wl,-rpath=\$ORIGIN/",
   ]
   if (host_os == "mac") {
-    # TODO(fxbug.dev/42101568): When building binaries for Linux on macOS, we need to use
+    # TODO(https://fxbug.dev/42101568): When building binaries for Linux on macOS, we need to use
     # lld as a linker, hence this flag. This is not needed on Linux since our
     # Clang is configured to use lld as a default linker, but we cannot use the
     # same option on macOS since default linker is currently a per-toolchain,
@@ -36,7 +36,7 @@ config("compiler") {
     ":target",
   ]
 
-  # TODO(fxbug.dev/42101309): The implicitly linked static libc++.a depends on these.
+  # TODO(https://fxbug.dev/42101309): The implicitly linked static libc++.a depends on these.
   libs = [
     "dl",
     "pthread",

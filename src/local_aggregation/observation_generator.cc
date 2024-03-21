@@ -236,7 +236,8 @@ Status ObservationGenerator::GenerateObservationsForReportAggregate(
                           privacy_encoder_->MaybeMakePrivateObservations(nullptr, metric, report));
 
       // Use the current system profile if any fabricated private observations are created.
-      // TODO(b/278930562): choose plausible SystemProfiles for fabricated observations.
+      // TODO(https://fxbug.dev/278930562): choose plausible SystemProfiles for fabricated
+      // observations.
       CB_RETURN_IF_ERROR(WriteObservations(report_aggregate, procedure, time_info, metric_ref,
                                            report, private_observations,
                                            current_filtered_system_profile, std::nullopt));

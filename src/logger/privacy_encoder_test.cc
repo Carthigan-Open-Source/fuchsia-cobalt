@@ -528,7 +528,8 @@ void IncrementCellBy(std::unordered_map<size_t, uint64_t> &sketch, size_t index,
 
 }  // namespace
 
-// TODO(b/322409910): Delete this test after clients no longer store legacy string hash.
+// TODO(https://fxbug.dev/322409910): Delete this test after clients no longer store legacy string
+// hash.
 TEST_F(PrivacyEncoderTest, StringCounts) {
   size_t num_cells_per_hash = 2;
   size_t num_hashes = 2;
@@ -758,7 +759,8 @@ TEST_F(PrivacyEncoderTest, StringCountsEnforceMaxCount) {
   EXPECT_EQ(indices, std::vector<uint64_t>({expected_index}));
 }
 
-// TODO(b/322409910): Delete this test after clients no longer store legacy string hash.
+// TODO(https://fxbug.dev/322409910): Delete this test after clients no longer store legacy string
+// hash.
 TEST_F(PrivacyEncoderTest, UniqueDeviceStringCounts) {
   size_t num_cells_per_hash = 2;
   size_t num_hashes = 2;

@@ -70,7 +70,7 @@ Logger::Logger(util::NotNullUniquePtr<ProjectContext> project_context,
   is_internal_logger_ = !internal_metrics;
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
                              const std::vector<uint32_t>& event_codes) {
   InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
@@ -82,7 +82,7 @@ Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
   return Log(metric_id, MetricDefinition::OCCURRENCE, std::move(event_record));
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status Logger::LogInteger(uint32_t metric_id, int64_t value,
                           const std::vector<uint32_t>& event_codes) {
   InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_.Flusher();
@@ -117,7 +117,7 @@ Status Logger::LogString(uint32_t metric_id, const std::string& string_value,
   return Log(metric_id, MetricDefinition::STRING, std::move(event_record));
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
                              const std::vector<uint32_t>& event_codes,
                              const std::chrono::system_clock::time_point& event_timestamp) {
@@ -131,7 +131,7 @@ Status Logger::LogOccurrence(uint32_t metric_id, uint64_t count,
                         event_timestamp);
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Status Logger::LogInteger(uint32_t metric_id, int64_t value,
                           const std::vector<uint32_t>& event_codes,
                           const std::chrono::system_clock::time_point& event_timestamp) {

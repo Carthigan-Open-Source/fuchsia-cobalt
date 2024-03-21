@@ -21,7 +21,7 @@ lib::statusor::StatusOr<std::string> ReadNonEmptyTextFile(const Path& file_path)
 lib::statusor::StatusOr<std::string> ReadHexFile(const Path& file_path);
 
 std::string ReadHexFileOrDefault(const Path& file_path, const std::string& default_string);
-// DEPRECATED: TODO(b/278930401): Remove once not used in Fuchsia
+// DEPRECATED: TODO(https://fxbug.dev/278930401): Remove once not used in Fuchsia
 std::string ReadHexFileOrDefault(const std::string& file_path, const std::string& default_string);
 
 template <>

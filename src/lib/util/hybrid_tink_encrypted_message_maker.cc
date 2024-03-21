@@ -22,7 +22,7 @@ Status StatusFromTinkStatus(const ::crypto::tink::util::Status& tink_status) {
 // Make a HybridTinkEncryptedMessageMaker from a serialized encoded keyset.
 lib::statusor::StatusOr<util::NotNullUniquePtr<EncryptedMessageMaker>>
 MakeHybridTinkEncryptedMessageMaker(
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     const std::string& public_keyset_bytes, const std::string& context_info, uint32_t key_index) {
   auto status = ::crypto::tink::HybridConfig::Register();
   if (!status.ok()) {

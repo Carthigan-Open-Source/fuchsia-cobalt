@@ -12,13 +12,13 @@ namespace cobalt {
 
 namespace {
 size_t TruncateDigest(uint64_t digest, size_t max) {
-  // TODO(b/278917456): Use a truncation method that preserves the uniformity of
+  // TODO(https://fxbug.dev/278917456): Use a truncation method that preserves the uniformity of
   // the distribution even if max is not a power of 2.
   return digest % max;
 }
 }  // namespace
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 uint64_t Hash64WithSeed(const uint8_t* data, size_t len, uint64_t seed) {
   std::vector<uint8_t> seeded_data(sizeof(uint64_t) + len);
   *(reinterpret_cast<uint64_t*>(seeded_data.data())) = seed;

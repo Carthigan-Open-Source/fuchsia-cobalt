@@ -40,7 +40,7 @@ std::vector<double> BucketWiseHistogramSumEstimator::ComputeSum(
 
 OccurrenceWiseHistogramEncoder::OccurrenceWiseHistogramEncoder(
     BitGeneratorInterface<uint32_t>* gen,
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_buckets, uint64_t max_count, Probability p)
     : num_buckets_(num_buckets), max_count_(max_count) {
   randomizer_ = std::make_unique<ResponseRandomizer>(gen, num_buckets - 1, p);
@@ -70,7 +70,7 @@ std::vector<double> OccurrenceWiseHistogramSumEstimator::ComputeSum(
 
 TwoDimRapporHistogramEncoder::TwoDimRapporHistogramEncoder(
     BitGeneratorInterface<uint32_t>* gen,
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_buckets, uint64_t max_count, Probability p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -99,7 +99,7 @@ std::vector<std::pair<uint32_t, uint64_t>> TwoDimRapporHistogramEncoder::Encode(
   return encoded;
 }
 
-// TODO(b/278930401):NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 TwoDimRapporHistogramSumEstimator::TwoDimRapporHistogramSumEstimator(uint32_t num_buckets,
                                                                      uint64_t max_count,
                                                                      Probability p)
@@ -147,7 +147,7 @@ std::vector<double> TwoDimRapporHistogramSumEstimator::ComputeSum(
 }
 
 SinglePassTwoDimRapporHistogramEncoder::SinglePassTwoDimRapporHistogramEncoder(
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     BitGeneratorInterface<uint32_t>* gen, uint32_t num_buckets, uint64_t max_count, Probability p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -209,7 +209,7 @@ std::vector<std::pair<uint32_t, uint64_t>> SinglePassTwoDimRapporHistogramEncode
 }
 
 SinglePassTwoDimRapporHistogramSumEstimator::SinglePassTwoDimRapporHistogramSumEstimator(
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_buckets, uint64_t max_count, Probability p)
     : num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -254,7 +254,7 @@ std::vector<double> SinglePassTwoDimRapporHistogramSumEstimator::ComputeSum(
 
 TwoDimBinomialHistogramEncoder::TwoDimBinomialHistogramEncoder(
     BitGeneratorInterface<uint32_t>* gen,
-    // TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint32_t num_buckets, uint64_t max_count, Probability p)
     : gen_(gen), num_buckets_(num_buckets), max_count_(max_count), p_(p) {}
 
@@ -283,7 +283,7 @@ std::vector<std::pair<uint32_t, uint64_t>> TwoDimBinomialHistogramEncoder::Encod
   return encoded;
 }
 
-// TODO(b/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+// TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 TwoDimBinomialHistogramSumEstimator::TwoDimBinomialHistogramSumEstimator(uint32_t num_buckets,
                                                                          uint64_t max_count,
                                                                          Probability p)

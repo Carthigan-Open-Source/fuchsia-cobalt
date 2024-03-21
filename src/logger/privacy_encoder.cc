@@ -388,8 +388,8 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
                                       string_histogram.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
-    // TODO(b/322409910): Delete usage of legacy hash after clients no longer store them. Use legacy
-    // hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
+    // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
+    // them. Use legacy hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
     const RepeatedPtrField<std::string> &string_hashes =
         observation.string_histogram().string_hashes().empty()
             ? observation.string_histogram().string_hashes_ff64()
@@ -429,8 +429,8 @@ PrivacyEncoder::PrepareIndexVectorForUniqueDeviceStringCountsReport(
                                       string_histogram.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
-    // TODO(b/322409910): Delete usage of legacy hash after clients no longer store them. Use legacy
-    // hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
+    // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
+    // them. Use legacy hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
     const RepeatedPtrField<std::string> &string_hashes =
         observation.string_histogram().string_hashes().empty()
             ? observation.string_histogram().string_hashes_ff64()

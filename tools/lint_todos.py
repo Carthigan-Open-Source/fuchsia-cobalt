@@ -17,18 +17,14 @@ cobalt_root = os.path.abspath(
     os.path.join(os.path.join(os.path.dirname(__file__), '..'))
 )
 
-VALID_MONORAIL_FORMATS = (
-    'TODO(fxbug.dev/42074368): With a colon if a message is present'
-)
-VALID_BUGANIZER_FORMATS = 'TODO(b/12345): With a colon if a message is present'
+VALID_FORMATS = 'TODO(https://fxbug.dev/42074368): $MESSAGE'
 SKIP_VALIDATION = [
     'src/public/lib/statusor/statusor.h',  # Copied from external source
     'src/pb/report_row.proto',  # Copied from external source
 ]
 
 todo = re.compile(r'TODO\((.*)\)')
-valid = re.compile(r'TODO\(((https?://)?((fxb)(ug.dev)?|b)/\d+)\)(: .+|)')
-deprecated = re.compile(r'TODO\((https?://fxbug.dev|fxb)/\d+\)')
+valid = re.compile(r'TODO\(https://fxbug\.dev/\d+\): .+')
 
 BOLD = '\033[1m'
 END = '\033[0m'
@@ -60,23 +56,10 @@ def main(should_error=True, strict=True):
             print(f'{CYAN}{line}{END}')
             print(
                 f"{' ' * match.start(0)}^ {BOLD}{RED}ERROR: TODO must use the"
-                f' format {VALID_MONORAIL_FORMATS} for Monorail Issues or'
-                f' {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}'
+                f' format {VALID_FORMATS} for issues.{END}'
             )
             print()
             if should_error:
-              errors += 1
-          if deprecated.search(line):
-            print(f'{file}:{i+1}')
-            print(f'{CYAN}{line}{END}')
-            print(
-                f"{' ' * match.start(0)}^ {BOLD}{YELLOW}WARNING: Using"
-                ' deprecated TODO format. Please use'
-                f' {VALID_MONORAIL_FORMATS} for Monorail Issues or'
-                f' {VALID_BUGANIZER_FORMATS} for Buganizer Issues.{END}'
-            )
-            print()
-            if strict:
               errors += 1
 
   return errors

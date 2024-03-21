@@ -14,7 +14,7 @@ import (
 )
 
 // ProbabilityMassFunction represents a mass function of a discrete probability distribution
-// TODO(b/296499681): Consider using only the shiftedDistribution type representation of ProbabilityMassFunction.
+// TODO(https://fxbug.dev/296499681): Consider using only the shiftedDistribution type representation of ProbabilityMassFunction.
 type ProbabilityMassFunction map[int]float64
 
 // PrivacyLossDistribution represents a privacy loss distribution defined by probability mass function that is
@@ -146,7 +146,7 @@ func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, trun
 	// the size of the largest prime divisor of the length of the array. We use
 	// the next factor of 2 to improve performance.
 	//
-	// TODO(b/296499492): Find something better similar to scipy.fft.next_fast_len
+	// TODO(https://fxbug.dev/296499492): Find something better similar to scipy.fft.next_fast_len
 	finalArrayLength := int(math.Pow(2, math.Ceil(math.Log2(float64(minArrayLength)))))
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
@@ -201,7 +201,7 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 		return lowerBound, upperBound
 	}
 
-	// TODO(b/195348085) : Explain the choice of orders.
+	// TODO(https://fxbug.dev/195348085): Explain the choice of orders.
 	for order := -20; order <= 20; order++ {
 		if order == 0 {
 			continue
@@ -209,7 +209,7 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 		rescaledOrder := float64(order) / float64(arraySize)
 		// to compute moment-generating function we compute corresponding moment (expectation of e^{o*t})
 		momentValue := 0.0
-		// TODO(b/296499687): Is it possible to use LogSumExp (like scipy.special.logsumexp in python)?
+		// TODO(https://fxbug.dev/296499687): Is it possible to use LogSumExp (like scipy.special.logsumexp in python)?
 		for value, prob := range distrArray {
 			momentValue += math.Exp(float64(value)*rescaledOrder) * prob
 		}
@@ -257,7 +257,7 @@ func convolveHomogeneousDistributions(pmf ProbabilityMassFunction, numTimes uint
 	// the size of the largest prime divisor of the length of the array. We use
 	// the next factor of 2 to improve performance.
 	//
-	// TODO(b/296499492): Find something better similar to scipy.fft.next_fast_len
+	// TODO(https://fxbug.dev/296499492): Find something better similar to scipy.fft.next_fast_len
 	finalArrayLength := int(math.Pow(2, math.Ceil(math.Log2(float64(minArrayLength)))))
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
@@ -386,7 +386,7 @@ func composeHeterogeneousPLD(pld1, pld2 *PrivacyLossDistribution, truncatedMass 
 	newInfiniteMass := pld1.infiniteMass + pld2.infiniteMass - pld1.infiniteMass*pld2.infiniteMass
 	if pld1.pessimisticEstimation {
 		// Truncated mass gets added to infiniteMass.
-		// TODO(b/296500421): Only add the mass that is actually truncated instead of `truncatedMass`.
+		// TODO(https://fxbug.dev/296500421): Only add the mass that is actually truncated instead of `truncatedMass`.
 		newInfiniteMass += truncatedMass
 	}
 

@@ -14,7 +14,7 @@ import (
 // Write a depfile listing the files in 'inputFiles' to the specified 'w' Writer.
 func writeDepFile(formats, inputFiles []string, generateFilename func(string) string, w io.Writer) error {
 	// Since all targets share the same dependencies, we only need to output one.
-	// TODO(b/278917650): Generate one line per output file since different builds might need different generated files.
+	// TODO(https://fxbug.dev/278917650): Generate one line per output file since different builds might need different generated files.
 	if len(formats) == 0 {
 		return nil
 	}
