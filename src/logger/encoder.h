@@ -49,9 +49,15 @@ using Histogram = std::vector<std::tuple<uint32_t, int64_t>>;
 // data: A vector of (event_codes, histogram vector of (index, count)) pairs that will be used to
 // encode the Observation. The bucket with index i in the histogram contains the count for the
 // string whose hash is in position i in the hashes vector.
+// use_legacy_hash: a boolean indicating if legacy hash function (Farmhash Fingerprint 128) is used
+// to produce the string hashes.
+//
+// TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients stop sending the
+// filed.
 [[nodiscard]] lib::statusor::StatusOr<std::unique_ptr<Observation>>
 EncodeStringHistogramObservation(const std::vector<std::string>& hashes,
-                                 const std::vector<std::tuple<EventCodes, Histogram>>& data);
+                                 const std::vector<std::tuple<EventCodes, Histogram>>& data,
+                                 bool use_legacy_hash);
 
 }  // namespace cobalt::logger::encoder
 

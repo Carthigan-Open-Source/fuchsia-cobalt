@@ -105,13 +105,15 @@ TEST(Encoder, EncodeIndexHistogramObservationMultipleValues) {
   }
 }
 
-TEST(Encoder, EncodeStringHistogramObservationSingleValue) {
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop using legacy hash.
+TEST(Encoder, EncodeStringHistogramObservationSingleValueLegacy) {
   StatusOr<std::unique_ptr<Observation>> obs_or =
-      EncodeStringHistogramObservation({"4"}, {{{1, 2, 3}, {{4, 5}}}});
+      EncodeStringHistogramObservation({"4"}, {{{1, 2, 3}, {{4, 5}}}}, /*use_legacy_hash=*/true);
   ASSERT_EQ(obs_or.status(), Status::OkStatus());
   std::unique_ptr<Observation> obs = std::move(obs_or.value());
   ASSERT_TRUE(obs->has_string_histogram());
   ASSERT_EQ(obs->string_histogram().string_hashes_size(), 1);
+  ASSERT_EQ(obs->string_histogram().string_hashes_ff64_size(), 0);
   ASSERT_EQ(obs->string_histogram().string_hashes(0), "4");
   ASSERT_EQ(obs->string_histogram().string_histograms_size(), 1);
   EXPECT_EQ(obs->string_histogram().string_histograms(0).event_codes_size(), 3);
@@ -121,18 +123,65 @@ TEST(Encoder, EncodeStringHistogramObservationSingleValue) {
   EXPECT_EQ(obs->string_histogram().string_histograms(0).bucket_counts(0), 5);
 }
 
-TEST(Encoder, EncodeStringHistogramObservationMultipleValues) {
+TEST(Encoder, EncodeStringHistogramObservationSingleValueFF64) {
+  StatusOr<std::unique_ptr<Observation>> obs_or =
+      EncodeStringHistogramObservation({"4"}, {{{1, 2, 3}, {{4, 5}}}}, /*use_legacy_hash=*/false);
+  ASSERT_EQ(obs_or.status(), Status::OkStatus());
+  std::unique_ptr<Observation> obs = std::move(obs_or.value());
+  ASSERT_TRUE(obs->has_string_histogram());
+  ASSERT_EQ(obs->string_histogram().string_hashes_size(), 0);
+  ASSERT_EQ(obs->string_histogram().string_hashes_ff64_size(), 1);
+  ASSERT_EQ(obs->string_histogram().string_hashes_ff64(0), "4");
+  ASSERT_EQ(obs->string_histogram().string_histograms_size(), 1);
+  EXPECT_EQ(obs->string_histogram().string_histograms(0).event_codes_size(), 3);
+  ASSERT_EQ(obs->string_histogram().string_histograms(0).bucket_indices_size(), 1);
+  EXPECT_EQ(obs->string_histogram().string_histograms(0).bucket_indices(0), 4u);
+  ASSERT_EQ(obs->string_histogram().string_histograms(0).bucket_counts_size(), 1);
+  EXPECT_EQ(obs->string_histogram().string_histograms(0).bucket_counts(0), 5);
+}
+
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop using legacy hash.
+TEST(Encoder, EncodeStringHistogramObservationMultipleValuesLegacy) {
   StatusOr<std::unique_ptr<Observation>> obs_or =
       EncodeStringHistogramObservation({"1", "2", "3", "4", "5", "6", "7", "8", "10"},
                                        {{{}, {{1, 2}}},
                                         {{1}, {{2, 3}, {4, 5}}},
                                         {{1, 2}, {{3, 4}, {5, 6}, {7, 8}}},
-                                        {{1, 2, 3}, {{4, 5}, {6, 7}, {8, 9}, {10, 11}}}});
+                                        {{1, 2, 3}, {{4, 5}, {6, 7}, {8, 9}, {10, 11}}}},
+                                       /*use_legacy_hash=*/true);
   ASSERT_EQ(obs_or.status(), Status::OkStatus());
   std::unique_ptr<Observation> obs = std::move(obs_or.value());
   ASSERT_TRUE(obs->has_string_histogram());
   ASSERT_EQ(obs->string_histogram().string_hashes_size(), 9);
+  ASSERT_EQ(obs->string_histogram().string_hashes_ff64_size(), 0);
   ASSERT_EQ(obs->string_histogram().string_hashes(0), "1");
+  ASSERT_EQ(obs->string_histogram().string_histograms_size(), 4);
+  for (int i = 0; i < 4; i++) {
+    EXPECT_EQ(obs->string_histogram().string_histograms(i).event_codes_size(), i);
+    ASSERT_EQ(obs->string_histogram().string_histograms(i).bucket_indices_size(), i + 1);
+    ASSERT_EQ(obs->string_histogram().string_histograms(i).bucket_counts_size(), i + 1);
+    for (int j = 0; j < i + 1; j++) {
+      EXPECT_EQ(obs->string_histogram().string_histograms(i).bucket_indices(j),
+                static_cast<uint32_t>(i + j * 2 + 1));
+      EXPECT_EQ(obs->string_histogram().string_histograms(i).bucket_counts(j), i + j * 2 + 2);
+    }
+  }
+}
+
+TEST(Encoder, EncodeStringHistogramObservationMultipleValuesFF64) {
+  StatusOr<std::unique_ptr<Observation>> obs_or =
+      EncodeStringHistogramObservation({"1", "2", "3", "4", "5", "6", "7", "8", "10"},
+                                       {{{}, {{1, 2}}},
+                                        {{1}, {{2, 3}, {4, 5}}},
+                                        {{1, 2}, {{3, 4}, {5, 6}, {7, 8}}},
+                                        {{1, 2, 3}, {{4, 5}, {6, 7}, {8, 9}, {10, 11}}}},
+                                       /*use_legacy_hash=*/false);
+  ASSERT_EQ(obs_or.status(), Status::OkStatus());
+  std::unique_ptr<Observation> obs = std::move(obs_or.value());
+  ASSERT_TRUE(obs->has_string_histogram());
+  ASSERT_EQ(obs->string_histogram().string_hashes_size(), 0);
+  ASSERT_EQ(obs->string_histogram().string_hashes_ff64_size(), 9);
+  ASSERT_EQ(obs->string_histogram().string_hashes_ff64(0), "1");
   ASSERT_EQ(obs->string_histogram().string_histograms_size(), 4);
   for (int i = 0; i < 4; i++) {
     EXPECT_EQ(obs->string_histogram().string_histograms(i).event_codes_size(), i);

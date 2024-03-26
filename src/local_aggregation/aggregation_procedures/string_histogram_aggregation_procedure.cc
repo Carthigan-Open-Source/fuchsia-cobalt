@@ -75,7 +75,9 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(
     hashes.push_back(hash);
   }
 
-  return logger::encoder::EncodeStringHistogramObservation(hashes, data);
+  // TODO(https://fxbug.dev/321745113): Support Farmhash Fingerprint 64 string hashes once they are
+  // supported in local aggregation.
+  return logger::encoder::EncodeStringHistogramObservation(hashes, data, /*use_legacy_hash=*/true);
 }
 
 std::string StringHistogramAggregationProcedure::DebugString() const { return "STRING_HISTOGRAM"; }
