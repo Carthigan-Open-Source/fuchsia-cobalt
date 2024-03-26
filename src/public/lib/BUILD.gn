@@ -20,7 +20,10 @@ static_library("status") {
     "status_codes.cc",
     "status_codes.h",
   ]
-  configs += [ "$cobalt_root:cobalt_config" ]
+  configs += [
+    "$cobalt_root:cobalt_config",
+    "$cobalt_root:no_deprecated_pragma_config",
+  ]
 }
 
 source_set("registry_identifiers") {

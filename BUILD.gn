@@ -29,6 +29,10 @@ config("cobalt_config") {
   cflags = [ "-Wno-deprecated-declarations" ]
 }
 
+config("no_deprecated_pragma_config") {
+  cflags = [ "-Wno-deprecated-pragma" ]
+}
+
 group("tests") {
   testonly = true
   deps = [
