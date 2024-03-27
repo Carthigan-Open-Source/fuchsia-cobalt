@@ -45,7 +45,7 @@ class StringHistogramAggregationProcedureTest : public testing::TestAggregationP
   }
 };
 
-TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
+TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateFF64Works) {
   util::PinnedUniquePtr<AggregationProcedure> procedure(
       GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
 
@@ -65,6 +65,46 @@ TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateWorks) {
 
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
   ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).string_hashes_size(), 0u);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).string_hashes_ff64_size(), 5u);
+  const SystemProfileAggregate& system_profile_agg =
+      aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+  EXPECT_EQ(system_profile_agg.system_profile_hash(), system_profile_hash);
+  ASSERT_EQ(system_profile_agg.by_event_code_size(), kNumEventCodes);
+}
+
+// Test that the aggregation period bucket continues to use legacy hash if it has legacy hash
+// stored.
+//
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop storing legacy hash.
+TEST_F(StringHistogramAggregationProcedureTest, UpdateAggregateLegacyWorks) {
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
+
+  ReportAggregate aggregate;
+  const uint32_t kNumEventCodes = 100;
+  const uint32_t kHourId = 1;
+  const uint64_t system_profile_hash = uint64_t{111111};
+  const std::vector<std::string> kTestStrings = {
+      "Nunc dictum justo ac arcu.",
+      "Suspendisse ullamcorper mi vel pulvinar dictum.",
+      "Aenean feugiat consectetur vestibulum.",
+      "Integer a ullamcorper dolor.",
+      "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
+  };
+
+  // Mock that legacy hash is already used in the current aggregation period bucket.
+  AggregationPeriodBucket bucket;
+  bucket.add_string_hashes(util::FarmhashFingerprint(kTestStrings[0]));
+  aggregate.mutable_hourly()->mutable_by_hour_id()->insert({kHourId, bucket});
+
+  LogStringEvents(kHourId, kNumEventCodes, kTestStrings, system_profile_hash, *procedure,
+                  aggregate);
+
+  ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 1);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates_size(), 1u);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).string_hashes_size(), 5u);
+  ASSERT_EQ(aggregate.hourly().by_hour_id().at(kHourId).string_hashes_ff64_size(), 0u);
   const SystemProfileAggregate& system_profile_agg =
       aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
   EXPECT_EQ(system_profile_agg.system_profile_hash(), system_profile_hash);
@@ -138,7 +178,7 @@ TEST_F(StringHistogramAggregationProcedureTest, MergeAggregateDataToSet) {
   EXPECT_EQ(merged_data.string_histogram().histogram().at(2), 40);
 }
 
-TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
+TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationFF64Works) {
   util::PinnedUniquePtr<AggregationProcedure> procedure(
       GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
 
@@ -153,6 +193,66 @@ TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationWorks) {
       "Integer a ullamcorper dolor.",
       "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
   };
+  for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
+    LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, *procedure,
+                    aggregate);
+  }
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kEndHourId), aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+
+  // Should only generate for kEndHourId
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
+
+  ASSERT_EQ(observations[0].observation->string_histogram().string_histograms_size(),
+            kNumEventCodes);
+
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+
+  std::vector<std::string> expected_hashes;
+  expected_hashes.reserve(kTestStrings.size());
+  for (const std::string& string : kTestStrings) {
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
+  }
+
+  for (const IndexHistogram& value : histogram.string_histograms()) {
+    for (int i = 0; i < value.bucket_indices_size(); i++) {
+      ASSERT_EQ(value.bucket_counts(i), 1);
+
+      ASSERT_THAT(expected_hashes, Contains(histogram.string_hashes_ff64(value.bucket_indices(i))));
+    }
+  }
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(aggregate, util::TimeInfo::FromHourId(kEndHourId),
+                                   system_profile_hash);
+  ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
+}
+
+// Test that observation are generated using legacy hash
+TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationLegacyWorks) {
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(kStringMetricMetricId, kStringMetricStringCountsReportIndex));
+
+  ReportAggregate aggregate;
+  const uint32_t kNumEventCodes = 10;
+  const uint32_t kEndHourId = 11;
+  const uint64_t system_profile_hash = uint64_t{111111};
+  const std::vector<std::string> kTestStrings = {
+      "Nunc dictum justo ac arcu.",
+      "Suspendisse ullamcorper mi vel pulvinar dictum.",
+      "Aenean feugiat consectetur vestibulum.",
+      "Integer a ullamcorper dolor.",
+      "Praesent vel nulla quis metus consectetur aliquam sed ut felis.",
+  };
+
+  // Mock that legacy hash is already used in the kEndHourId aggregation period bucket.
+  AggregationPeriodBucket bucket;
+  bucket.add_string_hashes(util::FarmhashFingerprint(kTestStrings[0]));
+  aggregate.mutable_hourly()->mutable_by_hour_id()->insert({kEndHourId, bucket});
+
   for (int hour_id = 1; hour_id <= kEndHourId; hour_id += 2) {
     LogStringEvents(hour_id, kNumEventCodes, kTestStrings, system_profile_hash, *procedure,
                     aggregate);

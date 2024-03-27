@@ -30,14 +30,22 @@ void AtLeastOnceStringAggregationProcedure::UpdateAggregateData(
   Map<uint32_t, UniqueString> *unique_strings =
       aggregate_data.mutable_unique_strings()->mutable_unique_strings();
 
+  // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
+  // them. Continue to use legacy hashes if they're already stored in the current aggregation period
+  // bucket. Use Farmhash Fingerprint 64 hashes otherwise.
+  bool use_legacy_hash = !bucket.string_hashes().empty();
   std::string bytes =
-      util::FarmhashFingerprint(event_record.event()->string_event().string_value());
+      use_legacy_hash
+          ? util::FarmhashFingerprint(event_record.event()->string_event().string_value())
+          : util::FarmhashFingerprint64(event_record.event()->string_event().string_value());
+  const google::protobuf::RepeatedPtrField<std::string> &string_hashes =
+      use_legacy_hash ? bucket.string_hashes() : bucket.string_hashes_ff64();
 
   // Check if the current string event value's byte representation has appeared before in
   // the string hashes of the current period bucket, if so, then initialize a UniqueString message
   // if the index of the string hash doesn't exist in the current UniqueString mapping.
-  for (int i = 0; i < bucket.string_hashes_size(); i++) {
-    if (bucket.string_hashes(i) == bytes) {
+  for (int i = 0; i < string_hashes.size(); i++) {
+    if (string_hashes.at(i) == bytes) {
       if (!unique_strings->contains(i)) {
         (*unique_strings)[i] = UniqueString();
       }
@@ -45,10 +53,14 @@ void AtLeastOnceStringAggregationProcedure::UpdateAggregateData(
     }
   }
 
-  if (bucket.string_hashes_size() < string_buffer_max_) {
+  if (string_hashes.size() < string_buffer_max_) {
     // Add new entry
-    (*unique_strings)[bucket.string_hashes_size()] = UniqueString();
-    bucket.add_string_hashes(bytes);
+    (*unique_strings)[string_hashes.size()] = UniqueString();
+    if (use_legacy_hash) {
+      bucket.add_string_hashes(bytes);
+    } else {
+      bucket.add_string_hashes_ff64(bytes);
+    }
   }
 }
 
@@ -93,10 +105,26 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
   // of string hashes in the hashes vector above.
   std::map<std::string, uint32_t> seen_hashes;
 
-  // TODO(https://fxbug.dev/321745113): Support Farmhash Fingerprint 64 string hashes once they are
-  // supported in local aggregation, drop any legacy hashes if a multi-day report has a mix of
-  // legacy and ff64 across multiple days.
+  // Observation generation should use Farmhash Fingerprint 64 if a multi-day report has a mix of
+  // legacy and FF64 across multiple days. Use legacy hashes only if buckets is not empty and all
+  // buckets stores legacy hashes.
+  //
+  // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer
+  // store them.
+  const bool generate_observation_use_legacy_hash =
+      !buckets.empty() && std::all_of(buckets.begin(), buckets.end(), [](const auto &b) {
+        return static_cast<bool>(b.use_legacy_hash);
+      });
+
   for (const AggregateDataToGenerate &bucket : buckets) {
+    // Drop aggregated data for any bucket that doesn't match the correct string hash.
+    // Note, buckets using FF64 string hashes are never expected to be dropped because the function
+    // takes precedence over the legacy function when determining
+    // `generate_observation_use_legacy_hash`.
+    if (generate_observation_use_legacy_hash != bucket.use_legacy_hash) {
+      continue;
+    }
+
     for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
@@ -143,7 +171,8 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return logger::encoder::EncodeStringHistogramObservation(hashes, data, /*use_legacy_hash=*/true);
+  return logger::encoder::EncodeStringHistogramObservation(hashes, data,
+                                                           generate_observation_use_legacy_hash);
 }
 
 void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(

@@ -49,7 +49,72 @@ class AtLeastOnceStringAggregationProcedureTest : public testing::TestAggregatio
   }
 };
 
-TEST_F(AtLeastOnceStringAggregationProcedureTest, UpdateAggregate1DayReport) {
+// Test that the local aggregation continues to use legacy hash if it has legacy hash
+// stored.
+//
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop storing legacy hash.
+TEST_F(AtLeastOnceStringAggregationProcedureTest, UpdateAggregate1DayReportLegacy) {
+  uint32_t metric_id = kStringMetricMetricId;
+  int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
+
+  ReportAggregate report_aggregate;
+  const uint32_t kDayIndex = 10000;
+  const uint64_t system_profile_hash = uint64_t{2222};
+  const std::vector<std::string> kTestStrings = {
+      "Nunc dictum justo ac arcu.",
+      "Suspendisse ullamcorper mi vel pulvinar dictum.",
+  };
+  const std::vector<std::string> kTestStrings1 = {
+      kTestStrings.at(0),
+  };
+  const std::vector<std::string> kTestStrings2 = {
+      kTestStrings.at(0),
+      kTestStrings.at(1),
+  };
+  const std::map<uint32_t, std::vector<std::string>> events_to_strings = {
+      {0, kTestStrings1},
+      {2, kTestStrings2},
+  };
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(),
+            events_to_strings.size());
+
+  // Mock that there is stored legacy hash in the current aggregation period bucket. The legacy hash
+  // should be used for local aggregation.
+  AggregationPeriodBucket bucket;
+  bucket.add_string_hashes(util::FarmhashFingerprint(kTestStrings[0]));
+  report_aggregate.mutable_daily()->mutable_by_day_index()->insert({kDayIndex, bucket});
+
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
+
+  std::vector<std::string> expected_hashes;
+  expected_hashes.reserve(kTestStrings.size());
+  for (const std::string& string : kTestStrings) {
+    expected_hashes.push_back(util::FarmhashFingerprint(string));
+  }
+
+  ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_size(),
+            kTestStrings.size());
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_ff64_size(), 0u);
+  EXPECT_THAT(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes(),
+              UnorderedElementsAreArray(expected_hashes));
+  ASSERT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(),
+            1u);
+  const SystemProfileAggregate& system_profile_agg =
+      report_aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates(0);
+  ASSERT_EQ(system_profile_agg.system_profile_hash(), system_profile_hash);
+
+  for (int i = 0; i < events_to_strings.size(); i++) {
+    std::vector<std::string> test_strings =
+        events_to_strings.at(system_profile_agg.by_event_code(i).event_codes(0));
+    ASSERT_EQ(system_profile_agg.by_event_code(i).data().unique_strings().unique_strings().size(),
+              test_strings.size());
+  }
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest, UpdateAggregate1DayReportFF64) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
   util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
@@ -81,13 +146,14 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, UpdateAggregate1DayReport) {
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
   for (const std::string& string : kTestStrings) {
-    expected_hashes.push_back(util::FarmhashFingerprint(string));
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
   }
 
   ASSERT_TRUE(report_aggregate.daily().by_day_index().contains(kDayIndex));
-  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_size(),
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_size(), 0u);
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_ff64_size(),
             kTestStrings.size());
-  EXPECT_THAT(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes(),
+  EXPECT_THAT(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_ff64(),
               UnorderedElementsAreArray(expected_hashes));
   ASSERT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates_size(),
             1u);
@@ -178,7 +244,113 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeAggregateDataToSet) {
   EXPECT_EQ(merged_data.unique_strings().unique_strings().at(2).last_day_index(), 100);
 }
 
-TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport) {
+TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportFF64) {
+  uint32_t metric_id = kStringMetricMetricId;
+  int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
+
+  const uint64_t system_profile_hash = uint64_t{2222};
+  const uint32_t kDayIndex = 10000;
+  util::TimeInfo time_info;
+  time_info.day_index = kDayIndex;
+
+  ReportAggregate report_aggregate;
+  const std::vector<std::string> kTestStrings = {
+      "Nunc dictum justo ac arcu.",
+      "Suspendisse ullamcorper mi vel pulvinar dictum.",
+      "Aenean feugiat consectetur vestibulum.",
+  };
+  const std::vector<std::string> kTestStrings1 = {
+      kTestStrings.at(0),
+  };
+  const std::vector<std::string> kTestStrings2 = {
+      kTestStrings.at(1),
+      kTestStrings.at(2),
+  };
+  const std::vector<std::string> kTestStrings3 = {
+      kTestStrings.at(2),
+  };
+  const std::map<uint32_t, std::vector<std::string>> events_to_strings = {
+      {0, kTestStrings1},
+      {2, kTestStrings2},
+      {5, kTestStrings3},
+  };
+  ASSERT_GE(GetReportDef(metric_id, report_index).event_vector_buffer_max(),
+            events_to_strings.size());
+
+  const std::vector<std::string> kTestHashes1 = {
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+  };
+  const std::vector<std::string> kTestHashes2 = {
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
+  };
+  const std::vector<std::string> kTestHashes3 = {
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
+  };
+  const std::map<std::vector<std::string>, std::vector<std::string>> strings_to_hashes = {
+      {kTestStrings1, kTestHashes1},
+      {kTestStrings2, kTestHashes2},
+      {kTestStrings3, kTestHashes3},
+  };
+  AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
+                        report_aggregate);
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(time_info, report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
+  ASSERT_TRUE(observations[0].observation->has_string_histogram());
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+  ASSERT_EQ(histogram.string_histograms_size(), events_to_strings.size());
+
+  std::vector<std::string> expected_hashes;
+  expected_hashes.reserve(kTestStrings.size());
+  for (const std::string& string : kTestStrings) {
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
+  }
+  EXPECT_THAT(histogram.string_hashes_ff64(), UnorderedElementsAreArray(expected_hashes));
+
+  for (const IndexHistogram& value : histogram.string_histograms()) {
+    // These string vectors represent the expected (test) vectors of strings and hashes that the
+    // current event vector histogram should have.
+    const std::vector<std::string>& test_strings = events_to_strings.at(value.event_codes(0));
+    const std::vector<std::string>& test_hashes = strings_to_hashes.at(test_strings);
+
+    // This creates a vector of string hashes by fetching the string hashes that correspond to each
+    // bucket indices found in the current event vector histogram.
+    std::vector<std::string> actualHashes;
+    actualHashes.reserve(test_hashes.size());
+    for (const uint32_t index : value.bucket_indices()) {
+      actualHashes.push_back(histogram.string_hashes_ff64(static_cast<int>(index)));
+    }
+
+    // Assert that the created (actual) string hash vector has all of the same string hashes as the
+    // expected (test) string hash vector.
+    ASSERT_THAT(actualHashes, UnorderedElementsAreArray(test_hashes));
+  }
+
+  // Check that obsolete aggregates get cleaned up.
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
+  ASSERT_EQ(report_aggregate.daily().by_day_index_size(), 0);
+  EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
+
+  // Check that calling observation generation the next day generates no observation.
+  time_info.day_index++;
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  observations = std::move(observations_or).value();
+  EXPECT_EQ(observations.size(), 0u);
+}
+
+// Test that legacy hash is used for 1 day report observation generation if legacy hash is stored
+// for the local aggregation period.
+//
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop storing legacy hash.
+TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportLegacy) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport1DayReportIndex;
   util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
@@ -227,6 +399,13 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReport)
       {kTestStrings2, kTestHashes2},
       {kTestStrings3, kTestHashes3},
   };
+
+  // Mock that there is stored legacy hash in the current aggregation period bucket. The legacy hash
+  // should be used for local aggregation.
+  AggregationPeriodBucket bucket;
+  bucket.add_string_hashes(util::FarmhashFingerprint(kTestStrings[0]));
+  report_aggregate.mutable_daily()->mutable_by_day_index()->insert({kDayIndex, bucket});
+
   AddStringEventsForDay(kDayIndex, events_to_strings, system_profile_hash, *procedure,
                         report_aggregate);
 
@@ -310,11 +489,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
             events_to_strings.size());
 
   const std::vector<std::string> kTestHashes1 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
   };
   const std::vector<std::string> kTestHashes2 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
-      util::FarmhashFingerprint(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
   };
   const std::map<std::vector<std::string>, std::vector<std::string>> strings_to_hashes = {
       {kTestStrings1, kTestHashes1},
@@ -337,9 +516,9 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
   for (const std::string& string : kTestStrings) {
-    expected_hashes.push_back(util::FarmhashFingerprint(string));
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
   }
-  EXPECT_THAT(histogram.string_hashes(), UnorderedElementsAreArray(expected_hashes));
+  EXPECT_THAT(histogram.string_hashes_ff64(), UnorderedElementsAreArray(expected_hashes));
 
   for (const IndexHistogram& value : histogram.string_histograms()) {
     // These string vectors represent the expected (test) vectors of strings and hashes that the
@@ -352,7 +531,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
     std::vector<std::string> actualHashes;
     actualHashes.reserve(test_hashes.size());
     for (const uint32_t index : value.bucket_indices()) {
-      actualHashes.push_back(histogram.string_hashes(static_cast<int>(index)));
+      actualHashes.push_back(histogram.string_hashes_ff64(static_cast<int>(index)));
     }
 
     // Assert that the created (actual) string hash vector has all of the same string hashes as the
@@ -397,6 +576,123 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation1DayReportE
   EXPECT_FALSE(report_aggregate.daily().by_day_index().contains(kDayIndex));
 }
 
+// Test that the aggregated data with legacy string hashes are dropped when generating observation
+// for 7 days report.
+//
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop storing legacy hash.
+TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReportDropLegacy) {
+  uint32_t metric_id = kStringMetricMetricId;
+  int report_index = kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex;
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
+
+  const uint64_t system_profile_hash = uint64_t{2222};
+
+  ReportAggregate report_aggregate;
+  const std::vector<std::string> kTestStrings = {
+      "Nunc dictum justo ac arcu.",
+      "Suspendisse ullamcorper mi vel pulvinar dictum.",
+      "Integer a ullamcorper dolor.",
+  };
+  const std::vector<std::string> kTestStrings1 = {
+      kTestStrings.at(0),
+  };
+  const std::vector<std::string> kTestStrings2 = {
+      kTestStrings.at(1),
+      kTestStrings.at(2),
+  };
+  const std::vector<std::string> kTestHashes1 = {
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+  };
+  const std::vector<std::string> kTestHashes2 = {
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
+  };
+  const std::map<std::vector<std::string>, std::vector<std::string>> strings_to_hashes = {
+      {kTestStrings1, kTestHashes1},
+      {kTestStrings2, kTestHashes2},
+  };
+
+  const uint32_t kDayIndexDay1 = 10000;
+
+  const std::map<uint32_t, std::vector<std::string>> events_to_strings_day1 = {
+      {1, kTestStrings1},
+  };
+
+  // Mock that there is stored legacy hash in the aggregation period bucket for Day 1. The legacy
+  // hash should be used for Day 1 local aggregation.
+  AggregationPeriodBucket bucket;
+  bucket.add_string_hashes(util::FarmhashFingerprint(kTestStrings[0]));
+  report_aggregate.mutable_daily()->mutable_by_day_index()->insert({kDayIndexDay1, bucket});
+  AddStringEventsForDay(kDayIndexDay1, events_to_strings_day1, system_profile_hash, *procedure,
+                        report_aggregate);
+
+  const uint32_t kDayIndexDay2 = kDayIndexDay1 + 1;
+  const std::map<uint32_t, std::vector<std::string>> events_to_strings_day2 = {
+      {0, kTestStrings1},
+      {2, kTestStrings2},
+  };
+  AddStringEventsForDay(kDayIndexDay2, events_to_strings_day2, system_profile_hash, *procedure,
+                        report_aggregate);
+
+  // The observation should only contains data from Day 2.
+  const std::map<uint32_t, std::vector<std::string>> events_to_hashes = {
+      {0, kTestHashes1},
+      {2, kTestHashes2},
+  };
+
+  std::vector<std::string> expected_hashes;
+  expected_hashes.reserve(kTestStrings.size());
+  for (const std::string& string : kTestStrings) {
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
+  }
+
+  util::TimeInfo time_info;
+  time_info.day_index = kDayIndexDay2;
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(time_info, report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, system_profile_hash);
+  ASSERT_TRUE(observations[0].observation->has_string_histogram());
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+
+  // Check that the number of string histograms for the second day index is the number of unique
+  // events on the second day, due to the fact that first day is using legacy hash so the data a
+  // dropped.
+  ASSERT_EQ(histogram.string_histograms_size(), events_to_hashes.size());
+  EXPECT_THAT(histogram.string_hashes_ff64(), UnorderedElementsAreArray(expected_hashes));
+
+  for (const IndexHistogram& value : histogram.string_histograms()) {
+    // These string vectors represent the expected (test) vectors of strings hashes that the
+    // current event vector histogram should have.
+    const std::vector<std::string>& test_hashes = events_to_hashes.at(value.event_codes(0));
+
+    // This creates a vector of string hashes by fetching the string hashes that correspond to
+    // each bucket indices found in the current event vector histogram.
+    std::vector<std::string> actualHashes;
+    actualHashes.reserve(test_hashes.size());
+    for (const uint32_t index : value.bucket_indices()) {
+      actualHashes.push_back(histogram.string_hashes_ff64(static_cast<int>(index)));
+    }
+
+    // Assert that the created (actual) string hash vector has all of the same string hashes as
+    // the expected (test) string hash vector.
+    ASSERT_THAT(actualHashes, UnorderedElementsAreArray(test_hashes));
+  }
+
+  // Commit observation
+  procedure->ObservationsCommitted(report_aggregate, time_info, system_profile_hash);
+
+  // After 7 days the observation is no longer generated.
+  time_info.day_index = kDayIndexDay2 + 7;
+  observations_or = procedure->GenerateObservations(time_info, report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  observations = std::move(observations_or).value();
+  EXPECT_EQ(observations.size(), 0u);
+}
+
 TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport) {
   uint32_t metric_id = kStringMetricMetricId;
   int report_index = kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex;
@@ -426,11 +722,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
             events_to_strings.size());
 
   const std::vector<std::string> kTestHashes1 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
   };
   const std::vector<std::string> kTestHashes2 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
-      util::FarmhashFingerprint(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
   };
   const std::map<std::vector<std::string>, std::vector<std::string>> strings_to_hashes = {
       {kTestStrings1, kTestHashes1},
@@ -442,7 +738,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
   for (const std::string& string : kTestStrings) {
-    expected_hashes.push_back(util::FarmhashFingerprint(string));
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
   }
 
   for (int i = 0; i < 7; i++) {
@@ -457,7 +753,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     ASSERT_TRUE(observations[0].observation->has_string_histogram());
     const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
     ASSERT_EQ(histogram.string_histograms_size(), events_to_strings.size());
-    EXPECT_THAT(histogram.string_hashes(), UnorderedElementsAreArray(expected_hashes));
+    EXPECT_THAT(histogram.string_hashes_ff64(), UnorderedElementsAreArray(expected_hashes));
 
     for (const IndexHistogram& value : histogram.string_histograms()) {
       // These string vectors represent the expected (test) vectors of strings and hashes that the
@@ -470,7 +766,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
       std::vector<std::string> actualHashes;
       actualHashes.reserve(test_hashes.size());
       for (const uint32_t index : value.bucket_indices()) {
-        actualHashes.push_back(histogram.string_hashes(static_cast<int>(index)));
+        actualHashes.push_back(histogram.string_hashes_ff64(static_cast<int>(index)));
       }
 
       // Assert that the created (actual) string hash vector has all of the same string hashes as
@@ -545,21 +841,21 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
       kTestStrings.at(2),
   };
   const std::vector<std::string> kTestHashes1 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
   };
   const std::vector<std::string> kTestHashes2 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
-      util::FarmhashFingerprint(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
   };
   const std::vector<std::string> kTestHashes3 = {
-      util::FarmhashFingerprint(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
   };
   const std::vector<std::string> kTestHashes4 = {
-      util::FarmhashFingerprint(kTestStrings.at(1)),
-      util::FarmhashFingerprint(kTestStrings.at(2)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
   };
   const std::vector<std::string> kTestHashes5 = {
-      util::FarmhashFingerprint(kTestStrings.at(2)),
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
   };
   const std::map<std::vector<std::string>, std::vector<std::string>> strings_to_hashes = {
       {kTestStrings1, kTestHashes1}, {kTestStrings2, kTestHashes2}, {kTestStrings3, kTestHashes3},
@@ -586,9 +882,9 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   // This a vector string hashes that is a combination of hashes across 2 days for a single event
   // vector.
   std::vector<std::string> kTestMultiDayHash = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
-      util::FarmhashFingerprint(kTestStrings.at(1)),
-      util::FarmhashFingerprint(kTestStrings.at(2)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
   };
   const std::map<uint32_t, std::vector<std::string>> events_to_hashes = {
       {0, kTestHashes1},
@@ -600,7 +896,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
   for (const std::string& string : kTestStrings) {
-    expected_hashes.push_back(util::FarmhashFingerprint(string));
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
   }
 
   util::TimeInfo time_info;
@@ -621,7 +917,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
   ASSERT_EQ(histogram.string_histograms_size(), events_to_hashes.size());
 
   // Check that the sting hashes from the histogram is the same as the expected string hashes.
-  EXPECT_THAT(histogram.string_hashes(), UnorderedElementsAreArray(expected_hashes));
+  EXPECT_THAT(histogram.string_hashes_ff64(), UnorderedElementsAreArray(expected_hashes));
 
   std::set<uint32_t> seen_event_vectors;
   for (const IndexHistogram& value : histogram.string_histograms()) {
@@ -641,7 +937,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
     std::set<std::string> seen_string_hashes;
     for (const uint32_t index : value.bucket_indices()) {
       // Check that each string hash is unique for each event vector.
-      std::string string_hash = histogram.string_hashes(static_cast<int>(index));
+      std::string string_hash = histogram.string_hashes_ff64(static_cast<int>(index));
       ASSERT_FALSE(seen_string_hashes.count(string_hash));
       seen_string_hashes.insert(string_hash);
 
@@ -693,11 +989,11 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
             events_to_strings.size());
 
   const std::vector<std::string> kTestHashes1 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
   };
   const std::vector<std::string> kTestHashes2 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
-      util::FarmhashFingerprint(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
   };
   const std::map<std::vector<std::string>, std::vector<std::string>> strings_to_hashes = {
       {kTestStrings1, kTestHashes1},
@@ -709,7 +1005,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
   std::vector<std::string> expected_hashes;
   expected_hashes.reserve(kTestStrings.size());
   for (const std::string& string : kTestStrings) {
-    expected_hashes.push_back(util::FarmhashFingerprint(string));
+    expected_hashes.push_back(util::FarmhashFingerprint64(string));
   }
 
   for (int i = 0; i < 7; i++) {
@@ -724,7 +1020,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
     ASSERT_TRUE(observations[0].observation->has_string_histogram());
     const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
     ASSERT_EQ(histogram.string_histograms_size(), events_to_strings.size());
-    EXPECT_THAT(histogram.string_hashes(), UnorderedElementsAreArray(expected_hashes));
+    EXPECT_THAT(histogram.string_hashes_ff64(), UnorderedElementsAreArray(expected_hashes));
 
     for (const IndexHistogram& value : histogram.string_histograms()) {
       // These string vectors represent the expected (test) vectors of strings and hashes that the
@@ -737,7 +1033,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, GenerateObservation7DaysReport
       std::vector<std::string> actualHashes;
       actualHashes.reserve(test_hashes.size());
       for (const uint32_t index : value.bucket_indices()) {
-        actualHashes.push_back(histogram.string_hashes(static_cast<int>(index)));
+        actualHashes.push_back(histogram.string_hashes_ff64(static_cast<int>(index)));
       }
 
       // Assert that the created (actual) string hash vector has all of the same string hashes as
@@ -826,7 +1122,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, RejectExcessStrings) {
                         report_aggregate);
 
   EXPECT_LT(string_buffer_max, kTestStrings.size());
-  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_size(),
+  EXPECT_EQ(report_aggregate.daily().by_day_index().at(kDayIndex).string_hashes_ff64_size(),
             string_buffer_max);
 
   const SystemProfileAggregate& system_profile_agg =
@@ -867,14 +1163,14 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
       kTestStrings.at(5),
   };
   const std::vector<std::string> kTestHashes1 = {
-      util::FarmhashFingerprint(kTestStrings.at(0)),
-      util::FarmhashFingerprint(kTestStrings.at(1)),
-      util::FarmhashFingerprint(kTestStrings.at(2)),
+      util::FarmhashFingerprint64(kTestStrings.at(0)),
+      util::FarmhashFingerprint64(kTestStrings.at(1)),
+      util::FarmhashFingerprint64(kTestStrings.at(2)),
   };
   const std::vector<std::string> kTestHashes2 = {
-      util::FarmhashFingerprint(kTestStrings.at(3)),
-      util::FarmhashFingerprint(kTestStrings.at(4)),
-      util::FarmhashFingerprint(kTestStrings.at(5)),
+      util::FarmhashFingerprint64(kTestStrings.at(3)),
+      util::FarmhashFingerprint64(kTestStrings.at(4)),
+      util::FarmhashFingerprint64(kTestStrings.at(5)),
   };
 
   const uint32_t kDayIndexDay1 = 10000;
@@ -898,8 +1194,8 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
 
   // The total number of unique strings should be 6, which should be greater than the string buffer
   // max value of 5.
-  EXPECT_GT(report_aggregate.daily().by_day_index().at(kDayIndexDay1).string_hashes_size() +
-                report_aggregate.daily().by_day_index().at(kDayIndexDay2).string_hashes_size(),
+  EXPECT_GT(report_aggregate.daily().by_day_index().at(kDayIndexDay1).string_hashes_ff64_size() +
+                report_aggregate.daily().by_day_index().at(kDayIndexDay2).string_hashes_ff64_size(),
             string_buffer_max);
 
   // Generate the observation on the second day to generate an observation for the last 7 days,
@@ -920,7 +1216,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
 
   // The observation should only have a max string hash size equal to or less than the string buffer
   // max. So check that the string hash size is equal to the string buffer max.
-  ASSERT_EQ(histogram.string_hashes_size(), string_buffer_max);
+  ASSERT_EQ(histogram.string_hashes_ff64_size(), string_buffer_max);
 
   for (const IndexHistogram& value : histogram.string_histograms()) {
     // This string vector represent the expected (test) vector of string hashes that the
@@ -932,7 +1228,7 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest,
     std::vector<std::string> actualHashes;
     actualHashes.reserve(test_hashes.size());
     for (const uint32_t index : value.bucket_indices()) {
-      actualHashes.push_back(histogram.string_hashes(static_cast<int>(index)));
+      actualHashes.push_back(histogram.string_hashes_ff64(static_cast<int>(index)));
     }
 
     // Assert that the created (actual) string hash vector is a subset of the string hashes within
