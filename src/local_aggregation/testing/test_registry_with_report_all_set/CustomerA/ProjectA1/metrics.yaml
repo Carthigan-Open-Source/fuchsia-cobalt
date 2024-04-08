@@ -13,5 +13,6 @@ metric_definitions:
         local_aggregation_period: WINDOW_1_DAY
         system_profile_selection: REPORT_ALL
         privacy_level: NO_ADDED_PRIVACY
+        privacy_mechanism: DE_IDENTIFICATION
         event_vector_buffer_max: 100
         system_profile_field: [SYSTEM_VERSION]

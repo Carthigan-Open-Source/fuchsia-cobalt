@@ -27,10 +27,11 @@ func makeValidReportWithName(name string) *config.ReportDefinition {
 
 func makeValidReportWithNameAndType(name string, t config.ReportDefinition_ReportType) *config.ReportDefinition {
 	return &config.ReportDefinition{
-		Id:           10,
-		ReportName:   name,
-		ReportType:   t,
-		PrivacyLevel: config.ReportDefinition_NO_ADDED_PRIVACY,
+		Id:               10,
+		ReportName:       name,
+		ReportType:       t,
+		PrivacyLevel:     config.ReportDefinition_NO_ADDED_PRIVACY,
+		PrivacyMechanism: config.ReportDefinition_DE_IDENTIFICATION,
 	}
 }
 
@@ -1079,4 +1080,72 @@ func TestValidateShuffledDpConfigWithInvalidPoissonMean(t *testing.T) {
 			t.Errorf("Didn't reject config with invalid PoissonMean: %f", pm)
 		}
 	}
+}
+
+func TestValidateNewPrivacyFieldAndLegacyPrivacyFieldMatch(t *testing.T) {
+	// Default valid metric uses DEBUG max_release_stage.
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
+		t.Errorf("Rejected report with matched privacy_level NO_ADDED_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
+		t.Errorf("Didn't reject report with unmatched privacy_level LOW_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_MEDIUM_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
+		t.Errorf("Didn't reject report with unmatched privacy_level MEDIUM_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
+		t.Errorf("Didn't reject report with unmatched privacy_level HIGH_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
+	}
+
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
+	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
+		t.Errorf("Didn't reject report with unmatched privacy_level NO_ADDED_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
+	}
+
+	r.PoissonMean = 1
+	r.ReportingThreshold = 10000
+	r.PrivacyConfig = &config.ReportDefinition_ShuffledDp{
+		ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+			Epsilon:            1,
+			Delta:              0.001,
+			ReportingThreshold: 10000,
+			PoissonMean:        1,
+		},
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
+		t.Errorf("Rejected report with matched privacy_level LOW_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_MEDIUM_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
+		t.Errorf("Rejected report with matched privacy_level MEDIUM_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
+	}
+
+	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
+		t.Errorf("Rejected report with matched privacy_level HIGH_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
+	}
+
+	r.PoissonMean = 0.1
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
+		t.Errorf("Didn't Rejected report with unmatched poisson_mean and shuffled_dp possion_mean: %v", err)
+	}
+
+	r.PoissonMean = 1
+	r.ReportingThreshold = 1
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
+		t.Errorf("Didn't Rejected report with unmatched reporting_threshold and shuffled_dp reporting_threshold: %v", err)
+	}
+
 }

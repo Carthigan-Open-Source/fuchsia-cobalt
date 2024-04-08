@@ -211,6 +211,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		reportErrors.addError("privacy_level", fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType))
 	}
 
+	if r.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED {
+		reportErrors.addError("privacy_mechanism", fmt.Errorf("The privacy_mechanism field is required for reports of type %s", r.ReportType))
+	}
+
 	if err := validatePoissonFields(r); err != nil {
 		reportErrors.addError("poisson_mean, num_index_points, or string_sketch_params", err)
 	}
@@ -264,6 +268,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 	}
 
 	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
+		reportErrors.addError("other", err)
+	}
+
+	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
 		reportErrors.addError("other", err)
 	}
 
@@ -581,6 +589,35 @@ func validateMaxCount(r *config.ReportDefinition) error {
 			return fmt.Errorf("unrecognized report type %s", r.ReportType)
 		}
 	}
+	return nil
+}
+
+// Validates that new privacy field values matches the legacy private field values. This validation assumes legacy and new privacy fields are already validated.
+func validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r *config.ReportDefinition) error {
+	switch r.PrivacyLevel {
+	case config.ReportDefinition_NO_ADDED_PRIVACY:
+		if r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION {
+			return fmt.Errorf("privacy_mechanism should set to DE_IDENTIFICATION when privacy_level is NO_ADDED_PRIVACY")
+		}
+	case config.ReportDefinition_LOW_PRIVACY,
+		config.ReportDefinition_MEDIUM_PRIVACY,
+		config.ReportDefinition_HIGH_PRIVACY:
+		if r.PrivacyMechanism != config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY {
+			return fmt.Errorf("privacy_mechanism should set to SHUFFLED_DIFFERENTIAL_PRIVACY when privacy_level is not NO_ADDED_PRIVACY")
+		}
+		switch op := r.PrivacyConfig.(type) {
+		case *config.ReportDefinition_ShuffledDp:
+			if op.ShuffledDp.PoissonMean != r.PoissonMean {
+				return fmt.Errorf("the value of poission_mean in shuffled_dp should match the value of poission_mean")
+			}
+			if op.ShuffledDp.ReportingThreshold != r.ReportingThreshold {
+				return fmt.Errorf("the value of reporting_threshold in shuffled_dp should match the value of reporting_threshold")
+			}
+		default:
+			return fmt.Errorf("Unhandled privacy config")
+		}
+	}
+
 	return nil
 }
 

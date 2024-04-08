@@ -121,6 +121,7 @@ metric_definitions:
         report_name: "fleetwide_occurrence_counts"
         report_type: FLEETWIDE_OCCURRENCE_COUNTS
         privacy_level: NO_ADDED_PRIVACY
+        privacy_mechanism: DE_IDENTIFICATION
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
         system_profile_selection: SELECT_LAST
