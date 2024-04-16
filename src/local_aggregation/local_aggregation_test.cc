@@ -205,7 +205,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWorks) {
   const MetricDefinition* metric = project_context->GetMetric(kOccurrenceMetricMetricId);
   // This test assumes that this metric has no reports with added privacy.
   for (const ReportDefinition& report : metric->reports()) {
-    ASSERT_EQ(ReportDefinition::NO_ADDED_PRIVACY, report.privacy_level());
+    ASSERT_EQ(ReportDefinition::DE_IDENTIFICATION, report.privacy_mechanism());
   }
 
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation();
@@ -466,7 +466,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsWriterFailures) {
   const MetricDefinition* metric = project_context->GetMetric(kOccurrenceMetricMetricId);
   // This test assumes that this metric has no reports with added privacy.
   for (const ReportDefinition& report : metric->reports()) {
-    ASSERT_EQ(ReportDefinition::NO_ADDED_PRIVACY, report.privacy_level());
+    ASSERT_EQ(ReportDefinition::DE_IDENTIFICATION, report.privacy_mechanism());
   }
 
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation();
@@ -618,7 +618,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
   const MetricDefinition* metric = project_context->GetMetric(kExpeditedOccurrenceMetricMetricId);
   // This test assumes that this metric has no reports with added privacy.
   for (const ReportDefinition& report : metric->reports()) {
-    ASSERT_EQ(ReportDefinition::NO_ADDED_PRIVACY, report.privacy_level());
+    ASSERT_EQ(ReportDefinition::DE_IDENTIFICATION, report.privacy_mechanism());
   }
 
   std::unique_ptr<LocalAggregation> aggregation = MakeLocalAggregation();

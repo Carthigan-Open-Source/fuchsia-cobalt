@@ -26,7 +26,8 @@ lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
 PrivacyEncoder::MaybeMakePrivateObservations(std::unique_ptr<Observation> observation,
                                              const MetricDefinition &metric_def,
                                              const ReportDefinition &report_def) {
-  if (report_def.privacy_level() > ReportDefinition::NO_ADDED_PRIVACY) {
+  if (report_def.privacy_mechanism() != ReportDefinition::PRIVACY_MECHANISM_UNSPECIFIED &&
+      report_def.privacy_mechanism() != ReportDefinition::DE_IDENTIFICATION) {
     return MakePrivateObservations(observation.get(), metric_def, report_def);
   }
 
@@ -39,8 +40,8 @@ lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
 PrivacyEncoder::MakePrivateObservations(const Observation *observation,
                                         const MetricDefinition &metric_def,
                                         const ReportDefinition &report_def) {
-  // Check that the report has a nontrivial privacy level and return if not.
-  if (report_def.privacy_level() <= ReportDefinition::NO_ADDED_PRIVACY) {
+  // Check that the report is using shuffled differential privacy and return if not.
+  if (report_def.privacy_mechanism() != ReportDefinition::SHUFFLED_DIFFERENTIAL_PRIVACY) {
     return Status(StatusCode::INVALID_ARGUMENT, "report has no added privacy.");
   }
   // If |observation| is null, then proceed with an empty list of indices.
@@ -244,7 +245,7 @@ lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::AddNoise(
     }
   }
 
-  double lambda = report_def.poisson_mean();
+  double lambda = report_def.shuffled_dp().poisson_mean();
   if (lambda < 0) {
     return Status(StatusCode::INVALID_ARGUMENT, "poisson_mean is negative.");
   }
