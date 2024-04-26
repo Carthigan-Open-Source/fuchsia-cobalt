@@ -195,4 +195,17 @@ func TestIsPrivate(t *testing.T) {
 	if c.IsPrivate(lambda, sparsity, epsilon, delta) {
 		t.Errorf("IsPrivate unexpectedly true")
 	}
+
+	delta = 1.0
+	if !c.IsPrivate(lambda, sparsity, epsilon, delta) {
+		t.Errorf("IsPrivate is false despite delta > 1")
+	}
+
+	delta = 1e-10
+	lambda = 0.00160138
+	sparsity = uint64(10)
+	if c.IsPrivate(lambda, sparsity, epsilon, delta) {
+		t.Errorf("IsPrivate is true despite very small lambda")
+	}
+
 }
