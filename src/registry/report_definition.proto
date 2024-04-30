@@ -669,10 +669,12 @@ message ReportDefinition {
     // Lower values correspond to higher privacy.
     // Epsilon must be > 0.
     double epsilon = 1;
+
     // This field represents the risk of the epsilon guarantee not holding. This
     // is usually set as 1 over the expected number of participating devices.
     // Delta must be > 0 and < 1.
     double delta = 2;
+
     // The generated report will exclude an Observation if there are not at
     // least |reporting_threshold| number of distinct devices reporting
     // Observations with the same ObservationMetadata.
@@ -689,6 +691,10 @@ message ReportDefinition {
     // TODO(https://fxbug.dev/295053509): update this comment once the field is auto populated by
     // the registry parser.
     double poisson_mean = 4;
+
+    // If true, skip validating the |poisson_mean| value. This is meant to be used only
+    // in end-to-end tests where the traffic volume would not allow a reasonable |poisson_mean|.
+    bool skip_poisson_mean_validation_test_only = 5;
   }
 
   // If privacy_mechanism is SHUFFLED_DIFFERENTIAL_PRIVACY then privacy_config

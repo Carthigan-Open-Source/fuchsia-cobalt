@@ -650,10 +650,23 @@ func validatePrivacyMechanismAndConfig(m *config.MetricDefinition, r *config.Rep
 	return nil
 }
 
+func skipPoissonMeanValidationTestOnly(r *config.ReportDefinition) bool {
+	privacyConfig, ok := r.PrivacyConfig.(*config.ReportDefinition_ShuffledDp)
+	if !ok {
+		return false
+	}
+
+	return privacyConfig.ShuffledDp.SkipPoissonMeanValidationTestOnly
+}
+
 func validateReportPoissonMean(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	p, err := privacy.GetPrivacyParamsForReport(m, r)
 	if err != nil {
 		return err
+	}
+
+	if skipPoissonMeanValidationTestOnly(r) {
+		return nil
 	}
 
 	if err := p.Validate(); err != nil {

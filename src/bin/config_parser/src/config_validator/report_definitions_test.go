@@ -1012,6 +1012,11 @@ func TestValidateShuffledDpReportPrivacy(t *testing.T) {
 	if err := validateReportPoissonMean(m, r); err == nil {
 		t.Error("Accepted report with invalid privacy parameters")
 	}
+
+	r.PrivacyConfig.(*config.ReportDefinition_ShuffledDp).ShuffledDp.SkipPoissonMeanValidationTestOnly = true
+	if err := validateReportPoissonMean(m, r); err != nil {
+		t.Error("Rejected report with invalid privacy parameters despite skip_poisson_mean_validation_test_only=true")
+	}
 }
 
 func TestValidateShuffledDpConfigWithValidConfig(t *testing.T) {
