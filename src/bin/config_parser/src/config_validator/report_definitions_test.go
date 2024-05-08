@@ -972,6 +972,7 @@ func TestValidatePrivacyMechanismAndConfig(t *testing.T) {
 	}
 
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
+	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_FIRST
 	if err := validatePrivacyMechanismAndConfig(m, r); err == nil {
 		t.Errorf("Didn't rejected report with privacy mechanism SHUFFLED_DIFFERENTIAL_PRIVACY and empty config: %v", err)
 	}
