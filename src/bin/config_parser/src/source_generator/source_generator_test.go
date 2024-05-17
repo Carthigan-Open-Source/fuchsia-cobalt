@@ -107,6 +107,7 @@ metric_definitions:
     id: 30
     report_type: FLEETWIDE_OCCURRENCE_COUNTS
     privacy_level: LOW_PRIVACY
+    privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
 - id: 400
   metric_name: "linear buckets"
   int_buckets:
