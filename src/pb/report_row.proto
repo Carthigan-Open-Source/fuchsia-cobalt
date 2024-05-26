@@ -1,8 +1,10 @@
-syntax = "proto3";
+edition = "2023";
 
 package cobalt;
 
 import "src/pb/common.proto";
+
+option features.field_presence = IMPLICIT;
 
 ////////////////////////////////////////////////////////////////////////////////
 // NOTE: This file is used by the Cobalt server and not by the client. It is
