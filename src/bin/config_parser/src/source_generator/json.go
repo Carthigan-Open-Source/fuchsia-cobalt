@@ -50,7 +50,6 @@ type jsonReport struct {
 	Id                                   uint32   `json:"id"`
 	ReportType                           string   `json:"report_type"`
 	ReportTypeId                         int32    `json:"report_type_id"`
-	PrivacyLevel                         string   `json:"privacy_level"`
 	PrivacyMechanism                     string   `json:"privacy_mechanism"`
 	EventVectorBufferMax                 uint64   `json:"event_vector_buffer_max"`
 	StringBufferMax                      uint32   `json:"string_buffer_max"`
@@ -88,7 +87,6 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		Id:                                   report.GetId(),
 		ReportType:                           report.GetReportType().String(),
 		ReportTypeId:                         int32(report.GetReportType()),
-		PrivacyLevel:                         report.GetPrivacyLevel().String(),
 		PrivacyMechanism:                     report.GetPrivacyMechanism().String(),
 		EventVectorBufferMax:                 report.GetEventVectorBufferMax(),
 		StringBufferMax:                      report.GetStringBufferMax(),
