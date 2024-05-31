@@ -30,7 +30,6 @@ func makeValidReportWithNameAndType(name string, t config.ReportDefinition_Repor
 		Id:               10,
 		ReportName:       name,
 		ReportType:       t,
-		PrivacyLevel:     config.ReportDefinition_NO_ADDED_PRIVACY,
 		PrivacyMechanism: config.ReportDefinition_DE_IDENTIFICATION,
 	}
 }
@@ -153,31 +152,10 @@ func TestValidatePoissonFields(t *testing.T) {
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_COUNTS
 
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
-	r.PoissonMean = 1.0
-	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with `poisson_mean` set but with NO_ADDED_PRIVACY privacy level")
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
-	r.PoissonMean = 0.0
-	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with a nontrivial privacy level, but without `poisson_mean`")
-	}
-
-	r.PoissonMean = -1.0
-	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with a nontrivial privacy level, but negative `poisson_mean`")
-	}
-
-	r.PoissonMean = 1.0
-	if err := validatePoissonFields(r); err == nil {
-		t.Error("Accepted report definition with a nontrivial privacy level, but `num_index_points` unset")
-	}
-
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 1
 	if err := validatePoissonFields(r); err != nil {
-		t.Error("Rejected report definition with a nontrivial privacy level and valid privacy settings")
+		t.Error("Rejected report definition with Shuffled differential privacy and valid privacy settings")
 	}
 
 	stringSketchParams := config.StringSketchParameters{
@@ -236,7 +214,7 @@ func TestValidateMinValueMaxValueNoAddedPrivacy(t *testing.T) {
 	for _, reportType := range reportTypes {
 		for _, test := range tests {
 			r := makeValidReportWithType(reportType)
-			r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+			r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 			r.MinValue = test.input.minValue
 			r.MaxValue = test.input.maxValue
 			err := validateMinValueMaxValue(r)
@@ -293,7 +271,7 @@ func TestValidateMinValueMaxValueWithAddedPrivacy(t *testing.T) {
 	for _, test := range tests {
 		for _, reportType := range test.input.reportTypes {
 			r := makeValidReportWithType(reportType)
-			r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+			r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 			r.MinValue = test.input.minValue
 			r.MaxValue = test.input.maxValue
 			err := validateMinValueMaxValue(r)
@@ -333,7 +311,7 @@ func TestValidateMaxCountNoAddedPrivacy(t *testing.T) {
 	for _, reportType := range reportTypes {
 		for _, test := range tests {
 			r := makeValidReportWithType(reportType)
-			r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+			r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 			r.MaxCount = test.maxCount
 			err := validateMaxCount(r)
 
@@ -385,7 +363,7 @@ func TestValidateMaxCountWithAddedPrivacy(t *testing.T) {
 	for _, test := range tests {
 		for _, reportType := range test.input.reportTypes {
 			r := makeValidReportWithType(reportType)
-			r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+			r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 			r.MaxCount = test.input.maxCount
 			err := validateMaxCount(r)
 
@@ -404,7 +382,7 @@ func TestValidateReportDefinitionForStringCounts(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_STRING_COUNTS
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	r.StringBufferMax = 10
 
 	if err := validateReportDefinition(m, r); err != nil {
@@ -422,7 +400,7 @@ func TestValidateReportDefitionForUniqueDeviceStringCounts(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	r := makeValidReport()
 	r.ReportType = config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
 	r.StringBufferMax = 10
 
@@ -567,7 +545,7 @@ func TestValidateExpeditedSending(t *testing.T) {
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
 	r.ExpeditedSending = true
 	r.LocalAggregationProcedure = config.ReportDefinition_SELECT_MOST_COMMON
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	if err := validateExpeditedSending(m, r); err == nil {
 		t.Error("Accepted report with invalid local_aggregation_procedure for expedited_sending")
 	}
@@ -579,9 +557,9 @@ func TestValidateExpeditedSending(t *testing.T) {
 	if err := validateExpeditedSending(m, r); err != nil {
 		t.Errorf("Rejected report with expedited_sending and valid local_aggregation_procedure: %v", err)
 	}
-	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateExpeditedSending(m, r); err == nil {
-		t.Error("Accepted report with invalid privacy_level for expedited_sending")
+		t.Error("Accepted report with invalid privacy_mechanism for expedited_sending")
 	}
 
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
@@ -600,7 +578,7 @@ func TestValidateExpeditedSending(t *testing.T) {
 	r = makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS)
 	r.ExpeditedSending = true
 	r.LocalAggregationProcedure = config.ReportDefinition_LOCAL_AGGREGATION_PROCEDURE_UNSET
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	if err := validateExpeditedSending(m, r); err != nil {
 		t.Errorf("Rejected report with expedited_sending and valid report type: %v", err)
 	}
@@ -634,11 +612,11 @@ func TestValidateMaxReleaseStage(t *testing.T) {
 func TestValidateExemptFromConsent(t *testing.T) {
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
 	r.ExemptFromConsent = true
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	if err := validateExemptFromConsent(r); err == nil {
 		t.Error("Accepted report with no differential privacy and exempt_from_consent set")
 	}
-	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateExemptFromConsent(r); err != nil {
 		t.Errorf("Rejected report with valid exempt_from_consent: %v", err)
 	}
@@ -647,11 +625,11 @@ func TestValidateExemptFromConsent(t *testing.T) {
 func TestValidateMaxPrivateIndex(t *testing.T) {
 	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	if err := validateMaxPrivateIndex(m, r); err != nil {
 		t.Errorf("Rejected report with valid max private index: %v", err)
 	}
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateMaxPrivateIndex(m, r); err != nil {
 		t.Errorf("Rejected private UNIQUE_DEVICE_COUNTS report with valid max private index: %v", err)
 	}
@@ -669,7 +647,7 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 		MaxEventCode: 1000,
 	})
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 10
 	if err := validateMaxPrivateIndex(m, r); err != nil {
 		t.Errorf("Rejected private FLEETWIDE_OCCURRENCE_COUNTS report with valid max private index: %v", err)
@@ -685,7 +663,7 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 		MaxEventCode: 1000,
 	})
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_MEANS)
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 10
 	if err := validateMaxPrivateIndex(m, r); err != nil {
 		t.Errorf("Rejected private FLEETWIDE_MEANS report with valid max private index: %v", err)
@@ -696,7 +674,7 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 	}
 
 	r = makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS)
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.IntBuckets = &config.IntegerBuckets{
 		Buckets: &config.IntegerBuckets_Linear{
 			Linear: &config.LinearIntegerBuckets{
@@ -725,7 +703,7 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 		},
 	}
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_HISTOGRAMS)
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 1000
 	if err := validateMaxPrivateIndex(m, r); err != nil {
 		t.Errorf("Rejected private FLEETWIDE_HISTOGRAMS report with valid max private index: %v", err)
@@ -741,7 +719,7 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 		MaxEventCode: 1000,
 	})
 	r = makeValidReportWithType(config.ReportDefinition_STRING_COUNTS)
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateMaxPrivateIndex(m, r); err != nil {
 		t.Errorf("Rejected private STRING_COUNTS report with valid max private index: %v", err)
 	}
@@ -943,7 +921,7 @@ func TestDeletedReportIds(t *testing.T) {
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
 	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
 	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	m.DeletedReportIds = append(m.DeletedReportIds, r.Id+10)
 
 	// Test that using a new report ID returns no error.
@@ -985,6 +963,11 @@ func TestValidatePrivacyMechanismAndConfig(t *testing.T) {
 			PoissonMean:        1,
 		},
 	}
+	if err := validatePrivacyMechanismAndConfig(m, r); err == nil {
+		t.Errorf("Didn't Rejected report with unmatched reporting_threshold and shuffled_dp reporting_threshold: %v", err)
+	}
+
+	r.ReportingThreshold = 10000
 	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
 		t.Errorf("Rejected report with privacy mechanism SHUFFLED_DIFFERENTIAL_PRIVACY and not empty config: %v", err)
 	}
@@ -1086,72 +1069,4 @@ func TestValidateShuffledDpConfigWithInvalidPoissonMean(t *testing.T) {
 			t.Errorf("Didn't reject config with invalid PoissonMean: %f", pm)
 		}
 	}
-}
-
-func TestValidateNewPrivacyFieldAndLegacyPrivacyFieldMatch(t *testing.T) {
-	// Default valid metric uses DEBUG max_release_stage.
-	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
-
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
-		t.Errorf("Rejected report with matched privacy_level NO_ADDED_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
-		t.Errorf("Didn't reject report with unmatched privacy_level LOW_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_MEDIUM_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
-		t.Errorf("Didn't reject report with unmatched privacy_level MEDIUM_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
-		t.Errorf("Didn't reject report with unmatched privacy_level HIGH_PRIVACY and privacy_mechanism DE_IDENTIFICATION: %v", err)
-	}
-
-	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
-		t.Errorf("Didn't reject report with unmatched privacy_level NO_ADDED_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
-	}
-
-	r.PoissonMean = 1
-	r.ReportingThreshold = 10000
-	r.PrivacyConfig = &config.ReportDefinition_ShuffledDp{
-		ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-			Epsilon:            1,
-			Delta:              0.001,
-			ReportingThreshold: 10000,
-			PoissonMean:        1,
-		},
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
-		t.Errorf("Rejected report with matched privacy_level LOW_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_MEDIUM_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
-		t.Errorf("Rejected report with matched privacy_level MEDIUM_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
-	}
-
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
-		t.Errorf("Rejected report with matched privacy_level HIGH_PRIVACY and privacy_mechanism SHUFFLED_DIFFERENTIAL_PRIVACY: %v", err)
-	}
-
-	r.PoissonMean = 0.1
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
-		t.Errorf("Didn't Rejected report with unmatched poisson_mean and shuffled_dp possion_mean: %v", err)
-	}
-
-	r.PoissonMean = 1
-	r.ReportingThreshold = 1
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err == nil {
-		t.Errorf("Didn't Rejected report with unmatched reporting_threshold and shuffled_dp reporting_threshold: %v", err)
-	}
-
 }

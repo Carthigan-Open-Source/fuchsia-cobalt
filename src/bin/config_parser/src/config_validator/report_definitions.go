@@ -207,10 +207,6 @@ func validateReportDefinitionForType(m *config.MetricDefinition, r *config.Repor
 func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	reportErrors := newValidationErrors("field")
 
-	if r.PrivacyLevel == config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN {
-		reportErrors.addError("privacy_level", fmt.Errorf("The privacy_level field is required for reports of type %s", r.ReportType))
-	}
-
 	if r.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED {
 		reportErrors.addError("privacy_mechanism", fmt.Errorf("The privacy_mechanism field is required for reports of type %s", r.ReportType))
 	}
@@ -268,10 +264,6 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 	}
 
 	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
-		reportErrors.addError("other", err)
-	}
-
-	if err := validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r); err != nil {
 		reportErrors.addError("other", err)
 	}
 
@@ -367,8 +359,8 @@ func validateExpeditedSending(m *config.MetricDefinition, r *config.ReportDefini
 	default:
 		return fmt.Errorf("reports of type %v do not support expedited_sending", r.ReportType)
 	}
-	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
-		return fmt.Errorf("The expedited_sending can not be enabled unless the privacy_level field is set to NO_ADDED_PRIVACY")
+	if r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION {
+		return fmt.Errorf("The expedited_sending can not be enabled unless the privacy_mechanism field is set to DE_IDENTIFICATION")
 	}
 	return nil
 }
@@ -427,7 +419,7 @@ func validateExemptFromConsent(r *config.ReportDefinition) error {
 	if !r.ExemptFromConsent {
 		return nil
 	}
-	if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
+	if r.PrivacyMechanism == config.ReportDefinition_DE_IDENTIFICATION {
 		return fmt.Errorf("setting `exempt_from_consent` is not allowed unless differential privacy is enabled")
 	}
 
@@ -436,7 +428,7 @@ func validateExemptFromConsent(r *config.ReportDefinition) error {
 
 // Validates that the max private index value fits in a signed int32.
 func validateMaxPrivateIndex(m *config.MetricDefinition, r *config.ReportDefinition) error {
-	if r.PrivacyLevel == config.ReportDefinition_NO_ADDED_PRIVACY {
+	if r.PrivacyMechanism == config.ReportDefinition_DE_IDENTIFICATION {
 		return nil
 	}
 	numPrivateIndices, err := privacy.GetNumPrivateIndices(m, r)
@@ -483,24 +475,14 @@ func validateUniqueDeviceStringCountsReportDef(r *config.ReportDefinition) error
 /////////////////////////////////////////////////////////////////
 
 func validatePoissonFields(r *config.ReportDefinition) error {
-	if r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
-		if r.PoissonMean == 0.0 {
-			return fmt.Errorf("poisson_mean must be set when privacy_level is not NO_ADDED_PRIVACY")
-		}
-		if r.PoissonMean < 0.0 {
-			return fmt.Errorf("poisson_mean should not be negative")
-		}
+	if r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION {
 		if r.NumIndexPoints == 0 {
-			return fmt.Errorf("num_index_points must be set when privacy_level is not NO_ADDED_PRIVACY")
+			return fmt.Errorf("num_index_points must be set when privacy_mechanism is not DE_IDENTIFICATION")
 		}
 		if r.ReportType == config.ReportDefinition_STRING_COUNTS || r.ReportType == config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS {
 			if r.GetStringSketchParams() == nil {
-				return fmt.Errorf("string_sketch_params must be set for string reports when privacy_level is not NO_ADDED_PRIVACY")
+				return fmt.Errorf("string_sketch_params must be set for string reports when privacy_mechanism is not DE_IDENTIFICATION")
 			}
-		}
-	} else {
-		if r.PoissonMean != 0.0 {
-			return fmt.Errorf("poisson_mean should not be set when privacy_level is not NO_ADDED_PRIVACY")
 		}
 	}
 
@@ -508,19 +490,17 @@ func validatePoissonFields(r *config.ReportDefinition) error {
 }
 
 func validateMinValueMaxValue(r *config.ReportDefinition) error {
-	switch r.PrivacyLevel {
+	switch r.PrivacyMechanism {
 	case
-		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN:
+		config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED:
 		return nil
 	case
-		config.ReportDefinition_NO_ADDED_PRIVACY:
+		config.ReportDefinition_DE_IDENTIFICATION:
 		if r.MaxValue != 0 || r.MinValue != 0 {
 			return fmt.Errorf("min_value and max_value should not be set for reports with no added privacy")
 		}
 	case
-		config.ReportDefinition_LOW_PRIVACY,
-		config.ReportDefinition_MEDIUM_PRIVACY,
-		config.ReportDefinition_HIGH_PRIVACY:
+		config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY:
 		switch r.ReportType {
 		case
 			config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
@@ -552,19 +532,17 @@ func validateMinValueMaxValue(r *config.ReportDefinition) error {
 }
 
 func validateMaxCount(r *config.ReportDefinition) error {
-	switch r.PrivacyLevel {
+	switch r.PrivacyMechanism {
 	case
-		config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN:
+		config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED:
 		return nil
 	case
-		config.ReportDefinition_NO_ADDED_PRIVACY:
+		config.ReportDefinition_DE_IDENTIFICATION:
 		if r.MaxCount != 0 {
 			return fmt.Errorf("max_count should not be set for reports with no added privacy")
 		}
 	case
-		config.ReportDefinition_LOW_PRIVACY,
-		config.ReportDefinition_MEDIUM_PRIVACY,
-		config.ReportDefinition_HIGH_PRIVACY:
+		config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY:
 		switch r.ReportType {
 		case
 			config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
@@ -592,35 +570,6 @@ func validateMaxCount(r *config.ReportDefinition) error {
 	return nil
 }
 
-// Validates that new privacy field values matches the legacy private field values. This validation assumes legacy and new privacy fields are already validated.
-func validateNewPrivacyFieldAndLegacyPrivacyFieldMatch(r *config.ReportDefinition) error {
-	switch r.PrivacyLevel {
-	case config.ReportDefinition_NO_ADDED_PRIVACY:
-		if r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION {
-			return fmt.Errorf("privacy_mechanism should set to DE_IDENTIFICATION when privacy_level is NO_ADDED_PRIVACY")
-		}
-	case config.ReportDefinition_LOW_PRIVACY,
-		config.ReportDefinition_MEDIUM_PRIVACY,
-		config.ReportDefinition_HIGH_PRIVACY:
-		if r.PrivacyMechanism != config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY {
-			return fmt.Errorf("privacy_mechanism should set to SHUFFLED_DIFFERENTIAL_PRIVACY when privacy_level is not NO_ADDED_PRIVACY")
-		}
-		switch op := r.PrivacyConfig.(type) {
-		case *config.ReportDefinition_ShuffledDp:
-			if op.ShuffledDp.PoissonMean != r.PoissonMean {
-				return fmt.Errorf("the value of poission_mean in shuffled_dp should match the value of poission_mean")
-			}
-			if op.ShuffledDp.ReportingThreshold != r.ReportingThreshold {
-				return fmt.Errorf("the value of reporting_threshold in shuffled_dp should match the value of reporting_threshold")
-			}
-		default:
-			return fmt.Errorf("Unhandled privacy config")
-		}
-	}
-
-	return nil
-}
-
 func validatePrivacyMechanismAndConfig(m *config.MetricDefinition, r *config.ReportDefinition) error {
 	switch r.PrivacyMechanism {
 	case config.ReportDefinition_DE_IDENTIFICATION:
@@ -637,6 +586,10 @@ func validatePrivacyMechanismAndConfig(m *config.MetricDefinition, r *config.Rep
 
 				if *validatePoissonMean {
 					return validateReportPoissonMean(m, r)
+				}
+
+				if op.ShuffledDp.ReportingThreshold != r.ReportingThreshold {
+					return fmt.Errorf("the value of reporting_threshold in shuffled_dp should match the value of reporting_threshold")
 				}
 
 				return nil
