@@ -13,7 +13,6 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_1_DAY
-        privacy_level: LOW_PRIVACY
         privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
@@ -23,7 +22,6 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_7_DAYS
-        privacy_level: LOW_PRIVACY
         privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
@@ -33,7 +31,6 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_1_DAY
-        privacy_level: LOW_PRIVACY
         privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
@@ -54,7 +51,6 @@ metric_definitions:
         report_type: UNIQUE_DEVICE_COUNTS
         local_aggregation_procedure: AT_LEAST_ONCE
         local_aggregation_period: WINDOW_1_DAY
-        privacy_level: LOW_PRIVACY
         privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]

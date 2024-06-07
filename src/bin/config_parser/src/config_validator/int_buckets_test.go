@@ -158,17 +158,13 @@ func TestValidateIntBuckets(t *testing.T) {
 	if err := validateIntBuckets(bucket, r); err != nil {
 		t.Errorf("Rejected a valid sparse_output setting on a report with no privacy setting: %v", err)
 	}
-	r.PrivacyLevel = config.ReportDefinition_NO_ADDED_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	if err := validateIntBuckets(bucket, r); err != nil {
 		t.Errorf("Rejected a valid sparse_output setting on a report with no added privacy: %v", err)
 	}
 	// Test that sparse_output can NOT be set on reports WITH additional privacy.
-	r.PrivacyLevel = config.ReportDefinition_LOW_PRIVACY
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateIntBuckets(bucket, r); err == nil {
-		t.Errorf("An int_bucket with sparse_output on a report with low privacy should return an error.")
-	}
-	r.PrivacyLevel = config.ReportDefinition_HIGH_PRIVACY
-	if err := validateIntBuckets(bucket, r); err == nil {
-		t.Errorf("An int_bucket with sparse_output on a report with high privacy should return an error.")
+		t.Errorf("An int_bucket with sparse_output on a report with shuffled differential privacy should return an error.")
 	}
 }

@@ -82,7 +82,7 @@ func validateIntBuckets(bucket *config.IntegerBuckets, r *config.ReportDefinitio
 		return fmt.Errorf("int_config must define either a linear or exponential bucket definition.")
 	}
 
-	if bucket.SparseOutput && r.PrivacyLevel != config.ReportDefinition_PRIVACY_LEVEL_UNKNOWN && r.PrivacyLevel != config.ReportDefinition_NO_ADDED_PRIVACY {
+	if bucket.SparseOutput && r.PrivacyMechanism != config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED && r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION {
 		return fmt.Errorf("int_config can not have sparse_output set if additional privacy is enabled on the report.")
 	}
 
