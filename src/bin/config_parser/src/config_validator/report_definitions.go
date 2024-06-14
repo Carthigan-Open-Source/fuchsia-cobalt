@@ -18,7 +18,7 @@ import (
 var (
 	noHourlyReports        = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
 	allowReportingInterval = flag.Bool("allow_reporting_interval", false, "Allow the `reporting_interval` to be set in reports.")
-	validatePoissonMean    = flag.Bool("validate_poisson_mean", false, "Validate that the specified poisson_mean is sufficient to provide the specified privacy level.")
+	validatePoissonMean    = flag.Bool("validate_poisson_mean", true, "Validate that the specified poisson_mean is sufficient to provide the specified privacy level.")
 )
 
 // errIllegalHourlyReport is returned in validations when no_hourly_reports is set and an hourly report is encountered.
