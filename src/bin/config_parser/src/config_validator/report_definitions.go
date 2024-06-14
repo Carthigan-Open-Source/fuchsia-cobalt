@@ -584,12 +584,12 @@ func validatePrivacyMechanismAndConfig(m *config.MetricDefinition, r *config.Rep
 					return err
 				}
 
-				if *validatePoissonMean {
-					return validateReportPoissonMean(m, r)
-				}
-
 				if op.ShuffledDp.ReportingThreshold != r.ReportingThreshold {
 					return fmt.Errorf("the value of reporting_threshold in shuffled_dp should match the value of reporting_threshold")
+				}
+
+				if *validatePoissonMean {
+					return validateReportPoissonMean(m, r)
 				}
 
 				return nil
