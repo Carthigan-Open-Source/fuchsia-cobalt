@@ -627,49 +627,56 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
 	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
 	if err := validateMaxPrivateIndex(m, r); err != nil {
-		t.Errorf("Rejected report with valid max private index: %v", err)
+		// Max index points isn't checked for de-identification reports.
+		t.Errorf("Rejected report with privacy mechanism DE_IDENTIFICATION: %v", err)
 	}
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateMaxPrivateIndex(m, r); err != nil {
+		// Number of private indices = 1 < INT32_MAX, should not be rejected.
 		t.Errorf("Rejected private UNIQUE_DEVICE_COUNTS report with valid max private index: %v", err)
 	}
 	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
 		Dimension:    "Dimension with lots of event codes",
-		MaxEventCode: math.MaxInt32 + 1, // > INT32_MAX
+		MaxEventCode: math.MaxInt32,
 	})
 	if err := validateMaxPrivateIndex(m, r); err == nil {
+		// Number of private indices = INT32_MAX + 1 > INT32_MAX, should be rejected.
 		t.Error("Accepted private UNIQUE_DEVICE_COUNTS report with too many private indices")
 	}
 
 	m = makeValidMetric(config.MetricDefinition_OCCURRENCE)
 	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
 		Dimension:    "Dimension with lots of event codes",
-		MaxEventCode: 1000,
+		MaxEventCode: 999,
 	})
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 10
 	if err := validateMaxPrivateIndex(m, r); err != nil {
+		// Number of private indices = 1,000 * 10 < INT32_MAX, should not be rejected.
 		t.Errorf("Rejected private FLEETWIDE_OCCURRENCE_COUNTS report with valid max private index: %v", err)
 	}
-	r.NumIndexPoints = math.MaxInt32 / 10 // * 1,000 * 10 will be > INT32_MAX
+	r.NumIndexPoints = math.MaxInt32 / 10
 	if err := validateMaxPrivateIndex(m, r); err == nil {
+		// Number of private indices = 1,000 * (math.MaxInt32 / 10) > INT32_MAX, should be rejected.
 		t.Error("Accepted private FLEETWIDE_OCCURRENCE_COUNTS report with too many private indices")
 	}
 
 	m = makeValidMetric(config.MetricDefinition_INTEGER)
 	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
 		Dimension:    "Dimension with lots of event codes",
-		MaxEventCode: 1000,
+		MaxEventCode: 999,
 	})
 	r = makeValidReportWithType(config.ReportDefinition_FLEETWIDE_MEANS)
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 10
 	if err := validateMaxPrivateIndex(m, r); err != nil {
+		// Number of private indices = 2 * 1,000 * 10 < INT32_MAX, should not be rejected.
 		t.Errorf("Rejected private FLEETWIDE_MEANS report with valid max private index: %v", err)
 	}
-	r.NumIndexPoints = math.MaxInt32 / 100 // * 1,000 * 10 will be > INT32_MAX
+	r.NumIndexPoints = math.MaxInt32 / 100
 	if err := validateMaxPrivateIndex(m, r); err == nil {
+		// Number of private indices = 2 * 1,000 * (math.MaxInt32 / 100) > INT32_MAX, should be rejected.
 		t.Error("Accepted private FLEETWIDE_MEANS report with too many private indices")
 	}
 
@@ -683,17 +690,19 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 		},
 	}
 	if err := validateMaxPrivateIndex(m, r); err != nil {
+		// Number of private indices = 1,000 * 1,000 < INT32_MAX, should not be rejected.
 		t.Errorf("Rejected private UNIQUE_DEVICE_HISTOGRAMS report with valid max private index: %v", err)
 	}
-	r.IntBuckets.GetLinear().NumBuckets = 10000000 // 10,000,000 * 1,000 > INT32_MAX
+	r.IntBuckets.GetLinear().NumBuckets = 10000000
 	if err := validateMaxPrivateIndex(m, r); err == nil {
+		// Number of private indices = 1,000 * 10,000,000 > INT32_MAX, should be rejected.
 		t.Error("Accepted private UNIQUE_DEVICE_HISTOGRAMS report with too many private indices")
 	}
 
 	m = makeValidMetric(config.MetricDefinition_INTEGER_HISTOGRAM)
 	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
 		Dimension:    "Dimension with lots of event codes",
-		MaxEventCode: 1000,
+		MaxEventCode: 999,
 	})
 	m.IntBuckets = &config.IntegerBuckets{
 		Buckets: &config.IntegerBuckets_Linear{
@@ -706,28 +715,32 @@ func TestValidateMaxPrivateIndex(t *testing.T) {
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.NumIndexPoints = 1000
 	if err := validateMaxPrivateIndex(m, r); err != nil {
+		// Number of private indices = 1,000 * 1,000 * 1,000 < INT32_MAX, should not be rejected.
 		t.Errorf("Rejected private FLEETWIDE_HISTOGRAMS report with valid max private index: %v", err)
 	}
-	m.IntBuckets.GetLinear().NumBuckets = 10000 // 10,000 * 1,000 * 1,000 > INT32_MAX
+	m.IntBuckets.GetLinear().NumBuckets = 10000
 	if err := validateMaxPrivateIndex(m, r); err == nil {
+		// Number of private indices = 1,000 * 10,000 * 1,000 > INT32_MAX, should be rejected.
 		t.Error("Accepted private FLEETWIDE_HISTOGRAMS report with too many private indices")
 	}
 
 	m = makeValidMetric(config.MetricDefinition_STRING)
 	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
 		Dimension:    "Dimension with lots of event codes",
-		MaxEventCode: 1000,
+		MaxEventCode: 999,
 	})
 	r = makeValidReportWithType(config.ReportDefinition_STRING_COUNTS)
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	if err := validateMaxPrivateIndex(m, r); err != nil {
+		// Number of private indices = 10 * 5 (string count-min constants) * 1,000 < INT32_MAX, should not be rejected.
 		t.Errorf("Rejected private STRING_COUNTS report with valid max private index: %v", err)
 	}
 	m.MetricDimensions = append(m.MetricDimensions, &config.MetricDefinition_MetricDimension{
 		Dimension:    "Dimension with lots of event codes",
-		MaxEventCode: 1000000, // 1,000,000 * 1,000 * 50 (string count-min constants) will be > INT32_MAX
+		MaxEventCode: 999999,
 	})
 	if err := validateMaxPrivateIndex(m, r); err == nil {
+		// Number of private indices = 10 * 5 (string count-min constants) * (1,000 * 1,000,000) > INT32_MAX, should be rejected.
 		t.Error("Accepted private STRING_COUNTS report with too many private indices")
 	}
 }
