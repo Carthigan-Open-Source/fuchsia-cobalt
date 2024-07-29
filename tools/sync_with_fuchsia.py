@@ -302,7 +302,6 @@ DEFAULT_DESIRED_PREBUILTS = [
     r'bin:fuchsia/third_party/ninja/${platform}',
     r'bin:fuchsia/tools/buildidtool/${platform}',
     r'golang:fuchsia/go/${platform}',
-    r'goma:fuchsia/third_party/goma/client/${platform}',
 ]
 
 

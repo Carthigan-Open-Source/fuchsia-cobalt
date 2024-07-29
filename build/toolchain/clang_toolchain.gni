@@ -4,7 +4,6 @@
 
 import("//build/config/clang/clang.gni")
 import("//build/toolchain/ccache.gni")
-import("//build/toolchain/goma.gni")
 import("//build/rust/config.gni")
 
 # Each toolchain must define "stamp" and "copy" tools,
@@ -49,9 +48,9 @@ copy_description = "COPY {{source}} {{output}}"
 #   strip
 #     Optional: Override default tool names.
 #
-#   use_ccache, use_goma
+#   use_ccache
 #     Optional: Override the global setting, useful to opt out of
-#     ccache/goma in a particular toolchain.
+#     ccache in a particular toolchain.
 #
 #   deps
 #     Optional: Dependencies of this toolchain.
@@ -67,19 +66,11 @@ template("clang_toolchain") {
            "clang_toolchain() must specify a \"toolchain_os\"")
 
     compiler_prefix = ""
-    if (defined(invoker.use_goma)) {
-      use_goma = invoker.use_goma
+    if (defined(invoker.use_ccache)) {
+      use_ccache = invoker.use_ccache
     }
-    if (use_goma) {
-      goma_dir = rebase_path(goma_dir)
-      compiler_prefix = "$goma_dir/gomacc "
-    } else {
-      if (defined(invoker.use_ccache)) {
-        use_ccache = invoker.use_ccache
-      }
-      if (use_ccache) {
-        compiler_prefix = "ccache "
-      }
+    if (use_ccache) {
+      compiler_prefix = "ccache "
     }
 
     prefix = clang_prefix

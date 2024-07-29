@@ -121,90 +121,19 @@ def _compdb(args):
       '%s/compile_commands.json' % out_dir(args),
       './compile_commands.json',
   ])
-  # Remove the gomacc references that confuse IDEs.
-  subprocess.check_call([
-      'perl',
-      '-p',
-      '-i',
-      '-e',
-      's|/[/\w]+/gomacc *||',
-      './compile_commands.json',
-  ])
-
-
-def _goma_login(args):
-  goma_dir = os.path.join(SYSROOT_DIR, 'goma')
-  if args.goma_dir:
-    goma_dir = args.goma_dir
-  subprocess.check_call([PYTHON_CMD, '%s/goma_auth.py' % goma_dir, 'login'])
 
 
 def _build(args):
   gn_args = []
   use_ccache = False
-  goma_dir = os.path.join(SYSROOT_DIR, 'goma')
-  if args.goma_dir:
-    goma_dir = args.goma_dir
   if args.ccache:
     use_ccache = True
   if args.no_ccache:
     use_ccache = False
 
-  use_goma = os.path.exists(goma_dir)
-
-  if args.no_goma:
-    use_goma = False
-
-  # If goma isn't running, start it.
-  if use_goma:
-    start_goma = False
-    try:
-      if (
-          not subprocess.check_output(['%s/gomacc' % goma_dir, 'port'])
-          .strip()
-          .isdigit()
-      ):
-        start_goma = True
-    except subprocess.CalledProcessError:
-      start_goma = True
-    if start_goma:
-      try:
-        if (
-            subprocess.check_output(
-                [PYTHON_CMD, '%s/goma_auth.py' % goma_dir, 'info']
-            ).strip()
-            == 'Not logged in'
-        ):
-          print()
-          print()
-          print(
-              'Goma is not logged in and will not be used. Please run:'
-              ' `./cobaltb.py goma_login`'
-          )
-          print()
-          print()
-          use_goma = False
-      except subprocess.CalledProcessError:
-        print()
-        print()
-        print(
-            'Goma is not logged in and will not be used. Please run:'
-            ' `./cobaltb.py goma_login`'
-        )
-        print()
-        print()
-        use_goma = False
-      if use_goma:
-        subprocess.check_call(
-            [PYTHON_CMD, '%s/goma_ctl.py' % goma_dir, 'ensure_start']
-        )
-
   if args.release:
     gn_args.append('is_debug=false')
-  if use_goma:
-    gn_args.append('use_goma=true')
-    gn_args.append('goma_dir="%s"' % goma_dir)
-  elif use_ccache:
+  if use_ccache:
     gn_args.append('use_ccache=true')
 
   if args.args != '':
@@ -730,35 +659,12 @@ def main():
       '--no-ccache', action='store_true', help='The build should not use ccache'
   )
   sub_parser.add_argument(
-      '--no-goma',
-      action='store_true',
-      help='The build should not use goma. Otherwise goma is used if found.',
-  )
-  sub_parser.add_argument(
-      '--goma_dir',
-      default='',
-      help='The dir where goma is installed (defaults to sysroot/goma',
-  )
-  sub_parser.add_argument(
       '--release', action='store_true', help='Should build release build'
   )
   sub_parser.add_argument(
       '--with', action='append', help='Additional packages to build'
   )
   sub_parser.set_defaults(func=_build)
-
-  ########################################################
-  # goma_login command
-  ########################################################
-  sub_parser = subparsers.add_parser(
-      'goma_login', parents=[parent_parser], help='Logs in to the goma service.'
-  )
-  sub_parser.add_argument(
-      '--goma_dir',
-      default='',
-      help='The dir where goma is installed (defaults to sysroot/goma',
-  )
-  sub_parser.set_defaults(func=_goma_login)
 
   ########################################################
   # lint command
