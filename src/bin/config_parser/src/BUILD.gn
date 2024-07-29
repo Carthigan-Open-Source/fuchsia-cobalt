@@ -30,6 +30,7 @@ go_library("config_parser") {
   sources = [
     "config_parser.go",
     "config_reader.go",
+    "device_privacy_set.go",
     "expand_defaults.go",
     "filter.go",
     "populate_privacy_params.go",
@@ -40,6 +41,7 @@ go_library("config_parser") {
   # Add test files
   sources += [
     "config_reader_test.go",
+    "device_privacy_set_test.go",
     "expand_defaults_test.go",
     "filter_test.go",
     "project_config_test.go",

@@ -970,10 +970,11 @@ func TestValidatePrivacyMechanismAndConfig(t *testing.T) {
 
 	r.PrivacyConfig = &config.ReportDefinition_ShuffledDp{
 		ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-			Epsilon:            1,
-			Delta:              0.001,
-			ReportingThreshold: 10000,
-			PoissonMean:        1,
+			Epsilon:                    1,
+			Delta:                      0.001,
+			ReportingThreshold:         10000,
+			PoissonMean:                1,
+			DevicePrivacyDependencySet: config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
 		},
 	}
 	if err := validatePrivacyMechanismAndConfig(m, r); err == nil {
@@ -994,10 +995,11 @@ func TestValidateShuffledDpReportPrivacy(t *testing.T) {
 	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	r.PrivacyConfig = &config.ReportDefinition_ShuffledDp{
 		ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-			Epsilon:            1,
-			Delta:              1e-10,
-			ReportingThreshold: 1000,
-			PoissonMean:        0.085937,
+			Epsilon:                    1,
+			Delta:                      1e-10,
+			ReportingThreshold:         1000,
+			PoissonMean:                0.085937,
+			DevicePrivacyDependencySet: config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
 		},
 	}
 
@@ -1018,10 +1020,11 @@ func TestValidateShuffledDpReportPrivacy(t *testing.T) {
 
 func TestValidateShuffledDpConfigWithValidConfig(t *testing.T) {
 	c := &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-		Epsilon:            1,
-		Delta:              0.001,
-		ReportingThreshold: 10000,
-		PoissonMean:        1.0,
+		Epsilon:                    1,
+		Delta:                      0.001,
+		ReportingThreshold:         10000,
+		PoissonMean:                1.0,
+		DevicePrivacyDependencySet: config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
 	}
 
 	if err := validateShuffledDpConfig(c); err != nil {
@@ -1033,10 +1036,11 @@ func TestValidateShuffledDpConfigWithInvalidEpsilon(t *testing.T) {
 	invalidEpsilons := [2]float64{-1, 0}
 	for _, e := range invalidEpsilons {
 		c := &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-			Epsilon:            e,
-			Delta:              0.001,
-			ReportingThreshold: 10000,
-			PoissonMean:        1,
+			Epsilon:                    e,
+			Delta:                      0.001,
+			ReportingThreshold:         10000,
+			PoissonMean:                1,
+			DevicePrivacyDependencySet: config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
 		}
 		if err := validateShuffledDpConfig(c); err == nil {
 			t.Errorf("Didn't reject config with invalid Epsilon: %f", e)
@@ -1073,10 +1077,11 @@ func TestValidateShuffledDpConfigWithInvalidPoissonMean(t *testing.T) {
 	invalidMeans := [4]float64{0, -1.0}
 	for _, pm := range invalidMeans {
 		c := &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-			Epsilon:            1,
-			Delta:              0.01,
-			ReportingThreshold: 10000,
-			PoissonMean:        pm,
+			Epsilon:                    1,
+			Delta:                      0.01,
+			ReportingThreshold:         10000,
+			PoissonMean:                pm,
+			DevicePrivacyDependencySet: config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
 		}
 		if err := validateShuffledDpConfig(c); err == nil {
 			t.Errorf("Didn't reject config with invalid PoissonMean: %f", pm)

@@ -144,6 +144,7 @@ metric_definitions:
       delta: 0.001
       reporting_threshold: 10000
       poisson_mean: 1
+      device_privacy_dependency_set: V1
 `
 	c := ProjectConfigData{
 		CustomerId:   1,
@@ -178,10 +179,11 @@ metric_definitions:
 						PrivacyMechanism: config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
 						PrivacyConfig: &config.ReportDefinition_ShuffledDp{
 							ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
-								Epsilon:            1,
-								Delta:              0.001,
-								ReportingThreshold: 10000,
-								PoissonMean:        1,
+								Epsilon:                    1,
+								Delta:                      0.001,
+								ReportingThreshold:         10000,
+								PoissonMean:                1,
+								DevicePrivacyDependencySet: config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
 							},
 						},
 					},

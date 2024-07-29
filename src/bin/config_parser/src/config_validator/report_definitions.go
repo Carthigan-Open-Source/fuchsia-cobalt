@@ -646,5 +646,7 @@ func validateShuffledDpConfig(c *config.ReportDefinition_ShuffledDifferentialPri
 		return fmt.Errorf("poisson_mean must be set and should not be negative")
 	}
 
+	// TODO(https://fxbug.dev/343727054): Validate the local priavcy dependency set once its
+	// populated in all registries.
 	return nil
 }

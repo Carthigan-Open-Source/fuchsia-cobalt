@@ -86,6 +86,7 @@ func main() {
 	}
 
 	config_parser.ExpandDefaults(config_datas)
+	config_parser.SetDevicePrivacyDependencySets(config_datas)
 
 	// Unless otherwise specified, validate the registry.
 	if !*skipValidation {
