@@ -11,7 +11,7 @@ import (
 func SetDevicePrivacyDependencySets(configs []ProjectConfigData) {
 	for _, c := range configs {
 		if !c.IsDeletedCustomer {
-			expandDefaultsForConfig(&c)
+			setDevicePrivacyDependencySetForConfig(&c)
 		}
 	}
 }
