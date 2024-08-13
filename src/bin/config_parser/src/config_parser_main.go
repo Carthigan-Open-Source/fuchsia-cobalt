@@ -24,6 +24,7 @@ var (
 	skipValidation   = flag.Bool("skip_validation", false, "Skip validating the config, write it no matter what.")
 	depFile          = flag.String("dep_file", "", "Generate a depfile (see gn documentation) that lists all the project configuration files. Requires -output_file and -config_dir.")
 	excludeProjects  flagList
+	excludeMetrics   flagList
 	includeProjects  flagList
 	includeCustomers flagList
 )
@@ -41,6 +42,7 @@ func (f *flagList) Set(value string) error {
 
 // Initialization function that is run before any main().
 func init() {
+	flag.Var(&excludeMetrics, "exclude_metric", "Metrics to exclude from the config directories, can be specified multiple times. Metrics are identified by a colon separated 'customer_id:project_id:metric_id'.")
 	flag.Var(&excludeProjects, "exclude_project", "Projects to exclude from the config directories, can be specified multiple times. Projects are identified by a colon separated 'customer_id:project_id'.")
 	flag.Var(&includeProjects, "include_project", "Projects to include from the config directories, can be specified multiple times. Projects are identified by a colon separated 'customer_id:project_id'.")
 	flag.Var(&includeCustomers, "include_customer", "Customers to include from the config directories, can be specified multiple times. Customers are identified by their customer_id.")

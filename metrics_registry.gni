@@ -27,6 +27,9 @@
 #   exclude_projects: (default: []) A list of the projects to exclude from the
 #                     parsed directories. Projects are identified by a colon
 #                     separated "customer_id:project_id".
+#   exclude_metrics: (default: []) A list of the metric to exclude from the
+#                     parsed directories. Metrics are identified by a colon
+#                     separated "customer_id:project_id:metric_id".
 #   allow_empty_output: (default: false) Should we allow the output file to be empty.
 #   features: (default: []) The list of features to enable.
 #   dimension_name_maps_for_metric_ids: (default: []) The list of metric ids for
@@ -136,6 +139,12 @@ template("metrics_registry") {
     exclude_projects = []
   }
 
+  if (defined(invoker.exclude_metrics)) {
+    exclude_metrics = invoker.exclude_metrics
+  } else {
+    exclude_metrics = []
+  }
+
   if (defined(invoker.allow_empty_output)) {
     allow_empty_output = invoker.allow_empty_output
   } else {
@@ -231,6 +240,15 @@ template("metrics_registry") {
         args += [
           "-exclude_project",
           "$exclude_project",
+        ]
+      }
+    }
+
+    if (defined(exclude_metrics)) {
+      foreach(exclude_metric, exclude_metrics) {
+        args += [
+          "-exclude_metric",
+          "$exclude_metric",
         ]
       }
     }
