@@ -1088,3 +1088,15 @@ func TestValidateShuffledDpConfigWithInvalidPoissonMean(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateShuffledDpConfigWithDevicePrivacyDependencySet(t *testing.T) {
+	c := &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+		Epsilon:            1,
+		Delta:              0.01,
+		ReportingThreshold: 10000,
+		PoissonMean:        1,
+	}
+	if err := validateShuffledDpConfig(c); err == nil {
+		t.Errorf("Didn't reject config with unset DevicePrivacyDependencySet")
+	}
+}
