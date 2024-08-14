@@ -4,6 +4,7 @@
 
 #include "src/observation_store/observation_store.h"
 
+#include <cmath>
 #include <utility>
 
 #include "src/logging.h"
