@@ -80,6 +80,13 @@ func main() {
 		}
 	}
 
+	// Filter out the metrics that should not be included.
+	if len(excludeMetrics) > 0 {
+		if config_datas, err = config_parser.RemoveExcludedMetrics(excludeMetrics, config_datas); err != nil {
+			fail("remove excluded metrics", err)
+		}
+	}
+
 	// Filter to only the customers/projects that should be included.
 	if len(includeProjects) > 0 || len(includeCustomers) > 0 {
 		if config_datas, err = config_parser.RemoveProjectsNotIncluded(includeCustomers, includeProjects, config_datas); err != nil {
