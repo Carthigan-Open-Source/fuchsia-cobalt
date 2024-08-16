@@ -12,6 +12,7 @@ group("tests") {
     ":hash_test",
     ":numeric_encoding_test",
     ":poisson_test",
+    ":rmse_test",
   ]
 }
 
@@ -118,4 +119,26 @@ source_set("hash_test") {
   ]
 
   configs += [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("rmse") {
+  sources = [
+    "rmse.cc",
+    "rmse.h",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
+source_set("rmse_test") {
+  testonly = true
+  sources = [ "rmse_test.cc" ]
+
+  deps = [
+    ":numeric_encoding",
+    ":rmse",
+    "//third_party/gflags",
+    "//third_party/googletest:gmock",
+    "//third_party/googletest:gtest",
+  ]
 }
