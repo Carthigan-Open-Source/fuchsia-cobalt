@@ -192,7 +192,7 @@ AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
 
   if (system_profile_selection_policy_ == SELECT_FIRST ||
       system_profile_selection_policy_ == SELECT_LAST ||
-      system_profile_selection_policy_ == SELECT_DEFAULT) {
+      system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) {
     SystemProfileAggregate *system_profile_aggregate;
     if (bucket.system_profile_aggregates_size() >= 1) {
       if (bucket.system_profile_aggregates_size() > 1) {
@@ -203,7 +203,7 @@ AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
       }
       system_profile_aggregate = bucket.mutable_system_profile_aggregates(0);
       if ((system_profile_selection_policy_ == SELECT_LAST ||
-           system_profile_selection_policy_ == SELECT_DEFAULT) &&
+           system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) &&
           system_profile_aggregate->system_profile_hash() != system_profile_hash) {
         system_profile_aggregate->set_system_profile_hash(system_profile_hash);
       }
@@ -295,7 +295,7 @@ void AggregationProcedure::MergeSystemProfileAggregates(SystemProfileAggregate &
     if (aggregate.last_seen_timestamp() > merged_aggregate.last_seen_timestamp()) {
       merged_aggregate.set_last_seen_timestamp(aggregate.last_seen_timestamp());
     }
-  } else {  // SELECT_LAST or SELECT_DEFAULT
+  } else {  // SELECT_LAST or SYSTEM_PROFILE_SELECTION_POLICY_UNSET
     if (aggregate.last_seen_timestamp() >= merged_aggregate.last_seen_timestamp()) {
       merged_aggregate.set_system_profile_hash(aggregate.system_profile_hash());
       merged_aggregate.set_last_seen_timestamp(aggregate.last_seen_timestamp());
@@ -355,7 +355,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
   if (IsDaily()) {
     if (system_profile_selection_policy_ == SELECT_LAST ||
         system_profile_selection_policy_ == SELECT_FIRST ||
-        system_profile_selection_policy_ == SELECT_DEFAULT) {
+        system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) {
       uint64_t system_profile_hash;
       uint32_t last_seen_timestamp = 0;
       uint32_t first_seen_timestamp = UINT32_MAX;
@@ -372,7 +372,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
           // for multi-day reports the correct system profile to use has to be determined from the
           // multiple AggregationPeriodBuckets for the days in the aggregation window.
           if ((system_profile_selection_policy_ == SELECT_LAST ||
-               system_profile_selection_policy_ == SELECT_DEFAULT) &&
+               system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) &&
               system_profile_aggregate.last_seen_timestamp() >= last_seen_timestamp) {
             system_profile_hash = system_profile_aggregate.system_profile_hash();
             last_seen_timestamp = system_profile_aggregate.last_seen_timestamp();

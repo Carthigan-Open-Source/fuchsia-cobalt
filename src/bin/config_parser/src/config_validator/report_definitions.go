@@ -95,13 +95,13 @@ func validateReportDefinitions(m *config.MetricDefinition) error {
 		}
 
 		if suggestion, ok := SuggestedSystemProfileSelectionPolicy[r.ReportType]; ok {
-			if r.SystemProfileSelection == config.SystemProfileSelectionPolicy_SELECT_DEFAULT {
+			if r.SystemProfileSelection == config.SystemProfileSelectionPolicy_SYSTEM_PROFILE_SELECTION_POLICY_UNSET {
 				reportErrors.addError(r.ReportName, fmt.Errorf("you must manually specify the system_profile_selection for this report (%v may be a good choice)", suggestion))
 			}
 		}
 
 		if _, ok := ReportAllOnlyReports[r.ReportType]; ok {
-			// N.B.: config_parser/expand_defaults.go is run before validation, so SELECT_DEFAULT will get expanded to REPORT_ALL for appropriate metrics.
+			// N.B.: config_parser/expand_defaults.go is run before validation, so SYSTEM_PROFILE_SELECTION_POLICY_UNSET will get expanded to REPORT_ALL for appropriate metrics.
 			if r.SystemProfileSelection != config.SystemProfileSelectionPolicy_REPORT_ALL {
 				reportErrors.addError(r.ReportName, fmt.Errorf("reports of type %v should not manually specify system_profile_selection. The default value is REPORT_ALL", r.ReportType))
 			}

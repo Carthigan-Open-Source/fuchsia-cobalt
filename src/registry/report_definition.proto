@@ -707,9 +707,9 @@ enum SystemProfileSelectionPolicy {
   // Use the default value. For reports of type FLEETWIDE_OCCURRENCE_COUNTS,
   // FLEETWIDE_HISTOGRAMS, FLEETWIDE_MEANS, UNIQUE_DEVICE_NUMERIC_STATS,
   // HOURLY_VALUE_NUMERIC_STATS, and STRING_COUNTS this will resolve to
-  // 'REPORT_ALL' and should not be changed. For all other report types,
-  // SELECT_DEFAULT must not be used.
-  SELECT_DEFAULT = 0;
+  // 'REPORT_ALL' and should not be changed. This must be set for all other
+  // report types.
+  SYSTEM_PROFILE_SELECTION_POLICY_UNSET = 0;
 
   // Always report the last SystemProfile seen in the aggregation window. This
   // will be the last SystemProfile seen *at the time of an event* in the

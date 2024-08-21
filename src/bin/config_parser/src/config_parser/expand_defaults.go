@@ -34,7 +34,7 @@ func expandDefaultsForReport(report *config.ReportDefinition) {
 		report.EventVectorBufferMax = 1
 	}
 
-	if report.SystemProfileSelection == config.SystemProfileSelectionPolicy_SELECT_DEFAULT {
+	if report.SystemProfileSelection == config.SystemProfileSelectionPolicy_SYSTEM_PROFILE_SELECTION_POLICY_UNSET {
 		if def, ok := DefaultSystemProfileSelectionPolicy[report.ReportType]; ok {
 			report.SystemProfileSelection = def
 		}
