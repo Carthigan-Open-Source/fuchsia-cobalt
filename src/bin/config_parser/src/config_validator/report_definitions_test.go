@@ -1100,3 +1100,23 @@ func TestValidateShuffledDpConfigWithDevicePrivacyDependencySet(t *testing.T) {
 		t.Errorf("Didn't reject config with unset DevicePrivacyDependencySet")
 	}
 }
+
+func TestValidateReportDefitionForExperimentReports(t *testing.T) {
+	m := makeValidMetric(config.MetricDefinition_OCCURRENCE)
+	r := makeValidReport()
+
+	r.SystemProfileField = []config.SystemProfileField{config.SystemProfileField_EXPERIMENT_IDS}
+	if err := validateReportDefinition(m, r); err == nil {
+		t.Errorf("Accepted report definition with a system profile field of EXPERIMENT_IDS but no experiment ids")
+	}
+
+	r.ExperimentId = []int64{1}
+	if err := validateReportDefinition(m, r); err != nil {
+		t.Errorf("Failed validation for report definition with a system profile field of EXPERIMENT_IDS and experiment ids")
+	}
+
+	r.SystemProfileField = []config.SystemProfileField{}
+	if err := validateReportDefinition(m, r); err == nil {
+		t.Errorf("Accepted report definition with experiment ids but not a system profile field of EXPERIMENT_IDS")
+	}
+}

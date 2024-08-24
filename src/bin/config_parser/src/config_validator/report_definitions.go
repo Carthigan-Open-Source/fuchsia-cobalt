@@ -267,6 +267,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		reportErrors.addError("other", err)
 	}
 
+	if err := validateReportExperimentIdSetup(r); err != nil {
+		reportErrors.addError("experiments", err)
+	}
+
 	return reportErrors.err()
 }
 
@@ -648,6 +652,28 @@ func validateShuffledDpConfig(c *config.ReportDefinition_ShuffledDifferentialPri
 
 	if c.DevicePrivacyDependencySet != config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1 {
 		return fmt.Errorf("device privacy dependency set is %v, must be V1", c.DevicePrivacyDependencySet)
+	}
+
+	return nil
+}
+
+func containsExperimentIds(s []config.SystemProfileField) bool {
+	for _, spf := range s {
+		if spf == config.SystemProfileField_EXPERIMENT_IDS {
+			return true
+		}
+	}
+	return false
+}
+
+// Validate that the experiment id system profile field and experiment ids are set together or not at all.
+func validateReportExperimentIdSetup(r *config.ReportDefinition) error {
+	has_spf := containsExperimentIds(r.GetSystemProfileField())
+	has_ids := len(r.GetExperimentId()) > 0
+
+	if has_spf != has_ids {
+		return fmt.Errorf("An experiment_ids system profile field must have " +
+			"at least one experiment id and vice versa")
 	}
 
 	return nil
