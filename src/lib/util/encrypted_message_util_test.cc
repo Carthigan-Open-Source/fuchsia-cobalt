@@ -18,7 +18,7 @@
 #include "third_party/tink/cc/hybrid_decrypt.h"
 #include "third_party/tink/cc/hybrid_key_templates.h"
 #include "third_party/tink/cc/keyset_handle.h"
-#include "third_party/tink/proto/tink.pb.h"
+#include "third_party/tink/cc/proto/tink.pb.h"
 
 namespace cobalt::util {
 

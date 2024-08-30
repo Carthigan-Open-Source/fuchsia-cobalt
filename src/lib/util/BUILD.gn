@@ -87,7 +87,7 @@ source_set("encrypted_message_util_test") {
     "//third_party/googletest:gtest",
     "//third_party/tink/cc:cleartext_keyset_handle",
     "//third_party/tink/cc/hybrid:hybrid_key_templates",
-    "//third_party/tink/proto:tink_proto",
+    "//third_party/tink/cc/proto:tink_proto",
   ]
 }
 
