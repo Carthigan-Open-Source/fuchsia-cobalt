@@ -5,7 +5,6 @@
 #include "src/logger/internal_metrics.h"
 
 #include <cstdint>
-#include <memory>
 #include <sstream>
 #include <utility>
 

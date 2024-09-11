@@ -6,7 +6,6 @@
 
 #include <sstream>
 
-#include "absl/strings/str_cat.h"
 #include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/registry/metric_definition.pb.h"

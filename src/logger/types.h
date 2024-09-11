@@ -6,14 +6,10 @@
 #define COBALT_SRC_LOGGER_TYPES_H_
 
 #include <memory>
-#include <string>
 
 #include <google/protobuf/repeated_field.h>
 
-#include "src/pb/event.pb.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/metric_definition.pb.h"
-#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::logger {
 

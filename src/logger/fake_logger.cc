@@ -4,17 +4,10 @@
 
 #include "src/logger/fake_logger.h"
 
-#include <map>
-#include <memory>
-#include <set>
 #include <string>
-#include <tuple>
-#include <utility>
 #include <vector>
 
-#include "src/logger/logger_interface.h"
 #include "src/public/lib/status.h"
-#include "src/registry/project_configs.h"
 
 namespace cobalt::logger::testing {
 

@@ -5,14 +5,11 @@
 #ifndef COBALT_SRC_LOGGER_LOGGER_INTERFACE_H_
 #define COBALT_SRC_LOGGER_LOGGER_INTERFACE_H_
 
-#include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/types.h"
-#include "src/pb/observation.pb.h"
 #include "src/public/lib/status.h"
 
 namespace cobalt::logger {

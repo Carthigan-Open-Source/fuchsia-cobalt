@@ -11,8 +11,6 @@
 #include "src/lib/util/not_null.h"
 #include "src/logger/project_context.h"
 #include "src/public/lib/registry_identifiers.h"
-#include "src/registry/metric_definition.pb.h"
-#include "src/registry/project.pb.h"
 #include "src/registry/project_configs.h"
 
 namespace cobalt::logger {

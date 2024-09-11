@@ -5,8 +5,7 @@
 #ifndef COBALT_SRC_LOGGER_UNDATED_EVENT_MANAGER_H_
 #define COBALT_SRC_LOGGER_UNDATED_EVENT_MANAGER_H_
 
-#include <queue>
-#include <string>
+#include <deque>
 
 #include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/internal_metrics.h"

@@ -7,14 +7,11 @@
 
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
-#include "src/lib/util/clock.h"
 #include "src/lib/util/not_null.h"
 #include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/at_time_point_logger_interface.h"
-#include "src/logger/encoder.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_interface.h"

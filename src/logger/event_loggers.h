@@ -7,8 +7,6 @@
 
 #include <memory>
 #include <string>
-#include <utility>
-#include <vector>
 
 #include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/event_record.h"

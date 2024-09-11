@@ -5,15 +5,11 @@
 #ifndef COBALT_SRC_LOGGER_LOGGER_TEST_UTILS_H_
 #define COBALT_SRC_LOGGER_LOGGER_TEST_UTILS_H_
 
-#include <map>
 #include <memory>
 #include <set>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
 
 #include "src/lib/util/consistent_proto_store.h"
 #include "src/lib/util/posix_file_system.h"

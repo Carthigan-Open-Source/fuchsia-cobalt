@@ -5,10 +5,6 @@
 #ifndef COBALT_SRC_LOGGER_INTERNAL_METRICS_H_
 #define COBALT_SRC_LOGGER_INTERNAL_METRICS_H_
 
-#include <memory>
-#include <queue>
-#include <string>
-
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics_config.cb.h"

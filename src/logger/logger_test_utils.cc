@@ -10,6 +10,7 @@
 #include <google/protobuf/repeated_field.h>
 #include <google/protobuf/text_format.h>
 #include <google/protobuf/util/message_differencer.h>
+#include <gtest/gtest.h>
 
 #include "src/logger/project_context_factory.h"
 #include "src/pb/observation.pb.h"
