@@ -7,6 +7,7 @@ package config_validator
 import (
 	"config"
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 	"time"
@@ -185,6 +186,9 @@ func validateMetricDimensions(m *config.MetricDefinition) error {
 
 		if len(md.EventCodes) == 0 && md.MaxEventCode == 0 {
 			return fmt.Errorf("for metric dimension %v, you must either define max_event_code or explicitly define at least one event code", name)
+		}
+		if md.MaxEventCode >= math.MaxInt32 {
+			return fmt.Errorf("for metric dimension %v, max_event_code must be smaller than INT32.MAX", name)
 		}
 		if md.MaxEventCode != 0 {
 			for j := range md.EventCodes {

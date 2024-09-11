@@ -3,6 +3,7 @@ package config_validator
 import (
 	"config"
 	"fmt"
+	"math"
 	"testing"
 	"time"
 )
@@ -160,18 +161,35 @@ func TestValidateMetadataReleaseStageNotSet(t *testing.T) {
 // Tests concerning event codes.
 ////////////////////////////////////////////////////////////////////////////////
 
-func TestValidateEventCodesMaxEventCodeTooBig(t *testing.T) {
-	for _, mt := range metricTypesExcept() {
-		m := makeValidMetric(mt)
-		addDimensions(m, 1)
-		m.MetricDimensions[0].MaxEventCode = 1024
-		m.MetricDimensions[0].EventCodes = map[uint32]string{
-			1: "hello_world",
-		}
+func TestValidateMetricDimensionsEventCodesValid(t *testing.T) {
+	m := makeSomeValidMetric()
+	addDimensions(m, 2)
+	m.MetricDimensions[0].MaxEventCode = 1
+	m.MetricDimensions[1].MaxEventCode = 2
 
-		if err := validateMetricDimensions(m); err != nil {
-			t.Errorf("Rejected max_event_code with value no less than 1024 for metric: %v", err)
-		}
+	if err := validateMetricDimensions(m); err != nil {
+		t.Errorf("Rejected metric with valid max_event_codes: %v", err)
+	}
+}
+
+func TestValidateMetricDimensionsNoMaxEventCodesSet(t *testing.T) {
+	m := makeSomeValidMetric()
+	addDimensions(m, 1)
+	m.MetricDimensions[0].MaxEventCode = 0
+
+	if err := validateMetricDimensions(m); err != nil {
+		t.Errorf("Rejected metric without max_event_code set: %v", err)
+	}
+}
+
+func TestValidateMetricDimensionsMaxEventCodeTooBig(t *testing.T) {
+	m := makeSomeValidMetric()
+	addDimensions(m, 2)
+	m.MetricDimensions[0].MaxEventCode = 1
+	m.MetricDimensions[1].MaxEventCode = math.MaxInt32
+
+	if err := validateMetricDimensions(m); err == nil {
+		t.Errorf("Accepted metric with invalid max_event_code value larger than max int: %v", err)
 	}
 }
 
