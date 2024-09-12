@@ -8,12 +8,9 @@ from __future__ import print_function
 
 import argparse
 import filecmp
-import fileinput
-import json
 import logging
 import os
 import shutil
-import string
 import subprocess
 import sys
 import tempfile
@@ -35,10 +32,12 @@ PYTHON_CMD = os.path.join(SYSROOT_DIR, 'bin', 'python3')
 
 _logger = logging.getLogger()
 _verbose_count = 0
+_vmodule = None
 
-# In Python3, the `raw_input` Built-in function was renamed to `input`.
+# In Python3, the `raw_input` Built-in function was renamed to `input`, so pylint: disable=redefined-builtin
+
 try:
-  input = raw_input
+  input = raw_input  # type: ignore
 except NameError:
   pass
 
@@ -60,7 +59,7 @@ def _initLogging(verbose_count):
   logger = logging.getLogger()
   logger.setLevel(level)
   logger.debug(
-      'Initialized logging: verbose_count=%d, level=%d' % (verbose_count, level)
+      'Initialized logging: verbose_count=%d, level=%d', verbose_count, level
   )
 
 
@@ -80,18 +79,20 @@ def out_dir(args):
   return os.path.abspath(os.path.join(THIS_DIR, args.out_dir))
 
 
-def _setup(args):
+def _setup(args):  # getattr requires args, so pylint: disable=unused-argument
   subprocess.check_call(['git', 'submodule', 'init'])
   subprocess.check_call(['git', 'submodule', 'sync'])
   subprocess.check_call(['git', 'submodule', 'update'])
   subprocess.check_call(['./setup.sh'])
 
 
-def _deinit(args):
+def _deinit(args):  # getattr requires args, so pylint: disable=unused-argument
   subprocess.check_call(['git', 'submodule', 'deinit', '--all', '-f'])
 
 
-def _update_config(args):
+def _update_config(
+    args,
+):  # getattr requires args, so pylint: disable=unused-argument
   print(
       './cobaltb.py update_config is deprecated. Please use ./cobaltb.py'
       ' sync_with_fuchsia instead'
@@ -384,7 +385,7 @@ TO_SKIP_ON_PARTIAL_CLEAN = {
 def partial_clean(current_dir, exceptions):
   for f in os.listdir(current_dir):
     full_path = os.path.join(current_dir, f)
-    if not f in exceptions:
+    if f not in exceptions:
       if os.path.isfile(full_path):
         os.remove(full_path)
       else:
@@ -434,7 +435,7 @@ def main():
   parser0 = argparse.ArgumentParser(add_help=False)
   parser0.add_argument('--production_dir', default='')
   parser0.add_argument('-cobalt_on_personal_cluster', action='store_true')
-  args0, ignore = parser0.parse_known_args()
+  parser0.parse_known_args()
 
   parser = argparse.ArgumentParser(
       description='The Cobalt command-line interface.'
@@ -783,7 +784,7 @@ def main():
   # Work around the issue by checking whether the 'func' attribute has been
   # set.
   try:
-    a = getattr(args, 'func')
+    getattr(args, 'func')
   except AttributeError:
     parser.print_usage()
     sys.exit(0)
