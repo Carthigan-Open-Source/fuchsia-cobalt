@@ -186,7 +186,7 @@ func TestValidateMetricDimensionsMaxEventCodeTooBig(t *testing.T) {
 	m := makeSomeValidMetric()
 	addDimensions(m, 2)
 	m.MetricDimensions[0].MaxEventCode = 1
-	m.MetricDimensions[1].MaxEventCode = math.MaxInt32
+	m.MetricDimensions[1].MaxEventCode = math.MaxInt32 + 1
 
 	if err := validateMetricDimensions(m); err == nil {
 		t.Errorf("Accepted metric with invalid max_event_code value larger than max int: %v", err)
