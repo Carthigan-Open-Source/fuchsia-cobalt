@@ -161,7 +161,7 @@ func TestValidateMetadataReleaseStageNotSet(t *testing.T) {
 // Tests concerning event codes.
 ////////////////////////////////////////////////////////////////////////////////
 
-func TestValidateMetricDimensionsEventCodesValid(t *testing.T) {
+func TestValidateMetricDimensionsMaxEventCodesValid(t *testing.T) {
 	m := makeSomeValidMetric()
 	addDimensions(m, 2)
 	m.MetricDimensions[0].MaxEventCode = 1
@@ -189,7 +189,7 @@ func TestValidateMetricDimensionsMaxEventCodeTooBig(t *testing.T) {
 	m.MetricDimensions[1].MaxEventCode = math.MaxInt32 + 1
 
 	if err := validateMetricDimensions(m); err == nil {
-		t.Errorf("Accepted metric with invalid max_event_code value larger than max int: %v", err)
+		t.Errorf("Accepted metric with invalid max_event_code value larger than max int32: %v", err)
 	}
 }
 
@@ -274,6 +274,19 @@ func TestValidateMetricDimensionsEventCodeAlias(t *testing.T) {
 	}
 	if err := validateMetricDimensions(m); err == nil {
 		t.Error("Accepted invalid metric that maps to an existing event code")
+	}
+}
+
+func TestValidateEventCodesIndexTooBig(t *testing.T) {
+	m := makeSomeValidMetric()
+	addDimensions(m, 1)
+	m.MetricDimensions[0].EventCodes = map[uint32]string{
+		1:                 "hello_world",
+		math.MaxInt32 + 1: "blah",
+	}
+
+	if err := validateMetricDimensions(m); err == nil {
+		t.Error("Accepted event type with index larger than max int32")
 	}
 }
 

@@ -199,8 +199,8 @@ func validateMetricDimensions(m *config.MetricDefinition) error {
 			numOptions *= int(md.MaxEventCode + 1)
 		} else {
 			for j := range md.EventCodes {
-				if j >= 32768 {
-					return fmt.Errorf("event index %v in metric_dimension %v is is too large (greater than 32,767)", j, name)
+				if j > math.MaxInt32 {
+					return fmt.Errorf("event index %v in metric_dimension %v is is too large (greater than INT32.MAX)", j, name)
 				}
 			}
 			numOptions *= len(md.EventCodes)
