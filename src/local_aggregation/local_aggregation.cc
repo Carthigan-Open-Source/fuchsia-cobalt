@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <memory>
 
-#include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
 #include "src/lib/util/not_null.h"
@@ -146,9 +145,8 @@ Status LocalAggregation::AddEvent(const logger::EventRecord &event_record,
   return aggregate.Save();
 }
 
-void LocalAggregation::Start(std::unique_ptr<util::SystemClockInterface> clock) {
-  system_clock_ = std::move(clock);
-  observation_generator_.Start(system_clock_.get());
+void LocalAggregation::Start(util::SystemClockInterface *clock) {
+  observation_generator_.Start(clock);
 }
 
 void LocalAggregation::ShutDown() {

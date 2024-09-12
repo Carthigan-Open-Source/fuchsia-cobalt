@@ -224,7 +224,7 @@ void CobaltService::SystemClockIsAccurate(std::unique_ptr<util::SystemClockInter
   }
 
   if (start_event_aggregator_worker && start_worker_threads_) {
-    local_aggregation_.Start(std::make_unique<util::SystemClockRef>(system_clock.get()));
+    local_aggregation_.Start(system_clock.get());
   }
 
   system_clock_ = std::move(system_clock);

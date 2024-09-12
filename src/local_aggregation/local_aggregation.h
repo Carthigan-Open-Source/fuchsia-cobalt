@@ -5,7 +5,6 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_LOCAL_AGGREGATION_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_LOCAL_AGGREGATION_H_
 
-#include "src/lib/util/clock.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
@@ -50,7 +49,7 @@ class LocalAggregation {
   //
   // |clock|: An implementation of the SystemClockInterface. The caller should make sure that this
   // clock is an accurate representation of the current system time before calling Start.
-  void Start(std::unique_ptr<util::SystemClockInterface> clock);
+  void Start(util::SystemClockInterface *clock);
 
   // ShutDown stops all background process and waits until they end.
   void ShutDown();
@@ -101,7 +100,6 @@ class LocalAggregation {
   std::unique_ptr<LocalAggregateStorage> aggregate_storage_;
   util::CivilTimeConverterInterface &civil_time_converter_;
   ObservationGenerator observation_generator_;
-  std::unique_ptr<util::SystemClockInterface> system_clock_;
   bool is_disabled_ = false;
   StorageQuotas storage_quotas_;
   logger::InternalMetricsPtr internal_metrics_;
