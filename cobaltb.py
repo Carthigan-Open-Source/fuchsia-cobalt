@@ -124,6 +124,28 @@ def _compdb(args):
   ])
 
 
+def add_build_args(sub_parser):
+  sub_parser.add_argument('--gn_path', default='gn', help='Path to GN binary')
+  sub_parser.add_argument(
+      '--ninja_path', default='ninja', help='Path to Ninja binary'
+  )
+  sub_parser.add_argument(
+      '--args', default='', help='Additional arguments to pass to gn'
+  )
+  sub_parser.add_argument(
+      '--ccache', action='store_true', help='The build should use ccache'
+  )
+  sub_parser.add_argument(
+      '--no-ccache', action='store_true', help='The build should not use ccache'
+  )
+  sub_parser.add_argument(
+      '--release', action='store_true', help='Should build release build'
+  )
+  sub_parser.add_argument(
+      '--with', action='append', help='Additional packages to build'
+  )
+
+
 def _build(args):
   gn_args = []
   use_ccache = False
@@ -158,6 +180,11 @@ def _build(args):
   ])
 
   subprocess.check_call([args.ninja_path, '-C', out_dir(args)])
+
+
+def _build_test(args):
+  _build(args)
+  _test(args)
 
 
 def _check_config(args):
@@ -297,6 +324,15 @@ TEST_FILTERS = [
     'rust',
     'other',
 ]
+
+
+def add_test_args(sub_parser):
+  sub_parser.add_argument(
+      '--tests',
+      choices=TEST_FILTERS,
+      help='Specify a subset of tests to run. Default=all',
+      default='all',
+  )
 
 
 # Returns 0 if all tests pass, otherwise returns 1. Prints a failure or success
@@ -646,25 +682,7 @@ def main():
   sub_parser = subparsers.add_parser(
       'build', parents=[parent_parser], help='Builds Cobalt.'
   )
-  sub_parser.add_argument('--gn_path', default='gn', help='Path to GN binary')
-  sub_parser.add_argument(
-      '--ninja_path', default='ninja', help='Path to Ninja binary'
-  )
-  sub_parser.add_argument(
-      '--args', default='', help='Additional arguments to pass to gn'
-  )
-  sub_parser.add_argument(
-      '--ccache', action='store_true', help='The build should use ccache'
-  )
-  sub_parser.add_argument(
-      '--no-ccache', action='store_true', help='The build should not use ccache'
-  )
-  sub_parser.add_argument(
-      '--release', action='store_true', help='Should build release build'
-  )
-  sub_parser.add_argument(
-      '--with', action='append', help='Additional packages to build'
-  )
+  add_build_args(sub_parser)
   sub_parser.set_defaults(func=_build)
 
   ########################################################
@@ -727,12 +745,21 @@ def main():
       help='Runs Cobalt tests. You must build first.',
   )
   sub_parser.set_defaults(func=_test)
-  sub_parser.add_argument(
-      '--tests',
-      choices=TEST_FILTERS,
-      help='Specify a subset of tests to run. Default=all',
-      default='all',
+  add_test_args(sub_parser)
+
+  ########################################################
+  # build and test command
+  ########################################################
+
+  sub_parser = subparsers.add_parser(
+      'build-test',
+      aliases=['bt'],
+      parents=[parent_parser],
+      help='Builds and Runs Cobalt tests.',
   )
+  sub_parser.set_defaults(func=_build_test)
+  add_build_args(sub_parser)
+  add_test_args(sub_parser)
 
   ########################################################
   # clean command
