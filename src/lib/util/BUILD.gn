@@ -18,17 +18,6 @@ source_set("clock") {
 
 source_set("sleeper") {
   sources = [ "sleeper.h" ]
-  public_deps = [ ":clock" ]
-}
-
-source_set("sleeper_test") {
-  testonly = true
-  sources = [ "sleeper_test.cc" ]
-  configs += [ "$cobalt_root:cobalt_config" ]
-  deps = [
-    ":sleeper",
-    "//third_party/googletest:gtest",
-  ]
 }
 
 source_set("proto_serialization") {
@@ -114,6 +103,7 @@ source_set("datetime_util_test") {
   deps = [
     ":clock",
     ":datetime_util",
+    "$cobalt_root/src/lib/util/testing:clock_fakes",
     "$cobalt_root/src/public/lib/statusor",
     "//third_party/googletest:gtest",
   ]
@@ -334,8 +324,8 @@ group("tests") {
     ":file_util_test",
     ":hash_test",
     ":protected_fields_test",
-    ":sleeper_test",
     ":status_builder_test",
+    "testing:tests",
   ]
 }
 

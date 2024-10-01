@@ -8,8 +8,8 @@
 #include <gtest/gtest.h>
 
 #include "absl/strings/escaping.h"
-#include "src/lib/util/clock.h"
 #include "src/lib/util/not_null.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
 #include "src/logging.h"
@@ -21,6 +21,8 @@ namespace cobalt::local_aggregation {
 using lib::statusor::StatusOr;
 using ::testing::Contains;
 using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
+using util::testing::FakeValidatedClock;
+using util::testing::IncrementingSystemClock;
 
 namespace {
 
@@ -56,10 +58,9 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
     system_data_.SetVersion("100");
     global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
         util::WrapNotNullUniquePtr(std::move(registry)).value());
-    mock_clock_ =
-        std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    mock_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->increment_by(std::chrono::hours(24 * 100));
-    validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
+    validated_clock_ = std::make_unique<FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
     storage_ = LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Immediate,
                                           test_folder(), fs(), *global_project_context_factory_,
@@ -68,10 +69,10 @@ class LocalAggregateStorageTest : public util::testing::TestWithFiles {
 
  protected:
   system_data::FakeSystemData system_data_;
-  std::unique_ptr<util::IncrementingSystemClock> mock_clock_;
+  std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
   std::unique_ptr<LocalAggregateStorage> storage_;
-  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
+  std::unique_ptr<FakeValidatedClock> validated_clock_;
 };
 
 TEST_F(LocalAggregateStorageTest, HandlesBookkeepingAsExpected) {

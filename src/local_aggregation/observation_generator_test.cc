@@ -14,6 +14,7 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/backfill_manager.h"
@@ -44,6 +45,10 @@ namespace cobalt::local_aggregation {
 
 using TimeInfo = util::TimeInfo;
 using MetricAggregateRef = LocalAggregateStorage::MetricAggregateRef;
+
+using util::testing::FakeCivilTimeConverter;
+using util::testing::FakeValidatedClock;
+using util::testing::IncrementingSystemClock;
 
 namespace {
 
@@ -105,10 +110,10 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
   void SetUp() override {
     MakeTestFolder();
 
-    system_clock_ = std::make_unique<util::IncrementingSystemClock>();
+    system_clock_ = std::make_unique<IncrementingSystemClock>();
     system_clock_->increment_by(std::chrono::hours(util::kNumHoursPerDay * 100));
     starting_time_ = system_clock_->now();
-    test_clock_ = std::make_unique<util::FakeValidatedClock>(system_clock_.get());
+    test_clock_ = std::make_unique<FakeValidatedClock>(system_clock_.get());
     test_clock_->SetAccurate(true);
     // The current SystemProfile has a system version of 101 and 1 experiment ID.
     system_data_.SetVersion("101");
@@ -164,8 +169,8 @@ class ObservationGeneratorTest : public util::testing::TestWithFiles {
 
  protected:
   system_data::FakeSystemData system_data_;
-  std::unique_ptr<util::IncrementingSystemClock> system_clock_;
-  std::unique_ptr<util::FakeValidatedClock> test_clock_;
+  std::unique_ptr<IncrementingSystemClock> system_clock_;
+  std::unique_ptr<FakeValidatedClock> test_clock_;
   std::chrono::system_clock::time_point starting_time_;
 
   std::unique_ptr<logger::ProjectContextFactory> project_context_factory_;
@@ -303,23 +308,19 @@ INSTANTIATE_TEST_SUITE_P(
         ObservationGeneratorTestParams{
             .metric_id = kOccurrenceMetricMetricId,
             .report_id = kOccurrenceMetricFleetwideOccurrenceCountsReportReportId,
-            .converter_fn =
-                []() { return std::make_unique<util::FakeCivilTimeConverter>(2, false); }},
+            .converter_fn = []() { return std::make_unique<FakeCivilTimeConverter>(2, false); }},
         ObservationGeneratorTestParams{
             .metric_id = kOccurrenceOtherTzMetricMetricId,
             .report_id = kOccurrenceOtherTzMetricFleetwideOccurrenceCountsReportReportId,
-            .converter_fn = []() {
-              return std::make_unique<util::FakeCivilTimeConverter>(2, false);
-            }}));
+            .converter_fn = []() { return std::make_unique<FakeCivilTimeConverter>(2, false); }}));
 
 TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
   // Use a civil time converter that simulates a transition from PST (UTC-8h) to PDT (UTC-7h), with
   // the transition occurring 1 hour after the start of the test.
-  std::unique_ptr<util::FakeCivilTimeConverter> converter =
-      std::make_unique<util::FakeCivilTimeConverter>(
-          /*start_utc_offset=*/-8, /*start_isdst=*/false,
-          /*end_utc_offset=*/-7, /*end_isdst=*/true,
-          /*threshold=*/starting_time_ + std::chrono::hours(1));
+  std::unique_ptr<FakeCivilTimeConverter> converter = std::make_unique<FakeCivilTimeConverter>(
+      /*start_utc_offset=*/-8, /*start_isdst=*/false,
+      /*end_utc_offset=*/-7, /*end_isdst=*/true,
+      /*threshold=*/starting_time_ + std::chrono::hours(1));
   const MetricDefinition& metric = *project_context_->GetMetric(kOccurrenceOtherTzMetricMetricId);
   CB_ASSERT_OK_AND_ASSIGN(uint32_t start_hour_id,
                           util::TimePointToHourId(starting_time_, *converter, metric));
@@ -428,11 +429,10 @@ TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstStart) {
 TEST_F(ObservationGeneratorTest, GeneratesHourlyObservationsWithDstEnd) {
   // Use a civil time converter that simulates a transition from PDT (UTC-7h) to PST (UTC-8h), with
   // the transition occurring 1 hour after the start of the test.
-  std::unique_ptr<util::FakeCivilTimeConverter> converter =
-      std::make_unique<util::FakeCivilTimeConverter>(
-          /*start_utc_offset=*/-7, /*start_isdst=*/true,
-          /*end_utc_offset=*/-8, /*end_isdst=*/false,
-          /*threshold=*/starting_time_ + std::chrono::hours(1));
+  std::unique_ptr<FakeCivilTimeConverter> converter = std::make_unique<FakeCivilTimeConverter>(
+      /*start_utc_offset=*/-7, /*start_isdst=*/true,
+      /*end_utc_offset=*/-8, /*end_isdst=*/false,
+      /*threshold=*/starting_time_ + std::chrono::hours(1));
   const MetricDefinition& metric = *project_context_->GetMetric(kOccurrenceOtherTzMetricMetricId);
   CB_ASSERT_OK_AND_ASSIGN(uint32_t start_hour_id,
                           util::TimePointToHourId(starting_time_, *converter, metric));
@@ -628,14 +628,11 @@ INSTANTIATE_TEST_SUITE_P(
         ObservationGeneratorTestParams{
             .metric_id = kOccurrenceMetricMetricId,
             .report_id = kOccurrenceOtherTzMetricUniqueDeviceCountsReport1DayReportId,
-            .converter_fn =
-                []() { return std::make_unique<util::FakeCivilTimeConverter>(2, false); }},
+            .converter_fn = []() { return std::make_unique<FakeCivilTimeConverter>(2, false); }},
         ObservationGeneratorTestParams{
             .metric_id = kOccurrenceOtherTzMetricMetricId,
             .report_id = kOccurrenceOtherTzMetricUniqueDeviceCountsReport1DayReportId,
-            .converter_fn = []() {
-              return std::make_unique<util::FakeCivilTimeConverter>(2, false);
-            }}));
+            .converter_fn = []() { return std::make_unique<FakeCivilTimeConverter>(2, false); }}));
 
 TEST_F(ObservationGeneratorTest, GeneratesNoObservationsForNoAggregateData) {
   const uint32_t kNumDays = 5;
@@ -1201,14 +1198,11 @@ INSTANTIATE_TEST_SUITE_P(
         ObservationGeneratorTestParams{
             .metric_id = kOccurrenceMetricMetricId,
             .report_id = kOccurrenceMetricUniqueDeviceCountsSelectFirstReport1DayReportId,
-            .converter_fn =
-                []() { return std::make_unique<util::FakeCivilTimeConverter>(2, false); }},
+            .converter_fn = []() { return std::make_unique<FakeCivilTimeConverter>(2, false); }},
         ObservationGeneratorTestParams{
             .metric_id = kOccurrenceOtherTzMetricMetricId,
             .report_id = kOccurrenceOtherTzMetricUniqueDeviceCountsSelectFirstReport1DayReportId,
-            .converter_fn = []() {
-              return std::make_unique<util::FakeCivilTimeConverter>(2, false);
-            }}));
+            .converter_fn = []() { return std::make_unique<FakeCivilTimeConverter>(2, false); }}));
 
 class BasicLogger : public logger::testing::FakeLogger {
  public:

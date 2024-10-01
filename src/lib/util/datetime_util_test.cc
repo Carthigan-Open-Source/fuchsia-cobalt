@@ -9,9 +9,12 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/clock.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/public/lib/statusor/status_macros.h"
 
 namespace cobalt::util {
+
+using testing::FakeCivilTimeConverter;
 
 namespace {
 

@@ -46,6 +46,8 @@ source_set("uploader_test") {
   configs += [ "$cobalt_root:cobalt_config" ]
   deps = [
     ":clearcut",
+    "$cobalt_root/src/lib/util/testing:clock_fakes",
+    "$cobalt_root/src/lib/util/testing:sleeper_fakes",
     "//third_party/googletest:gtest",
   ]
 }

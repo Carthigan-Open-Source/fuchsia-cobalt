@@ -13,9 +13,9 @@
 #include <google/protobuf/util/message_differencer.h>
 #include <gtest/gtest.h>
 
-#include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/local_aggregate_storage/immediate_local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
@@ -39,7 +39,8 @@ using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;
 using util::EncryptedMessageMaker;
-using util::IncrementingSystemClock;
+using util::testing::FakeCivilTimeConverter;
+using util::testing::IncrementingSystemClock;
 
 namespace {
 // Number of seconds in a day
@@ -72,7 +73,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
     mock_clock_->set_time(start_time_);
     // Set the test local time converter to switch time zones 1 hour after `start_time_`.
     // This should only affect metrics with the OTHER_TIME_ZONE TimeZonePolicy.
-    civil_time_converter_ = std::make_unique<util::FakeCivilTimeConverter>(
+    civil_time_converter_ = std::make_unique<FakeCivilTimeConverter>(
         /*start_utc_offset=*/0, /*start_isdst=*/false, /*end_utc_offset=*/1, /*end_isdst=*/true,
         /*threshold=*/start_time_ + util::kOneHour);
 
@@ -157,7 +158,7 @@ class EventLoggersLocalAggregationTest : public util::testing::TestWithFiles {
   system_data::FakeSystemData system_data_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::chrono::system_clock::time_point start_time_;
-  std::unique_ptr<util::FakeCivilTimeConverter> civil_time_converter_;
+  std::unique_ptr<FakeCivilTimeConverter> civil_time_converter_;
   std::unique_ptr<ProjectContextFactory> project_context_factory_;
   std::shared_ptr<ProjectContext> project_context_;
   std::unique_ptr<LocalAggregation> local_aggregation_;

@@ -12,9 +12,9 @@
 
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/clearcut/clearcut_log_source.pb.h"
-#include "src/lib/util/clock.h"
 #include "src/lib/util/not_null.h"
-#include "src/lib/util/sleeper.h"
+#include "src/lib/util/testing/clock_fakes.h"
+#include "src/lib/util/testing/sleeper_fakes.h"
 #include "src/logging.h"
 
 namespace cobalt::lib::clearcut {
@@ -24,8 +24,8 @@ using cobalt::clearcut_protos::LogEvent;
 using cobalt::clearcut_protos::LogRequest;
 using cobalt::clearcut_protos::LogResponse;
 using cobalt::clearcut_protos::LogSourceEnum::TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL;
-using cobalt::util::FakeSleeper;
-using cobalt::util::IncrementingSteadyClock;
+using cobalt::util::testing::FakeSleeper;
+using cobalt::util::testing::IncrementingSteadyClock;
 using std::chrono::steady_clock;
 
 namespace {

@@ -286,6 +286,7 @@ source_set("event_loggers_test") {
 
   deps = [
     "$cobalt_root/src/lib/util:clock",
+    "$cobalt_root/src/lib/util/testing:clock_fakes",
     "$cobalt_root/src/local_aggregation/local_aggregate_storage",
     "$cobalt_root/src/logger/test_registries:test_registry",
     "$cobalt_root/src/system_data:client_secret",
@@ -309,6 +310,7 @@ source_set("logger_test") {
 
   deps = [
     "$cobalt_root/src/lib/util:hash",
+    "$cobalt_root/src/lib/util/testing:clock_fakes",
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",
@@ -331,6 +333,7 @@ source_set("undated_event_manager_test") {
   sources = [ "undated_event_manager_test.cc" ]
 
   deps = [
+    "$cobalt_root/src/lib/util/testing:clock_fakes",
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",

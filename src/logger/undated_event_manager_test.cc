@@ -11,8 +11,8 @@
 #include <google/protobuf/util/message_differencer.h>
 #include <gtest/gtest.h>
 
-#include "src/lib/util/clock.h"
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/test_local_aggregation.h"
 #include "src/logger/fake_logger.h"
@@ -36,8 +36,9 @@ using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;
 using util::EncryptedMessageMaker;
-using util::IncrementingSteadyClock;
-using util::IncrementingSystemClock;
+using util::testing::FakeValidatedClock;
+using util::testing::IncrementingSteadyClock;
+using util::testing::IncrementingSystemClock;
 
 namespace {
 std::tm kSystemTime = {
@@ -64,7 +65,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
         std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_system_clock_->set_time(kSystemTimePoint);
     mock_steady_clock_ = new IncrementingSteadyClock();
-    validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_system_clock_.get());
+    validated_clock_ = std::make_unique<FakeValidatedClock>(mock_system_clock_.get());
     validated_clock_->SetAccurate(true);
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
 
@@ -104,7 +105,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
   std::unique_ptr<IncrementingSystemClock> mock_system_clock_;
   IncrementingSteadyClock* mock_steady_clock_;
-  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
+  std::unique_ptr<FakeValidatedClock> validated_clock_;
   std::unique_ptr<TestLocalAggregation> local_aggregation_;
 
  private:

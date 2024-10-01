@@ -12,6 +12,7 @@
 
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/civil_time_manager.h"
 #include "src/public/lib/statusor/status_macros.h"
@@ -19,6 +20,7 @@
 namespace cobalt::local_aggregation {
 
 using TimeInfo = util::TimeInfo;
+using util::testing::FakeCivilTimeConverter;
 
 namespace {
 MetricDefinition MetricWithTimeZonePolicy(MetricDefinition::TimeZonePolicy policy) {
@@ -204,7 +206,7 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZone) {
   std::chrono::system_clock::time_point end_time =
       start_time + std::chrono::hours(kNumHoursToGenerate + 1);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/0, /*start_isdst=*/false);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/0, /*start_isdst=*/false);
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   CB_ASSERT_OK_AND_ASSIGN(TimeInfo start_time_info,
@@ -229,7 +231,7 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZoneUtcOffset) {
   std::chrono::system_clock::time_point end_time =
       start_time + std::chrono::hours(kNumHoursToGenerate + 1);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/8, /*start_isdst=*/false);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/8, /*start_isdst=*/false);
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   CB_ASSERT_OK_AND_ASSIGN(TimeInfo start_time_info,
@@ -258,7 +260,7 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZoneEarlyBackstop) {
   // The backfill manager should only return hour IDs that correspond to day indices 100 and 101.
   ASSERT_EQ(util::TimePointToDayIndexUtc(end_time), 101);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/-23, /*start_isdst=*/false);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/-23, /*start_isdst=*/false);
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   // All times between `start_time` and `end_time`-3h have day index 99 with respect to  `metric`'s
@@ -299,7 +301,7 @@ TEST(BackfillManager, HourlyBackfillOtherTimeZoneDst) {
   std::chrono::system_clock::time_point end_time =
       start_time + std::chrono::hours(kNumHoursToGenerate + 1);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/0, /*start_isdst=*/true);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/0, /*start_isdst=*/true);
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   CB_ASSERT_OK_AND_ASSIGN(TimeInfo start_time_info,
@@ -327,7 +329,7 @@ TEST(BackfillManager, HourlyBackfillWithDstStart) {
   // Use a civil time converter that simulates a transition from GMT (UTC+0, not DST) to British
   // Summer Time (UTC+1, DST), with the transition occurring 2 hours after the last observation was
   // generated.
-  util::FakeCivilTimeConverter converter(
+  FakeCivilTimeConverter converter(
       /*start_utc_offset=*/0, /*start_isdst=*/false,
       /*end_utc_offset=*/1, /*end_isdst=*/true,
       /*threshold=*/start_time + 2 * util::kOneHour);
@@ -359,7 +361,7 @@ TEST(BackfillManager, HourlyBackfillWithDstEnd) {
   // Use a civil time converter that simulates a transition from British Summer Time (UTC+1, DST) to
   // GMT (UTC+0, not DST) with the transition occurring 2 hours after the last observation was
   // generated.
-  util::FakeCivilTimeConverter converter(
+  FakeCivilTimeConverter converter(
       /*start_utc_offset=*/1, /*start_isdst=*/true,
       /*end_utc_offset=*/0, /*end_isdst=*/false,
       /*threshold=*/start_time + std::chrono::hours(2));
@@ -390,7 +392,7 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstStart) {
   // Use a civil time converter that simulates a transition from GMT (UTC+0, not DST) to British
   // Summer Time (UTC+1, DST), with the transition occurring 2 hours after the last observation was
   // generated.
-  util::FakeCivilTimeConverter converter(
+  FakeCivilTimeConverter converter(
       /*start_utc_offset=*/0, /*start_isdst=*/false,
       /*end_utc_offset=*/1, /*end_isdst=*/true,
       /*threshold=*/start_time + 2 * util::kOneHour);
@@ -430,7 +432,7 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstEnd) {
   // Use a civil time converter that simulates a transition from British Summer Time (UTC+1, DST) to
   // GMT (UTC+0, not DST) with the transition occurring 2 hours after the last observation was
   // generated.
-  util::FakeCivilTimeConverter converter(
+  FakeCivilTimeConverter converter(
       /*start_utc_offset=*/1, /*start_isdst=*/true,
       /*end_utc_offset=*/0, /*end_isdst=*/false,
       /*threshold=*/start_time + std::chrono::hours(2));
@@ -460,7 +462,7 @@ TEST(BackfillManager, HourlyBackfillSameAsLoggedHoursWithDstEnd) {
 // Test a simple case of daily backfill for an OTHER_TIME_ZONE metric.
 TEST(BackfillManager, DailyBackfillOtherTimeZone) {
   BackfillManager manager(5);
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/8, /*start_isdst=*/false);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/8, /*start_isdst=*/false);
 
   const uint32_t kStartDayIndex = 10001;
   const uint32_t kNumDaysToGenerate = 5;
@@ -483,7 +485,7 @@ TEST(BackfillManager, DailyBackfillShiftedOtherTimeZone) {
   BackfillManager manager(5);
   MetricDefinition metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/-23, /*start_isdst=*/false);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/-23, /*start_isdst=*/false);
 
   const uint32_t kStartDayIndex = 10001;
   const uint32_t kNumDaysToGenerate = 5;
@@ -512,7 +514,7 @@ TEST(BackfillManager, DailyBackstopOtherTimeZone) {
   BackfillManager manager(2);
   MetricDefinition metric = MetricWithTimeZonePolicy(MetricDefinition::OTHER_TIME_ZONE);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/-23, /*start_isdst=*/false);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/-23, /*start_isdst=*/false);
 
   const uint32_t kStartDayIndex = 10001;
   const uint32_t kNumDaysToGenerate = 5;
@@ -547,7 +549,7 @@ TEST(BackfillManager, HourlyBackfillWithCaching) {
   std::chrono::system_clock::time_point end_time =
       start_time + std::chrono::hours(kNumHoursToGenerate + 1);
 
-  util::FakeCivilTimeConverter converter(/*start_utc_offset=*/0, /*start_isdst=*/true);
+  FakeCivilTimeConverter converter(/*start_utc_offset=*/0, /*start_isdst=*/true);
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   CB_ASSERT_OK_AND_ASSIGN(TimeInfo start_time_info,

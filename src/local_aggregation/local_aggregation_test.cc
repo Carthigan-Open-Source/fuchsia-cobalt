@@ -11,8 +11,8 @@
 
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_cat.h"
-#include "src/lib/util/clock.h"
 #include "src/lib/util/not_null.h"
+#include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/report_all_test_registry_with_report_all_set.cb.h"
 #include "src/local_aggregation/testing/report_all_test_registry_with_select_last_set.cb.h"
@@ -32,6 +32,8 @@ using ::testing::Contains;
 using ::testing::ContainsRegex;
 using ::testing::HasSubstr;
 using ::testing::Not;
+using util::testing::FakeValidatedClock;
+using util::testing::IncrementingSystemClock;
 using TimeInfo = util::TimeInfo;
 
 namespace {
@@ -72,10 +74,9 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     TestWithFiles::SetUp();
     global_project_context_factory_ = std::make_unique<logger::ProjectContextFactory>(
         util::WrapNotNullUniquePtr(GetRegistry(kCobaltRegistryBase64)).value());
-    mock_clock_ =
-        std::make_unique<util::IncrementingSystemClock>(std::chrono::system_clock::duration(0));
+    mock_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->set_time(kStartingTimePoint);
-    validated_clock_ = std::make_unique<util::FakeValidatedClock>(mock_clock_.get());
+    validated_clock_ = std::make_unique<FakeValidatedClock>(mock_clock_.get());
     validated_clock_->SetAccurate(true);
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
     system_data_.SetVersion("never used");
@@ -149,12 +150,12 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
   system_data::FakeSystemData system_data_;
   std::unique_ptr<logger::testing::FakeObservationStore> test_writer_;
   std::unique_ptr<logger::ObservationWriter> observation_writer_;
-  std::unique_ptr<util::IncrementingSystemClock> mock_clock_;
+  std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
 
  private:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
-  std::unique_ptr<util::FakeValidatedClock> validated_clock_;
+  std::unique_ptr<FakeValidatedClock> validated_clock_;
 };
 
 TEST_F(LocalAggregationTest, AddEventWorks) {

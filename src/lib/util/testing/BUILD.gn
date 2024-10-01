@@ -15,3 +15,34 @@ source_set("test_with_files") {
     "//third_party/googletest:gtest",
   ]
 }
+
+source_set("clock_fakes") {
+  testonly = true
+  sources = [ "clock_fakes.h" ]
+  public_deps = [ "$cobalt_root/src/public/lib:clock_interfaces" ]
+}
+
+source_set("sleeper_fakes") {
+  testonly = true
+  sources = [ "sleeper_fakes.h" ]
+  public_deps = [
+    ":clock_fakes",
+    "$cobalt_root/src/lib/util:sleeper",
+  ]
+}
+
+source_set("sleeper_fakes_test") {
+  testonly = true
+  sources = [ "sleeper_fakes_test.cc" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [
+    "$cobalt_root/src/lib/util/testing:clock_fakes",
+    "$cobalt_root/src/lib/util/testing:sleeper_fakes",
+    "//third_party/googletest:gtest",
+  ]
+}
+
+group("tests") {
+  testonly = true
+  deps = [ ":sleeper_fakes_test" ]
+}
