@@ -193,7 +193,7 @@ void SystemData::FilteredSystemProfile(const ReportDefinition& report,
         std::set<int64_t> report_experiment_ids(report.experiment_id().begin(),
                                                 report.experiment_id().end());
         for (const int64_t experiment_id : profile_in.experiment_ids()) {
-          if (report_experiment_ids.count(experiment_id) > 0) {
+          if (report_experiment_ids.contains(experiment_id)) {
             profile_out->add_experiment_ids(experiment_id);
           }
         }

@@ -138,7 +138,7 @@ class LocalAggregateStorage {
   // Returns the amount of data stored for the given project
   [[nodiscard]] int64_t AmountStored(lib::ProjectIdentifier project) const {
     auto lock = byte_tracking_.const_lock();
-    if (lock->total_per_project.count(project) > 0) {
+    if (lock->total_per_project.contains(project)) {
       return lock->total_per_project.at(project);
     }
     return 0;

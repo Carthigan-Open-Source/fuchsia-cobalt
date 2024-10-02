@@ -357,7 +357,7 @@ Status DelayedLocalAggregateStorage::GarbageCollection() {
       aggregates_.mutable_filtered_system_profiles()->mutable_by_system_profile_hash();
   int removed = 0;
   for (auto it = by_system_profiles->begin(); it != by_system_profiles->end();) {
-    if (system_profiles_in_use.count(it->first) == 0) {
+    if (!system_profiles_in_use.contains(it->first)) {
       ++removed;
       it = by_system_profiles->erase(it);
     } else {

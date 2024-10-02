@@ -79,7 +79,7 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
     for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
-      if (!event_vectors.count(event_vector)) {
+      if (!event_vectors.contains(event_vector)) {
         continue;
       }
       aggregates_by_event_code[event_vector].push_back(aggregate_data.data());

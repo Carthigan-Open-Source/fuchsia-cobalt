@@ -47,7 +47,7 @@ SelectFirstAggregationProcedure::GenerateSingleObservation(
     for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
-      if (!event_vectors.count(event_vector)) {
+      if (!event_vectors.contains(event_vector)) {
         continue;
       }
       if (aggregate_data.data().at_least_once().last_day_index() >= time_info.day_index) {
@@ -94,7 +94,7 @@ void SelectFirstAggregationProcedure::ObservationsCommitted(
         for (EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
           std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                              aggregate_data.event_codes().end());
-          if (!event_vectors.count(event_vector)) {
+          if (!event_vectors.contains(event_vector)) {
             continue;
           }
           if (!aggregate_data.data().at_least_once().at_least_once()) {

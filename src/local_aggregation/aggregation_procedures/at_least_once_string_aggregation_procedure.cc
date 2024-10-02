@@ -128,7 +128,7 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
     for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
-      if (!(event_vectors.count(event_vector) > 0)) {
+      if (!event_vectors.contains(event_vector)) {
         continue;
       }
 
@@ -140,7 +140,7 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
         }
 
         const std::string hash = bucket.string_hashes.at(static_cast<int>(index));
-        if (seen_hashes.count(hash) > 0) {
+        if (seen_hashes.contains(hash)) {
           data_to_send[event_vector].insert(seen_hashes[hash]);
         } else if (hashes.size() < string_buffer_max_) {
           // If the string hash hasn't been observed yet, check that the string buffer max has not
@@ -197,7 +197,7 @@ void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(
         for (EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
           std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                              aggregate_data.event_codes().end());
-          if (!(event_vectors.count(event_vector) > 0)) {
+          if (!event_vectors.contains(event_vector)) {
             continue;
           }
 

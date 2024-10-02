@@ -62,7 +62,7 @@ TEST(SystemDataTest, BasicTest) {
   if (name.compare(0, unknown_prefix.size(), unknown_prefix) == 0) {
     int signature = 0;
     sscanf(name.c_str(), "unknown:0x%X", &signature);
-    if (expected_signatures.count(signature) == 0) {
+    if (!expected_signatures.contains(signature)) {
       LOG(WARNING) << "***** found new signature: " << signature;
     }
     EXPECT_GE(signature, 0x030000);

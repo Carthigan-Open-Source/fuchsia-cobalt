@@ -32,7 +32,7 @@ class CivilTimeManager {
   lib::statusor::StatusOr<util::TimeInfo> GetTimeInfo(int past_hours,
                                                       const MetricDefinition& metric) {
     std::string time_zone_id = GetTimeZoneId(metric);
-    if (cache_[time_zone_id].count(past_hours) == 0) {
+    if (!cache_[time_zone_id].contains(past_hours)) {
       CB_ASSIGN_OR_RETURN(util::TimeInfo time_info,
                           util::TimeInfo::FromTimePoint(initial_time_ - util::kOneHour * past_hours,
                                                         civil_time_converter_, metric));
