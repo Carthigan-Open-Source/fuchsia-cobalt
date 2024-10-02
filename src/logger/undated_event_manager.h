@@ -10,13 +10,15 @@
 #include "src/local_aggregation/local_aggregation.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/observation_writer.h"
+#include "src/public/lib/clock_interfaces.h"
+#include "src/public/lib/compat/clock.h"
 
 namespace cobalt::logger {
 
 // A container for an EventRecord and the time/context when it was logged.
 struct SavedEventRecord {
-  // The steady clock time when the event occurred.
-  const std::chrono::steady_clock::time_point monotonic_time;
+  // The boot time when the event occurred.
+  const util::compat::boot_clock::time_point boot_time;
   // The event that occurred.
   std::unique_ptr<EventRecord> event_record;
 };
@@ -27,13 +29,13 @@ constexpr int32_t kDefaultMaxSavedEvents = 10000;
 //
 // While the system clock is unreliable, Cobalt Loggers will pass incoming Events to the
 // UndatedEventManager for interim storage. No locally aggregated observations will be generated
-// during this time. Buffered events will be stored in memory with the monotonic (steady) time they
-// occurred at, and dropped if a reboot occurs before a clock sync or if a storage quota is reached.
+// during this time. Buffered events will be stored in memory with the boot time they occurred at,
+// and dropped if a reboot occurs before a clock sync or if a storage quota is reached.
 //
 // When the UndatedEventManager is notified that the system clock is reliable, it will use the
-// current offset between the (now accurate) system clock and the monotonic (steady) clock to assign
-// a date to each buffered event. The events will then moved back into the main logging path, to be
-// either aggregated on-device or formed into observations.
+// current offset between the (now accurate) system clock and the boot clock to assign a date to
+// each buffered event. The events will then moved back into the main logging path, to be either
+// aggregated on-device or formed into observations.
 //
 // There should be one instance of UndatedEventManager across all Loggers.
 class UndatedEventManager {
@@ -49,6 +51,7 @@ class UndatedEventManager {
                       ObservationWriter& observation_writer,
                       system_data::SystemDataInterface& system_data,
                       util::CivilTimeConverterInterface& civil_time_converter,
+                      std::unique_ptr<util::BootClockInterface> boot_clock,
                       int32_t max_saved_events = kDefaultMaxSavedEvents);
 
   // Saves the fact that an event has occurred.
@@ -68,13 +71,9 @@ class UndatedEventManager {
  private:
   friend class UndatedEventManagerTest;  // for testing
 
-  void SetSteadyClock(util::SteadyClockInterface* steady_clock) {
-    steady_clock_.reset(steady_clock);
-  }
-
   Status FlushSavedRecord(std::unique_ptr<SavedEventRecord> saved_record,
                           const std::chrono::system_clock::time_point& reference_system_time,
-                          const std::chrono::steady_clock::time_point& reference_monotonic_time);
+                          const util::compat::boot_clock::time_point& reference_boot_time);
 
   // Used only to construct EventLogger instances.
   local_aggregation::LocalAggregation& local_aggregation_;
@@ -84,8 +83,8 @@ class UndatedEventManager {
 
   size_t max_saved_events_;
 
-  // A monotonic (steady) clock for tracking event time when the system clock is inaccurate.
-  std::unique_ptr<util::SteadyClockInterface> steady_clock_;
+  // A boot clock for tracking event time when the system clock is inaccurate.
+  std::unique_ptr<util::BootClockInterface> boot_clock_;
 
   // Guards access to saved_records_ and the other related fields.
   struct SavedRecordsFields {
@@ -102,7 +101,7 @@ class UndatedEventManager {
     // If |flushed_| is true, these will contain the reference clock values at the time of the
     // flush.
     std::chrono::system_clock::time_point reference_system_time_;
-    std::chrono::steady_clock::time_point reference_monotonic_time_;
+    util::compat::boot_clock::time_point reference_boot_time_;
   };
   util::RWProtectedFields<SavedRecordsFields> protected_saved_records_fields_;
 };

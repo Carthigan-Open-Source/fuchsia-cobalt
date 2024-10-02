@@ -43,6 +43,7 @@ using util::TimeToDayIndex;
 using util::TimeToHourId;
 using util::testing::FakeCivilTimeConverter;
 using util::testing::FakeValidatedClock;
+using util::testing::IncrementingBootClock;
 using util::testing::IncrementingSystemClock;
 
 namespace {
@@ -96,7 +97,8 @@ class LoggerTest : public util::testing::TestWithFiles {
     internal_metrics_ = InternalMetrics::NewWithLogger(internal_logger_.get(), nullptr).Unwrap();
 
     undated_event_manager_ = std::make_shared<UndatedEventManager>(
-        *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_);
+        *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_,
+        std::make_unique<IncrementingBootClock>());
 
     std::vector<uint32_t> fake_experiment_ids = {123456789, 987654321};
     logger_ = std::make_unique<Logger>(

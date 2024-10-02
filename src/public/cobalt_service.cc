@@ -133,8 +133,9 @@ CobaltService::CobaltService(CobaltConfig cfg,
           std::move(cfg.civil_time_converter))),
       local_aggregation_(cfg, global_project_context_factory_, system_data_, *fs_,
                          observation_writer_, *civil_time_converter_),
-      undated_event_manager_(new logger::UndatedEventManager(
-          local_aggregation_, observation_writer_, system_data_, *civil_time_converter_)),
+      undated_event_manager_(std::make_shared<logger::UndatedEventManager>(
+          local_aggregation_, observation_writer_, system_data_, *civil_time_converter_,
+          std::make_unique<util::BootClock>())),
       validated_clock_(cfg.validated_clock),
       internal_logger_(
           NewLogger(cobalt::logger::kCustomerId, cobalt::logger::kProjectId, false, {})),

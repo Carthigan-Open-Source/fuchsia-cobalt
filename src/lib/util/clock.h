@@ -11,6 +11,7 @@
 #include <string>
 
 #include "src/public/lib/clock_interfaces.h"
+#include "src/public/lib/compat/clock.h"
 #include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
@@ -26,6 +27,12 @@ class SystemClock : public SystemClockInterface {
 class SteadyClock : public SteadyClockInterface {
  public:
   std::chrono::steady_clock::time_point now() override { return std::chrono::steady_clock::now(); }
+};
+
+// A clock that returns the boot time, i.e. the amount of time since the OS booted.
+class BootClock : public BootClockInterface {
+ public:
+  compat::boot_clock::time_point now() override { return compat::boot_clock::now(); }
 };
 
 // A wrapper for a SystemClockInterface that is always accurate.

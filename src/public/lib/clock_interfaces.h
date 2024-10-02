@@ -12,6 +12,7 @@
 #include <sstream>
 #include <string>
 
+#include "src/public/lib/compat/clock.h"
 #include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt::util {
@@ -30,6 +31,15 @@ class SteadyClockInterface {
   virtual ~SteadyClockInterface() = default;
 
   virtual std::chrono::steady_clock::time_point now() = 0;
+};
+
+// A monotonically increasing clock that doesn't pause during suspension. For Fuchsia, see RFC-0259:
+// https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0259_monotonic_clock_suspension_and_the_boot_timeline.
+class BootClockInterface {
+ public:
+  virtual ~BootClockInterface() = default;
+
+  virtual compat::boot_clock::time_point now() = 0;
 };
 
 // An abstract interface to a clock that refuses to provide the time if a quality condition is not

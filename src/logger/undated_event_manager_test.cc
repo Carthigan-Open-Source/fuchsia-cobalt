@@ -37,7 +37,7 @@ using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;
 using util::EncryptedMessageMaker;
 using util::testing::FakeValidatedClock;
-using util::testing::IncrementingSteadyClock;
+using util::testing::IncrementingBootClock;
 using util::testing::IncrementingSystemClock;
 
 namespace {
@@ -64,7 +64,8 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     mock_system_clock_ =
         std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_system_clock_->set_time(kSystemTimePoint);
-    mock_steady_clock_ = new IncrementingSteadyClock();
+    auto boot_clock = std::make_unique<IncrementingBootClock>();
+    mock_boot_clock_ = boot_clock.get();
     validated_clock_ = std::make_unique<FakeValidatedClock>(mock_system_clock_.get());
     validated_clock_->SetAccurate(true);
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
@@ -92,8 +93,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 
     undated_event_manager_ = std::make_unique<UndatedEventManager>(
         *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_,
-        kMaxSavedEvents);
-    undated_event_manager_->SetSteadyClock(mock_steady_clock_);
+        std::move(boot_clock), kMaxSavedEvents);
   }
 
   void TearDown() override { undated_event_manager_.reset(); }
@@ -104,7 +104,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
   std::unique_ptr<ObservationWriter> observation_writer_;
   std::unique_ptr<TestUpdateRecipient> update_recipient_;
   std::unique_ptr<IncrementingSystemClock> mock_system_clock_;
-  IncrementingSteadyClock* mock_steady_clock_;
+  IncrementingBootClock* mock_boot_clock_;
   std::unique_ptr<FakeValidatedClock> validated_clock_;
   std::unique_ptr<TestLocalAggregation> local_aggregation_;
 
@@ -203,7 +203,7 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
 
   // One day later, the clock is finally accurate, flush the saved events, this will generate
   // observations.
-  mock_steady_clock_->increment_by(std::chrono::hours(24));
+  mock_boot_clock_->increment_by(std::chrono::hours(24));
   ASSERT_EQ(StatusCode::OK,
             undated_event_manager_->Flush(mock_system_clock_.get(), internal_metrics_.get())
                 .error_code());
@@ -211,7 +211,7 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
 
   // Now there should be an observation.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
-  // Day index is from the previous day, due to the monotonic time advancing one day.
+  // Day index is from the previous day, due to the boot time advancing one day.
   ASSERT_EQ(kSystemTimePoint - std::chrono::hours(24), local_aggregation_->last_timestamp());
   // One internal metric call for the number of cached events.
   EXPECT_EQ(1, internal_logger_->call_count());
@@ -252,7 +252,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   // Save events beyond the max size of the cache. Only 10 events should fit in memory.
   // Each event is on a different day.
   for (int i = kMaxSavedEvents; i > 0; i--) {
-    mock_steady_clock_->increment_by(std::chrono::hours(24));
+    mock_boot_clock_->increment_by(std::chrono::hours(24));
     event_record = EventRecord::MakeEventRecord(
                        project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
                        .value();
@@ -308,9 +308,9 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
 
   // One day later, the clock is finally accurate, try to save an event, this will generate
   // observations. (This scenario is not very likely, as the clock should report accurate around
-  // the same time as the flush, but this allows us to verify the steady clock time being after
+  // the same time as the flush, but this allows us to verify the boot clock time being after
   // the flush time results in a correct date setting.)
-  mock_steady_clock_->increment_by(std::chrono::hours(24));
+  mock_boot_clock_->increment_by(std::chrono::hours(24));
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
   // Now there should be an observation.

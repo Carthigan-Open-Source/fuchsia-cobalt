@@ -6,7 +6,10 @@ source_set("http_client") {
 
 source_set("clock_interfaces") {
   sources = [ "clock_interfaces.h" ]
-  public_deps = [ "$cobalt_root/src/public/lib/statusor" ]
+  public_deps = [
+    "$cobalt_root/src/public/lib/compat:clock",
+    "$cobalt_root/src/public/lib/statusor",
+  ]
 }
 
 source_set("report_spec") {

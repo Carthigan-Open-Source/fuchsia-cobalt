@@ -11,6 +11,7 @@ source_set("clock") {
   sources = [ "clock.h" ]
   public_deps = [
     "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/public/lib/compat:clock",
     "$cobalt_root/src/public/lib/statusor",
   ]
   public_configs = [ "$cobalt_root:cobalt_config" ]
