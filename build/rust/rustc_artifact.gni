@@ -405,8 +405,7 @@ template("rustc_artifact") {
     group_deps += [ ":${build_target_name}" ]
 
     # if appropriate, create an SDK atom for the binary that we just stripped
-    if (defined(invoker.sdk_category) && invoker.sdk_category != "excluded" &&
-        !is_fuchsia && !(defined(invoker.test) && invoker.test)) {
+    if (defined(invoker.sdk_category) && !is_fuchsia && !(defined(invoker.test) && invoker.test)) {
       output_name = target_name
       file_base = "tools/$output_name"
 
