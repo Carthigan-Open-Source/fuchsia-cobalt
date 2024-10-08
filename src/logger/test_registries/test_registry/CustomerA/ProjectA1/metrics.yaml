@@ -20,9 +20,11 @@ metric_definitions:
       - report_name: "SettingsChanged_UniqueDeviceHistograms"
         id: 1
         report_type: UNIQUE_DEVICE_HISTOGRAMS
+        system_profile_selection: SELECT_FIRST
       - report_name: "SettingsChanged_UniqueDeviceHistograms_Two"
         id: 2
         report_type: UNIQUE_DEVICE_HISTOGRAMS
+        system_profile_selection: SELECT_FIRST
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA

@@ -48,12 +48,15 @@ metric_definitions:
     - report_name: "NewReadCacheHitCounts"
       id: 1
       report_type: FLEETWIDE_OCCURRENCE_COUNTS
+      system_profile_selection: SELECT_FIRST
     - report_name: "NewReadCacheHitHistograms"
       id: 2
       report_type: HOURLY_VALUE_HISTOGRAMS
+      system_profile_selection: SELECT_FIRST
     - report_name: "NewReadCacheHitStats"
       id: 3
       report_type: HOURLY_VALUE_NUMERIC_STATS
+      system_profile_selection: SELECT_FIRST
   meta_data: *meta_data
 
 - id: 16

@@ -137,6 +137,7 @@ metric_definitions:
         privacy_mechanism: DE_IDENTIFICATION
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 2
         report_name: "unique_device_numeric_stats_report_7_day_sum"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -145,6 +146,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 3
         report_name: "unique_device_numeric_stats_report_7_day_min"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -153,6 +155,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 4
         report_name: "unique_device_numeric_stats_report_7_day_max"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -161,6 +164,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 5
         report_name: "unique_device_numeric_stats_report_7_day_mean"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -169,6 +173,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 6
         report_name: "unique_device_numeric_stats_report_7_day_median"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -177,6 +182,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 7
         report_name: "unique_device_numeric_stats_report_7_day_75th_percentile"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -186,6 +192,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 8
         report_name: "unique_device_numeric_stats_report_7_day_99th_percentile"
         report_type: UNIQUE_DEVICE_NUMERIC_STATS
@@ -195,7 +202,7 @@ metric_definitions:
         local_aggregation_period: WINDOW_7_DAYS
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
-
+        system_profile_selection: SELECT_FIRST
       - id: 9
         report_name: "hourly_value_numeric_stats_sum"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -203,6 +210,7 @@ metric_definitions:
         local_aggregation_procedure: SUM_PROCEDURE
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 10
         report_name: "hourly_value_numeric_stats_min"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -210,6 +218,7 @@ metric_definitions:
         local_aggregation_procedure: MIN_PROCEDURE
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 11
         report_name: "hourly_value_numeric_stats_max"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -217,6 +226,7 @@ metric_definitions:
         local_aggregation_procedure: MAX_PROCEDURE
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 12
         report_name: "hourly_value_numeric_stats_mean"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -224,6 +234,7 @@ metric_definitions:
         local_aggregation_procedure: MEAN
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 13
         report_name: "hourly_value_numeric_stats_median"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -231,6 +242,7 @@ metric_definitions:
         local_aggregation_procedure: MEDIAN
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 14
         report_name: "hourly_value_numeric_stats_75th_percentile"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -239,6 +251,7 @@ metric_definitions:
         local_aggregation_procedure_percentile_n: 75
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 15
         report_name: "hourly_value_numeric_stats_99th_percentile"
         report_type: HOURLY_VALUE_NUMERIC_STATS
@@ -247,7 +260,7 @@ metric_definitions:
         local_aggregation_procedure_percentile_n: 99
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
-
+        system_profile_selection: SELECT_FIRST
       - id: 16
         report_name: "fleetwide_histograms"
         report_type: FLEETWIDE_HISTOGRAMS
@@ -259,6 +272,7 @@ metric_definitions:
             step_size: 1
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
   - id: 3
     metric_name: "integer_histogram_metric"
     metric_type: INTEGER_HISTOGRAM
@@ -279,7 +293,7 @@ metric_definitions:
         privacy_mechanism: DE_IDENTIFICATION
         event_vector_buffer_max: 100
         system_profile_field: [OS, SYSTEM_VERSION]
-
+        system_profile_selection: SELECT_FIRST
   - id: 4
     metric_name: "string_metric"
     metric_type: STRING
@@ -296,6 +310,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 2
         report_name: "unique_device_string_counts_report_1_day"
         report_type: UNIQUE_DEVICE_STRING_COUNTS
@@ -304,6 +319,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 3
         report_name: "unique_device_string_counts_report_7_days"
         report_type: UNIQUE_DEVICE_STRING_COUNTS
@@ -312,7 +328,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
-
+        system_profile_selection: SELECT_FIRST
   - id: 5
     metric_name: "expedited_occurrence_metric"
     metric_type: OCCURRENCE
@@ -404,6 +420,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
       - id: 2
         report_name: "unique_device_string_counts_report_7_days"
         report_type: UNIQUE_DEVICE_STRING_COUNTS
@@ -413,7 +430,7 @@ metric_definitions:
         event_vector_buffer_max: 100
         string_buffer_max: 5
         system_profile_field: [OS, SYSTEM_VERSION]
-
+        system_profile_selection: SELECT_FIRST
   - id: 7
     metric_name: "occurrence_other_tz_metric"
     metric_type: OCCURRENCE

@@ -6,8 +6,11 @@
 
 #include <gtest/gtest.h>
 
+#include "src/local_aggregation/aggregation_procedures/count_aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
+#include "src/registry/metric_definition.pb.h"
+#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
 
@@ -599,6 +602,17 @@ TEST_F(AggregationProcedureTest, GenerateDailyObservationSelectFirst) {
   ASSERT_EQ(observations[0].observation->integer().values_size(), 1u);
   EXPECT_EQ(observations[0].observation->integer().values(0).event_codes(0), 1);
   EXPECT_EQ(observations[0].observation->integer().values(0).value(), 1);
+}
+
+using AggregationProcedureDeathTest = AggregationProcedureTest;
+
+TEST_F(AggregationProcedureDeathTest, PolicyUnset) {
+  MetricDefinition metric;
+  ReportDefinition report;
+  report.set_system_profile_selection(SYSTEM_PROFILE_SELECTION_POLICY_UNSET);
+
+  ASSERT_DEATH(CountAggregationProcedure(metric, report),
+               "Registry validator should not allow SYSTEM_PROFILE_SELECTION_POLICY_UNSET");
 }
 
 }  // namespace cobalt::local_aggregation

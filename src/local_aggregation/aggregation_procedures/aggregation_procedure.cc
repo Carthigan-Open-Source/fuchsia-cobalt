@@ -106,6 +106,10 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
       metric_type_(metric.metric_type()),
       report_type_(report.report_type()),
       system_profile_selection_policy_(report.system_profile_selection()) {
+  if (system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) {
+    LOG(FATAL) << "Registry validator should not allow SYSTEM_PROFILE_SELECTION_POLICY_UNSET";
+  }
+
   if (report.event_vector_buffer_max() > 0) {
     event_vector_buffer_max_ = report.event_vector_buffer_max();
   } else {
@@ -191,8 +195,7 @@ AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
   int64_t system_timestamp = util::ToUnixSeconds(system_time);
 
   if (system_profile_selection_policy_ == SELECT_FIRST ||
-      system_profile_selection_policy_ == SELECT_LAST ||
-      system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) {
+      system_profile_selection_policy_ == SELECT_LAST) {
     SystemProfileAggregate *system_profile_aggregate;
     if (bucket.system_profile_aggregates_size() >= 1) {
       if (bucket.system_profile_aggregates_size() > 1) {
@@ -202,8 +205,7 @@ AggregationProcedure::GetAggregateData(const logger::EventRecord &event_record,
         // Use the first aggregate anyway.
       }
       system_profile_aggregate = bucket.mutable_system_profile_aggregates(0);
-      if ((system_profile_selection_policy_ == SELECT_LAST ||
-           system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) &&
+      if (system_profile_selection_policy_ == SELECT_LAST &&
           system_profile_aggregate->system_profile_hash() != system_profile_hash) {
         system_profile_aggregate->set_system_profile_hash(system_profile_hash);
       }
@@ -295,7 +297,7 @@ void AggregationProcedure::MergeSystemProfileAggregates(SystemProfileAggregate &
     if (aggregate.last_seen_timestamp() > merged_aggregate.last_seen_timestamp()) {
       merged_aggregate.set_last_seen_timestamp(aggregate.last_seen_timestamp());
     }
-  } else {  // SELECT_LAST or SYSTEM_PROFILE_SELECTION_POLICY_UNSET
+  } else {  // SELECT_LAST
     if (aggregate.last_seen_timestamp() >= merged_aggregate.last_seen_timestamp()) {
       merged_aggregate.set_system_profile_hash(aggregate.system_profile_hash());
       merged_aggregate.set_last_seen_timestamp(aggregate.last_seen_timestamp());
@@ -354,8 +356,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
   util::TimeInfo start_time_info = GetStartTimeInfo(time_info);
   if (IsDaily()) {
     if (system_profile_selection_policy_ == SELECT_LAST ||
-        system_profile_selection_policy_ == SELECT_FIRST ||
-        system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) {
+        system_profile_selection_policy_ == SELECT_FIRST) {
       uint64_t system_profile_hash;
       uint32_t last_seen_timestamp = 0;
       uint32_t first_seen_timestamp = UINT32_MAX;
@@ -371,8 +372,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
           // For SELECT_FIRST and SELECT_LAST there should only be one SystemProfileAggregate, but
           // for multi-day reports the correct system profile to use has to be determined from the
           // multiple AggregationPeriodBuckets for the days in the aggregation window.
-          if ((system_profile_selection_policy_ == SELECT_LAST ||
-               system_profile_selection_policy_ == SYSTEM_PROFILE_SELECTION_POLICY_UNSET) &&
+          if (system_profile_selection_policy_ == SELECT_LAST &&
               system_profile_aggregate.last_seen_timestamp() >= last_seen_timestamp) {
             system_profile_hash = system_profile_aggregate.system_profile_hash();
             last_seen_timestamp = system_profile_aggregate.last_seen_timestamp();
