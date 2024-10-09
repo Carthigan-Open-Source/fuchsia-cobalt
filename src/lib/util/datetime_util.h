@@ -64,7 +64,8 @@ static const uint32_t kNumHoursPerDay = 24L;
 // a leap second.
 static const uint32_t kNumUnixSecondsPerDay = kNumUnixSecondsPerHour * 24L;
 
-// The interval between hour IDs for consecutive hours, assuming no change in time zone.
+// The interval between hour IDs for consecutive hours, assuming no change in time zone. There are
+// two IDs per hour, one for standard time and one for daylight savings time.
 static const uint32_t kHourIdsPerHour = 2L;
 
 // The interval between the first hour IDs of two consecutive days, assuming no change in time zone.
