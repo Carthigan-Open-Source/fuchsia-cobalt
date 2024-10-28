@@ -11,7 +11,6 @@
 
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
-#include "src/logger/logger_interface.h"
 #include "src/logging.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/public/lib/registry_identifiers.h"

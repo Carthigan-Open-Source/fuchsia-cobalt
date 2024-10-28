@@ -10,9 +10,7 @@
 #include <unordered_map>
 
 #include "src/lib/util/encrypted_message_util.h"
-#include "src/logging.h"
 #include "src/observation_store/observation_store.h"
-#include "src/pb/encrypted_message.pb.h"
 
 namespace cobalt::observation_store {
 

@@ -7,7 +7,6 @@
 #include <cmath>
 #include <utility>
 
-#include "src/logger/logger_interface.h"
 #include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 

@@ -10,7 +10,6 @@
 
 #include "src/lib/util/not_null.h"
 #include "src/logging.h"
-#include "src/observation_store/observation_store.h"
 #include "src/public/lib/status_codes.h"
 
 namespace cobalt::observation_store {

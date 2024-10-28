@@ -5,7 +5,6 @@
 #ifndef COBALT_SRC_OBSERVATION_STORE_OBSERVATION_STORE_H_
 #define COBALT_SRC_OBSERVATION_STORE_OBSERVATION_STORE_H_
 
-#include <deque>
 #include <map>
 #include <memory>
 #include <string>
@@ -14,12 +13,10 @@
 #include "src/lib/crypto_util/random.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logger/logger_interface.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/pb/envelope.pb.h"
 #include "src/pb/observation_batch.pb.h"
 #include "src/public/lib/registry_identifiers.h"
-#include "src/public/lib/report_spec.h"
 
 namespace cobalt::observation_store {
 

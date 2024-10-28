@@ -15,7 +15,6 @@
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
-#include "src/system_data/client_secret.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::observation_store {
@@ -345,15 +344,21 @@ TEST_F(FileObservationStoreTest, RecoverAfterCrash) {
 }
 
 TEST_F(FileObservationStoreTest, IgnoresUnexpectedFiles) {
-  { std::ofstream dummy(test_dir_name_ + "/BAD_FILE"); }
+  {
+    std::ofstream dummy(test_dir_name_ + "/BAD_FILE");
+  }
   EXPECT_EQ(store_->ListFinalizedFiles().size(), 0u);
   EXPECT_EQ(store_->TakeNextEnvelopeHolder(), nullptr);
 
-  { std::ofstream empty_invalid(test_dir_name_ + "/10000000-100000000.data"); }
+  {
+    std::ofstream empty_invalid(test_dir_name_ + "/10000000-100000000.data");
+  }
   EXPECT_EQ(store_->ListFinalizedFiles().size(), 0u);
   EXPECT_EQ(store_->TakeNextEnvelopeHolder(), nullptr);
 
-  { std::ofstream empty_valid(test_dir_name_ + "/1234567890123-1234567890.data"); }
+  {
+    std::ofstream empty_valid(test_dir_name_ + "/1234567890123-1234567890.data");
+  }
   EXPECT_EQ(store_->ListFinalizedFiles().size(), 1u);
   EXPECT_NE(store_->TakeNextEnvelopeHolder(), nullptr);
 }
