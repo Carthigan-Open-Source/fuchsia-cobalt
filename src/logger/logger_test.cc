@@ -18,8 +18,6 @@
 #include "src/local_aggregation/testing/test_local_aggregation.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
-#include "src/logger/project_context.h"
-#include "src/pb/observation.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
 // Generated from all_reports_test_registry.yaml
@@ -66,7 +64,7 @@ class LoggerTest : public util::testing::TestWithFiles {
     // the time to 10 years and 6 hours after the start of Unix time so that the
     // start date of any aggregation window falls after the start of time.
     start_time_ =
-        std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear + 6 * 3600));
+        std::chrono::system_clock::time_point(std::chrono::seconds((10 * kYear) + (6 * 3600)));
     mock_clock_ = std::make_unique<IncrementingSystemClock>(std::chrono::system_clock::duration(0));
     mock_clock_->set_time(start_time_);
     validated_clock_ = std::make_unique<FakeValidatedClock>(mock_clock_.get());
@@ -132,7 +130,7 @@ class LoggerTest : public util::testing::TestWithFiles {
 
   void GenerateAggregatedObservations(int day_delta) {
     std::chrono::system_clock::time_point time =
-        mock_clock_->peek_now() + std::chrono::hours(util::kNumHoursPerDay * day_delta + 12);
+        mock_clock_->peek_now() + std::chrono::hours((util::kNumHoursPerDay * day_delta) + 12);
     local_aggregation_->GenerateAggregatedObservations(time);
   }
 

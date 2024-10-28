@@ -4,8 +4,6 @@
 
 #include "src/logger/internal_metrics.h"
 
-#include <vector>
-
 #include <gtest/gtest.h>
 
 #include "src/logger/fake_logger.h"
@@ -174,7 +172,7 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledWorks) {
   {
     InternalMetrics::InternalMetricsFlusher flusher = metrics.Flusher();
     metrics.SetSoftwareDistributionInfoCalled(
-        {SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewChannel::Valid});
+        {.new_channel = SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewChannel::Valid});
   }
 
   ASSERT_EQ(logger.call_count(), 1);
@@ -192,7 +190,8 @@ TEST_F(InternalMetricsImplTest, SetSoftwareDistributionInfoCalledPauseWorks) {
     metrics.PauseLogging();
     for (int i = 0; i < kMany; i++) {
       metrics.SetSoftwareDistributionInfoCalled(
-          {SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewChannel::Valid});
+          {.new_channel =
+               SetSoftwareDistributionInfoCalledMigratedMetricDimensionNewChannel::Valid});
     }
     metrics.ResumeLogging();
   }

@@ -4,9 +4,6 @@
 
 #include "src/logger/logger_test_utils.h"
 
-#include <algorithm>
-#include <utility>
-
 #include <google/protobuf/repeated_field.h>
 #include <google/protobuf/text_format.h>
 #include <google/protobuf/util/message_differencer.h>

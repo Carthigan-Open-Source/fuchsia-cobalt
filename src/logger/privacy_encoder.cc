@@ -68,8 +68,8 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
              1;
     }
     case ReportDefinition::FLEETWIDE_MEANS: {
-      return 2 * (GetNumEventVectors(metric_def.metric_dimensions()) *
-                  report_def.num_index_points()) -
+      return (2 * (GetNumEventVectors(metric_def.metric_dimensions()) *
+                   report_def.num_index_points())) -
              1;
     }
     case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:

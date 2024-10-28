@@ -24,7 +24,6 @@
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/test_registries/test_registry.cb.h"
-#include "src/pb/observation.pb.h"
 #include "src/public/lib/status.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"

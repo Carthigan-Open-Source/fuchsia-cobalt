@@ -18,10 +18,8 @@
 #include "src/logger/fake_logger.h"
 #include "src/logger/internal_metrics.h"
 #include "src/logger/internal_metrics_config.cb.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
-#include "src/pb/observation.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
 // Generated from all_reports_test_registry.yaml
