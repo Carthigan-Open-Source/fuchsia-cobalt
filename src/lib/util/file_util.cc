@@ -19,10 +19,6 @@ namespace {
 
 constexpr int kMaxFileSize = 100000;
 
-lib::statusor::StatusOr<std::string> ReadNonEmptyTextFile(const std::string& file_path) {
-  return ReadNonEmptyTextFile(Path(file_path));
-}
-
 }  // namespace
 
 lib::statusor::StatusOr<std::string> ReadTextFile(const Path& file_path) {
