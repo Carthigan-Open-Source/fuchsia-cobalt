@@ -4,7 +4,6 @@
 #include "src/lib/util/file_util.h"
 
 #include <fstream>
-#include <streambuf>
 #include <string>
 
 #include "src/lib/util/status_builder.h"
@@ -17,8 +16,14 @@
 namespace cobalt::util {
 
 namespace {
+
 constexpr int kMaxFileSize = 100000;
+
+lib::statusor::StatusOr<std::string> ReadNonEmptyTextFile(const std::string& file_path) {
+  return ReadNonEmptyTextFile(Path(file_path));
 }
+
+}  // namespace
 
 lib::statusor::StatusOr<std::string> ReadTextFile(const Path& file_path) {
   std::string file_contents;
@@ -79,10 +84,6 @@ lib::statusor::StatusOr<std::string> ReadNonEmptyTextFile(const Path& file_path)
   }
 
   return read_file_result;
-}
-
-lib::statusor::StatusOr<std::string> ReadNonEmptyTextFile(const std::string& file_path) {
-  return ReadNonEmptyTextFile(Path(file_path));
 }
 
 lib::statusor::StatusOr<std::string> ReadHexFile(const Path& file_path) {

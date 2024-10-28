@@ -5,7 +5,6 @@
 #ifndef COBALT_SRC_LIB_UTIL_CONSISTENT_PROTO_STORE_H_
 #define COBALT_SRC_LIB_UTIL_CONSISTENT_PROTO_STORE_H_
 
-#include <memory>
 #include <string>
 
 #include <google/protobuf/message_lite.h>

@@ -8,8 +8,8 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <vector>
 
+#include "google/protobuf/message_lite.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/public/lib/statusor/status_macros.h"
 

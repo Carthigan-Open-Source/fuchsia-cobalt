@@ -4,13 +4,10 @@
 
 #include "src/lib/clearcut/uploader.h"
 
-#include <algorithm>
-#include <cmath>
-
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/logging.h"
-#include "src/public/lib/statusor/status_macros.h"
-#include "unistd.h"
+#include "src/public/lib/status.h"
+#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::lib::clearcut {
 

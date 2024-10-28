@@ -8,11 +8,9 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 
-#include <map>
 #include <memory>
 #include <sstream>
 
-#include "google/protobuf/io/zero_copy_stream.h"
 #include "google/protobuf/io/zero_copy_stream_impl.h"
 #include "src/lib/util/file_system.h"
 

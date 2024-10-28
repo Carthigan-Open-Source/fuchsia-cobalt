@@ -6,7 +6,6 @@
 #define COBALT_SRC_LIB_CRYPTO_UTIL_RANDOM_H_
 
 #include <cstdint>
-#include <memory>
 #include <string>
 
 #include "src/lib/crypto_util/types.h"

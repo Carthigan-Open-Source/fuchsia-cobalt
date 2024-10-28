@@ -12,6 +12,7 @@
 #include "src/lib/util/posix_file_system.h"
 
 namespace cobalt::util {
+namespace {
 
 int path_suffix = 0;
 constexpr char test_dir_base[] = "/tmp/cps_test";
@@ -27,6 +28,8 @@ std::string GetTestDirName(const std::string &base) {
         << "_" << path_suffix++;
   return fname.str();
 }
+
+}  // namespace
 
 class TestConsistentProtoStore : public ConsistentProtoStore {
  public:

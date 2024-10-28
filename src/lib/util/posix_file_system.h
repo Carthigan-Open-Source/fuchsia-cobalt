@@ -5,7 +5,6 @@
 #ifndef COBALT_SRC_LIB_UTIL_POSIX_FILE_SYSTEM_H_
 #define COBALT_SRC_LIB_UTIL_POSIX_FILE_SYSTEM_H_
 
-#include <memory>
 #include <string>
 #include <vector>
 

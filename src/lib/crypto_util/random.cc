@@ -5,7 +5,6 @@
 #include "src/lib/crypto_util/random.h"
 
 #include <cmath>
-#include <memory>
 #include <vector>
 
 #include <openssl/rand.h>

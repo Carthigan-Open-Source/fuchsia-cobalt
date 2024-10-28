@@ -5,9 +5,7 @@
 #ifndef COBALT_SRC_LIB_UTIL_FILE_SYSTEM_H_
 #define COBALT_SRC_LIB_UTIL_FILE_SYSTEM_H_
 
-#include <istream>
 #include <memory>
-#include <ostream>
 #include <string>
 #include <vector>
 

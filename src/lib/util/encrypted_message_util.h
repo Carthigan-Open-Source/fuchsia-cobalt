@@ -13,9 +13,7 @@
 #ifndef COBALT_SRC_LIB_UTIL_ENCRYPTED_MESSAGE_UTIL_H_
 #define COBALT_SRC_LIB_UTIL_ENCRYPTED_MESSAGE_UTIL_H_
 
-#include <memory>
 #include <string>
-#include <vector>
 
 #include "google/protobuf/message_lite.h"
 #include "src/lib/util/not_null.h"

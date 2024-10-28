@@ -9,8 +9,6 @@
 
 #include <google/protobuf/message_lite.h>
 
-#include "src/logging.h"
-
 namespace cobalt::util {
 
 // Given a proto message, populates a string with the base64 encoding of the

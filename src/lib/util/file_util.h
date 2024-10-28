@@ -28,8 +28,8 @@ template <>
 class ContextFormatter<Path> {
  public:
   explicit ContextFormatter(const Path& v) : v_(v) {}
-  inline static std::string default_key() { return "Path"; }
-  inline void write_value(std::ostream& stream) { stream << v_; }
+  static std::string default_key() { return "Path"; }
+  void write_value(std::ostream& stream) { stream << v_; }
 
  private:
   const Path& v_;

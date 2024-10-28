@@ -45,13 +45,11 @@
 #ifndef COBALT_SRC_LIB_UTIL_DATETIME_UTIL_H_
 #define COBALT_SRC_LIB_UTIL_DATETIME_UTIL_H_
 
-#include <atomic>
 #include <chrono>
 #include <cstdint>
 
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/statusor/statusor.h"
-#include "src/registry/cobalt_registry.pb.h"
 #include "src/registry/metric_definition.pb.h"
 
 namespace cobalt::util {

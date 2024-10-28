@@ -2,7 +2,6 @@
 
 #include "src/algorithms/privacy/numeric_encoding.h"
 #include "src/logger/event_vector_index.h"
-#include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt {

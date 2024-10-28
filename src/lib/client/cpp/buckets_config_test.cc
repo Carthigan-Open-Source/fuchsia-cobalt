@@ -6,8 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include "src/logging.h"
-
 namespace cobalt::config {
 
 // Test the case in which no buckets configuration was set.

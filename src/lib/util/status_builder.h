@@ -114,13 +114,13 @@ class [[nodiscard]] StatusBuilder {
   //     return util::StatusBuilder(result).WithContext("Metric", metric_id);
   //   }
   template <typename V>
-  inline StatusBuilder& WithContext(const std::string& key, const V& value) & {
+  StatusBuilder& WithContext(const std::string& key, const V& value) & {
     // Check if stream is empty.
     if (error_details_.tellp() != std::streampos(0)) {
       error_details_ << ", ";
     }
     error_details_ << key << "=";
-    if constexpr (std::is_constructible<ContextFormatter<V>, V>::value) {
+    if constexpr (std::is_constructible_v<ContextFormatter<V>, V>) {
       // Use the custom ContextFormatter for the value.
       ContextFormatter<V>(value).write_value(error_details_);
     } else {
@@ -131,14 +131,14 @@ class [[nodiscard]] StatusBuilder {
   // "Owned" (rvalue) version of WithContext that doesn't convert the StatusBuilder into a reference
   // (lvalue).
   template <typename V>
-  inline StatusBuilder&& WithContext(const std::string& key, const V& value) && {
+  StatusBuilder&& WithContext(const std::string& key, const V& value) && {
     return std::move(WithContext(key, value));
   }
 
   // Single argument version of WithContext for types where there is a ContextFormatter defined.
   template <typename V>
-  inline StatusBuilder& WithContexts(const V& v) & {
-    static_assert(std::is_constructible<ContextFormatter<V>, V>::value,
+  StatusBuilder& WithContexts(const V& v) & {
+    static_assert(std::is_constructible_v<ContextFormatter<V>, V>,
                   "All arguments to StatusBuilder::WithContext *must* have a ContextFormatter "
                   "implementation");
     return WithContext(ContextFormatter<V>(v).default_key(), v);
@@ -146,27 +146,27 @@ class [[nodiscard]] StatusBuilder {
   // "Owned" (rvalue) version of the above method that doesn't convert StatusBuilder into reference
   // (lvalue).
   template <typename V>
-  inline StatusBuilder&& WithContexts(const V& v) && {
+  StatusBuilder&& WithContexts(const V& v) && {
     return std::move(WithContexts(v));
   }
 
   // Variadic version of WithContexts.
   template <typename V, typename... ContextValues>
-  inline StatusBuilder& WithContexts(const V& v, ContextValues&&... args) & {
+  StatusBuilder& WithContexts(const V& v, ContextValues&&... args) & {
     WithContexts(v);
     return WithContexts(std::forward<ContextValues>(args)...);
   }
   // "Owned" (rvalue) version of the above method that doesn't convert StatusBuilder into reference
   // (lvalue).
   template <typename V, typename... ContextValues>
-  inline StatusBuilder&& WithContexts(const V& v, ContextValues&&... args) && {
+  StatusBuilder&& WithContexts(const V& v, ContextValues&&... args) && {
     return std::move(WithContexts(v, std::forward<ContextValues>(args)...));
   }
 
   // AppendMsg appends the value to the error_message;
   template <typename V>
-  inline StatusBuilder& AppendMsg(const V& value) & {
-    if constexpr (std::is_constructible<ContextFormatter<V>, V>::value) {
+  StatusBuilder& AppendMsg(const V& value) & {
+    if constexpr (std::is_constructible_v<ContextFormatter<V>, V>) {
       // Use the custom ContextFormatter for the value.
       ContextFormatter<V>(value).write_value(error_message_);
     } else {
@@ -178,7 +178,7 @@ class [[nodiscard]] StatusBuilder {
   // "Owned" (rvalue) version of AppendMsg that doesn't convert the StatusBuilder into a reference
   // (lvalue).
   template <typename V>
-  [[nodiscard]] inline StatusBuilder&& AppendMsg(const V& value) && {
+  [[nodiscard]] StatusBuilder&& AppendMsg(const V& value) && {
     return std::move(AppendMsg(value));
   }
 
@@ -198,8 +198,8 @@ template <>
 class ContextFormatter<ReportDefinition> {
  public:
   explicit ContextFormatter(const ReportDefinition& v) : v_(v) {}
-  inline static std::string default_key() { return "Report"; }
-  inline void write_value(std::ostream& stream) { stream << v_.report_name(); }
+  static std::string default_key() { return "Report"; }
+  void write_value(std::ostream& stream) { stream << v_.report_name(); }
 
  private:
   const ReportDefinition& v_;
@@ -213,8 +213,8 @@ template <>
 class ContextFormatter<MetricDefinition> {
  public:
   explicit ContextFormatter(const MetricDefinition& v) : v_(v) {}
-  inline static std::string default_key() { return "Metric"; }
-  inline void write_value(std::ostream& stream) { stream << v_.metric_name(); }
+  static std::string default_key() { return "Metric"; }
+  void write_value(std::ostream& stream) { stream << v_.metric_name(); }
 
  private:
   const MetricDefinition& v_;
@@ -250,7 +250,7 @@ template <>
 class ContextFormatter<Event::TypeCase> {
  public:
   explicit ContextFormatter(const Event::TypeCase& v) : v_(v) {}
-  inline static std::string default_key() { return "Event::TypeCase"; }
+  static std::string default_key() { return "Event::TypeCase"; }
   std::string v() {
     switch (v_) {
       case Event::kOccurrenceEvent:
@@ -265,7 +265,7 @@ class ContextFormatter<Event::TypeCase> {
         return "UNKNOWN_CASE";
     }
   }
-  inline void write_value(std::ostream& stream) { stream << v(); }
+  void write_value(std::ostream& stream) { stream << v(); }
 
  private:
   const Event::TypeCase& v_;

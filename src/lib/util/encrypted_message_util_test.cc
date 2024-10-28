@@ -21,6 +21,7 @@
 #include "third_party/tink/cc/proto/tink.pb.h"
 
 namespace cobalt::util {
+namespace {
 
 constexpr char kShufflerContextInfo[] = "cobalt-1.0-shuffler";
 constexpr char kAnalyzerContextInfo[] = "cobalt-1.0-analyzer";
@@ -226,4 +227,5 @@ TEST_F(EncryptedMessageMakerTest, NotRealSerializedKey) {
   EXPECT_EQ(StatusCode::INVALID_ARGUMENT, result.status().error_code());
 }
 
+}  // namespace
 }  // namespace cobalt::util

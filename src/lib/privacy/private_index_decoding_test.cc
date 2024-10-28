@@ -46,20 +46,20 @@ class PrivateIndexDecodingTest : public testing::Test {
   uint64_t MaxEventVectorIndex() { return logger::GetNumEventVectors(metric_dimensions_) - 1; }
 
   uint64_t MaxIndexForNumericValue() {
-    return logger::GetNumEventVectors(metric_dimensions_) * kNumIndexPoints - 1;
+    return (logger::GetNumEventVectors(metric_dimensions_) * kNumIndexPoints) - 1;
   }
 
   uint64_t MinIndexForCount() { return MaxIndexForNumericValue() + 1; }
 
-  uint64_t MaxIndexForCount() { return 2 * MinIndexForCount() - 1; }
+  uint64_t MaxIndexForCount() { return (2 * MinIndexForCount()) - 1; }
 
   uint64_t MaxIndexForHistogramBucket() {
-    return logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1) - 1;
+    return (logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1)) - 1;
   }
 
   uint64_t MaxIndexForHistogramBucketAndCount() {
-    return logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1) *
-               kNumIndexPoints -
+    return (logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1) *
+            kNumIndexPoints) -
            1;
   }
 
@@ -105,8 +105,8 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsDoubleValid) {
                                       kMaxValue, kNumIndexPoints, &event_vector, &double_value);
   ASSERT_TRUE(status.ok());
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
-  EXPECT_THAT(double_value, DoubleEq(kMinValue + static_cast<double>(kMaxValue - kMinValue) /
-                                                     (kNumIndexPoints - 1)));
+  EXPECT_THAT(double_value, DoubleEq(kMinValue + (static_cast<double>(kMaxValue - kMinValue) /
+                                                  (kNumIndexPoints - 1))));
 
   // Check that the maximum private index is decoded correctly.
   status = DecodePrivateIndexAsDouble(MaxIndexForNumericValue(), metric_dimensions_, kMinValue,

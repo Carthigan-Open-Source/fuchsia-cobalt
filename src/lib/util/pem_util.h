@@ -7,8 +7,7 @@
 
 #include <string>
 
-namespace cobalt {
-namespace util {
+namespace cobalt::util {
 
 // PemUtil provides utilities for reading and writing PEM files.
 class PemUtil {
@@ -21,7 +20,6 @@ class PemUtil {
   static bool ReadTextFile(const std::string& file_path, std::string* file_contents);
 };
 
-}  // namespace util
-}  // namespace cobalt
+}  // namespace cobalt::util
 
 #endif  // COBALT_SRC_LIB_UTIL_PEM_UTIL_H_

@@ -6,7 +6,6 @@
 #define COBALT_SRC_LIB_UTIL_NOT_NULL_H_
 
 #include <memory>
-#include <ostream>
 #include <type_traits>
 
 #include "src/logging.h"
@@ -58,15 +57,15 @@ class NotNullUniquePtr {
     // Invariants that must be true if we are to trust this class.
     static_assert(sizeof(std::unique_ptr<T>) == sizeof(NotNullUniquePtr<T>),
                   "NotNullUniquePtr must have zero space overhead.");
-    static_assert(!std::is_copy_constructible<NotNullUniquePtr<T>>::value,
+    static_assert(!std::is_copy_constructible_v<NotNullUniquePtr<T>>,
                   "NotNullUniquePtr must not be copy constructible.");
-    static_assert(!std::is_copy_assignable<NotNullUniquePtr<T>>::value,
+    static_assert(!std::is_copy_assignable_v<NotNullUniquePtr<T>>,
                   "NotNullUniquePtr must not be copy assignable.");
-    static_assert(!std::is_default_constructible<NotNullUniquePtr<T>>::value,
+    static_assert(!std::is_default_constructible_v<NotNullUniquePtr<T>>,
                   "NotNullUniquePtr must have no default constructor.");
-    static_assert(std::is_move_constructible<NotNullUniquePtr<T>>::value,
+    static_assert(std::is_move_constructible_v<NotNullUniquePtr<T>>,
                   "NotNullUniquePtr must be move constructible.");
-    static_assert(std::is_move_assignable<NotNullUniquePtr<T>>::value,
+    static_assert(std::is_move_assignable_v<NotNullUniquePtr<T>>,
                   "NotNullUniquePtr must be move assignable.");
   }
 
@@ -167,15 +166,15 @@ class PinnedUniquePtr {
     // Invariants that must be true if we are to trust this class.
     static_assert(sizeof(std::unique_ptr<T>) == sizeof(PinnedUniquePtr<T>),
                   "PinnedUniquePtr must have zero space overhead.");
-    static_assert(!std::is_copy_constructible<PinnedUniquePtr<T>>::value,
+    static_assert(!std::is_copy_constructible_v<PinnedUniquePtr<T>>,
                   "PinnedUniquePtr must not be copy constructible.");
-    static_assert(!std::is_copy_assignable<PinnedUniquePtr<T>>::value,
+    static_assert(!std::is_copy_assignable_v<PinnedUniquePtr<T>>,
                   "PinnedUniquePtr must not be copy assignable.");
-    static_assert(!std::is_default_constructible<PinnedUniquePtr<T>>::value,
+    static_assert(!std::is_default_constructible_v<PinnedUniquePtr<T>>,
                   "PinnedUniquePtr must have no default constructor.");
-    static_assert(!std::is_move_constructible<PinnedUniquePtr<T>>::value,
+    static_assert(!std::is_move_constructible_v<PinnedUniquePtr<T>>,
                   "PinnedUniquePtr must not be move constructible.");
-    static_assert(!std::is_move_assignable<PinnedUniquePtr<T>>::value,
+    static_assert(!std::is_move_assignable_v<PinnedUniquePtr<T>>,
                   "PinnedUniquePtr must not be move assignable.");
   }
 
@@ -219,15 +218,15 @@ class NotNullSharedPtr {
     // Invariants that must be true if we are to trust this class.
     static_assert(sizeof(std::shared_ptr<T>) == sizeof(NotNullSharedPtr<T>),
                   "NotNullSharedPtr must have zero space overhead.");
-    static_assert(std::is_copy_constructible<NotNullSharedPtr<T>>::value,
+    static_assert(std::is_copy_constructible_v<NotNullSharedPtr<T>>,
                   "NotNullSharedPtr must be copy constructible.");
-    static_assert(std::is_copy_assignable<NotNullSharedPtr<T>>::value,
+    static_assert(std::is_copy_assignable_v<NotNullSharedPtr<T>>,
                   "NotNullSharedPtr must be copy assignable.");
-    static_assert(!std::is_default_constructible<NotNullSharedPtr<T>>::value,
+    static_assert(!std::is_default_constructible_v<NotNullSharedPtr<T>>,
                   "NotNullSharedPtr must have no default constructor.");
-    static_assert(std::is_move_constructible<NotNullSharedPtr<T>>::value,
+    static_assert(std::is_move_constructible_v<NotNullSharedPtr<T>>,
                   "NotNullSharedPtr must be move constructible.");
-    static_assert(std::is_move_assignable<NotNullSharedPtr<T>>::value,
+    static_assert(std::is_move_assignable_v<NotNullSharedPtr<T>>,
                   "NotNullSharedPtr must be move assignable.");
   }
 

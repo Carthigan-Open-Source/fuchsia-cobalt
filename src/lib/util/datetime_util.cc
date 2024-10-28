@@ -7,7 +7,6 @@
 #include <ctime>
 #include <iostream>
 
-#include "src/logging.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
@@ -38,7 +37,7 @@ constexpr uint32_t kNumDaysPerEra = 146097;
 // The number of days from 1970-3-1 to 2000-3-1 is 30*365 + 8
 // because the following years were leap years: '72 '76 '80 '84 '88 '92 '96 2000
 // The number of days from 1970-1-1 to 1970-3-1 is 59.
-constexpr uint32_t kEpochOffset = kNumDaysPerEra * 5L - 30L * 365L - 8L - 59L;
+constexpr uint32_t kEpochOffset = (kNumDaysPerEra * 5L) - (30L * 365L) - 8L - 59L;
 
 using TimeStruct = struct tm;
 
@@ -78,6 +77,39 @@ lib::statusor::StatusOr<std::tm> TimePointToTimeStruct(
   return time_struct;
 }
 
+template <typename T>
+inline uint32_t TimeToHourId(time_t time, typename T::TimeZonePolicy time_zone) {
+  TimeStruct time_struct;
+  switch (time_zone) {
+    case T::LOCAL:
+      localtime_r(&time, &time_struct);
+      break;
+    case T::UTC:
+      gmtime_r(&time, &time_struct);
+      break;
+    default:
+      return UINT32_MAX;
+  }
+  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct))) +
+         static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
+}
+
+template <typename T>
+inline uint32_t TimeToDayIndex(time_t time, typename T::TimeZonePolicy time_zone) {
+  TimeStruct time_struct;
+  switch (time_zone) {
+    case T::LOCAL:
+      localtime_r(&time, &time_struct);
+      break;
+    case T::UTC:
+      gmtime_r(&time, &time_struct);
+      break;
+    default:
+      return UINT32_MAX;
+  }
+  return CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
+}
+
 }  // namespace
 
 lib::statusor::StatusOr<uint32_t> TimePointToHourId(
@@ -106,41 +138,8 @@ uint32_t TimePointToDayIndexUtc(std::chrono::system_clock::time_point time_point
   return time_info.day_index;
 }
 
-template <typename T>
-inline uint32_t TimeToHourId(time_t time, typename T::TimeZonePolicy time_zone) {
-  TimeStruct time_struct;
-  switch (time_zone) {
-    case T::LOCAL:
-      localtime_r(&time, &time_struct);
-      break;
-    case T::UTC:
-      gmtime_r(&time, &time_struct);
-      break;
-    default:
-      return UINT32_MAX;
-  }
-  return (kHourIdsPerDay * CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct))) +
-         static_cast<uint32_t>(time_struct.tm_hour * 2) + (time_struct.tm_isdst ? 0 : 1);
-}
-
 uint32_t TimeToHourId(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
   return TimeToHourId<MetricDefinition>(time, time_zone);
-}
-
-template <typename T>
-inline uint32_t TimeToDayIndex(time_t time, typename T::TimeZonePolicy time_zone) {
-  TimeStruct time_struct;
-  switch (time_zone) {
-    case T::LOCAL:
-      localtime_r(&time, &time_struct);
-      break;
-    case T::UTC:
-      gmtime_r(&time, &time_struct);
-      break;
-    default:
-      return UINT32_MAX;
-  }
-  return CalendarDateToDayIndex(TimeStructToCalendarDate(time_struct));
 }
 
 uint32_t TimeToDayIndex(time_t time, MetricDefinition::TimeZonePolicy time_zone) {
@@ -171,7 +170,7 @@ uint32_t CalendarDateToDayIndex(const CalendarDate& calendar_date) {
   const uint32_t era = year / 400;
 
   // The year of the era is the year mod 400.
-  const uint32_t yoe = year - era * 400;
+  const uint32_t yoe = year - (era * 400);
 
   // Now we compute the day of the year, where March 1 is day number 1.
   // The main idea is the following trick which uses integer division to
@@ -191,14 +190,14 @@ uint32_t CalendarDateToDayIndex(const CalendarDate& calendar_date) {
   // etc.
   const auto n = static_cast<uint32_t>(static_cast<int>(calendar_date.month) +
                                        (calendar_date.month > 2 ? -3 : 9));
-  const uint32_t doy = (153 * n + 2) / 5 + calendar_date.day_of_month - 1;
+  const uint32_t doy = ((153 * n + 2) / 5) + calendar_date.day_of_month - 1;
 
   // Now we compute the day of the era. This is relatively easy using
   // the formula for leap years described at the top of this file.
-  const uint32_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  const uint32_t doe = (yoe * 365) + (yoe / 4) - (yoe / 100) + doy;
 
   // shift epoch from 0-03-01 to 1970-01-01
-  return era * kNumDaysPerEra + doe - kEpochOffset;
+  return (era * kNumDaysPerEra) + doe - kEpochOffset;
 }
 
 time_t MidnightUtcFromDayIndex(uint32_t day_index) {
@@ -220,7 +219,9 @@ uint32_t DayIndexToWeekIndex(uint32_t day_index) {
   return (day_index + 4) / kDaysPerWeek;
 }
 
-uint32_t DayIndexToHourIdNoDst(uint32_t day_index) { return day_index * util::kHourIdsPerDay + 1; }
+uint32_t DayIndexToHourIdNoDst(uint32_t day_index) {
+  return (day_index * util::kHourIdsPerDay) + 1;
+}
 uint32_t HourIdToDayIndex(uint32_t hour_id) { return (hour_id / kHourIdsPerDay); }
 
 uint32_t CalendarDateToWeekIndex(const CalendarDate& calendar_date) {
@@ -229,7 +230,7 @@ uint32_t CalendarDateToWeekIndex(const CalendarDate& calendar_date) {
 
 CalendarDate WeekIndexToCalendarDate(uint32_t week_index) {
   // Day zero was a Thursday which is 4 days after Sunday.
-  return DayIndexToCalendarDate(week_index * kDaysPerWeek - (week_index > 0 ? 4 : 0));
+  return DayIndexToCalendarDate((week_index * kDaysPerWeek) - (week_index > 0 ? 4 : 0));
 }
 
 uint32_t DayIndexToMonthIndex(uint32_t day_index) {
@@ -241,7 +242,7 @@ uint32_t CalendarDateToMonthIndex(const CalendarDate& calendar_date) {
       calendar_date.month > kMonthsPerYear) {
     return UINT32_MAX;
   }
-  return kMonthsPerYear * (calendar_date.year - kEpochYearZero) + calendar_date.month - 1;
+  return (kMonthsPerYear * (calendar_date.year - kEpochYearZero)) + calendar_date.month - 1;
 }
 
 CalendarDate MonthIndexToCalendarDate(uint32_t month_index) {

@@ -6,8 +6,6 @@
 #define COBALT_SRC_LIB_CLEARCUT_UPLOADER_H_
 
 #include <chrono>
-#include <memory>
-#include <vector>
 
 #include "src/lib/clearcut/clearcut.pb.h"
 #include "src/lib/util/clock.h"
@@ -15,9 +13,6 @@
 #include "src/lib/util/sleeper.h"
 #include "src/logger/internal_metrics.h"
 #include "src/public/lib/http_client.h"
-#include "src/public/lib/status.h"
-#include "src/public/lib/statusor/statusor.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::lib::clearcut {
 

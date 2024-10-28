@@ -24,8 +24,6 @@ MetricDefinition MetricWithTimeZonePolicy(MetricDefinition::TimeZonePolicy polic
   return metric;
 }
 
-}  // namespace
-
 // This is an alternate definition of CalendarDateToDayIndex from the one
 // in datetime_util.cc. It appears to be simpler than the one we chose. The
 // reasons we did not choose this implementation are:
@@ -88,36 +86,36 @@ TEST(DatetimeUtilTest, CalendarDateToDayIndex) {
   calendar_date.day_of_month = 1;
   calendar_date.month = 2;
   calendar_date.year = 1972;
-  EXPECT_EQ(365 * 2u + 31, CalendarDateToDayIndex(calendar_date));
-  EXPECT_EQ(365 * 2u + 31, CalendarDateToDayIndexAltImpl(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31, CalendarDateToDayIndex(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31, CalendarDateToDayIndexAltImpl(calendar_date));
 
   // February 28, 1972
   calendar_date.day_of_month = 28;
   calendar_date.month = 2;
   calendar_date.year = 1972;
-  EXPECT_EQ(365 * 2u + 31 + 27, CalendarDateToDayIndex(calendar_date));
-  EXPECT_EQ(365 * 2u + 31 + 27, CalendarDateToDayIndexAltImpl(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31 + 27, CalendarDateToDayIndex(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31 + 27, CalendarDateToDayIndexAltImpl(calendar_date));
 
   // February 29, 1972
   calendar_date.day_of_month = 29;
   calendar_date.month = 2;
   calendar_date.year = 1972;
-  EXPECT_EQ(365 * 2u + 31 + 28, CalendarDateToDayIndex(calendar_date));
-  EXPECT_EQ(365 * 2u + 31 + 28, CalendarDateToDayIndexAltImpl(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31 + 28, CalendarDateToDayIndex(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31 + 28, CalendarDateToDayIndexAltImpl(calendar_date));
 
   // March 1, 1972
   calendar_date.day_of_month = 1;
   calendar_date.month = 3;
   calendar_date.year = 1972;
-  EXPECT_EQ(365 * 2u + 31 + 29, CalendarDateToDayIndex(calendar_date));
-  EXPECT_EQ(365 * 2u + 31 + 29, CalendarDateToDayIndexAltImpl(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31 + 29, CalendarDateToDayIndex(calendar_date));
+  EXPECT_EQ((365 * 2u) + 31 + 29, CalendarDateToDayIndexAltImpl(calendar_date));
 
   // January 1, 1973
   calendar_date.day_of_month = 1;
   calendar_date.month = 1;
   calendar_date.year = 1973;
-  EXPECT_EQ(365 * 2u + 366, CalendarDateToDayIndex(calendar_date));
-  EXPECT_EQ(365 * 2u + 366, CalendarDateToDayIndexAltImpl(calendar_date));
+  EXPECT_EQ((365 * 2u) + 366, CalendarDateToDayIndex(calendar_date));
+  EXPECT_EQ((365 * 2u) + 366, CalendarDateToDayIndexAltImpl(calendar_date));
 
   // March 1, 2000 (2000 years after March 1, year 0)
   calendar_date.day_of_month = 1;
@@ -162,19 +160,19 @@ TEST(DatetimeUtilTest, DayIndexToCalendarDate) {
   doDayIndexToCalendarDateTest(365 * 2, 1, 1, 1972);
 
   // February 1, 1972
-  doDayIndexToCalendarDateTest(365 * 2 + 31, 2, 1, 1972);
+  doDayIndexToCalendarDateTest((365 * 2) + 31, 2, 1, 1972);
 
   // February 28, 1972
-  doDayIndexToCalendarDateTest(365 * 2 + 31 + 27, 2, 28, 1972);
+  doDayIndexToCalendarDateTest((365 * 2) + 31 + 27, 2, 28, 1972);
 
   // February 29, 1972
-  doDayIndexToCalendarDateTest(365 * 2 + 31 + 28, 2, 29, 1972);
+  doDayIndexToCalendarDateTest((365 * 2) + 31 + 28, 2, 29, 1972);
 
   // March 1, 1972
-  doDayIndexToCalendarDateTest(365 * 2 + 31 + 29, 3, 1, 1972);
+  doDayIndexToCalendarDateTest((365 * 2) + 31 + 29, 3, 1, 1972);
 
   // January 1, 1973
-  doDayIndexToCalendarDateTest(365 * 2 + 366, 1, 1, 1973);
+  doDayIndexToCalendarDateTest((365 * 2) + 366, 1, 1, 1973);
 
   // March 1, 2000
   doDayIndexToCalendarDateTest(11017, 3, 1, 2000);
@@ -697,9 +695,9 @@ TEST(DatetimeUtilTest, TimeInfoFromTimePointUtcConverter) {
   CB_ASSERT_OK_AND_ASSIGN(TimeInfo time_info_now, TimeInfo::FromTimePoint(time, converter, metric));
 
   EXPECT_EQ(time_info_now.day_index, 100u);
-  EXPECT_EQ(time_info_now.hour_id, kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
+  EXPECT_EQ(time_info_now.hour_id, (kNumHoursPerDay * kHourIdsPerHour * 100u) + 1);
   EXPECT_EQ(TimePointToDayIndexUtc(time), 100u);
-  EXPECT_EQ(TimePointToHourIdUtc(time), kNumHoursPerDay * kHourIdsPerHour * 100u + 1);
+  EXPECT_EQ(TimePointToHourIdUtc(time), (kNumHoursPerDay * kHourIdsPerHour * 100u) + 1);
 }
 
 TEST(DatetimeUtilTest, TimeInfoFromTimePointFakeCivilTimeConverter) {
@@ -714,7 +712,7 @@ TEST(DatetimeUtilTest, TimeInfoFromTimePointFakeCivilTimeConverter) {
   CB_ASSERT_OK_AND_ASSIGN(TimeInfo start_time_info,
                           TimeInfo::FromTimePoint(start, converter, metric));
   ASSERT_EQ(start_time_info.day_index, 99u);
-  ASSERT_EQ(start_time_info.hour_id, kHourIdsPerHour * (kNumHoursPerDay * 100u - 8u) + 1);
+  ASSERT_EQ(start_time_info.hour_id, (kHourIdsPerHour * (kNumHoursPerDay * 100u - 8u)) + 1);
 
   CB_ASSERT_OK_AND_ASSIGN(
       TimeInfo end_time_info,
@@ -770,7 +768,8 @@ TEST(DatetimeUtilTest, TimeInfoFromTimePointDeprecated) {
   ASSERT_EQ(time_info_now.day_index, day_index);
   // Hour ID is 1 more than day_index * util::kHourIdsPerDay since UTC does
   // not have daylight savings time.
-  ASSERT_EQ(time_info_now.hour_id, day_index * util::kHourIdsPerDay + 1);
+  ASSERT_EQ(time_info_now.hour_id, (day_index * util::kHourIdsPerDay) + 1);
 }
 
+}  // namespace
 }  // namespace cobalt::util

@@ -86,10 +86,8 @@ template <>
 class ContextFormatter<TestStruct> {
  public:
   explicit ContextFormatter(const TestStruct &v) : v_(v) {}
-  inline static std::string default_key() { return "TestStruct"; }
-  inline void write_value(std::ostream &stream) const {
-    stream << "V(" << v_.v << "/" << v_.v2 << ")";
-  }
+  static std::string default_key() { return "TestStruct"; }
+  void write_value(std::ostream &stream) const { stream << "V(" << v_.v << "/" << v_.v2 << ")"; }
 
  private:
   const TestStruct &v_;

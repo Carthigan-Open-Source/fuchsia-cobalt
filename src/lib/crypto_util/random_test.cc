@@ -5,9 +5,7 @@
 #include "src/lib/crypto_util/random.h"
 
 #include <bitset>
-#include <cmath>
 #include <memory>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -15,6 +13,7 @@
 #include "src/lib/crypto_util/random_test_utils.h"
 
 namespace cobalt::crypto {
+namespace {
 
 // Returns the number of bits of the size bytes in x that are set to one.
 size_t NumBitsSet(byte* x, std::size_t size) {
@@ -72,10 +71,10 @@ void DoChiSquaredTest(float p) {
     double delta_1 = static_cast<double>(counts[j]) - expected_1;
 
     // Difference between actual 0 count and expected 0 count.
-    double delta_0 = static_cast<double>(kNumTrials * size - counts[j]) - expected_0;
+    double delta_0 = static_cast<double>((kNumTrials * size) - counts[j]) - expected_0;
 
     // Compute and check the Chi-Squared value.
-    double chi_squared = delta_1 * delta_1 / expected_1 + delta_0 * delta_0 / expected_0;
+    double chi_squared = (delta_1 * delta_1 / expected_1) + (delta_0 * delta_0 / expected_0);
 
     // The number 5.024 below has the property that
     // P(X < 5.024) = 0.975 where X ~ chi^2(1)
@@ -122,4 +121,5 @@ TEST(RandomTest, TestRandomBitsStatisticalTests) {
   }
 }
 
+}  // namespace
 }  // namespace cobalt::crypto

@@ -4,7 +4,6 @@
 
 #include "src/lib/util/consistent_proto_store.h"
 
-#include <iostream>
 #include <utility>
 
 #include <google/protobuf/io/zero_copy_stream_impl.h>
@@ -89,7 +88,6 @@ Status ConsistentProtoStore::Write(const MessageLite &proto) {
 }
 
 Status ConsistentProtoStore::Read(const std::string &primary_filename, MessageLite *proto) {
-  auto tmp_filename = absl::StrCat(primary_filename, kTmpSuffix);
   auto override_filename = absl::StrCat(primary_filename, kOverrideSuffix);
 
   {

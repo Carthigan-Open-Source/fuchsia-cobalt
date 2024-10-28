@@ -6,7 +6,6 @@
 
 #include <chrono>
 #include <cstddef>
-#include <thread>
 
 #include <gtest/gtest.h>
 
@@ -15,7 +14,6 @@
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/sleeper_fakes.h"
-#include "src/logging.h"
 
 namespace cobalt::lib::clearcut {
 
@@ -77,7 +75,7 @@ class FakeHttpClient : public HTTPClient {
     return response_promise.get_future();
   }
 
-  std::set<uint32_t> seen_event_codes = {};
+  std::set<uint32_t> seen_event_codes;
   int next_request_wait_millis = -1;
   std::chrono::steady_clock::time_point last_deadline_seen;
   std::deque<StatusCode> error_statuses_to_return;
