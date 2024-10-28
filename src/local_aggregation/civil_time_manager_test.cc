@@ -7,7 +7,6 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/statusor/status_macros.h"

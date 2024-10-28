@@ -4,7 +4,6 @@
 
 #include "src/local_aggregation/aggregation_procedures/numeric_stat_aggregation_procedure.h"
 
-#include <limits>
 #include <memory>
 
 #include <gmock/gmock.h>
@@ -17,7 +16,6 @@
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
 #include "src/pb/observation.pb.h"
-#include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {
 

@@ -9,7 +9,6 @@
 #include <optional>
 #include <thread>
 
-#include "absl/strings/str_cat.h"
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/not_null.h"
@@ -20,10 +19,8 @@
 #include "src/logger/observation_writer.h"
 #include "src/logging.h"
 #include "src/pb/observation_batch.pb.h"
-#include "src/public/lib/status_codes.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
-#include "src/registry/window_size.pb.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {

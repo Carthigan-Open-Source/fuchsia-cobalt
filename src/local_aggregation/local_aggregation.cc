@@ -4,10 +4,8 @@
 
 #include "src/local_aggregation/local_aggregation.h"
 
-#include <algorithm>
 #include <memory>
 
-#include "src/lib/util/datetime_util.h"
 #include "src/lib/util/hash.h"
 #include "src/lib/util/not_null.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
@@ -15,7 +13,6 @@
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/logger/privacy_encoder.h"
 #include "src/logger/project_context_factory.h"
-#include "src/pb/observation_batch.pb.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/statusor/status_macros.h"

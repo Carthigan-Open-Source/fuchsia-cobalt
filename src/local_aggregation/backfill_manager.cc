@@ -8,7 +8,6 @@
 #include <chrono>
 
 #include "src/lib/util/datetime_util.h"
-#include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"

@@ -5,10 +5,7 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_BACKFILL_MANAGER_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_BACKFILL_MANAGER_H_
 
-#include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/civil_time_manager.h"
-#include "src/local_aggregation/local_aggregation.pb.h"
-#include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 

@@ -62,7 +62,7 @@ CountAggregationProcedure::GenerateSingleObservation(
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(aggregates_by_event_code.size());
 
-  for (auto [event_codes, aggregates] : aggregates_by_event_code) {
+  for (const auto &[event_codes, aggregates] : aggregates_by_event_code) {
     int64_t count = 0;
     for (const AggregateData *aggregate : aggregates) {
       count += aggregate->count();

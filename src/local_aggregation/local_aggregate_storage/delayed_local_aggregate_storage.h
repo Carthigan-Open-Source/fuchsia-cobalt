@@ -17,12 +17,10 @@
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/statusor/statusor.h"
-#include "src/registry/cobalt_registry.pb.h"
 #include "src/system_data/system_data.h"
 
 namespace cobalt::local_aggregation {

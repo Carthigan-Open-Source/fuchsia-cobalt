@@ -802,7 +802,7 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
     for (int i = 1; i <= 23; i++) {
       system_time += std::chrono::minutes(60);
       aggregation->GenerateAggregatedObservations(system_time);
-      ASSERT_EQ(test_writer_->num_observations_added(), 20 + 4 * j);
+      ASSERT_EQ(test_writer_->num_observations_added(), 20 + (4 * j));
     }
 
     // The 12:10AM (just after midnight UTC) daily event aggregation run.
@@ -810,22 +810,22 @@ TEST_F(LocalAggregationTest, GenerateObservationsExpedited) {
     aggregation->GenerateAggregatedObservations(system_time);
 
     // 3 new observations are created for the 7-day window UNIQUE_DEVICE_COUNTS reports.
-    ASSERT_EQ(test_writer_->num_observations_added(), 24 + 4 * j);
+    ASSERT_EQ(test_writer_->num_observations_added(), 24 + (4 * j));
     day_index += 1;
     VerifyStoredIntegerObservation(
-        20 + 4 * j, metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId),
+        20 + (4 * j), metric_id.ForReport(kExpeditedOccurrenceMetricAtLeastOnce7DayReportId),
         day_index, "100", {1, 1},
         {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code45},
          {ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code46}});
     VerifyStoredIntegerObservation(
-        21 + 4 * j, metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId),
+        21 + (4 * j), metric_id.ForReport(kExpeditedOccurrenceMetricSelectFirst7DayReportId),
         day_index, "100", {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code45}});
     VerifyStoredIntegerObservation(
-        22 + 4 * j, metric_id.ForReport(kExpeditedOccurrenceMetricReportAll7DayReportId), day_index,
-        "99", {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code45}});
+        22 + (4 * j), metric_id.ForReport(kExpeditedOccurrenceMetricReportAll7DayReportId),
+        day_index, "99", {1}, {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code45}});
     VerifyStoredIntegerObservation(
-        23 + 4 * j, metric_id.ForReport(kExpeditedOccurrenceMetricReportAll7DayReportId), day_index,
-        "100", {1, 1},
+        23 + (4 * j), metric_id.ForReport(kExpeditedOccurrenceMetricReportAll7DayReportId),
+        day_index, "100", {1, 1},
         {{ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code45},
          {ExpeditedOccurrenceMetricMetricDimensionFirstDimension::Code46}});
   }
@@ -875,7 +875,7 @@ TEST_F(LocalAggregationTest, StorageQuotasWork) {
   Status last_status;
   // Add another 8 events, it should fail on one of these.
   for (int i = 0; i < 8; i++) {
-    bucket->set_index(num_to_slush * 2 + i);
+    bucket->set_index((num_to_slush * 2) + i);
     last_status = aggregation->AddEvent(*record, mock_clock_->now());
     if (last_status.error_code() == StatusCode::RESOURCE_EXHAUSTED) {
       failure_occurred = true;

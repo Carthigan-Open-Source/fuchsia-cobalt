@@ -6,12 +6,10 @@
 #define COBALT_SRC_LOCAL_AGGREGATION_LOCAL_AGGREGATION_H_
 
 #include "src/lib/util/file_system.h"
-#include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/local_aggregation/observation_generator.h"
 #include "src/logger/event_record.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
 #include "src/public/cobalt_config.h"

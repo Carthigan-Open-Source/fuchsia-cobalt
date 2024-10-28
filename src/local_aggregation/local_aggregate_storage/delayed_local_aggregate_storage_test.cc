@@ -306,7 +306,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateDailyToSystemProfileAggregates) 
   StatusOr<SystemProfile> system_profile_or = migrated_metric_agg.RetrieveFilteredSystemProfile(
       system_profile_aggregate.system_profile_hash());
   ASSERT_EQ(system_profile_or.status().error_code(), StatusCode::OK);
-  SystemProfile system_profile = system_profile_or.value();
+  const SystemProfile& system_profile = system_profile_or.value();
   EXPECT_EQ(system_profile.system_version(), system_data_.system_profile().system_version());
   EXPECT_EQ(system_profile.os(), system_data_.system_profile().os());
   EXPECT_EQ(system_profile.board_name(), "");
@@ -377,7 +377,7 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateHourlyToSystemProfileAggregates)
   StatusOr<SystemProfile> system_profile_or = migrated_metric_agg.RetrieveFilteredSystemProfile(
       system_profile_aggregate.system_profile_hash());
   ASSERT_EQ(system_profile_or.status().error_code(), StatusCode::OK);
-  SystemProfile system_profile = system_profile_or.value();
+  const SystemProfile& system_profile = system_profile_or.value();
   EXPECT_EQ(system_profile.system_version(), system_data_.system_profile().system_version());
   EXPECT_EQ(system_profile.os(), system_data_.system_profile().os());
   EXPECT_EQ(system_profile.board_name(), "");

@@ -8,7 +8,6 @@
 #include <condition_variable>
 #include <thread>
 
-#include "src/lib/util/clock.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/backfill_manager.h"
 #include "src/local_aggregation/civil_time_manager.h"

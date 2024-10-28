@@ -88,7 +88,7 @@ NumericStatAggregationProcedure::GenerateSingleObservation(
 
   std::vector<std::tuple<std::vector<uint32_t>, int64_t>> data;
   data.reserve(aggregates_by_event_code.size());
-  for (auto [event_codes, aggregates] : aggregates_by_event_code) {
+  for (const auto &[event_codes, aggregates] : aggregates_by_event_code) {
     data.emplace_back(event_codes, CollectValue(aggregates));
   }
 
@@ -242,7 +242,7 @@ int64_t MedianNumericStatAggregationProcedure::CollectValue(
   std::vector<int64_t> values = CollectValues(aggregates);
 
   if (values.size() % 2 == 0) {
-    return (values[values.size() / 2 - 1] + values[values.size() / 2]) / 2;
+    return (values[(values.size() / 2) - 1] + values[values.size() / 2]) / 2;
   }
   return values[values.size() / 2];
 }

@@ -9,12 +9,9 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
-#include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/aggregation_procedures/testing/test_aggregation_procedure.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
-#include "src/logger/project_context.h"
-#include "src/logger/project_context_factory.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::local_aggregation {

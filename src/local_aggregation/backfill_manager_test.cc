@@ -5,7 +5,6 @@
 #include "src/local_aggregation/backfill_manager.h"
 
 #include <algorithm>
-#include <memory>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -13,7 +12,6 @@
 #include "src/lib/util/clock.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/testing/clock_fakes.h"
-#include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/local_aggregation/civil_time_manager.h"
 #include "src/public/lib/statusor/status_macros.h"
 
@@ -76,7 +74,7 @@ TEST(BackfillManager, HourlyBackfillEdgecase) {
   // When end_epoch is set to 2 more than the day index corresponding to `end_time`, this passes.
   TimeInfo start = TimeInfo::FromHourId(0);
   std::chrono::system_clock::time_point end_time(
-      std::chrono::hours(896489 / util::kHourIdsPerHour + 1));
+      std::chrono::hours((896489 / util::kHourIdsPerHour) + 1));
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   CB_ASSERT_OK_AND_ASSIGN(std::vector<TimeInfo> backfill,
@@ -118,7 +116,7 @@ TEST(BackfillManager, HourlyBackstopDayUnaligned) {
   const uint32_t kStartHourId = (kStartDayIndex * util::kHourIdsPerDay) + 1;
   // Set the end time to 3 hours before the end of the same day.
   std::chrono::system_clock::time_point end_time(
-      std::chrono::hours(util::kNumHoursPerDay * (kStartDayIndex + 1) - 3));
+      std::chrono::hours((util::kNumHoursPerDay * (kStartDayIndex + 1)) - 3));
   CivilTimeManager civil_time_mgr(end_time, converter);
 
   CB_ASSERT_OK_AND_ASSIGN(

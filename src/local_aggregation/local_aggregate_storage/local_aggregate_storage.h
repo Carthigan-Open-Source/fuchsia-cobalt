@@ -6,14 +6,12 @@
 #define COBALT_SRC_LOCAL_AGGREGATION_LOCAL_AGGREGATE_STORAGE_LOCAL_AGGREGATE_STORAGE_H_
 
 #include <mutex>
-#include <ostream>
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/local_aggregation/local_aggregation.pb.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logger/logger_interface.h"
 #include "src/logger/project_context_factory.h"
 #include "src/pb/common.pb.h"
 #include "src/public/lib/registry_identifiers.h"

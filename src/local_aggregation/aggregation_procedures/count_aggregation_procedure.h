@@ -5,7 +5,7 @@
 #ifndef COBALT_SRC_LOCAL_AGGREGATION_AGGREGATION_PROCEDURES_COUNT_AGGREGATION_PROCEDURE_H_
 #define COBALT_SRC_LOCAL_AGGREGATION_AGGREGATION_PROCEDURES_COUNT_AGGREGATION_PROCEDURE_H_
 
-#include "src/local_aggregation/aggregation_procedures/hourly_aggregation_procedure.h"
+#include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/public/lib/statusor/statusor.h"
 #include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
