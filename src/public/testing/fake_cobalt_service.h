@@ -11,13 +11,9 @@
 #include <string>
 #include <thread>
 
-#include "src/lib/util/clock.h"
-#include "src/lib/util/encrypted_message_util.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/project_context.h"
-#include "src/public/cobalt_config.h"
 #include "src/public/cobalt_service_interface.h"
-#include "src/public/lib/report_spec.h"
 #include "src/public/lib/status_codes.h"
 #include "src/system_data/fake_system_data.h"
 #include "src/system_data/system_data.h"
@@ -117,9 +113,9 @@ class FakeCobaltService : public CobaltServiceInterface {
 
   cobalt::logger::testing::FakeLogger* last_logger_created() { return last_logger_created_; }
 
-  bool system_clock_is_accurate() { return system_clock_is_accurate_; }
+  bool system_clock_is_accurate() const { return system_clock_is_accurate_; }
 
-  bool is_shut_down() { return shut_down_; }
+  bool is_shut_down() const { return shut_down_; }
 
   void set_observation_error_code(StatusCode code) { observation_generation_code_ = code; }
 

@@ -4,8 +4,6 @@
 
 #include "src/public/lib/statusor/status_macros.h"
 
-#include <algorithm>
-
 #include <google/protobuf/stubs/strutil.h>
 
 #include "glog/logging.h"
@@ -26,7 +24,6 @@ Status MakeStatus(cobalt::StatusCode code, const std::string& message) {
 void LogError(const Status& status, const char* /*filename*/, int /*line*/, int log_severity,
               bool /*should_log_stack_trace*/) {
   if (log_severity != google::NUM_SEVERITIES) {
-    std::string stack_trace;
     switch (log_severity) {
       case google::INFO:
         LOG(INFO) << status.error_message();

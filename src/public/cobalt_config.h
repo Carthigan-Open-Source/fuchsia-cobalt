@@ -13,7 +13,6 @@
 #include "src/pb/common.pb.h"
 #include "src/public/diagnostics_interface.h"
 #include "src/public/lib/http_client.h"
-#include "src/registry/metric_definition.pb.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/configuration_data.h"
 

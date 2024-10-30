@@ -8,7 +8,6 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/posix_file_system.h"
-#include "src/public/lib/clock_interfaces.h"
 #include "src/uploader/shipping_manager.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 

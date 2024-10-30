@@ -5,8 +5,6 @@
 #ifndef COBALT_SRC_PUBLIC_LIB_STATUS_CODES_H_
 #define COBALT_SRC_PUBLIC_LIB_STATUS_CODES_H_
 
-#include <errno.h>
-
 #include <optional>
 #include <ostream>
 #include <string>

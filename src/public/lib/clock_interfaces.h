@@ -6,10 +6,7 @@
 #define COBALT_SRC_PUBLIC_LIB_CLOCK_INTERFACES_H_
 
 #include <chrono>
-#include <iomanip>
 #include <optional>
-#include <queue>
-#include <sstream>
 #include <string>
 
 #include "src/public/lib/compat/clock.h"

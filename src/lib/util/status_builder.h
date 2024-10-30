@@ -5,6 +5,7 @@
 #ifndef COBALT_SRC_LIB_UTIL_STATUS_BUILDER_H_
 #define COBALT_SRC_LIB_UTIL_STATUS_BUILDER_H_
 
+#include <sstream>
 #include <string>
 
 #include "src/lib/util/source_location.h"

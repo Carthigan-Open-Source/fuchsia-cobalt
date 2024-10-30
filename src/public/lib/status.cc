@@ -4,6 +4,8 @@
 
 #include "src/public/lib/status.h"
 
+#include <sstream>
+
 namespace cobalt {
 
 [[nodiscard]] inline std::string Status::ToString() const {

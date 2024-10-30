@@ -6,7 +6,6 @@
 #define COBALT_SRC_PUBLIC_LIB_STATUS_H_
 
 #include <ostream>
-#include <sstream>
 #include <string>
 
 #include "src/public/lib/status_codes.h"
@@ -44,7 +43,7 @@ class Status {
   // the floor.
   void IgnoreError() {}
 
-  inline static Status OkStatus() { return Status(); }
+  static Status OkStatus() { return Status(); }
 
  private:
   StatusCode code_ = StatusCode::OK;
