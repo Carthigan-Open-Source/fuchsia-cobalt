@@ -8,7 +8,6 @@
 
 #include <set>
 #include <string>
-#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -16,7 +15,6 @@
 #include "src/logger/internal_metrics.h"
 #include "src/logging.h"
 #include "src/pb/common.pb.h"
-#include "src/pb/observation_batch.pb.h"
 
 namespace cobalt::system_data {
 
@@ -59,7 +57,7 @@ TEST(SystemDataTest, BasicTest) {
 
   auto name = system_data.system_profile().board_name();
   std::string unknown_prefix = "unknown:";
-  if (name.compare(0, unknown_prefix.size(), unknown_prefix) == 0) {
+  if (name.starts_with(unknown_prefix)) {
     int signature = 0;
     sscanf(name.c_str(), "unknown:0x%X", &signature);
     if (!expected_signatures.contains(signature)) {

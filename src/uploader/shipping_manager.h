@@ -5,10 +5,8 @@
 #ifndef COBALT_SRC_UPLOADER_SHIPPING_MANAGER_H_
 #define COBALT_SRC_UPLOADER_SHIPPING_MANAGER_H_
 
-#include <atomic>
 #include <chrono>
 #include <condition_variable>
-#include <deque>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -21,7 +19,6 @@
 #include "src/lib/util/file_system.h"
 #include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics.h"
-#include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/public/diagnostics_interface.h"

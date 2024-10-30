@@ -58,7 +58,7 @@ std::chrono::seconds UploadScheduler::Interval() {
   }
 
   // Generate a random offset between [-n, n):  n = jitter*current_interval.
-  auto unscaled_offset = static_cast<float>(rand() % (2 * interval_count) - interval_count);
+  auto unscaled_offset = static_cast<float>((rand() % (2 * interval_count)) - interval_count);
   std::chrono::seconds offset = std::chrono::seconds(static_cast<int>(unscaled_offset * jitter_));
   return interval + offset;
 }

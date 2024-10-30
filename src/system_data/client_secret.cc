@@ -4,8 +4,6 @@
 
 #include "src/system_data/client_secret.h"
 
-#include <utility>
-
 #include "src/lib/crypto_util/random.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 

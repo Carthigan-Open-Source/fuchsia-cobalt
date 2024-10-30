@@ -7,7 +7,6 @@
 
 #include <chrono>
 
-#include "src/logging.h"
 #include "src/public/cobalt_config.h"
 #include "src/public/lib/statusor/statusor.h"
 
@@ -51,8 +50,12 @@ class UploadScheduler {
   static lib::statusor::StatusOr<UploadScheduler> Create(UploadScheduleConfig cfg);
 
   static UploadScheduler ZeroInterval() {
-    return UploadScheduler({std::chrono::seconds::zero(), std::chrono::seconds::zero(),
-                            std::chrono::seconds::zero(), 0.0});
+    return UploadScheduler({
+        .target_interval = std::chrono::seconds::zero(),
+        .min_interval = std::chrono::seconds::zero(),
+        .initial_interval = std::chrono::seconds::zero(),
+        .jitter = 0.0,
+    });
   }
 
  private:

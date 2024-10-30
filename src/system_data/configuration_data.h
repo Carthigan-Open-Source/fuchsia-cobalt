@@ -6,7 +6,6 @@
 #define COBALT_SRC_SYSTEM_DATA_CONFIGURATION_DATA_H_
 
 #include <iostream>
-#include <string>
 
 #include "src/lib/clearcut/clearcut_log_source.pb.h"
 

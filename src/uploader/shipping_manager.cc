@@ -12,7 +12,6 @@
 #include "src/lib/util/protected_fields.h"
 #include "src/lib/util/thread.h"
 #include "src/logger/internal_metrics_config.cb.h"
-#include "src/logger/logger_interface.h"
 #include "src/logging.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/public/lib/registry_identifiers.h"

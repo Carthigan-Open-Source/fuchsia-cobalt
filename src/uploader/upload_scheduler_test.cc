@@ -9,10 +9,13 @@
 namespace cobalt::uploader {
 
 TEST(UploadScheduler, NoBackoff) {
-  UploadScheduler scheduler =
-      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
-                                                   std::chrono::hours(1), 0.0})
-          .value();
+  UploadScheduler scheduler = UploadScheduler::Create(UploadScheduleConfig{
+                                                          .target_interval = std::chrono::hours(1),
+                                                          .min_interval = std::chrono::seconds(0),
+                                                          .initial_interval = std::chrono::hours(1),
+                                                          .jitter = 0.0,
+                                                      })
+                                  .value();
 
   // Interval stays at 3600 seconds forever
   EXPECT_EQ(scheduler.Interval(), std::chrono::seconds(3600));
@@ -23,8 +26,12 @@ TEST(UploadScheduler, NoBackoff) {
 
 TEST(UploadScheduler, QuickBackoff) {
   UploadScheduler scheduler =
-      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
-                                                   std::chrono::minutes(10), 0})
+      UploadScheduler::Create(UploadScheduleConfig{
+                                  .target_interval = std::chrono::hours(1),
+                                  .min_interval = std::chrono::seconds(0),
+                                  .initial_interval = std::chrono::minutes(10),
+                                  .jitter = 0,
+                              })
           .value();
 
   auto expected_seconds = {600, 1200, 2400, 3600};
@@ -41,8 +48,12 @@ TEST(UploadScheduler, QuickBackoff) {
 
 TEST(UploadScheduler, LongBackoff) {
   UploadScheduler scheduler =
-      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
-                                                   std::chrono::seconds(3), 0})
+      UploadScheduler::Create(UploadScheduleConfig{
+                                  .target_interval = std::chrono::hours(1),
+                                  .min_interval = std::chrono::seconds(0),
+                                  .initial_interval = std::chrono::seconds(3),
+                                  .jitter = 0,
+                              })
           .value();
 
   // Backoff should double every call to Interval, until the interval is >= 1
@@ -61,8 +72,12 @@ TEST(UploadScheduler, LongBackoff) {
 
 TEST(UploadScheduler, JitterBounds) {
   UploadScheduler scheduler =
-      UploadScheduler::Create(UploadScheduleConfig{std::chrono::hours(1), std::chrono::seconds(0),
-                                                   std::chrono::minutes(10), .1})
+      UploadScheduler::Create(UploadScheduleConfig{
+                                  .target_interval = std::chrono::hours(1),
+                                  .min_interval = std::chrono::seconds(0),
+                                  .initial_interval = std::chrono::minutes(10),
+                                  .jitter = .1,
+                              })
           .value();
 
   // Without jitter the expected intervals are {600, 1200, 2400, 3600}

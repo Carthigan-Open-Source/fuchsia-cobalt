@@ -9,7 +9,6 @@
 #include <gtest/gtest.h>
 
 #include "src/lib/util/not_null.h"
-#include "src/logging.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "third_party/abseil-cpp/absl/strings/escaping.h"
 
@@ -138,7 +137,6 @@ class ProjectConfigsTest : public ::testing::Test {
   // Checks that |project_configs| is as expected.
   static bool CheckProjectConfigs(const ProjectConfigs& project_configs) {
     for (uint32_t customer_id = 1; customer_id <= kNumCustomers; customer_id++) {
-      std::string expected_customer_name = CustomerNameForId(customer_id);
       size_t expected_num_projects = NumProjectsForCustomer(customer_id);
       lib::CustomerIdentifier customer_identifier(customer_id);
 
@@ -151,8 +149,6 @@ class ProjectConfigsTest : public ::testing::Test {
       }
 
       for (uint32_t project_id = 1; project_id <= expected_num_projects; project_id++) {
-        std::string project_name = ProjectNameForId(project_id);
-
         // Check getting the project by ID.
         success = CheckProject(project_id, project_configs.GetProjectConfig(
                                                customer_identifier.ForProject(project_id)));

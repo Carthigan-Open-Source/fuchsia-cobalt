@@ -6,10 +6,8 @@
 
 #include <chrono>
 #include <memory>
-#include <set>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -21,7 +19,6 @@
 #include "src/logger/internal_metrics.h"
 #include "src/logging.h"
 #include "src/observation_store/memory_observation_store.h"
-#include "src/observation_store/observation_store.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/system_data/fake_system_data.h"
 #include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
@@ -119,7 +116,13 @@ class ShippingManagerTest : public ::testing::Test {
   void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
             DiagnosticsInterface* diagnostics = nullptr) {
     UploadScheduler upload_scheduler =
-        UploadScheduler::Create({schedule_interval, min_interval, schedule_interval, 0.0}).value();
+        UploadScheduler::Create({
+                                    .target_interval = schedule_interval,
+                                    .min_interval = min_interval,
+                                    .initial_interval = schedule_interval,
+                                    .jitter = 0.0,
+                                })
+            .value();
     http_client_ = new FakeHTTPClient();
     shipping_manager_ = std::make_unique<ClearcutV1ShippingManager>(
         upload_scheduler, observation_store_, encrypt_to_shuffler_.get(),

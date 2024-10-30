@@ -5,17 +5,11 @@
 #ifndef COBALT_SRC_SYSTEM_DATA_SYSTEM_DATA_H_
 #define COBALT_SRC_SYSTEM_DATA_SYSTEM_DATA_H_
 
-#include <memory>
-#include <mutex>
 #include <string>
-#include <utility>
 #include <vector>
 
-#include "src/lib/util/protected_fields.h"
 #include "src/logger/internal_metrics.h"
 #include "src/pb/common.pb.h"
-#include "src/pb/observation_batch.pb.h"
-#include "src/registry/metric_definition.pb.h"
 #include "src/registry/report_definition.pb.h"
 
 namespace cobalt::system_data {

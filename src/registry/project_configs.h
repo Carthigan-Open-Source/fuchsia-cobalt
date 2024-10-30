@@ -9,7 +9,6 @@
 #include <memory>
 #include <string>
 #include <tuple>
-#include <utility>
 
 #include "src/lib/util/not_null.h"
 #include "src/public/lib/registry_identifiers.h"

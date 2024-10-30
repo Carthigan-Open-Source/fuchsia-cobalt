@@ -7,7 +7,6 @@
 
 #include <string>
 #include <utility>
-#include <vector>
 
 #include "src/lib/crypto_util/random.h"
 #include "src/lib/crypto_util/types.h"
