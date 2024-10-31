@@ -17,11 +17,7 @@ namespace cobalt::util {
 namespace {
 
 Status StatusFromTinkStatus(const ::crypto::tink::util::Status& tink_status) {
-#ifndef TINK_USE_ABSL_STATUS
-  return Status(static_cast<StatusCode>(tink_status.error_code()), tink_status.error_message());
-#else
   return Status(static_cast<StatusCode>(tink_status.code()), std::string(tink_status.message()));
-#endif
 }
 
 }  // namespace
@@ -45,7 +41,7 @@ MakeHybridTinkEncryptedMessageMaker(
   if (!read_result.ok()) {
     return StatusFromTinkStatus(read_result.status());
   }
-  auto keyset_handle = std::move(read_result.ValueOrDie());
+  auto keyset_handle = std::move(read_result.value());
 
   auto primitive_result = keyset_handle->GetPrimitive<::crypto::tink::HybridEncrypt>();
   if (!primitive_result.ok()) {
@@ -53,7 +49,7 @@ MakeHybridTinkEncryptedMessageMaker(
   }
 
   return {util::MakeNotNullUniquePtr<HybridTinkEncryptedMessageMaker>(
-      std::move(primitive_result.ValueOrDie()), context_info, key_index)};
+      std::move(primitive_result.value()), context_info, key_index)};
 }
 
 HybridTinkEncryptedMessageMaker::HybridTinkEncryptedMessageMaker(
@@ -76,10 +72,10 @@ bool HybridTinkEncryptedMessageMaker::Encrypt(const google::protobuf::MessageLit
   auto encrypted_result = encrypter_->Encrypt(serialized_message, context_info_);
   if (!encrypted_result.ok()) {
     VLOG(5) << "EncryptedMessage: Tink could not encrypt message: "
-            << encrypted_result.status().error_message();
+            << encrypted_result.status().message();
     return false;
   }
-  encrypted_message->set_ciphertext(encrypted_result.ValueOrDie());
+  encrypted_message->set_ciphertext(encrypted_result.value());
   encrypted_message->set_key_index(key_index_);
 
   return true;
