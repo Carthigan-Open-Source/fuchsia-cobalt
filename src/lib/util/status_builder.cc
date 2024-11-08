@@ -41,7 +41,7 @@ StatusBuilder::StatusBuilder(StatusCode status_code, const std::string& initial_
 
 #define LOG_AT_LOC(location, severity)                                                         \
   FX_LAZY_STREAM(                                                                              \
-      ::fuchsia_logging::LogMessage(FUCHSIA_LOG_##severity, (location).file_name(), \
+      ::fuchsia_logging::LogMessage(__FX_LOG_SEVERITY_##severity, (location).file_name(), \
                                     (location).line(), nullptr, "core")                        \
           .stream(),                                                                           \
       FX_LOG_IS_ON(severity))
