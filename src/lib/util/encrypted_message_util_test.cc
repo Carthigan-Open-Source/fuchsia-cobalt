@@ -77,10 +77,10 @@ class EncryptedMessageMakerTest : public ::testing::Test {
     // Obtain a decrypter to be able to check the encrypted dummy observation.
     auto decrypter_result = keyset_handle_->GetPrimitive<::crypto::tink::HybridDecrypt>();
     EXPECT_TRUE(decrypter_result.ok());
-    auto decrypter = std::move(decrypter_result.ValueOrDie());
+    auto decrypter = std::move(decrypter_result.value());
     auto decrypted_result = decrypter->Decrypt(ciphertext, context_info);
     EXPECT_TRUE(decrypted_result.ok());
-    return decrypted_result.ValueOrDie();
+    return decrypted_result.value();
   }
 
  protected:
@@ -92,14 +92,14 @@ class EncryptedMessageMakerTest : public ::testing::Test {
     auto keyset_handle_result = ::crypto::tink::KeysetHandle::GenerateNew(
         ::crypto::tink::HybridKeyTemplates::EciesP256HkdfHmacSha256Aes128Gcm());
     EXPECT_TRUE(keyset_handle_result.ok());
-    keyset_handle_ = std::move(keyset_handle_result.ValueOrDie());
+    keyset_handle_ = std::move(keyset_handle_result.value());
   }
 
  private:
   [[nodiscard]] std::unique_ptr<::crypto::tink::KeysetHandle> GetPublicKeysetHandle() const {
     auto public_keyset_handle_result = keyset_handle_->GetPublicKeysetHandle();
     EXPECT_TRUE(public_keyset_handle_result.ok());
-    return std::move(public_keyset_handle_result.ValueOrDie());
+    return std::move(public_keyset_handle_result.value());
   }
 
   std::unique_ptr<::crypto::tink::KeysetHandle> keyset_handle_;
