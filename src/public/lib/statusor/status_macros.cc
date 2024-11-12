@@ -4,7 +4,7 @@
 
 #include "src/public/lib/statusor/status_macros.h"
 
-#include <google/protobuf/stubs/strutil.h>
+#include "absl/strings/str_cat.h"
 
 #include "glog/logging.h"
 #include "src/public/lib/status.h"
@@ -124,11 +124,11 @@ Status MakeErrorStream::Impl::GetStatus() {
 
   const std::string& stream_str = stream_.str();
   const std::string str = prior_message_handling_ == kAppendToPriorMessage
-                              ? google::protobuf::StrCat(prior_message_, stream_str)
-                              : google::protobuf::StrCat(stream_str, prior_message_);
+                              ? absl::StrCat(prior_message_, stream_str)
+                              : absl::StrCat(stream_str, prior_message_);
   if (str.empty()) {
     return MakeError(file_, line_, code_,
-                     google::protobuf::StrCat(str, "Error without message at ", file_, ":", line_),
+                     absl::StrCat(str, "Error without message at ", file_, ":", line_),
                      true /* should_log */, google::ERROR /* log_severity */,
                      should_log_stack_trace_);
   }

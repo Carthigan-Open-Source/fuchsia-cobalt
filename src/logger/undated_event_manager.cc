@@ -7,8 +7,6 @@
 #include <memory>
 #include <string>
 
-#include <google/protobuf/stubs/map_util.h>
-
 #include "src/logger/event_loggers.h"
 #include "src/logger/event_record.h"
 #include "src/logger/internal_metrics.h"

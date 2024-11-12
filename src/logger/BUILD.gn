@@ -231,7 +231,6 @@ source_set("undated_event_manager") {
     ":logger_interface",
     ":observation_writer",
     "$cobalt_root/src/lib/util:clock",
-    "//third_party/protobuf:protobuf_lite",
   ]
 }
 
