@@ -9,6 +9,7 @@
 #include <deque>
 #include <functional>
 #include <optional>
+#include <vector>
 
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/compat/clock.h"
