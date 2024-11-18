@@ -5,6 +5,7 @@
 #include "src/observation_store/file_observation_store.h"
 
 #include <ctime>
+#include <format>
 #include <iomanip>
 #include <regex>
 #include <utility>
@@ -83,6 +84,11 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
     return Status::OkStatus();
   }
 
+  auto log_warning_and_return = [](StatusCode code, std::string warning) {
+    LOG(WARNING) << warning;
+    return Status(code, std::move(warning));
+  };
+
   TRACE_DURATION("cobalt_core", "FileObservationStore::StoreObservation");
   auto fields = protected_fields_.lock();
 
@@ -102,12 +108,10 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
   auto metadata_str = metadata->SerializeAsString();
 
   if (obs_size > max_bytes_per_observation_) {
-    std::stringstream err;
-    err << "An observation that was too big was passed in to "
-           "FileObservationStore::StoreObservation(): "
-        << obs_size;
-    LOG(WARNING) << err.str();
-    return Status(StatusCode::FAILED_PRECONDITION, err.str());
+    return log_warning_and_return(StatusCode::FAILED_PRECONDITION,
+                                  std::format("An observation that was too big was passed in to "
+                                              "FileObservationStore::StoreObservation(): {}",
+                                              obs_size));
   }
 
   VLOG(6) << name_ << ": StoreObservation() metric=(" << metadata->customer_id() << ","
@@ -129,10 +133,9 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
     FileObservationStoreRecord stored_metadata;
     stored_metadata.mutable_meta_data()->Swap(metadata.get());
     if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(stored_metadata, active_file)) {
-      std::stringstream err;
-      err << name_ << ": Unable to write metadata to `" << active_file_name_ << "`";
-      LOG(WARNING) << err.str();
-      return Status(StatusCode::DATA_LOSS, err.str());
+      return log_warning_and_return(
+          StatusCode::DATA_LOSS,
+          std::format("{}: Unable to write metadata to `{}`", name_, active_file_name_));
     }
     // Swap needed to report the customer id and project id to the internal metrics.
     metadata->Swap(stored_metadata.mutable_meta_data());
@@ -153,10 +156,9 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
     return Status(StatusCode::DATA_LOSS, err.str());
   }
   if (!google::protobuf::util::SerializeDelimitedToZeroCopyStream(stored_message, active_file)) {
-    std::stringstream err;
-    err << "Unable to write encrypted_observation to `" << active_file_name_ << "`";
-    LOG(WARNING) << err.str();
-    return Status(StatusCode::DATA_LOSS, err.str());
+    return log_warning_and_return(
+        StatusCode::DATA_LOSS,
+        std::format("Unable to write encrypted_observation to `{}`", active_file_name_));
   }
 
   if (active_file->ByteCount() >= static_cast<int64_t>(max_bytes_per_envelope_)) {
@@ -164,10 +166,8 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
             << " bytes (>= " << max_bytes_per_envelope_ << "). Finalizing it.";
 
     if (!FinalizeActiveFile(&fields)) {
-      std::stringstream err;
-      err << "Unable to finalize `" << active_file_name_;
-      LOG(WARNING) << err.str();
-      return Status(StatusCode::DATA_LOSS, err.str());
+      return log_warning_and_return(StatusCode::DATA_LOSS,
+                                    std::format("Unable to finalize `{}`", active_file_name_));
     }
   }
 
