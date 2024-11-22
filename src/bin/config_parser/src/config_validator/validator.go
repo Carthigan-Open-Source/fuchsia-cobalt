@@ -8,6 +8,7 @@ import (
 	"config"
 	"config_parser"
 	"errors"
+	"flag"
 	"fmt"
 	"sort"
 	"strings"
@@ -16,6 +17,10 @@ import (
 const (
 	CobaltInternalCustomerId = 2147483647
 	OtherInternalCustomerId  = 299999
+)
+
+var (
+	validateExperimentNamespaces = flag.Bool("validate_experiment_namespaces", false, "Validate that all experiment reports have experiment namespaces set in the project or customer.")
 )
 
 // validationErrors is used to package up nested validation errors in a structured way
@@ -112,12 +117,20 @@ func validateProjectConfigData(c *config_parser.ProjectConfigData, deletedCustom
 		}
 	}
 
-	if (c.CustomerId == CobaltInternalCustomerId || c.CustomerId == OtherInternalCustomerId) && (len(c.CustomerExperimentsNamespaces) > 0 || len(c.ProjectExperimentsNamespaces) > 0) {
+	hasExperimentNamespaces := len(c.CustomerExperimentsNamespaces) > 0 || len(c.ProjectExperimentsNamespaces) > 0
+
+	if (c.CustomerId == CobaltInternalCustomerId || c.CustomerId == OtherInternalCustomerId) && hasExperimentNamespaces {
 		return fmt.Errorf("Internal customer %d can not contain experiments", c.CustomerId)
 	}
 
 	if err = validateConfiguredMetricDefinitions(c.ProjectConfigFile.MetricDefinitions); err != nil {
 		return err
+	}
+
+	if *validateExperimentNamespaces {
+		if err = validateReportExperimentNamespaces(c.ProjectConfigFile.MetricDefinitions, hasExperimentNamespaces); err != nil {
+			return err
+		}
 	}
 
 	for _, deletedProjectId := range c.DeletedProjectIds {
@@ -150,6 +163,18 @@ func validateDeletedMetricIds(deletedMetricIds []uint32, metrics []*config.Metri
 
 	if len(reusedMetricIds) > 0 {
 		return fmt.Errorf("IDs from previously deleted metrics are being reused, choose new metric IDs for: %v", reusedMetricIds)
+	}
+
+	return nil
+}
+
+func validateReportExperimentNamespaces(metrics []*config.MetricDefinition, hasExperimentNamespaces bool) (err error) {
+	for _, m := range metrics {
+		for _, r := range m.Reports {
+			if containsExperimentIds(r.GetSystemProfileField()) && !hasExperimentNamespaces {
+				return fmt.Errorf("Experiment reports must have experiment namespaces set in project or customer config")
+			}
+		}
 	}
 
 	return nil
