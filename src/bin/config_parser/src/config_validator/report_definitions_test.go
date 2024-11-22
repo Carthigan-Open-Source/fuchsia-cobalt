@@ -27,10 +27,11 @@ func makeValidReportWithName(name string) *config.ReportDefinition {
 
 func makeValidReportWithNameAndType(name string, t config.ReportDefinition_ReportType) *config.ReportDefinition {
 	return &config.ReportDefinition{
-		Id:               10,
-		ReportName:       name,
-		ReportType:       t,
-		PrivacyMechanism: config.ReportDefinition_DE_IDENTIFICATION,
+		Id:                     10,
+		ReportName:             name,
+		ReportType:             t,
+		PrivacyMechanism:       config.ReportDefinition_DE_IDENTIFICATION,
+		SystemProfileSelection: config.SystemProfileSelectionPolicy_REPORT_ALL,
 	}
 }
 

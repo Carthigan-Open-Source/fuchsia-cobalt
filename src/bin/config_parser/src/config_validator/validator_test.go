@@ -4,10 +4,8 @@ import (
 	"config"
 	"config_parser"
 	"fmt"
-	"testing"
-	"time"
-
 	"github.com/google/go-cmp/cmp"
+	"testing"
 )
 
 func TestEmptyValidationErrors(t *testing.T) {
@@ -69,40 +67,9 @@ func TestMultipleErrorsForLevel(t *testing.T) {
 }
 
 func TestValidateProjectConfigDatasWithDeletedCustomerIds(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
 	projectConfigFile := config.ProjectConfigFile{
-		MetricDefinitions: []*config.MetricDefinition{
-			{
-				CustomerId:     5,
-				ProjectId:      3,
-				MetricName:     "the_metric_name",
-				Id:             1,
-				TimeZonePolicy: config.MetricDefinition_UTC,
-				MetricSemantics: []config.MetricSemantics{
-					config.MetricSemantics_METRIC_SEMANTICS_UNSPECIFIED,
-				},
-				MetricType: config.MetricDefinition_OCCURRENCE,
-				Reports: []*config.ReportDefinition{
-					{
-						ReportName:             "the_report",
-						Id:                     10,
-						ReportType:             config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-						PrivacyMechanism:       config.ReportDefinition_DE_IDENTIFICATION,
-						SystemProfileSelection: config.SystemProfileSelectionPolicy_REPORT_ALL,
-					},
-					{
-						ReportName:             "the_other_report",
-						Id:                     20,
-						ReportType:             config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-						PrivacyMechanism:       config.ReportDefinition_DE_IDENTIFICATION,
-						SystemProfileSelection: config.SystemProfileSelectionPolicy_REPORT_ALL,
-					},
-				},
-				MetaData: &config.MetricDefinition_Metadata{
-					ExpirationDate:  time.Now().AddDate(1, 0, 0).Format(dateFormat),
-					MaxReleaseStage: config.ReleaseStage_DEBUG,
-				},
-			},
-		},
+		MetricDefinitions: []*config.MetricDefinition{m},
 	}
 	configs := []config_parser.ProjectConfigData{
 		{
@@ -137,40 +104,9 @@ func TestValidateProjectConfigDatasWithDeletedCustomerIds(t *testing.T) {
 }
 
 func TestValidateProjectConfigDatasWithReusedDeletedCustomerIds(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
 	projectConfigFile := config.ProjectConfigFile{
-		MetricDefinitions: []*config.MetricDefinition{
-			{
-				CustomerId:     5,
-				ProjectId:      3,
-				MetricName:     "the_metric_name",
-				Id:             1,
-				TimeZonePolicy: config.MetricDefinition_UTC,
-				MetricSemantics: []config.MetricSemantics{
-					config.MetricSemantics_METRIC_SEMANTICS_UNSPECIFIED,
-				},
-				MetricType: config.MetricDefinition_OCCURRENCE,
-				Reports: []*config.ReportDefinition{
-					{
-						ReportName:             "the_report",
-						Id:                     10,
-						ReportType:             config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-						PrivacyMechanism:       config.ReportDefinition_DE_IDENTIFICATION,
-						SystemProfileSelection: config.SystemProfileSelectionPolicy_REPORT_ALL,
-					},
-					{
-						ReportName:             "the_other_report",
-						Id:                     20,
-						ReportType:             config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-						PrivacyMechanism:       config.ReportDefinition_DE_IDENTIFICATION,
-						SystemProfileSelection: config.SystemProfileSelectionPolicy_REPORT_ALL,
-					},
-				},
-				MetaData: &config.MetricDefinition_Metadata{
-					ExpirationDate:  time.Now().AddDate(1, 0, 0).Format(dateFormat),
-					MaxReleaseStage: config.ReleaseStage_DEBUG,
-				},
-			},
-		},
+		MetricDefinitions: []*config.MetricDefinition{m},
 	}
 	configs := []config_parser.ProjectConfigData{
 		{
@@ -239,28 +175,9 @@ func TestValidateProjectConfigDatasProjectExperimentNamespaces(t *testing.T) {
 }
 
 func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
 	projectConfigFile := config.ProjectConfigFile{
-		MetricDefinitions: []*config.MetricDefinition{
-			{
-				CustomerId:     5,
-				ProjectId:      3,
-				MetricName:     "the_metric_name",
-				Id:             1,
-				TimeZonePolicy: config.MetricDefinition_UTC,
-				Reports: []*config.ReportDefinition{
-					{
-						ReportName: "the_report",
-						Id:         10,
-						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-					},
-					{
-						ReportName: "the_other_report",
-						Id:         20,
-						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-					},
-				},
-			},
-		},
+		MetricDefinitions: []*config.MetricDefinition{m},
 	}
 	configs := []config_parser.ProjectConfigData{
 		{
@@ -289,43 +206,12 @@ func TestValidateProjectConfigDatasDeletedProject(t *testing.T) {
 }
 
 func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
+	m1 := makeValidMetricWithMultipleValidReports()
+	m2 := makeSomeValidMetric()
+	m2.Id = 2
 	projectConfigFile := config.ProjectConfigFile{
-		MetricDefinitions: []*config.MetricDefinition{
-			{
-				CustomerId:     5,
-				ProjectId:      3,
-				MetricName:     "the_metric_name",
-				Id:             1,
-				TimeZonePolicy: config.MetricDefinition_UTC,
-				Reports: []*config.ReportDefinition{
-					{
-						ReportName: "the_report",
-						Id:         10,
-						ReportType: config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-					},
-					{
-						ReportName: "the_other_report",
-						Id:         20,
-						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-					},
-				},
-			},
-			{
-				CustomerId:     5,
-				ProjectId:      3,
-				MetricName:     "the_other_metric_name",
-				Id:             2,
-				TimeZonePolicy: config.MetricDefinition_LOCAL,
-				Reports: []*config.ReportDefinition{
-					{
-						ReportName: "the_report",
-						Id:         10,
-						ReportType: config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
-					},
-				},
-			},
-		},
-		DeletedMetricIds: []uint32{2},
+		MetricDefinitions: []*config.MetricDefinition{m1, m2},
+		DeletedMetricIds:  []uint32{2},
 	}
 	configs := []config_parser.ProjectConfigData{
 		{

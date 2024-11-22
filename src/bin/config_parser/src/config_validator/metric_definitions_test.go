@@ -605,6 +605,15 @@ func makeSomeValidMetric() *config.MetricDefinition {
 	return makeValidOccurrenceMetric()
 }
 
+func makeValidMetricWithMultipleValidReports() *config.MetricDefinition {
+	m := makeSomeValidMetric()
+	r1 := makeValidReportWithNameAndType("the_report_name", config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
+	r2 := makeValidReportWithNameAndType("the_other_report", config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS)
+	r2.Id = 20
+	m.Reports = []*config.ReportDefinition{r1, r2}
+	return m
+}
+
 // Test the makeValidMetric functions return valid metrics.
 func TestMakeValidMetricsValid(t *testing.T) {
 	for _, mt := range metricTypesExcept() {
