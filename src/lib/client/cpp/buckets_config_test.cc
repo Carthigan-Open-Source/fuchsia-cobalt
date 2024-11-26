@@ -104,7 +104,7 @@ TEST(IntegerBucketConfigTest, ExponentialZeroInitialStepTest) {
   EXPECT_FALSE(int_bucket_config) << "Zero initial step is not allowed.";
 }
 
-// We do not support a 0 step multiplier.
+// We do not support a less or equal to 1 step multiplier.
 TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierTest) {
   IntegerBuckets int_buckets_proto;
   ExponentialIntegerBuckets* exp = int_buckets_proto.mutable_exponential();
@@ -116,6 +116,10 @@ TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierTest) {
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
   EXPECT_FALSE(int_bucket_config) << "Zero step multiplier is not allowed.";
+
+  exp->set_step_multiplier(1);
+  int_bucket_config = IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+  EXPECT_FALSE(int_bucket_config) << "1 step multiplier is not allowed.";
 }
 
 // Test the normal exponential buckets case.

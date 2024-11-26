@@ -660,7 +660,6 @@ message ReportDefinition {
     // in end-to-end tests where the traffic volume would not allow a reasonable |poisson_mean|.
     bool skip_poisson_mean_validation_test_only = 5;
 
-
     // The report fields that affect a how a device participates in a private
     // report.
     //
@@ -835,7 +834,7 @@ message ExponentialIntegerBuckets {
   // Must be at least one.
   uint32 initial_step = 3;
 
-  // Must be at least one.
+  // Must be greater than one.
   uint32 step_multiplier = 4;
 }
 

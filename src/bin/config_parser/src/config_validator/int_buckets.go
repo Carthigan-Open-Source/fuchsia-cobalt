@@ -75,8 +75,8 @@ func validateIntBuckets(bucket *config.IntegerBuckets, r *config.ReportDefinitio
 		if bucket_value.InitialStep < 1 {
 			return fmt.Errorf("Exponential bucket must set an InitialStep greater than or equal to 1.")
 		}
-		if bucket_value.StepMultiplier < 1 {
-			return fmt.Errorf("Exponential bucket must set a step_multiplier greater than or equal to 1.")
+		if bucket_value.StepMultiplier <= 1 {
+			return fmt.Errorf("Exponential bucket must set a step_multiplier greater than 1.")
 		}
 	} else {
 		return fmt.Errorf("int_config must define either a linear or exponential bucket definition.")
