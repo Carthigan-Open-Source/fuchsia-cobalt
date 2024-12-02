@@ -508,6 +508,62 @@ func TestValidateMetricDefinitionSemantics(t *testing.T) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Tests concerning metrics with reports
+////////////////////////////////////////////////////////////////////////////////
+
+func TestValidateMetricDefinitionMultipleValidReports(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
+	if err := validateMetricDefinition(m); err != nil {
+		t.Errorf("Rejected valid metrics with valid reports.")
+	}
+}
+
+func TestValidateMetricDefinitionMultipleReportsWithSameIds(t *testing.T) {
+	m := makeSomeValidMetric()
+	r1 := makeValidReportWithName("report_one_name")
+	r2 := makeValidReportWithName("report_two_name")
+	m.Reports = []*config.ReportDefinition{r1, r2}
+	if err := validateMetricDefinition(m); err == nil {
+		t.Errorf("Accepted metric with duplicate report ids")
+	}
+}
+
+func TestValidateMetricDefinitionMultipleReportsWithSameNames(t *testing.T) {
+	m := makeSomeValidMetric()
+	r1 := makeValidReportWithName("report_one_name")
+	r1.Id = 1
+	r2 := makeValidReportWithName("report_one_name")
+	r2.Id = 2
+	m.Reports = []*config.ReportDefinition{r1, r2}
+	if err := validateMetricDefinition(m); err == nil {
+		t.Errorf("Accepted metric with duplicate report names")
+	}
+}
+
+func TestValidateMetricDefinitionReportWithUnsetSystemProfileSelectionPolicy(t *testing.T) {
+	m := makeValidOccurrenceMetric()
+	r := makeValidReportWithType(config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	r.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
+	r.SystemProfileSelection = config.SystemProfileSelectionPolicy_SYSTEM_PROFILE_SELECTION_POLICY_UNSET
+	m.Reports = []*config.ReportDefinition{r}
+	if err := validateMetricDefinition(m); err == nil {
+		t.Errorf("Accepted metric with unset system profile selection when required to be manually set by report type")
+	}
+}
+
+func TestValidateMetricDefinitionReportWithIncorrectSystemProfileSelectionPolicy(t *testing.T) {
+	m := makeSomeValidMetric()
+	r := makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
+	r.SystemProfileSelection = config.SystemProfileSelectionPolicy_SELECT_LAST
+	m.Reports = []*config.ReportDefinition{r}
+	if err := validateMetricDefinition(m); err == nil {
+		t.Errorf("Accepted metric with incorrectly set system profile seelction policy for report type (should be REPORT_ALL)")
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Following are utility functions to facilitate testing.
 ////////////////////////////////////////////////////////////////////////////////
 
