@@ -24,8 +24,6 @@ source_set("sleeper") {
 source_set("proto_serialization") {
   sources = [
     # Sources from protobuf that are not included in protobuf lite
-    "//third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.cc",
-    "//third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.h",
     "//third_party/protobuf/src/google/protobuf/util/delimited_message_util.cc",
     "//third_party/protobuf/src/google/protobuf/util/delimited_message_util.h",
   ]
