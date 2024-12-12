@@ -14,6 +14,7 @@
 #include "src/pb/key.pb.h"
 #include "src/pb/observation.pb.h"
 #include "third_party/tink/cc/cleartext_keyset_handle.h"
+#include "third_party/tink/cc/hybrid/config_v0.h"
 #include "third_party/tink/cc/hybrid_config.h"
 #include "third_party/tink/cc/hybrid_decrypt.h"
 #include "third_party/tink/cc/hybrid_key_templates.h"
@@ -75,7 +76,7 @@ class EncryptedMessageMakerTest : public ::testing::Test {
   // Decrypt the specified ciphertext.
   std::string Decrypt(const std::string& ciphertext, const std::string& context_info) {
     // Obtain a decrypter to be able to check the encrypted dummy observation.
-    auto decrypter_result = keyset_handle_->GetPrimitive<::crypto::tink::HybridDecrypt>();
+    auto decrypter_result = keyset_handle_->GetPrimitive<::crypto::tink::HybridDecrypt>(::crypto::tink::ConfigHybridV0());
     EXPECT_TRUE(decrypter_result.ok());
     auto decrypter = std::move(decrypter_result.value());
     auto decrypted_result = decrypter->Decrypt(ciphertext, context_info);

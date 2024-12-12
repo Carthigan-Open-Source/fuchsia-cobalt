@@ -48,6 +48,7 @@ source_set("encrypted_message_util") {
     "$cobalt_root/src/public/lib:status",
     "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp/absl/strings",
+    "//third_party/tink/cc/hybrid:config_v0",
   ]
 
   public_deps = [
@@ -74,6 +75,7 @@ source_set("encrypted_message_util_test") {
     "$cobalt_root/src/lib/crypto_util",
     "//third_party/googletest:gtest",
     "//third_party/tink/cc:cleartext_keyset_handle",
+    "//third_party/tink/cc/hybrid:config_v0",
     "//third_party/tink/cc/hybrid:hybrid_key_templates",
     "//third_party/tink/cc/proto:tink_proto",
   ]

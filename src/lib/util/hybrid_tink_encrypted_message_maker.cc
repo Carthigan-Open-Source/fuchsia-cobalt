@@ -6,6 +6,7 @@
 
 #include "src/logging.h"
 #include "src/tracing.h"
+#include "third_party/tink/cc/hybrid/config_v0.h"
 #include "third_party/tink/cc/hybrid/hpke_config.h"
 #include "third_party/tink/cc/hybrid/hybrid_config.h"
 #include "third_party/tink/cc/hybrid_encrypt.h"
@@ -43,7 +44,7 @@ MakeHybridTinkEncryptedMessageMaker(
   }
   auto keyset_handle = std::move(read_result.value());
 
-  auto primitive_result = keyset_handle->GetPrimitive<::crypto::tink::HybridEncrypt>();
+  auto primitive_result = keyset_handle->GetPrimitive<::crypto::tink::HybridEncrypt>(::crypto::tink::ConfigHybridV0());
   if (!primitive_result.ok()) {
     return StatusFromTinkStatus(primitive_result.status());
   }
