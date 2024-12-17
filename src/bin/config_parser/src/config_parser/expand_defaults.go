@@ -14,6 +14,9 @@ func ExpandDefaults(configs []ProjectConfigData) {
 
 func expandDefaultsForConfig(c *ProjectConfigData) {
 	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
+		if metric.MetricType == config.MetricDefinition_STRUCT {
+			expandDefaultsForStructMetric(metric)
+		}
 		for _, report := range metric.Reports {
 			expandDefaultsForReport(report)
 		}
@@ -37,6 +40,36 @@ func expandDefaultsForReport(report *config.ReportDefinition) {
 	if report.SystemProfileSelection == config.SystemProfileSelectionPolicy_SYSTEM_PROFILE_SELECTION_POLICY_UNSET {
 		if def, ok := DefaultSystemProfileSelectionPolicy[report.ReportType]; ok {
 			report.SystemProfileSelection = def
+		}
+	}
+}
+
+func expandDefaultsForStructMetric(m *config.MetricDefinition) {
+	nameToId := map[string]*config.MetricDefinition_StructField{}
+	for _, f := range m.StructFields {
+		nameToId[f.Name] = f
+	}
+
+	for _, r := range m.Reports {
+		for _, a := range r.Aggregates {
+			// Set Name to For if Name is unspecified.
+			if len(a.Name) == 0 {
+				a.Name = a.For
+			}
+
+			// Set For to Name if For is unspecified.
+			if len(a.For) == 0 {
+				a.For = a.Name
+			}
+
+			// Lookup the field corresponding to the specified For.
+			if f, ok := nameToId[a.For]; ok {
+				a.ForId = f.Id
+
+				if f.Type == config.MetricDefinition_StructField_STRING && len(a.StringCandidateFile) == 0 {
+					a.StringCandidateFile = f.StringCandidateFile
+				}
+			}
 		}
 	}
 }

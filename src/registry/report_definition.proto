@@ -31,7 +31,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 33
+// Next ID: 34
 message ReportDefinition {
   reserved 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 20, 21, 30, 31, 101, 102;
   reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
@@ -54,7 +54,7 @@ message ReportDefinition {
   uint32 id = 2;
 
   // A Report has one of the following types.
-  // Next standard report type ID: 22
+  // Next standard report type ID: 23
   enum ReportType {
     reserved 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19, 9999;
     reserved "CUSTOM_RAW_DUMP", "EVENT_COMPONENT_OCCURRENCE_COUNT", "HIGH_FREQUENCY_STRING_COUNTS",
@@ -382,6 +382,15 @@ message ReportDefinition {
     //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
     //     uniqueness, REPORT_ALL may be useful in some cases)
     UNIQUE_DEVICE_STRING_COUNTS = 21;
+
+    // Experimental. DO NOT USE!
+    // Input metric types: STRUCT
+    //
+    // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30
+    //
+    // ReportDefinition fields particular to this type:
+    //   - aggregates: (1 or more)
+    STRUCT = 22;
   }
   ReportType report_type = 3;
 
@@ -572,6 +581,73 @@ message ReportDefinition {
   // the final system profile, but will instead send the count immediately with
   // the system profile that is currently active on the device.
   bool expedited_sending = 29;
+
+  message AggregateDefinition {
+    uint32 id = 1;
+
+    // If this field is left unspecified, the value of for will be used.
+    // If for is not specified, this field is required.
+    string name = 2;
+
+    // This field must match the name of one of the corresponding metric's struct fields.
+    string for = 3;
+
+    // This field is filled in by the registry parser based on the value of for.
+    uint32 for_id = 4;
+
+    enum AggregationFunction {
+      UNSPECIFIED_AGGREGATION_FUNCTION = 0;
+
+      // local usage:
+      //  - Can be used with BOOL, ENUM or STRING fields.
+      //
+      // global usage:
+      //  - Requires the local aggregation function to be GROUP_BY.
+      GROUP_BY = 1;
+
+      // local usage:
+      //  - COUNT counts the number of occurrences of groups.
+      //  - |for| must be left unspecified.
+      //
+      // global usage:
+      //  - Counts the number of devices in each group. The local aggregation function must be left
+      //  unspecified.
+      COUNT = 2;
+
+      // global usage:
+      //  - Requires the local aggregation function to return a numeric value.
+      SUM = 3;
+
+      // global usage:
+      //  - Requires the local aggregation function to return a numeric value.
+      MEAN = 4;
+    }
+
+    // The on-device function computed on the metric during the aggregation window.
+    AggregationFunction local = 5;
+
+    // The server-side function computed on data received from devices.
+    AggregationFunction global = 6;
+
+    // Maximum of distinct values that Cobalt must keep on any single device for this GROUP_BY
+    // aggregate. The first distinct_values_max_per_device values seen by the device are kept
+    // and subsequent ones are discarded.
+    //
+    // This is a required field for aggregates of string fields.
+    uint64 distinct_values_max_per_device = 7;
+
+    // The path to a list of candidate strings for a GROUP_BY aggregate referring to a STRING field.
+    // The path should be relative to the root of the Cobalt registry, for
+    // instance "fuchsia/test_app2/application_names.txt". String candidate
+    // files should ideally be placed in the same registry and directory as the
+    // project that uses it.
+    //
+    // If string_candidate_file is not set for the corresponding metric field, this field is
+    // required.
+    string string_candidate_file = 8;
+  }
+
+  repeated AggregateDefinition aggregates = 33;
 
   ///////////////////  Fields used by all report types ///////////////////
   // Next id: 109

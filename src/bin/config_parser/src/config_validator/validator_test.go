@@ -14,10 +14,27 @@ func TestEmptyValidationErrors(t *testing.T) {
 	}
 }
 
+func TestValidationErrorsNil(t *testing.T) {
+	errs := newValidationErrors("err")
+	errs.addError("test", nil)
+	if errs.err() != nil {
+		t.Errorf("Validation errors to which only nil has been added .err() should return nil")
+	}
+}
+
 func TestSingleValidationErrors(t *testing.T) {
 	errs := newValidationErrors("err")
 	errs.addError("an", fmt.Errorf("error"))
 	expectedError := "err `an`: error"
+	if diff := cmp.Diff(errs.err().Error(), expectedError); diff != "" {
+		t.Errorf("Output error does not match expected error: %s", diff)
+	}
+}
+
+func TestSingleValidationErrorf(t *testing.T) {
+	errs := newValidationErrors("err")
+	errs.addErrorf("an", "error: %v", 1)
+	expectedError := "err `an`: error: 1"
 	if diff := cmp.Diff(errs.err().Error(), expectedError); diff != "" {
 		t.Errorf("Output error does not match expected error: %s", diff)
 	}

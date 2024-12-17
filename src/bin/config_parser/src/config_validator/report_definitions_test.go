@@ -35,6 +35,71 @@ func makeValidReportWithNameAndType(name string, t config.ReportDefinition_Repor
 	}
 }
 
+func makeValidStructReport() *config.ReportDefinition {
+	r := makeValidReportWithNameAndType("the_report_name", config.ReportDefinition_STRUCT)
+	r.Aggregates = []*config.ReportDefinition_AggregateDefinition{
+		makeValidStructAggregateCount(),
+		makeValidStructAggregateDeviceCount(),
+		makeValidStructAggregateEnum(),
+		makeValidStructAggregateString(),
+		makeValidStructAggregateBool(),
+	}
+	return r
+}
+
+func makeValidStructAggregateCount() *config.ReportDefinition_AggregateDefinition {
+	return &config.ReportDefinition_AggregateDefinition{
+		Id:     1,
+		Name:   "count_sum",
+		Local:  config.ReportDefinition_AggregateDefinition_COUNT,
+		Global: config.ReportDefinition_AggregateDefinition_SUM,
+	}
+}
+
+func makeValidStructAggregateDeviceCount() *config.ReportDefinition_AggregateDefinition {
+	return &config.ReportDefinition_AggregateDefinition{
+		Id:     2,
+		Name:   "device_count",
+		Local:  config.ReportDefinition_AggregateDefinition_UNSPECIFIED_AGGREGATION_FUNCTION,
+		Global: config.ReportDefinition_AggregateDefinition_COUNT,
+	}
+}
+
+func makeValidStructAggregateEnum() *config.ReportDefinition_AggregateDefinition {
+	return &config.ReportDefinition_AggregateDefinition{
+		Id:     3,
+		Name:   "the_enum_agg",
+		For:    "the_enum_field",
+		ForId:  1,
+		Local:  config.ReportDefinition_AggregateDefinition_GROUP_BY,
+		Global: config.ReportDefinition_AggregateDefinition_GROUP_BY,
+	}
+}
+
+func makeValidStructAggregateString() *config.ReportDefinition_AggregateDefinition {
+	return &config.ReportDefinition_AggregateDefinition{
+		Id:                         4,
+		Name:                       "the_string_agg",
+		For:                        "the_string_field",
+		ForId:                      2,
+		Local:                      config.ReportDefinition_AggregateDefinition_GROUP_BY,
+		Global:                     config.ReportDefinition_AggregateDefinition_GROUP_BY,
+		StringCandidateFile:        "some_file.txt",
+		DistinctValuesMaxPerDevice: 1,
+	}
+}
+
+func makeValidStructAggregateBool() *config.ReportDefinition_AggregateDefinition {
+	return &config.ReportDefinition_AggregateDefinition{
+		Id:     5,
+		Name:   "the_bool_agg",
+		For:    "the_bool_field",
+		ForId:  3,
+		Local:  config.ReportDefinition_AggregateDefinition_GROUP_BY,
+		Global: config.ReportDefinition_AggregateDefinition_GROUP_BY,
+	}
+}
+
 // Given a metric type |mt|, returns a valid report type for that metric type.
 // Prefers to return a non-histogram report type if the given metric type supports
 // one, to aid in checking where int_buckets get set in tests.
@@ -48,6 +113,8 @@ func getMatchingReportType(mt config.MetricDefinition_MetricType) config.ReportD
 		return config.ReportDefinition_FLEETWIDE_HISTOGRAMS
 	case config.MetricDefinition_STRING:
 		return config.ReportDefinition_STRING_COUNTS
+	case config.MetricDefinition_STRUCT:
+		return config.ReportDefinition_STRUCT
 	}
 
 	return config.ReportDefinition_REPORT_TYPE_UNSET
@@ -1119,5 +1186,159 @@ func TestValidateReportDefitionForExperimentReports(t *testing.T) {
 	r.SystemProfileField = []config.SystemProfileField{}
 	if err := validateReportDefinition(m, r); err == nil {
 		t.Errorf("Accepted report definition with experiment ids but not a system profile field of EXPERIMENT_IDS")
+	}
+}
+
+func TestValidateStructReportDef(t *testing.T) {
+	m := makeValidStructMetric()
+	r := makeValidStructReport()
+	if err := validateStructReportDef(m, r); err != nil {
+		t.Errorf("Rejected valid STRUCT report with: %v", err)
+	}
+
+	r = makeValidStructReport()
+	r.Aggregates = []*config.ReportDefinition_AggregateDefinition{}
+	if err := validateStructReportDef(m, r); err == nil {
+		t.Errorf("Accepted report with no aggregates.")
+	}
+
+	r = makeValidStructReport()
+	r.Aggregates[0].Name = "same_name"
+	r.Aggregates[1].Name = "same_name"
+	if err := validateStructReportDef(m, r); err == nil {
+		t.Errorf("Accepted report with two aggregates with the same name.")
+	}
+
+	r = makeValidStructReport()
+	r.Aggregates[0].Id = 25
+	r.Aggregates[1].Id = 25
+	if err := validateStructReportDef(m, r); err == nil {
+		t.Errorf("Accepted report with two aggregates with the same id.")
+	}
+}
+
+func TestValidateStructAggregateDefCountLocal(t *testing.T) {
+	a := makeValidStructAggregateCount()
+	if err := validateStructAggregateDef(nil, a); err != nil {
+		t.Errorf("Rejected valid local COUNT aggregate with: %v", err)
+	}
+
+	a = makeValidStructAggregateCount()
+	a.Name = ""
+	if err := validateStructAggregateDef(nil, a); err == nil {
+		t.Errorf("Accepted local COUNT aggregate with no name specified.")
+	}
+
+	a = makeValidStructAggregateCount()
+	a.Id = 0
+	if err := validateStructAggregateDef(nil, a); err == nil {
+		t.Errorf("Accepted local COUNT aggregate with no id specified.")
+	}
+}
+
+func TestValidateStructAggregateDefCountDevices(t *testing.T) {
+	a := makeValidStructAggregateDeviceCount()
+	if err := validateStructAggregateDef(nil, a); err != nil {
+		t.Errorf("Rejected valid local COUNT aggregate with: %v", err)
+	}
+
+	a = makeValidStructAggregateDeviceCount()
+	a.Name = ""
+	if err := validateStructAggregateDef(nil, a); err == nil {
+		t.Errorf("Accepted local COUNT aggregate with no name specified.")
+	}
+
+	a = makeValidStructAggregateDeviceCount()
+	a.Id = 0
+	if err := validateStructAggregateDef(nil, a); err == nil {
+		t.Errorf("Accepted local COUNT aggregate with no id specified.")
+	}
+}
+
+func TestValidateStructAggregateDefStringGroupBy(t *testing.T) {
+	a := makeValidStructAggregateString()
+	f := makeValidStructFieldString()
+	if err := validateStructAggregateDef(f, a); err != nil {
+		t.Errorf("Rejected valid GROUP_BY aggregate with: %v", err)
+	}
+
+	a = makeValidStructAggregateString()
+	a.Name = ""
+	if err := validateStructAggregateDef(f, a); err == nil {
+		t.Errorf("Accepted GROUP_BY aggregate with no name specified.")
+	}
+
+	a = makeValidStructAggregateString()
+	a.Id = 0
+	if err := validateStructAggregateDef(f, a); err == nil {
+		t.Errorf("Accepted GROUP_BY aggregate with no id specified.")
+	}
+
+	a = makeValidStructAggregateString()
+	a.For = ""
+	if err := validateStructAggregateDef(f, a); err == nil {
+		t.Errorf("Accepted GROUP_BY aggregate with no for specified.")
+	}
+
+	a = makeValidStructAggregateString()
+	a.ForId = 0
+	if err := validateStructAggregateDef(f, a); err == nil {
+		t.Errorf("Accepted GROUP_BY aggregate with for_id not set.")
+	}
+
+	a = makeValidStructAggregateString()
+	a.StringCandidateFile = ""
+	if err := validateStructAggregateDef(f, a); err == nil {
+		t.Errorf("Accepted GROUP_BY aggregate with string_candidate_file not set.")
+	}
+
+	a = makeValidStructAggregateString()
+	a.DistinctValuesMaxPerDevice = 0
+	if err := validateStructAggregateDef(f, a); err == nil {
+		t.Errorf("Accepted GROUP_BY aggregate with distinct_values_max not set.")
+	}
+}
+
+type aggregateFnPair struct {
+	l config.ReportDefinition_AggregateDefinition_AggregationFunction
+	g config.ReportDefinition_AggregateDefinition_AggregationFunction
+}
+
+func TestValidateStructGlobalLocalAggregateFn(t *testing.T) {
+	valid := map[aggregateFnPair]bool{
+		{
+			l: config.ReportDefinition_AggregateDefinition_GROUP_BY,
+			g: config.ReportDefinition_AggregateDefinition_GROUP_BY,
+		}: true,
+		{
+			l: config.ReportDefinition_AggregateDefinition_UNSPECIFIED_AGGREGATION_FUNCTION,
+			g: config.ReportDefinition_AggregateDefinition_COUNT,
+		}: true,
+		{
+			l: config.ReportDefinition_AggregateDefinition_COUNT,
+			g: config.ReportDefinition_AggregateDefinition_SUM,
+		}: true,
+		{
+			l: config.ReportDefinition_AggregateDefinition_COUNT,
+			g: config.ReportDefinition_AggregateDefinition_MEAN,
+		}: true,
+	}
+
+	// Try every combination of local and global aggregation functions.
+	for _, i := range config.ReportDefinition_AggregateDefinition_AggregationFunction_value {
+		l := config.ReportDefinition_AggregateDefinition_AggregationFunction(i)
+		for _, j := range config.ReportDefinition_AggregateDefinition_AggregationFunction_value {
+			g := config.ReportDefinition_AggregateDefinition_AggregationFunction(j)
+			err := validateStructGlobalLocalAggregateFn(l, g)
+			pair := aggregateFnPair{l: l, g: g}
+			isValid := valid[pair]
+			if err != nil && isValid {
+				t.Errorf("validateStructGlobalLocalAggregateFn(%s, %s) unexpectedly returned error: %v", l, g, err)
+			}
+
+			if err == nil && !isValid {
+				t.Errorf("validateStructGlobalLocalAggregateFn(%s, %s) was unexpectedly accepted", l, g)
+			}
+		}
 	}
 }

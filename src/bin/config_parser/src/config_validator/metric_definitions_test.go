@@ -564,6 +564,86 @@ func TestValidateMetricDefinitionReportWithIncorrectSystemProfileSelectionPolicy
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Tests concerning STRUCT metrics.
+////////////////////////////////////////////////////////////////////////////////
+
+func TestStructMetric(t *testing.T) {
+	m := makeValidStructMetric()
+	if err := validateStruct(m); err != nil {
+		t.Errorf("Rejected valid STRUCT metric with: %v", err)
+	}
+
+	m = makeValidStructMetric()
+	m.StructFields[0].Id = 1
+	m.StructFields[1].Id = 1
+	if err := validateStruct(m); err == nil {
+		t.Errorf("Accepted STRUCT metric with duplicate field ids")
+	}
+
+	m = makeValidStructMetric()
+	m.StructFields[0].Name = "dup"
+	m.StructFields[1].Name = "dup"
+	if err := validateStruct(m); err == nil {
+		t.Errorf("Accepted STRUCT metric with duplicate field names")
+	}
+}
+
+func TestStructField(t *testing.T) {
+	f := makeValidStructFieldAny()
+	if err := validateStructField(f); err != nil {
+		t.Errorf("Rejected valid STRUCT field with: %v", err)
+	}
+
+	f.Type = config.MetricDefinition_StructField_FIELD_TYPE_UNSPECIFIED
+	if err := validateStructField(f); err == nil {
+		t.Errorf("Accepted STRUCT field with unspecified type")
+	}
+
+	f = makeValidStructFieldAny()
+	f.Name = ""
+	if err := validateStructField(f); err == nil {
+		t.Errorf("Accepted STRUCT field with no name specified")
+	}
+
+	f = makeValidStructFieldAny()
+	f.Id = 0
+	if err := validateStructField(f); err == nil {
+		t.Errorf("Accepted STRUCT field with no id")
+	}
+}
+
+func TestStructFieldEnum(t *testing.T) {
+	f := makeValidStructFieldEnum()
+	if err := validateStructField(f); err != nil {
+		t.Errorf("Rejected valid STRUCT ENUM field with: %v", err)
+	}
+
+	f = makeValidStructFieldEnum()
+	f.Enum = map[uint32]string{
+		1: "One",
+		2: "Two",
+		3: "One",
+	}
+	if err := validateStructField(f); err == nil {
+		t.Errorf("Accepted STRUCT ENUM field with duplicate enum name")
+	}
+}
+
+func TestStructFieldString(t *testing.T) {
+	f := makeValidStructFieldString()
+	if err := validateStructField(f); err != nil {
+		t.Errorf("Rejected valid STRUCT STRING field with: %v", err)
+	}
+}
+
+func TestStructFieldBool(t *testing.T) {
+	f := makeValidStructFieldBool()
+	if err := validateStructField(f); err != nil {
+		t.Errorf("Rejected valid STRUCT BOOL field with: %v", err)
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Following are utility functions to facilitate testing.
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -610,6 +690,8 @@ func addDimensions(m *config.MetricDefinition, numDim int) {
 func makeValidBaseMetric(t config.MetricDefinition_MetricType) *config.MetricDefinition {
 	metadata := makeValidMetadata()
 	return &config.MetricDefinition{
+		CustomerId: 0,
+		ProjectId:  0,
 		Id:         1,
 		MetricName: "the_metric_name",
 		MetaData:   metadata,
@@ -641,6 +723,50 @@ func makeValidStringMetric() *config.MetricDefinition {
 	m := makeValidBaseMetric(config.MetricDefinition_STRING)
 	m.StringCandidateFile = "some_file"
 	return m
+}
+
+func makeValidStructMetric() *config.MetricDefinition {
+	m := makeValidBaseMetric(config.MetricDefinition_STRUCT)
+	m.StructFields = []*config.MetricDefinition_StructField{
+		makeValidStructFieldEnum(),
+		makeValidStructFieldString(),
+		makeValidStructFieldBool(),
+	}
+
+	return m
+}
+
+func makeValidStructFieldAny() *config.MetricDefinition_StructField {
+	return makeValidStructFieldEnum()
+}
+
+func makeValidStructFieldEnum() *config.MetricDefinition_StructField {
+	return &config.MetricDefinition_StructField{
+		Id:   1,
+		Type: config.MetricDefinition_StructField_ENUM,
+		Name: "the_enum_field",
+		Enum: map[uint32]string{
+			1: "First",
+			2: "Second",
+		},
+	}
+}
+
+func makeValidStructFieldString() *config.MetricDefinition_StructField {
+	return &config.MetricDefinition_StructField{
+		Id:                  2,
+		Type:                config.MetricDefinition_StructField_STRING,
+		Name:                "the_string_field",
+		StringCandidateFile: "some_file.txt",
+	}
+}
+
+func makeValidStructFieldBool() *config.MetricDefinition_StructField {
+	return &config.MetricDefinition_StructField{
+		Id:   3,
+		Type: config.MetricDefinition_StructField_BOOL,
+		Name: "the_bool_field",
+	}
 }
 
 func makeValidMetric(t config.MetricDefinition_MetricType) *config.MetricDefinition {

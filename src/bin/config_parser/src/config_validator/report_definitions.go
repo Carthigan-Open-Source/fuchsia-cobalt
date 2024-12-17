@@ -261,6 +261,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 		if err := validateUniqueDeviceStringCountsReportDef(r); err != nil {
 			reportErrors.addError("other", err)
 		}
+	case config.ReportDefinition_STRUCT:
+		if err := validateStructReportDef(m, r); err != nil {
+			reportErrors.addError("other", err)
+		}
 	}
 
 	if err := validatePrivacyMechanismAndConfig(m, r); err != nil {
@@ -468,6 +472,111 @@ func validateUniqueDeviceStringCountsReportDef(r *config.ReportDefinition) error
 		return fmt.Errorf("no string_buffer_max specified for report of type %s.", r.ReportType)
 	}
 
+	return nil
+}
+
+func validateStructReportDef(m *config.MetricDefinition, r *config.ReportDefinition) error {
+	vErrors := newValidationErrors("STRUCT")
+	if len(r.Aggregates) == 0 {
+		return fmt.Errorf("STRUCT reports must have at least one aggregate.")
+	}
+
+	fields := map[uint32]*config.MetricDefinition_StructField{}
+	for _, f := range m.StructFields {
+		fields[f.Id] = f
+	}
+
+	ids := map[uint32]bool{}
+	names := map[string]bool{}
+
+	for _, a := range r.Aggregates {
+		if ids[a.Id] {
+			vErrors.addErrorf("aggregates", "duplicate id: %v", a.Id)
+		}
+		ids[a.Id] = true
+
+		if names[a.Name] {
+			vErrors.addErrorf("aggregates", "duplicate name: %v", a.Name)
+		}
+		names[a.Name] = true
+
+		f := fields[a.ForId]
+		err := validateStructAggregateDef(f, a)
+		vErrors.addError("aggregates", err)
+	}
+
+	return vErrors.err()
+}
+
+func validateStructAggregateDef(f *config.MetricDefinition_StructField, a *config.ReportDefinition_AggregateDefinition) error {
+	if len(a.Name) == 0 {
+		return fmt.Errorf("no name specified for aggregate %v", a.Id)
+	}
+
+	vErrors := newValidationErrors(a.Name)
+
+	if a.Id == 0 {
+		vErrors.addErrorf("id", "aggregate ID must not be 0. Please specifiy a positive aggregate ID.")
+	}
+
+	if err := validateStructGlobalLocalAggregateFn(a.Local, a.Global); err != nil {
+		vErrors.addError("aggregation_functions", err)
+	}
+
+	if a.Local == config.ReportDefinition_AggregateDefinition_COUNT || a.Global == config.ReportDefinition_AggregateDefinition_COUNT {
+		if len(a.For) > 0 {
+			vErrors.addErrorf("for", "is set. Should not be set with COUNT aggregation function.")
+		}
+		return vErrors.err()
+	}
+
+	if len(a.For) == 0 {
+		vErrors.addErrorf("for", "is not set")
+	} else if a.ForId == 0 {
+		vErrors.addErrorf("for_id", "should have been set by the registry parser. Please contact the Cobalt team")
+	}
+
+	if f.Type == config.MetricDefinition_StructField_STRING {
+		if len(a.StringCandidateFile) == 0 {
+			vErrors.addErrorf("string_candidate_file", "is not set")
+		}
+
+		if a.DistinctValuesMaxPerDevice == 0 {
+			vErrors.addErrorf("distinct_values_max_per_device", "is not set")
+		}
+	}
+
+	return vErrors.err()
+}
+
+func validateStructGlobalLocalAggregateFn(l, g config.ReportDefinition_AggregateDefinition_AggregationFunction) error {
+	if l == config.ReportDefinition_AggregateDefinition_UNSPECIFIED_AGGREGATION_FUNCTION {
+		if g == config.ReportDefinition_AggregateDefinition_COUNT {
+			return nil
+		}
+
+		return errors.New("No local aggregation function specified.")
+	}
+
+	switch l {
+	case config.ReportDefinition_AggregateDefinition_GROUP_BY:
+		switch g {
+		case config.ReportDefinition_AggregateDefinition_GROUP_BY:
+			return nil
+		default:
+			return fmt.Errorf("Unexpected global aggregation function: %s If either global or local aggregation is set to GROUP_BY, the other must be too.", g)
+		}
+	case config.ReportDefinition_AggregateDefinition_COUNT:
+		switch g {
+		case config.ReportDefinition_AggregateDefinition_SUM:
+		case config.ReportDefinition_AggregateDefinition_MEAN:
+			return nil
+		default:
+			return fmt.Errorf("Unexpected global aggregation function: %s is not compatible with local aggregation function COUNT", g)
+		}
+	default:
+		return fmt.Errorf("Unsupported local aggregation function: %s.", l)
+	}
 	return nil
 }
 

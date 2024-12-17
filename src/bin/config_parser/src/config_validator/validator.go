@@ -32,7 +32,14 @@ type validationErrors struct {
 }
 
 func (ve validationErrors) addError(key string, value error) {
+	if value == nil {
+		return
+	}
 	ve.errors[key] = append(ve.errors[key], value)
+}
+
+func (ve validationErrors) addErrorf(key string, format string, a ...interface{}) {
+	ve.addError(key, fmt.Errorf(format, a...))
 }
 
 func (ve *validationErrors) Error() string {
