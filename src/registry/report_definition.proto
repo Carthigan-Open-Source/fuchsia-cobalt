@@ -925,7 +925,7 @@ message ExponentialIntegerBuckets {
 // [floor + step_size * (i-1), floor + step_size * i)
 //
 // Example: floor = 0, num_buckets = 3, step_size = 10.
-// (-infinity, 0), [0, 10), [10, 20), [20, 30), [30, +inifinity)
+// (-infinity, 0), [0, 10), [10, 20), [20, 30), [30, +infinity)
 message LinearIntegerBuckets {
   int64 floor = 1;
 
