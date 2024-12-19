@@ -869,8 +869,8 @@ enum ReleaseStage {
 //
 // Then, the buckets are defined as follows:
 // Bucket 0 is the underflow bucket: (-infinity, floor)
-// Bucket i for 0 < i < n+1: [a[i-1], a[i])
-// Bucket n+1 is the overflow bucket: [a[n], +infinity)
+// Bucket i for 0 < i < n+1: [ceiling(a[i-1]), ceiling(a[i]))
+// Bucket n+1 is the overflow bucket: [ceiling(a[n]), +infinity)
 //
 // Examples:
 // floor = 0
@@ -901,6 +901,29 @@ enum ReleaseStage {
 // Then, the buckets are:
 // (-infinity, 0), [0, 100), [100, 1000), [1000, 10000), [10000, +infinity)
 //
+// When the step_multiplier is between 1 and 2, some buckets will have a width of zero
+// after the bucket bounds are rounded up. These zero-width buckets are considered "impossible"
+// because they shouldn't have any data. Any data that falls into these impossible buckets, whether
+// it's due to reporting errors or generated noise, is discarded.
+//
+// Examples:
+// floor = 0
+// num_buckets = 3
+// initial_step = 1
+// step_multiplier = 1.1
+// Then, the pre-ceiling buckets are:
+// (-infinity, 0), [0, 1), [1, 1.10), [1.10, 1.21), [1.21, +infinity)
+// the buckets after ceiling are:
+// (-infinity, 0), [0, 1), [1, 2), ^[2, 2)^, [2, +infinity)
+//
+// floor = 0
+// num_buckets = 3
+// initial_step = 10
+// step_multiplier = 1.1
+// Then, the pre-ceiling buckets are:
+// (-infinity, 0), [0, 10), [10, 11.00), [11.00, 12.10), [12.10, +infinity)
+// the buckets after ceiling are:
+// (-infinity, 0), [0, 10), [10, 11), [11, 13), [13, +infinity)
 message ExponentialIntegerBuckets {
   int64 floor = 1;
 
@@ -911,7 +934,13 @@ message ExponentialIntegerBuckets {
   uint32 initial_step = 3;
 
   // Must be greater than one.
+  //
+  // TODO(https://fxbug.dev/321745113): Deprecate `step_multiplier` after Cobalt's clients and
+  // backend supports `step_multiplier_float`.
   uint32 step_multiplier = 4;
+
+  // Must be greater than one.
+  float step_multiplier_float = 5;
 }
 
 // LinearIntegerBuckets is used to define a partition of the integers into a
