@@ -84,6 +84,7 @@ TEST(IntegerBucketConfigTest, ExponentialZeroBucketsTest) {
   exp->set_num_buckets(0);
   exp->set_initial_step(5);
   exp->set_step_multiplier(7);
+  exp->set_step_multiplier_float(7.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
@@ -98,6 +99,7 @@ TEST(IntegerBucketConfigTest, ExponentialZeroInitialStepTest) {
   exp->set_num_buckets(3);
   exp->set_initial_step(0);
   exp->set_step_multiplier(7);
+  exp->set_step_multiplier_float(7.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
@@ -112,6 +114,7 @@ TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierTest) {
   exp->set_num_buckets(3);
   exp->set_initial_step(10);
   exp->set_step_multiplier(0);
+  exp->set_step_multiplier_float(0);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
@@ -122,6 +125,25 @@ TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierTest) {
   EXPECT_FALSE(int_bucket_config) << "1 step multiplier is not allowed.";
 }
 
+// We do not support a less or equal to 1 step multiplier float.
+TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierFloatTest) {
+  IntegerBuckets int_buckets_proto;
+  ExponentialIntegerBuckets* exp = int_buckets_proto.mutable_exponential();
+  exp->set_floor(10);
+  exp->set_num_buckets(3);
+  exp->set_initial_step(10);
+  exp->set_step_multiplier(7);
+  exp->set_step_multiplier_float(0);
+
+  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
+      IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+  EXPECT_FALSE(int_bucket_config) << "Zero step multiplier float is not allowed.";
+
+  exp->set_step_multiplier_float(1.0f);
+  int_bucket_config = IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+  EXPECT_FALSE(int_bucket_config) << "1 step multiplier float is not allowed.";
+}
+
 // Test the normal exponential buckets case.
 TEST(IntegerBucketConfigTest, ExponentialTest) {
   IntegerBuckets int_buckets_proto;
@@ -130,6 +152,7 @@ TEST(IntegerBucketConfigTest, ExponentialTest) {
   exp->set_num_buckets(3);
   exp->set_initial_step(5);
   exp->set_step_multiplier(7);
+  exp->set_step_multiplier_float(7.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
@@ -167,6 +190,7 @@ TEST(IntegerBucketConfigTest, ExponentialTestCommon) {
   exp->set_num_buckets(3);
   exp->set_initial_step(10);
   exp->set_step_multiplier(10);
+  exp->set_step_multiplier_float(10.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
@@ -176,7 +200,7 @@ TEST(IntegerBucketConfigTest, ExponentialTestCommon) {
   EXPECT_EQ(uint32_t(4), int_bucket_config->OverflowBucket());
 
   // The expected buckets are:
-  // (-infinity, 0), [0, 10), [10, 100), [100, 1000), [1000, +inifinity)
+  // (-infinity, 0), [0, 10), [10, 100), [100, 1000), [1000, +infinity)
 
   // Check the underflow bucket.
   EXPECT_EQ(uint32_t(0), int_bucket_config->BucketIndex(-100));
@@ -205,6 +229,7 @@ TEST(IntegerBucketConfigTest, ExponentialTestLarge) {
   exp->set_num_buckets(17);
   exp->set_initial_step(1000000);
   exp->set_step_multiplier(2);
+  exp->set_step_multiplier_float(2.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
@@ -268,6 +293,40 @@ TEST(IntegerBucketConfigTest, ExponentialTestLarge) {
   EXPECT_EQ(uint32_t(18), int_bucket_config->BucketIndex(1994356000000));
 }
 
+TEST(IntegerBucketConfigTest, ExponentialTestFloat) {
+  IntegerBuckets int_buckets_proto;
+  ExponentialIntegerBuckets* exp = int_buckets_proto.mutable_exponential();
+  exp->set_floor(0);
+  exp->set_num_buckets(4);
+  exp->set_initial_step(1);
+  exp->set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float must
+                                // be the same value in the registry.
+  exp->set_step_multiplier_float(1.1f);
+
+  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
+      IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+
+  // Check the underflow and overflow bucket indices.
+  EXPECT_EQ(uint32_t(0), int_bucket_config->UnderflowBucket());
+  EXPECT_EQ(uint32_t(5), int_bucket_config->OverflowBucket());
+
+  // The expected buckets are:
+  // (-infinity, 0), [0, 1), [1, 2), ^[2, 2)^, ^[2, 2)^, [2, infinity)
+
+  // Check the underflow bucket.
+  EXPECT_EQ(uint32_t(0), int_bucket_config->BucketIndex(-100));
+  EXPECT_EQ(uint32_t(0), int_bucket_config->BucketIndex(-1));
+
+  // Check the normal buckets.
+  EXPECT_EQ(uint32_t(1), int_bucket_config->BucketIndex(0));
+  EXPECT_EQ(uint32_t(2), int_bucket_config->BucketIndex(1));
+
+  // Check the overflow buckets.
+  EXPECT_EQ(uint32_t(5), int_bucket_config->BucketIndex(2));
+  EXPECT_EQ(uint32_t(5), int_bucket_config->BucketIndex(10));
+  EXPECT_EQ(uint32_t(5), int_bucket_config->BucketIndex(100));
+}
+
 TEST(IntegerBucketConfigTest, BucketFloor) {
   IntegerBuckets buckets;
   LinearIntegerBuckets* linear = buckets.mutable_linear();
@@ -290,6 +349,81 @@ TEST(IntegerBucketConfigTest, BucketFloor) {
   EXPECT_EQ(9, bucket_config->BucketFloor(10));
   EXPECT_EQ(10, bucket_config->BucketFloor(11));
   EXPECT_EQ(INT64_MIN, bucket_config->BucketFloor(12));
+}
+
+TEST(IntegerBucketConfigTest, BucketFloorWithImppossibleBuckets) {
+  IntegerBuckets int_buckets_proto;
+  ExponentialIntegerBuckets* exp = int_buckets_proto.mutable_exponential();
+  exp->set_floor(0);
+  exp->set_num_buckets(4);
+  exp->set_initial_step(1);
+  exp->set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float must
+                                // be the same value in the registry.
+  exp->set_step_multiplier_float(1.1f);
+
+  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
+      IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+
+  // The expected buckets are:
+  // (-infinity, 0), [0, 1), [1, 2), ^[2, 2)^, ^[2, 2)^, [2, infinity)
+
+  EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(0));
+  EXPECT_EQ(0, int_bucket_config->BucketFloor(1));
+  EXPECT_EQ(1, int_bucket_config->BucketFloor(2));
+  EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(3));
+  EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(4));
+  EXPECT_EQ(2, int_bucket_config->BucketFloor(5));
+  EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(6));
+}
+
+TEST(IntegerBucketConfigTest, IsImpossibleBucketLinear) {
+  IntegerBuckets int_buckets_proto;
+  LinearIntegerBuckets* linear = int_buckets_proto.mutable_linear();
+  linear->set_floor(0);
+  linear->set_num_buckets(10);
+  linear->set_step_size(1);
+  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
+      IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(0));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(1));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(2));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(3));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(4));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(5));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(6));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(7));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(8));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(9));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(10));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(11));
+  EXPECT_TRUE(int_bucket_config->IsImpossibleBucket(12));
+}
+
+TEST(IntegerBucketConfigTest, IsImpossibleBucketExponential) {
+  IntegerBuckets int_buckets_proto;
+  ExponentialIntegerBuckets* exp = int_buckets_proto.mutable_exponential();
+  exp->set_floor(0);
+  exp->set_num_buckets(4);
+  exp->set_initial_step(1);
+  exp->set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float must
+                                // be the same value in the registry.
+  exp->set_step_multiplier_float(1.1f);
+
+  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
+      IntegerBucketConfig::CreateFromProto(int_buckets_proto);
+
+  // The expected buckets are:
+  // (-infinity, 0), [0, 1), [1, 2), ^[2, 2)^, ^[2, 2)^, [2, infinity)
+
+  // Check the impossible buckets.
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(0));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(1));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(2));
+  EXPECT_TRUE(int_bucket_config->IsImpossibleBucket(3));
+  EXPECT_TRUE(int_bucket_config->IsImpossibleBucket(4));
+  EXPECT_FALSE(int_bucket_config->IsImpossibleBucket(5));
+  EXPECT_TRUE(int_bucket_config->IsImpossibleBucket(6));
 }
 
 }  // namespace cobalt::config
