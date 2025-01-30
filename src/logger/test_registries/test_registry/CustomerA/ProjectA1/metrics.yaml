@@ -129,3 +129,32 @@ metric_definitions:
     meta_data:
       expiration_date: "2021/01/01"
       max_release_stage: GA
+
+  - id: 6
+    metric_name: "FileSystemWriteTimes_Exponential"
+    metric_type: INTEGER_HISTOGRAM
+    metric_semantics: [USAGE_COUNTING]
+    metric_dimensions:
+      - event_codes:
+          47: CODE
+    int_buckets:
+      exponential:
+        floor: 0
+        num_buckets: 4
+        initial_step: 1
+        # Test-only value. step_multiplier and step_multiplier_float must
+        # be the same value in the registry.
+        step_multiplier: 2
+        step_multiplier_float: 1.1
+    reports:
+      - report_name: "FileSystemWriteTimes_Exponential_Histogram"
+        id: 1
+        report_type: FLEETWIDE_HISTOGRAMS
+        system_profile_selection: SELECT_LAST
+      - report_name: "FileSystemWriteTimes_Exponential_Histogram_Two"
+        id: 2
+        report_type: FLEETWIDE_HISTOGRAMS
+        system_profile_selection: SELECT_LAST
+    meta_data:
+      expiration_date: "2025/01/01"
+      max_release_stage: GA

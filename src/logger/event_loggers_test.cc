@@ -298,6 +298,23 @@ TEST_F(EventLoggersLocalAggregationTest,
                 .error_code());
 }
 
+TEST_F(EventLoggersLocalAggregationTest,
+       IntegerHistogramFleetwideHistogramsValidationImpossibleBuckets) {
+  auto event_record =
+      GetEventRecordWithMetricType(testing::cobalt_new::kFileSystemWriteTimesExponentialMetricId,
+                                   MetricDefinition::INTEGER_HISTOGRAM);
+  // The histogram is invalid because the bucket index 3 is impossible. The metric
+  // FileSystemWriteTimesExponential has 6 buckets: (-infinity, 0), [0, 1), [1, 2), ^[2, 2)^, ^[2,
+  // 2)^, [2, infinity), where bucket 3 and bucket 4 are impossible.
+  auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
+  EXPECT_EQ(
+      StatusCode::INVALID_ARGUMENT,
+      event_logger
+          ->PrepareAndValidateEvent(testing::cobalt_new::kFileSystemWriteTimesExponentialMetricId,
+                                    MetricDefinition::INTEGER_HISTOGRAM, event_record.get())
+          .error_code());
+}
+
 TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
   ReportDefinition report = ReportDefinitionWithReportType(
       testing::cobalt_new::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId,

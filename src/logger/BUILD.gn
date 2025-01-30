@@ -176,6 +176,7 @@ source_set("event_loggers") {
   public_configs = [ "$cobalt_root:cobalt_config" ]
 
   deps = [
+    "$cobalt_root/src/lib/client/cpp:buckets_config",
     "$cobalt_root/src/lib/util:status_builder",
     "$cobalt_root/src/public/lib/statusor",
   ]

@@ -9,6 +9,7 @@
 
 #include <google/protobuf/repeated_field.h>
 
+#include "src/lib/client/cpp/buckets_config.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/status_builder.h"
 #include "src/logger/event_record.h"
@@ -22,6 +23,7 @@
 
 namespace cobalt::logger::internal {
 
+using config::IntegerBucketConfig;
 using ::google::protobuf::RepeatedField;
 
 constexpr char TRACE_PREFIX[] = "[COBALT_EVENT_TRACE] ";
@@ -350,13 +352,13 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
         .Build();
   }
   const IntegerBuckets& int_buckets = metric.int_buckets();
-  uint32_t num_valid_buckets;
+  uint32_t num_buckets;
   switch (int_buckets.buckets_case()) {
     case IntegerBuckets::kExponential:
-      num_valid_buckets = int_buckets.exponential().num_buckets();
+      num_buckets = int_buckets.exponential().num_buckets();
       break;
     case IntegerBuckets::kLinear:
-      num_valid_buckets = int_buckets.linear().num_buckets();
+      num_buckets = int_buckets.linear().num_buckets();
       break;
     case IntegerBuckets::BUCKETS_NOT_SET: {
       return util::StatusBuilder(
@@ -371,14 +373,26 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
 
   // In addition to the specified num_buckets, there are the underflow and
   // overflow buckets.
-  num_valid_buckets += 2;
+  num_buckets += 2;
+  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
+      IntegerBucketConfig::CreateFromProto(int_buckets);
 
   int num_provided_buckets = integer_histogram_event.buckets_size();
   for (int i = 0; i < num_provided_buckets; ++i) {
-    if (integer_histogram_event.buckets(i).index() >= num_valid_buckets) {
+    if (integer_histogram_event.buckets(i).index() >= num_buckets) {
       return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
                                  "The provided histogram is invalid. The index value is out of "
                                  "bounds for the Metric")
+          .WithContext("Metric", event_record.project_context()->FullMetricName(metric))
+          .WithContext("index_value", integer_histogram_event.buckets(i).index())
+          .WithContext("position", i)
+          .LogError()
+          .Build();
+    }
+    if (int_bucket_config->IsImpossibleBucket(integer_histogram_event.buckets(i).index())) {
+      return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
+                                 "The provided histogram is invalid. The index value is not a "
+                                 "valid bucket for the Metric")
           .WithContext("Metric", event_record.project_context()->FullMetricName(metric))
           .WithContext("index_value", integer_histogram_event.buckets(i).index())
           .WithContext("position", i)
