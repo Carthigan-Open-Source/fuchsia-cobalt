@@ -4,6 +4,7 @@
 
 #include "src/lib/client/cpp/buckets_config.h"
 
+#include <cmath>
 #include "src/logging.h"
 
 namespace cobalt::config {
