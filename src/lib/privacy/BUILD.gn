@@ -2,7 +2,10 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-visibility = [ "$cobalt_root/src/lib/*" ]
+visibility = [
+  "$cobalt_root/src/lib/*",
+  "$cobalt_root/src/logger:privacy_encoder",
+]
 
 group("tests") {
   testonly = true

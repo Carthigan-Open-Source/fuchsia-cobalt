@@ -9,6 +9,7 @@
 #include "src/algorithms/privacy/poisson.h"
 #include "src/algorithms/random/random.h"
 #include "src/lib/client/cpp/buckets_config.h"
+#include "src/lib/privacy/private_index_decoding.h"
 #include "src/logger/event_vector_index.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/statusor/status_macros.h"
@@ -56,7 +57,90 @@ PrivacyEncoder::MakePrivateObservations(const Observation *observation,
   CB_ASSIGN_OR_RETURN(std::vector<uint64_t> indices_with_noise,
                       AddNoise(indices, metric_def, report_def));
 
+  CB_ASSIGN_OR_RETURN(std::vector<uint64_t> indices_without_impossible_buckets,
+                      FilterIndices(indices_with_noise, metric_def, report_def));
+
   return ObservationsFromIndices(indices_with_noise);
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::FilterIndices(
+    const std::vector<uint64_t> &indices, const MetricDefinition &metric_def,
+    const ReportDefinition &report_def) {
+  switch (report_def.report_type()) {
+    // These reports do not have any impossible indices.
+    case ReportDefinition::UNIQUE_DEVICE_COUNTS:
+    case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
+    case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
+    case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS:
+    case ReportDefinition::FLEETWIDE_MEANS:
+    case ReportDefinition::STRING_COUNTS:
+    case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
+      return indices;
+    }
+    case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
+    case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
+      return FilterImpossibleUniqueDeviceHistogramsBuckets(indices, metric_def, report_def);
+    }
+    case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
+      return FilterImpossibleFleetwideHistogramsBuckets(indices, metric_def, report_def);
+    }
+    default:
+      return Status(StatusCode::UNIMPLEMENTED, "this is not yet implemented");
+  }
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::FilterImpossibleUniqueDeviceHistogramsBuckets(const std::vector<uint64_t> &indices,
+                                                              const MetricDefinition &metric_def,
+                                                              const ReportDefinition &report_def) {
+  std::unique_ptr<config::IntegerBucketConfig> int_bucket_config =
+      config::IntegerBucketConfig::CreateFromProto(report_def.int_buckets());
+  std::vector<uint64_t> filtered_indices;
+  for (uint64_t index : indices) {
+    std::vector<uint32_t> event_vector;
+    uint32_t bucket_index;
+    CB_RETURN_IF_ERROR(DecodePrivateIndexAsHistogramBucketIndex(
+        index, metric_def.metric_dimensions(), int_bucket_config->OverflowBucket(), &event_vector,
+        &bucket_index));
+    if (!int_bucket_config->IsImpossibleBucket(bucket_index)) {
+      filtered_indices.push_back(index);
+    }
+  }
+  return filtered_indices;
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::FilterImpossibleFleetwideHistogramsBuckets(const std::vector<uint64_t> &indices,
+                                                           const MetricDefinition &metric_def,
+                                                           const ReportDefinition &report_def) {
+  std::unique_ptr<config::IntegerBucketConfig> int_bucket_config;
+  switch (metric_def.metric_type()) {
+    case MetricDefinition::INTEGER: {
+      int_bucket_config = config::IntegerBucketConfig::CreateFromProto(report_def.int_buckets());
+      break;
+    }
+    case MetricDefinition::INTEGER_HISTOGRAM: {
+      int_bucket_config = config::IntegerBucketConfig::CreateFromProto(metric_def.int_buckets());
+      break;
+    }
+    default:
+      return Status(StatusCode::INVALID_ARGUMENT,
+                    "invalid metric type with FLEETWIDE_HISTOGRAMS report.");
+  }
+  std::vector<uint64_t> filtered_indices;
+  for (uint64_t index : indices) {
+    std::vector<uint32_t> event_vector;
+    uint32_t bucket_index;
+    double bucket_count;
+    CB_RETURN_IF_ERROR(DecodePrivateIndexAsHistogramBucketIndexAndCount(
+        index, metric_def.metric_dimensions(), int_bucket_config->OverflowBucket(),
+        report_def.max_count(), report_def.num_index_points(), &event_vector, &bucket_index,
+        &bucket_count));
+    if (!int_bucket_config->IsImpossibleBucket(bucket_index)) {
+      filtered_indices.push_back(index);
+    }
+  }
+  return filtered_indices;
 }
 
 lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
