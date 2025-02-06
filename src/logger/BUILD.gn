@@ -441,7 +441,6 @@ source_set("privacy_encoder") {
     "$cobalt_root/src/algorithms/privacy:poisson",
     "$cobalt_root/src/algorithms/random:random",
     "$cobalt_root/src/lib/client/cpp:buckets_config",
-    "$cobalt_root/src/lib/privacy:private_index_decoding",
     "$cobalt_root/src/pb",
     "$cobalt_root/src/public/lib/statusor",
     "$cobalt_root/src/registry:cobalt_registry_proto",
