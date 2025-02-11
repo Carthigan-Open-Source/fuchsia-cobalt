@@ -115,6 +115,26 @@ class PrivacyEncoder {
   lib::statusor::StatusOr<std::vector<uint64_t>> AddNoise(const std::vector<uint64_t> &indices,
                                                           const MetricDefinition &metric_def,
                                                           const ReportDefinition &report_def);
+  // Filter indices that are impossible for an integer histogram report to have, i.e. buckets for a
+  // floating point range that doesn't include any round integer values.
+  // No-Op for other report types.
+  static lib::statusor::StatusOr<std::vector<uint64_t>> FilterIndices(
+      const std::vector<uint64_t> &indices, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def);
+
+  // Filter indices that are impossible for a unique device histogram or a hourly value histogram
+  // report to have, i.e. buckets for a floating point range that doesn't include any round integer
+  // values.
+  static lib::statusor::StatusOr<std::vector<uint64_t>>
+  FilterImpossibleUniqueDeviceHistogramsBuckets(const std::vector<uint64_t> &indices,
+                                                const MetricDefinition &metric_def,
+                                                const ReportDefinition &report_def);
+
+  // Filter indices that are impossible for a fleetwide histogram report to have, i.e. buckets for
+  // a floating point range that doesn't include any round integer values.
+  static lib::statusor::StatusOr<std::vector<uint64_t>> FilterImpossibleFleetwideHistogramsBuckets(
+      const std::vector<uint64_t> &indices, const MetricDefinition &metric_def,
+      const ReportDefinition &report_def);
 
   static int64_t ClipValue(int64_t value, const ReportDefinition &report_def);
 
