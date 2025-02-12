@@ -35,7 +35,7 @@ class IntegerBucketConfig {
   [[nodiscard]] uint32_t OverflowBucket() const { return static_cast<uint32_t>(floors_.size()); }
 
   // Returns the floor of bucket |index|. Returns INT64_MIN if |index| is the index of the underflow
-  // bucket, or if |index| is an impossible bucket index, or if |index| is not a valid bucket index.
+  // bucket, or if |index| is not a valid bucket index.
   [[nodiscard]] int64_t BucketFloor(uint32_t index) const;
 
   // Returns true if the bucket |index| is impossible to have values in, or if |index| is not a

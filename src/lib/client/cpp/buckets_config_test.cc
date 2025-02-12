@@ -370,8 +370,8 @@ TEST(IntegerBucketConfigTest, BucketFloorWithImppossibleBuckets) {
   EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(0));
   EXPECT_EQ(0, int_bucket_config->BucketFloor(1));
   EXPECT_EQ(1, int_bucket_config->BucketFloor(2));
-  EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(3));
-  EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(4));
+  EXPECT_EQ(2, int_bucket_config->BucketFloor(3));
+  EXPECT_EQ(2, int_bucket_config->BucketFloor(4));
   EXPECT_EQ(2, int_bucket_config->BucketFloor(5));
   EXPECT_EQ(INT64_MIN, int_bucket_config->BucketFloor(6));
 }
