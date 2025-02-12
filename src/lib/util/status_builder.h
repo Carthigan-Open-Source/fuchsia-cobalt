@@ -118,9 +118,9 @@ class [[nodiscard]] StatusBuilder {
   StatusBuilder& WithContext(const std::string& key, const V& value) & {
     // Check if stream is empty.
     if (error_details_.tellp() != std::streampos(0)) {
-      error_details_ << ", ";
+      error_details_ << ",";
     }
-    error_details_ << key << "=";
+    error_details_ << "\n" << key << "=";
     if constexpr (std::is_constructible_v<ContextFormatter<V>, V>) {
       // Use the custom ContextFormatter for the value.
       ContextFormatter<V>(value).write_value(error_details_);
