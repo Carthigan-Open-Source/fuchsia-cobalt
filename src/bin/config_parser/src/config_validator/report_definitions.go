@@ -409,17 +409,24 @@ func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinit
 
 // Validates the `reporting_interval` field.
 func validateReportingInterval(r *config.ReportDefinition, allowed bool) error {
-	// Currently only FLEETWIDE_OCCURRENCE_COUNTS reports potentially support
-	// setting the `reporting_interval` flag.
-	switch r.ReportingInterval {
-	case config.ReportDefinition_REPORTING_INTERVAL_UNSET:
-		return nil
-	default:
-		if allowed && (r.ReportType == config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS || r.ReportType == config.ReportDefinition_STRING_COUNTS) {
-			return nil
-		}
-		return fmt.Errorf("setting `reporting_interval` is not allowed for type %v", r.ReportType)
+	// Currently only FLEETWIDE_OCCURRENCE_COUNTS and STRING_COUNTS reports potentially support
+	// setting the `reporting_interval` flag because they are the only reports with a default
+	// hourly reporting interval used on Android
+	allowedReportTypes := map[config.ReportDefinition_ReportType]bool{
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS: true,
+		config.ReportDefinition_STRING_COUNTS:               true,
 	}
+	if r.ReportingInterval == config.ReportDefinition_REPORTING_INTERVAL_UNSET {
+		return nil
+	}
+	if !allowed {
+		return fmt.Errorf("setting `reporting_interval` is not allowed")
+	}
+	if allowedReportTypes[r.ReportType] {
+		return nil
+	}
+
+	return fmt.Errorf("setting `reporting_interval` is not allowed for type %v", r.ReportType)
 }
 
 // Validates the `exempt_from_consent` field.
