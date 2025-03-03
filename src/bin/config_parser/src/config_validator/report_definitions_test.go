@@ -823,10 +823,14 @@ func TestValidateNoHourlyReports(t *testing.T) {
 	}
 	hourlyReportTypes := []config.ReportDefinition_ReportType{
 		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
-		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
+	}
+	// Test report types which may define a non-hourly reporting interval.
+	nonHourlyAllowedReportTypes := []config.ReportDefinition_ReportType{
+		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 	}
 
 	for _, reportType := range dailyReportTypes {
@@ -843,67 +847,38 @@ func TestValidateNoHourlyReports(t *testing.T) {
 		}
 	}
 
-	// Test FLEETWIDE_OCCURRENCE_COUNTS, which may define a non-hourly reporting
-	// interval.
-	r := makeValidReportWithType(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS)
-	// Test unset reporting interval.
-	err := validateNoHourlyReports(m, r)
-	if err == nil {
-		t.Error("Accepted hourly FLEETWIDE_OCCURRENCE_COUNTS report with default reporting interval")
-	}
-	if !errors.Is(err, errIllegalHourlyReport) {
-		t.Errorf("Incorrect error return type: %v", err)
-	}
+	for _, reportType := range nonHourlyAllowedReportTypes {
+		r := makeValidReportWithType(reportType)
+		// Test unset reporting interval.
+		err := validateNoHourlyReports(m, r)
+		if err == nil {
+			t.Errorf("Accepted hourly %v report with default reporting interval", reportType)
+		}
+		if !errors.Is(err, errIllegalHourlyReport) {
+			t.Errorf("Incorrect error return type: %v", err)
+		}
 
-	// Test HOURS_1 reporting interval.
-	r.ReportingInterval = config.ReportDefinition_HOURS_1
-	err = validateNoHourlyReports(m, r)
-	if err == nil {
-		t.Error("Accepted hourly FLEETWIDE_OCCURRENCE_COUNTS report with hourly reporting interval")
-	}
-	if !errors.Is(err, errIllegalHourlyReport) {
-		t.Errorf("Incorrect error return type: %v", err)
-	}
+		// Test HOURS_1 reporting interval.
+		r.ReportingInterval = config.ReportDefinition_HOURS_1
+		err = validateNoHourlyReports(m, r)
+		if err == nil {
+			t.Error("Accepted hourly  report with hourly reporting interval")
+		}
+		if !errors.Is(err, errIllegalHourlyReport) {
+			t.Errorf("Incorrect error return type: %v", err)
+		}
 
-	// Test DAYS_1 reporting interval.
-	r.ReportingInterval = config.ReportDefinition_DAYS_1
-	if err := validateNoHourlyReports(m, r); err != nil {
-		t.Errorf("Rejected daily FLEETWIDE_OCCURRENCE_COUNTS report with daily reporting interval: %v", err)
-	}
-
-	// Test STRING_COUNTS, which may define a non-hourly reporting
-	// interval.
-	r = makeValidReportWithType(config.ReportDefinition_STRING_COUNTS)
-	// Test unset reporting interval.
-	err = validateNoHourlyReports(m, r)
-	if err == nil {
-		t.Error("Accepted hourly STRING_COUNTS report with default reporting interval")
-	}
-	if !errors.Is(err, errIllegalHourlyReport) {
-		t.Errorf("Incorrect error return type: %v", err)
-	}
-
-	// Test HOURS_1 reporting interval.
-	r.ReportingInterval = config.ReportDefinition_HOURS_1
-	err = validateNoHourlyReports(m, r)
-	if err == nil {
-		t.Error("Accepted hourly STRING_COUNTS report with hourly reporting interval")
-	}
-	if !errors.Is(err, errIllegalHourlyReport) {
-		t.Errorf("Incorrect error return type: %v", err)
-	}
-
-	// Test DAYS_1 reporting interval.
-	r.ReportingInterval = config.ReportDefinition_DAYS_1
-	if err := validateNoHourlyReports(m, r); err != nil {
-		t.Errorf("Rejected daily STRING_COUNTS report with daily reporting interval: %v", err)
+		// Test DAYS_1 reporting interval.
+		r.ReportingInterval = config.ReportDefinition_DAYS_1
+		if err := validateNoHourlyReports(m, r); err != nil {
+			t.Errorf("Rejected daily %v report with daily reporting interval: %v", reportType, err)
+		}
 	}
 }
 
 func TestValidateEnabledReportingInterval(t *testing.T) {
 	unsupportedReportTypes := []config.ReportDefinition_ReportType{
 		config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
-		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_UNIQUE_DEVICE_COUNTS,
@@ -915,6 +890,7 @@ func TestValidateEnabledReportingInterval(t *testing.T) {
 	supportedReportTypes := []config.ReportDefinition_ReportType{
 		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 	}
 
 	reportingIntervalValues := []config.ReportDefinition_ReportingInterval{

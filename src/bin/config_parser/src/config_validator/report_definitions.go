@@ -393,13 +393,13 @@ func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinit
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		return nil
 	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
-		config.ReportDefinition_STRING_COUNTS:
+		config.ReportDefinition_STRING_COUNTS,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		if r.ReportingInterval == config.ReportDefinition_DAYS_1 {
 			return nil
 		}
 		fallthrough
 	case config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
-		config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
 		config.ReportDefinition_FLEETWIDE_MEANS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS:
 		return errIllegalHourlyReport
@@ -409,12 +409,13 @@ func validateNoHourlyReports(m *config.MetricDefinition, r *config.ReportDefinit
 
 // Validates the `reporting_interval` field.
 func validateReportingInterval(r *config.ReportDefinition, allowed bool) error {
-	// Currently only FLEETWIDE_OCCURRENCE_COUNTS and STRING_COUNTS reports potentially support
-	// setting the `reporting_interval` flag because they are the only reports with a default
-	// hourly reporting interval used on Android
+	// Currently only FLEETWIDE_OCCURRENCE_COUNTS, STRING_COUNTS, and FLEETWIDE HISTOGRAMS
+	// reports potentially support setting the reporting_interval` flag  because they are
+	// the only reports with a default hourly reporting interval used on Android
 	allowedReportTypes := map[config.ReportDefinition_ReportType]bool{
 		config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS: true,
 		config.ReportDefinition_STRING_COUNTS:               true,
+		config.ReportDefinition_FLEETWIDE_HISTOGRAMS:        true,
 	}
 	if r.ReportingInterval == config.ReportDefinition_REPORTING_INTERVAL_UNSET {
 		return nil
