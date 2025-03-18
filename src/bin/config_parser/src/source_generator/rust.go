@@ -100,6 +100,10 @@ func (Rust) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("pub const %s: i64 = %d;", toUpperSnakeCase(name...), value)
 }
 
+func (Rust) writeConstFloat(so *sourceOutputter, value float32, name ...string) {
+	so.writeLineFmt("pub const %s: f32 = %.2ff32;", toUpperSnakeCase(name...), value)
+}
+
 func (Rust) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	var keys []uint32
 	for k := range value {

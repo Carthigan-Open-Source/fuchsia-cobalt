@@ -121,6 +121,11 @@ func (CPP) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("inline constexpr int64_t %s = %d;", toCamelCase(name...), value)
 }
 
+func (CPP) writeConstFloat(so *sourceOutputter, value float32, name ...string) {
+	name = append([]string{"k"}, name...)
+	so.writeLineFmt("inline constexpr float %s = %.2ff;", toCamelCase(name...), value)
+}
+
 func (CPP) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	name = append([]string{"k"}, name...)
 	var keys []uint32

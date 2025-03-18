@@ -16,6 +16,7 @@ const ExponentialBucketsReportIntBucketsFloor int64 = 0;
 const ExponentialBucketsReportIntBucketsNumBuckets uint32 = 3;
 const ExponentialBucketsReportIntBucketsInitialStep uint32 = 2;
 const ExponentialBucketsReportIntBucketsStepMultiplier uint32 = 2;
+const ExponentialBucketsReportIntBucketsStepMultiplierFloat float32 = 2.00;
 
 // Metric ID Constants
 // the_metric_name

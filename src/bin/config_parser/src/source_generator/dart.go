@@ -57,6 +57,12 @@ func (Dart) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeComment("ignore: constant_identifier_names")
 	so.writeLineFmt("const int %s = %d;", toCamelCase(name...), value)
 }
+
+func (Dart) writeConstFloat(so *sourceOutputter, value float32, name ...string) {
+	so.writeComment("ignore: constant_identifier_names")
+	so.writeLineFmt("const double %s = %.2f;", toCamelCase(name...), value)
+}
+
 func (Dart) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	var keys []uint32
 	for k := range value {

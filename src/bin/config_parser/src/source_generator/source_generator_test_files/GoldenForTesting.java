@@ -23,6 +23,7 @@ public final class GoldenForTesting {
   public static final long EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_NUM_BUCKETS = 3L;
   public static final long EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_INITIAL_STEP = 2L;
   public static final long EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_STEP_MULTIPLIER = 2L;
+  public static final float EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_STEP_MULTIPLIER_FLOAT = 2.00f;
 
   // Metric ID Constants
   // the_metric_name

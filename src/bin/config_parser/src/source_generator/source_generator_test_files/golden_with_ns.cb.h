@@ -23,6 +23,7 @@ inline constexpr int64_t kExponentialBucketsReportIntBucketsFloor = 0;
 inline constexpr uint32_t kExponentialBucketsReportIntBucketsNumBuckets = 3;
 inline constexpr uint32_t kExponentialBucketsReportIntBucketsInitialStep = 2;
 inline constexpr uint32_t kExponentialBucketsReportIntBucketsStepMultiplier = 2;
+inline constexpr float kExponentialBucketsReportIntBucketsStepMultiplierFloat = 2.00f;
 
 // Metric ID Constants
 // the_metric_name

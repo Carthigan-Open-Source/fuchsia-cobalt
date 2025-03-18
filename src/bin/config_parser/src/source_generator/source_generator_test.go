@@ -125,6 +125,7 @@ metric_definitions:
         num_buckets: 3
         initial_step: 2
         step_multiplier: 2
+        step_multiplier_float: 2.0
 - id: 600
   metric_name: "metric"
   metric_dimensions: &dimensions

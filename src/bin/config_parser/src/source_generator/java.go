@@ -97,6 +97,10 @@ func (Java) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("  public static final long %s = %dL;", toUpperSnakeCase(name...), value)
 }
 
+func (Java) writeConstFloat(so *sourceOutputter, value float32, name ...string) {
+	so.writeLineFmt("  public static final float %s = %.2ff;", toUpperSnakeCase(name...), value)
+}
+
 func (Java) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 
 	var keys []uint32

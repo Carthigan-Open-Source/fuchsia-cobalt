@@ -61,6 +61,10 @@ func (*Go) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
 	so.writeLineFmt("const %s int64 = %d;", toPascalCase(name...), value)
 }
 
+func (*Go) writeConstFloat(so *sourceOutputter, value float32, name ...string) {
+	so.writeLineFmt("const %s float32 = %.2f;", toPascalCase(name...), value)
+}
+
 func (*Go) writeConstMap(so *sourceOutputter, value map[uint32]string, name ...string) {
 	var keys []uint32
 	for k := range value {
