@@ -642,6 +642,9 @@ message ReportDefinition {
     // files should ideally be placed in the same registry and directory as the
     // project that uses it.
     //
+    // The empty string, "", is added to the candidate list implicitly by Cobalt
+    // and does not need to be added to the list.
+    //
     // If string_candidate_file is not set for the corresponding metric field, this field is
     // required.
     string string_candidate_file = 8;
