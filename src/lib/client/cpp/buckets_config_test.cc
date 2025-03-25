@@ -83,7 +83,6 @@ TEST(IntegerBucketConfigTest, ExponentialZeroBucketsTest) {
   exp->set_floor(10);
   exp->set_num_buckets(0);
   exp->set_initial_step(5);
-  exp->set_step_multiplier(7);
   exp->set_step_multiplier_float(7.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -98,31 +97,11 @@ TEST(IntegerBucketConfigTest, ExponentialZeroInitialStepTest) {
   exp->set_floor(10);
   exp->set_num_buckets(3);
   exp->set_initial_step(0);
-  exp->set_step_multiplier(7);
   exp->set_step_multiplier_float(7.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
       IntegerBucketConfig::CreateFromProto(int_buckets_proto);
   EXPECT_FALSE(int_bucket_config) << "Zero initial step is not allowed.";
-}
-
-// We do not support a less or equal to 1 step multiplier.
-TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierTest) {
-  IntegerBuckets int_buckets_proto;
-  ExponentialIntegerBuckets* exp = int_buckets_proto.mutable_exponential();
-  exp->set_floor(10);
-  exp->set_num_buckets(3);
-  exp->set_initial_step(10);
-  exp->set_step_multiplier(0);
-  exp->set_step_multiplier_float(0);
-
-  std::unique_ptr<IntegerBucketConfig> int_bucket_config =
-      IntegerBucketConfig::CreateFromProto(int_buckets_proto);
-  EXPECT_FALSE(int_bucket_config) << "Zero step multiplier is not allowed.";
-
-  exp->set_step_multiplier(1);
-  int_bucket_config = IntegerBucketConfig::CreateFromProto(int_buckets_proto);
-  EXPECT_FALSE(int_bucket_config) << "1 step multiplier is not allowed.";
 }
 
 // We do not support a less or equal to 1 step multiplier float.
@@ -132,7 +111,6 @@ TEST(IntegerBucketConfigTest, ExponentialZeroStepMultiplierFloatTest) {
   exp->set_floor(10);
   exp->set_num_buckets(3);
   exp->set_initial_step(10);
-  exp->set_step_multiplier(7);
   exp->set_step_multiplier_float(0);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -151,7 +129,6 @@ TEST(IntegerBucketConfigTest, ExponentialTest) {
   exp->set_floor(10);
   exp->set_num_buckets(3);
   exp->set_initial_step(5);
-  exp->set_step_multiplier(7);
   exp->set_step_multiplier_float(7.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -189,7 +166,6 @@ TEST(IntegerBucketConfigTest, ExponentialTestCommon) {
   exp->set_floor(0);
   exp->set_num_buckets(3);
   exp->set_initial_step(10);
-  exp->set_step_multiplier(10);
   exp->set_step_multiplier_float(10.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -228,7 +204,6 @@ TEST(IntegerBucketConfigTest, ExponentialTestLarge) {
   exp->set_floor(0);
   exp->set_num_buckets(17);
   exp->set_initial_step(1000000);
-  exp->set_step_multiplier(2);
   exp->set_step_multiplier_float(2.0f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -299,8 +274,6 @@ TEST(IntegerBucketConfigTest, ExponentialTestFloat) {
   exp->set_floor(0);
   exp->set_num_buckets(4);
   exp->set_initial_step(1);
-  exp->set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float must
-                                // be the same value in the registry.
   exp->set_step_multiplier_float(1.1f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -357,8 +330,6 @@ TEST(IntegerBucketConfigTest, BucketFloorWithImppossibleBuckets) {
   exp->set_floor(0);
   exp->set_num_buckets(4);
   exp->set_initial_step(1);
-  exp->set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float must
-                                // be the same value in the registry.
   exp->set_step_multiplier_float(1.1f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =
@@ -406,8 +377,6 @@ TEST(IntegerBucketConfigTest, IsImpossibleBucketExponential) {
   exp->set_floor(0);
   exp->set_num_buckets(4);
   exp->set_initial_step(1);
-  exp->set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float must
-                                // be the same value in the registry.
   exp->set_step_multiplier_float(1.1f);
 
   std::unique_ptr<IntegerBucketConfig> int_bucket_config =

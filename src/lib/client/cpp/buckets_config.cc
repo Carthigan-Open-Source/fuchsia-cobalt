@@ -109,11 +109,6 @@ std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateExponential(
     return std::unique_ptr<IntegerBucketConfig>();
   }
 
-  if (step_multiplier <= 1) {
-    LOG(ERROR) << "ExponentialIntegerBucket with less or equal to 1 step_multiplier.";
-    return std::unique_ptr<IntegerBucketConfig>();
-  }
-
   if (step_multiplier_float <= 1) {
     LOG(ERROR) << "ExponentialIntegerBucket with less or equal to 1 step_multiplier_float.";
     return std::unique_ptr<IntegerBucketConfig>();
