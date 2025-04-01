@@ -234,7 +234,6 @@ void ShippingManager::Run() {
 
       if (next_scheduled_send_time_ <= now || locked->expedited_send_requested) {
         if (locked->expedited_send_requested) {
-          locked->expedited_send_requested = false;
           VLOG(4) << name() << " worker: expedited send requested.";
           locked->expedited_send_requested = false;
         }
