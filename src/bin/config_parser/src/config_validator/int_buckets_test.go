@@ -124,28 +124,28 @@ func TestValidateIntBuckets(t *testing.T) {
 	}
 
 	// Test that an Exponential bucket config with invalid num_buckets returns an error.
-	exponential := &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 0, InitialStep: 10, StepMultiplier: 2}
+	exponential := &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 0, InitialStep: 10, StepMultiplierFloat: 2.0}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
 	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("An exponential_bucket with 0 num_buckets should return an error.")
 	}
 
 	// Test that an Exponential bucket config with invalid initial_step returns an error.
-	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 10, InitialStep: 0, StepMultiplier: 2}
+	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 10, InitialStep: 0, StepMultiplierFloat: 2.0}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
 	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("An exponential_bucket with 0 initial_step should return an error.")
 	}
 
 	// Test that an Exponential bucket config with invalid step_multiplier_float returns an error.
-	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 20, InitialStep: 2, StepMultiplier: 2, StepMultiplierFloat: 0.8}
+	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 20, InitialStep: 2, StepMultiplierFloat: 0.8}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
 	if err := validateIntBuckets(bucket, r); err == nil {
 		t.Errorf("An exponential_bucket with less or equal to 1 step_multiplier_float should return an error.")
 	}
 
 	// Test that a valid Exponential bucket config passes.
-	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 30, InitialStep: 2, StepMultiplier: 2, StepMultiplierFloat: 1.1}
+	exponential = &config.ExponentialIntegerBuckets{Floor: 0, NumBuckets: 30, InitialStep: 2, StepMultiplierFloat: 1.1}
 	bucket.Buckets = &config.IntegerBuckets_Exponential{Exponential: exponential}
 	if err := validateIntBuckets(bucket, r); err != nil {
 		t.Errorf("Rejected a valid exponential int_config: %v", err)

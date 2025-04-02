@@ -1326,8 +1326,6 @@ TEST_F(PrivacyEncoderTest, FilterImpossibleUniqueDeviceHistogramsBuckets) {
   exp_buckets.set_floor(0);
   exp_buckets.set_num_buckets(4);
   exp_buckets.set_initial_step(1);
-  exp_buckets.set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float
-                                       // must be the same value in the registry.
   exp_buckets.set_step_multiplier_float(1.1f);
 
   ReportDefinition report_def;
@@ -1374,8 +1372,6 @@ TEST_F(PrivacyEncoderTest, FilterImpossibleFleetwideHistogramsBuckets) {
   exp_buckets.set_floor(0);
   exp_buckets.set_num_buckets(4);
   exp_buckets.set_initial_step(1);
-  exp_buckets.set_step_multiplier(2);  // Test-only value. step_multiplier and step_multiplier_float
-                                       // must be the same value in the registry.
   exp_buckets.set_step_multiplier_float(1.1f);
   *metric_def.mutable_int_buckets()->mutable_exponential() = exp_buckets;
 

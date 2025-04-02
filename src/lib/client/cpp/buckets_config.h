@@ -57,7 +57,6 @@ class IntegerBucketConfig {
   // null.
   static std::unique_ptr<IntegerBucketConfig> CreateExponential(int64_t floor, uint32_t num_buckets,
                                                                 uint32_t initial_step,
-                                                                uint32_t step_multiplier,
                                                                 float step_multiplier_float);
 
   // Creates an IntegerBucketConfig with identically-sized buckets.
