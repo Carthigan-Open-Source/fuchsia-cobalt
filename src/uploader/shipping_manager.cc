@@ -362,22 +362,6 @@ Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelo
     return Status::OkStatus();
   }
 
-  if (encrypted_message.key_index() == 0) {
-    LOG(WARNING) << "Unset key index in encrypted message";
-  } else {
-    // TODO(https://fxbug.dev/407661362): Remove INFO log after empty state issue has been
-    // resolved.
-    LOG(INFO) << "Key index is set in encrypted message";
-  }
-
-  if (encrypted_message.ciphertext().empty()) {
-    LOG(WARNING) << "Empty ciphertext in encrypted message";
-  } else {
-    // TODO(https://fxbug.dev/407661362): Remove INFO log after empty state issue has been
-    // resolved.
-    LOG(INFO) << "Ciphertext is set in encrypted message";
-  }
-
   for (const auto& observation_batch : envelope.batch()) {
     const auto& metadata = observation_batch.meta_data();
     internal_metrics_->BytesUploaded(
