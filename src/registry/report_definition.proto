@@ -928,6 +928,9 @@ enum ReleaseStage {
 // the buckets after ceiling are:
 // (-infinity, 0), [0, 10), [10, 11), [11, 13), [13, +infinity)
 message ExponentialIntegerBuckets {
+  reserved 4;
+  reserved "step_multiplier";
+
   int64 floor = 1;
 
   // num_buckets must be at least 1.
@@ -935,12 +938,6 @@ message ExponentialIntegerBuckets {
 
   // Must be at least one.
   uint32 initial_step = 3;
-
-  // Must be greater than one.
-  //
-  // TODO(https://fxbug.dev/278933884): Deprecate `step_multiplier` after Cobalt's clients and
-  // backend supports `step_multiplier_float`.
-  uint32 step_multiplier = 4;
 
   // Must be greater than one.
   float step_multiplier_float = 5;
