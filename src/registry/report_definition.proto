@@ -638,7 +638,7 @@ message ReportDefinition {
 
     // The path to a list of candidate strings for a GROUP_BY aggregate referring to a STRING field.
     // The path should be relative to the root of the Cobalt registry, for
-    // instance "fuchsia/test_app2/application_names.txt". String candidate
+    // instance "$CUSTOMER/$PROJECT/candidate_strings.txt". String candidate
     // files should ideally be placed in the same registry and directory as the
     // project that uses it.
     //
