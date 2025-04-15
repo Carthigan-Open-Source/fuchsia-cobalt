@@ -77,6 +77,7 @@ pub const EXPONENTIAL_BUCKETS_REPORT_REPORT_INDEX: u32 = 0;
 pub enum TheOtherMetricNameMetricDimension0 {
   AnEvent = 0,
   AnotherEvent = 1,
+  #[allow(non_camel_case_types)]
   AThirdEvent = 2,
 }
 

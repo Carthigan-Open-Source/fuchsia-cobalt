@@ -44,6 +44,7 @@ pub const THE_OTHER_METRIC_NAME_METRIC_DIMENSION_0_NAME_MAP: [(&'static str, u32
 pub enum TheOtherMetricNameMetricDimension0 {
   AnEvent = 0,
   AnotherEvent = 1,
+  #[allow(non_camel_case_types)]
   AThirdEvent = 2,
 }
 

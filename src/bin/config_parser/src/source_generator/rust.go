@@ -44,6 +44,9 @@ func (Rust) writeEnumBegin(so *sourceOutputter, name ...string) {
 }
 
 func (Rust) writeEnumEntry(so *sourceOutputter, value uint32, name ...string) {
+	if containsInvalidChars(name...) {
+		so.writeLineFmt("  #[allow(non_camel_case_types)]")
+	}
 	so.writeLineFmt("  %s = %d,", toPascalCase(name...), value)
 }
 

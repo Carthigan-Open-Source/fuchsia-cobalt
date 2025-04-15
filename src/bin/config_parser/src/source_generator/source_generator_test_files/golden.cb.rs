@@ -37,6 +37,7 @@ pub const SECOND_METRIC_METRIC_ID: u32 = 601;
 pub enum TheOtherMetricNameMetricDimension0 {
   AnEvent = 0,
   AnotherEvent = 1,
+  #[allow(non_camel_case_types)]
   AThirdEvent = 2,
 }
 

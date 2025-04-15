@@ -70,6 +70,23 @@ func simpleTitle(name string) string {
 	return strings.Join(words, " ")
 }
 
+// containsInvalidChars takes an ident and returns true if any character is invalid.
+//
+// Examples:
+//
+//	containsInvalidChars("ABC") = false
+//	containsInvalidChars("0Test") = true
+//	containsInvalidChars("THIS IS A TEST") = false
+//	containsInvalidChars("IHopeThisWorks(DoesIt?)") = true
+func containsInvalidChars(name ...string) bool {
+	for _, n := range name {
+		if !validFirstChar.MatchString(n) || invalidIdentChars.Match([]byte(n)) {
+			return true
+		}
+	}
+	return false
+}
+
 // sanitizeIdent takes an ident and replaces all invalid characters with _.
 //
 // Examples:
