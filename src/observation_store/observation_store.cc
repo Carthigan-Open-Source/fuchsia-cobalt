@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "src/logging.h"
+#include "src/pb/common.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 
 namespace cobalt::observation_store {
