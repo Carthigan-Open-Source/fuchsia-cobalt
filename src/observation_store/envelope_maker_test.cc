@@ -417,4 +417,23 @@ TEST_F(EnvelopeMakerTest, CanReadWriteUnencrypted) {
   ASSERT_EQ(read_env.batch(0).encrypted_observation(0).contribution_id(), "123456789");
 }
 
+TEST_F(EnvelopeMakerTest, MovesSystemProfileToEnvelope) {
+  StoredObservation observation;
+  ObservationMetadata metadata;
+  metadata.mutable_system_profile()->set_system_version("test_system_version");
+
+  ASSERT_EQ(StatusCode::OK, envelope_maker_
+                                ->StoreObservation(std::make_unique<StoredObservation>(observation),
+                                                   std::make_unique<ObservationMetadata>(metadata))
+                                .error_code());
+
+  const Envelope envelope = envelope_maker_->GetEnvelope(encrypt_.get());
+  ASSERT_EQ(envelope.system_profiles_size(), 1);
+  EXPECT_EQ(envelope.system_profiles(0).system_version(), "test_system_version");
+
+  ASSERT_EQ(envelope.batch_size(), 1);
+  EXPECT_EQ(envelope.batch(0).meta_data().system_profile_index(), 0);
+  EXPECT_FALSE(envelope.batch(0).meta_data().has_system_profile());
+}
+
 }  // namespace cobalt::observation_store

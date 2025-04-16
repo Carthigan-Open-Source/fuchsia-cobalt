@@ -79,6 +79,7 @@ const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypte
     }
   }
 
+  MoveSystemProfilesToEnvelope(envelope_);
   return envelope_;
 }
 

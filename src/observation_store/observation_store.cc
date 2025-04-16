@@ -16,7 +16,18 @@ namespace {
 
 constexpr float kAlmostFullThreshold = 0.6;
 
+std::optional<size_t> GetProfileIndex(const std::vector<std::string> &profiles,
+                                      const std::string_view profile) {
+  for (size_t i = 0; i < profiles.size(); ++i) {
+    if (profile == profiles[i]) {
+      return i;
+    }
+  }
+
+  return std::nullopt;
 }
+
+}  // namespace
 
 // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 ObservationStore::ObservationStore(size_t max_bytes_per_observation, size_t max_bytes_per_envelope,
@@ -61,6 +72,25 @@ void ObservationStore::Disable(bool is_disabled) {
   LOG(INFO) << "ObservationStore: " << (is_disabled ? "Disabling" : "Enabling")
             << " observation storage.";
   is_disabled_ = is_disabled;
+}
+
+void ObservationStore::EnvelopeHolder::MoveSystemProfilesToEnvelope(Envelope &envelope) {
+  std::vector<std::string> serialized_profiles;
+
+  for (ObservationBatch &batch : *envelope.mutable_batch()) {
+    const std::string serialized_profile = batch.meta_data().system_profile().SerializeAsString();
+    std::optional<size_t> sp_index = GetProfileIndex(serialized_profiles, serialized_profile);
+
+    if (sp_index == std::nullopt) {
+      // This is our first time encountering this system profile. Add it to the envelope.
+      *envelope.add_system_profiles() = batch.meta_data().system_profile();
+      serialized_profiles.push_back(serialized_profile);
+      sp_index = serialized_profiles.size() - 1;
+    }
+
+    batch.mutable_meta_data()->set_system_profile_index(*sp_index);
+    batch.mutable_meta_data()->clear_system_profile();
+  }
 }
 
 }  // namespace cobalt::observation_store

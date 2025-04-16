@@ -433,6 +433,7 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
     }
   }
 
+  MoveSystemProfilesToEnvelope(envelope_);
   envelope_read_ = true;
   return envelope_;
 }

@@ -64,7 +64,8 @@ class FileObservationStoreTest : public ::testing::Test {
   // Adds an Observation to the FileObservationStore with the given |metric_id|
   // and such that FileObservationStore will consider the size of the
   // Observation to be equal to  |num_bytes|.
-  Status AddObservation(size_t num_bytes, uint32_t metric_id = kMetricId) {
+  Status AddObservation(size_t num_bytes, uint32_t metric_id = kMetricId,
+                        std::optional<SystemProfile> system_profile = std::nullopt) {
     auto message = std::make_unique<EncryptedMessage>();
     // We subtract 1 from |num_bytes| because FileObservationStore adds one
     // to its definition of size.
@@ -74,6 +75,11 @@ class FileObservationStoreTest : public ::testing::Test {
     metadata->set_customer_id(kCustomerId);
     metadata->set_project_id(kProjectId);
     metadata->set_metric_id(metric_id);
+
+    if (system_profile.has_value()) {
+      *metadata->mutable_system_profile() = *system_profile;
+    }
+
     return store_->StoreObservation(std::move(message), std::move(metadata), false);
   }
 
@@ -494,6 +500,24 @@ TEST_F(FileObservationStoreTest, CanReadWriteUnencrypted) {
 
   // Verify that we got the observation we expected.
   ASSERT_EQ(read_env.batch(0).encrypted_observation(0).ciphertext(), encrypted_obs->ciphertext());
+}
+
+TEST_F(FileObservationStoreTest, MovesSystemProfileToEnvelope) {
+  SystemProfile system_profile;
+  system_profile.set_system_version("test_system_version");
+  EXPECT_EQ(StatusCode::OK,
+            AddObservation(kMaxBytesPerObservation, kMetricId, system_profile).error_code());
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> envelope = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(envelope, nullptr);
+
+  const Envelope read_env = envelope->GetEnvelope(encrypt_.get());
+  ASSERT_EQ(read_env.system_profiles_size(), 1);
+  EXPECT_EQ(read_env.system_profiles(0).system_version(), "test_system_version");
+
+  ASSERT_EQ(read_env.batch_size(), 1);
+  EXPECT_EQ(read_env.batch(0).meta_data().system_profile_index(), 0);
+  EXPECT_FALSE(read_env.batch(0).meta_data().has_system_profile());
 }
 
 TEST(FilenameGenerator, PadsTimestamp) {

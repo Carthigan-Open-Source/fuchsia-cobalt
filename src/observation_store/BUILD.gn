@@ -67,6 +67,7 @@ source_set("tests") {
     "envelope_maker_test.cc",
     "file_observation_store_test.cc",
     "memory_observation_store_test.cc",
+    "observation_store_test.cc",
   ]
 
   deps = [
