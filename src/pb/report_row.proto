@@ -3,7 +3,9 @@ edition = "2023";
 package cobalt;
 
 import "src/pb/common.proto";
+import "third_party/protobuf/cpp_features.proto";
 
+option features.(pb.cpp).string_type = VIEW;
 option features.field_presence = IMPLICIT;
 
 ////////////////////////////////////////////////////////////////////////////////
