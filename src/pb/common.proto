@@ -1,9 +1,10 @@
-syntax = "proto3";
+edition = "2023";
 
 package cobalt;
 
 
 
+option features.field_presence = IMPLICIT;
 option java_multiple_files = true;
 option java_package = "com.google.cobalt";
 
@@ -32,6 +33,7 @@ message SystemProfile {
     X86_64 = 1;
     ARM_64 = 2;
     X86 = 3 [deprecated = true];
+
     X86_32 = 4;
     ARM_32 = 5;
   }
@@ -106,5 +108,6 @@ message SystemProfile {
      ;
 
   reserved 3, 6, 7, 10, 12;
-  reserved "build_level", "experiments", "realm", "experiment_tokens";
+
+  reserved build_level, experiments, realm, experiment_tokens;
 }
