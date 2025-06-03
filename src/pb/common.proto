@@ -105,6 +105,13 @@ message SystemProfile {
   repeated int64 experiment_ids = 13
      ;
 
+  // The cookie bucket this device belongs to in the context of an experiment
+  // report.
+  //
+  // The value will be in the range (0, cookie_bucket_size] as specified in the
+  // report definition.
+  int32 cookie_bucket_id = 15;
+
   reserved 3, 6, 7, 10, 12;
   reserved "build_level", "experiments", "realm", "experiment_tokens";
 }
