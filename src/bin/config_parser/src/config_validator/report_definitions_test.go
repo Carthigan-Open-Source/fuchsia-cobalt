@@ -1165,6 +1165,145 @@ func TestValidateReportDefitionForExperimentReports(t *testing.T) {
 	}
 }
 
+func TestValidateReportCookieBucketFields(t *testing.T) {
+	testCases := []struct {
+		name               string
+		allowed            bool
+		numCookieBuckets   int32
+		cookieBucketScope  string
+		systemProfileField []config.SystemProfileField
+		experimentID       []int64
+		privacyMechanism   config.ReportDefinition_PrivacyMechanism
+		expectError        bool
+		expectedError      string
+	}{
+		{
+			name:             "num_cookie_buckets is set when COOKIE_BUCKET_ID is not set",
+			allowed:          true,
+			numCookieBuckets: 20,
+			expectError:      true,
+			expectedError:    "Accepted report definition with cookie buckets enabled while COOKIE_BUCKET_ID system profile field is not set",
+		},
+		{
+			name:              "cookie_bucket_scope is set when COOKIE_BUCKET_ID is not set",
+			allowed:           true,
+			cookieBucketScope: "scope",
+			expectError:       true,
+			expectedError:     "Accepted report definition with cookie_bucket_scope set while COOKIE_BUCKET_ID system profile field is not set",
+		},
+		{
+			name:               "Cookie buckets used when not allowed",
+			allowed:            false,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   20,
+			cookieBucketScope:  "scope",
+			experimentID:       []int64{1},
+			expectError:        true,
+			expectedError:      "Accepted report definition with COOKIE_BUCKET_ID system profile field set while cookie buckets are not allowed",
+		},
+		{
+			name:               "Cookie buckets used when EXPERIMENT_IDS is not set",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID},
+			numCookieBuckets:   20,
+			cookieBucketScope:  "scope",
+			expectError:        true,
+			expectedError:      "Accepted report definition with COOKIE_BUCKET_ID system profile field set while EXPERIMENT_IDS system profile field is not set",
+		},
+		{
+			name:               "Cookie buckets used when experiment_ids is empty",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   20,
+			cookieBucketScope:  "scope",
+			expectError:        true,
+			expectedError:      "Accepted non-experiment report with cookie buckets enabled",
+		},
+		{
+			name:               "num_cookie_buckets is not set when COOKIE_BUCKET_ID is set",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			experimentID:       []int64{1},
+			expectError:        true,
+			expectedError:      "Accepted report definition with COOKIE_BUCKET_ID system profile field set while cookie buckets disabled",
+		},
+		{
+			name:               "cookie_bucket_scope is empty when cookie buckets are enabled",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   20,
+			experimentID:       []int64{1},
+			expectError:        true,
+			expectedError:      "Accepted report definition with cookie buckets enabled while cookie_bucket_scope is empty",
+		},
+		{
+			name:               "cookie_bucket_scope is whitespace when cookie buckets are enabled",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   20,
+			cookieBucketScope:  " ",
+			experimentID:       []int64{1},
+			expectError:        true,
+			expectedError:      "Accepted report definition with cookie buckets enabled while cookie_bucket_scope is consist of whitespaces",
+		},
+		{
+			name:               "num_cookie_buckets is not 20 when cookie buckets are enabled",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   19,
+			cookieBucketScope:  "scope",
+			experimentID:       []int64{1},
+			expectError:        true,
+			expectedError:      "Accepted report defintnition with cookie buckets enabled but cookie_bucket_size is not 20",
+		},
+		{
+			name:               "Cookie buckets are enabeld for private report",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   20,
+			cookieBucketScope:  "scope",
+			experimentID:       []int64{1},
+			privacyMechanism:   config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
+			expectError:        true,
+			expectedError:      "Accepted private report with cookie buckets enabled",
+		},
+		{
+			name:               "Valid experiment report with cookie buckets enabled",
+			allowed:            true,
+			systemProfileField: []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET_ID, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:   20,
+			cookieBucketScope:  "scope",
+			experimentID:       []int64{1},
+			expectError:        false,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Start with a valid report and override fields based on the test case
+			r := makeValidReport()
+			r.NumCookieBuckets = tc.numCookieBuckets
+			r.CookieBucketScope = tc.cookieBucketScope
+			r.SystemProfileField = tc.systemProfileField
+			r.ExperimentId = tc.experimentID
+
+			if tc.privacyMechanism != 0 {
+				r.PrivacyMechanism = tc.privacyMechanism
+			}
+
+			err := validateCookieBucketFields(r, tc.allowed)
+
+			if tc.expectError {
+				if err == nil {
+					t.Errorf(tc.expectedError)
+				}
+			} else if err != nil {
+				t.Errorf("Rejected report definition with valid cookie buckets fields, err: %v", err)
+			}
+		})
+	}
+}
+
 func TestValidateStructReportDef(t *testing.T) {
 	m := makeValidStructMetric()
 	r := makeValidStructReport()

@@ -31,7 +31,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 34
+// Next ID: 121
 message ReportDefinition {
   reserved 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 20, 21, 30, 31, 101, 102;
   reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
@@ -667,6 +667,18 @@ message ReportDefinition {
   // The specified experiment ids must be found in one of the project's experiments_namespaces.
   repeated int64 experiment_id = 104;
 
+  // The number of cookie buckets to be used by the report.
+  //
+  // Must be 0 (disabled) or 20, which required the report to be for an experiment.
+  int32 num_cookie_buckets = 109;
+
+  // String defining the scope of cookie buckets.
+  //
+  // Must be the same for all reports that require a device use the same cookie buckets,
+  // e.g. multiple reports for the same experiment, and should be different for reports without
+  // this requirement.
+  string cookie_bucket_scope = 120;
+
   // This field is required for reports of type UNIQUE_DEVICE_COUNTS,
   // UNIQUE_DEVICE_HISTOGRAMS, UNIQUE_DEVICE_STRING_COUNTS, and
   // HOURLY_VALUE_HISTOGRAMS. The value for these reports must be SELECT_LAST,
@@ -826,6 +838,7 @@ enum SystemProfileField {
   CHANNEL = 5;
   BUILD_TYPE = 7;
   EXPERIMENT_IDS = 9;
+  COOKIE_BUCKET_ID = 11;
   reserved 6, 8;
   reserved "REALM", "EXPERIMENT_TOKENS";
 }
