@@ -110,8 +110,9 @@ message SystemProfile {
   //
   // The value will be in the range (0, cookie_bucket_size] as specified in the
   // report definition.
-  int32 cookie_bucket_id = 15;
+  int32 cookie_bucket = 16;
 
-  reserved 3, 6, 7, 10, 12;
-  reserved "build_level", "experiments", "realm", "experiment_tokens";
+  reserved 3, 6, 7, 10, 12, 15;
+  reserved "build_level", "experiments", "realm", "experiment_tokens",
+      "cookie_bucket_id";
 }
