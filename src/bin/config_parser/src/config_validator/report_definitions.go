@@ -781,12 +781,12 @@ func validateShuffledDpConfig(c *config.ReportDefinition_ShuffledDifferentialPri
 }
 
 func validateCookieBucketFields(r *config.ReportDefinition, allowed bool) error {
-	if !containsCookieBucketId(r.GetSystemProfileField()) {
+	if !containsCookieBucket(r.GetSystemProfileField()) {
 		if r.GetNumCookieBuckets() != 0 {
-			return fmt.Errorf("num_cookie_buckets must be 0 if COOKIE_BUCKET_ID is not included in the system profile field")
+			return fmt.Errorf("num_cookie_buckets must be 0 if COOKIE_BUCKET is not included in the system profile field")
 		}
 		if r.GetCookieBucketScope() != "" {
-			return fmt.Errorf("cookie_bucket_scope must be empty if COOKIE_BUCKET_ID is not included in the system profile field")
+			return fmt.Errorf("cookie_bucket_scope must be empty if COOKIE_BUCKET is not included in the system profile field")
 		}
 		return nil
 	}
@@ -798,7 +798,7 @@ func validateCookieBucketFields(r *config.ReportDefinition, allowed bool) error 
 		return fmt.Errorf("cookie buckets must not be used on non-experiment reports")
 	}
 	if r.GetNumCookieBuckets() == 0 {
-		return fmt.Errorf("num_cookie_buckets must be non-zero if COOKIE_BUCKET_ID is included in the system profile field")
+		return fmt.Errorf("num_cookie_buckets must be non-zero if COOKIE_BUCKET is included in the system profile field")
 	}
 	if r.GetNumCookieBuckets() != 20 {
 		return fmt.Errorf("num_cookie_buckets must be either 0 or 20")
@@ -822,9 +822,9 @@ func containsExperimentIds(s []config.SystemProfileField) bool {
 	return false
 }
 
-func containsCookieBucketId(s []config.SystemProfileField) bool {
+func containsCookieBucket(s []config.SystemProfileField) bool {
 	for _, spf := range s {
-		if spf == config.SystemProfileField_COOKIE_BUCKET_ID {
+		if spf == config.SystemProfileField_COOKIE_BUCKET {
 			return true
 		}
 	}

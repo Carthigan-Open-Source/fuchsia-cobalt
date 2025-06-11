@@ -838,9 +838,9 @@ enum SystemProfileField {
   CHANNEL = 5;
   BUILD_TYPE = 7;
   EXPERIMENT_IDS = 9;
-  COOKIE_BUCKET_ID = 11;
-  reserved 6, 8;
-  reserved "REALM", "EXPERIMENT_TOKENS";
+  COOKIE_BUCKET = 12;
+  reserved 6, 8, 11;
+  reserved "REALM", "EXPERIMENT_TOKENS", "COOKIE_BUCKET_ID";
 }
 
 // Stages in the release cycle of a component. Each Cobalt customer determines
