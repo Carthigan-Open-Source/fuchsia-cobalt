@@ -5,6 +5,7 @@
 #ifndef COBALT_SRC_SYSTEM_DATA_FAKE_SYSTEM_DATA_H_
 #define COBALT_SRC_SYSTEM_DATA_FAKE_SYSTEM_DATA_H_
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,8 +40,10 @@ class FakeSystemData : public SystemDataInterface {
     NotifyChange();
   }
 
-  void SetChannel(const std::string& channel) override {
-    system_profile_.set_channel(channel);
+  void SetChannel(std::optional<std::string> channel) override {
+    if (channel.has_value()) {
+      system_profile_.set_channel(*channel);
+    }
     NotifyChange();
   }
 

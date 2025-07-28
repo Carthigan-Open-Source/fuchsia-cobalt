@@ -79,13 +79,28 @@ TEST(SystemDataTest, SetAppVersionTest) {
   EXPECT_EQ(system_data.release_stage(), ReleaseStage::DEBUG);
 }
 
-TEST(SystemDataTest, SetChannelTest) {
-  SystemData system_data("test_product", "", ReleaseStage::DEBUG);
+TEST(SystemDataTest, SetChannelIgnoresNullopt) {
+  SystemData system_data(/*product_name=*/"", /*board_name_suggestion=*/"", ReleaseStage::DEBUG);
   EXPECT_EQ(system_data.channel(), "<unset>");
-  EXPECT_EQ(system_data.release_stage(), ReleaseStage::DEBUG);
+
+  system_data.SetChannel(std::nullopt);
+  EXPECT_EQ(system_data.channel(), "<unset>");
+}
+
+TEST(SystemDataTest, SetChannelEmptyIsUnknown) {
+  SystemData system_data(/*product_name=*/"", /*board_name_suggestion=*/"", ReleaseStage::DEBUG);
+  EXPECT_EQ(system_data.channel(), "<unset>");
+
+  system_data.SetChannel("");
+  EXPECT_EQ(system_data.channel(), "<unknown>");
+}
+
+TEST(SystemDataTest, SetChannelWithValue) {
+  SystemData system_data(/*product_name=*/"", /*board_name_suggestion=*/"", ReleaseStage::DEBUG);
+  EXPECT_EQ(system_data.channel(), "<unset>");
+
   system_data.SetChannel("Channel");
   EXPECT_EQ(system_data.channel(), "Channel");
-  EXPECT_EQ(system_data.release_stage(), ReleaseStage::DEBUG);
 }
 
 TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {

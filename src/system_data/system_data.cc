@@ -122,12 +122,7 @@ void SystemData::SetAppVersion(const std::string& app_version) {
   NotifyChange();
 }
 
-void SystemData::SetChannel(const std::string& channel) {
-  system_profile_.set_channel(channel);
-  NotifyChange();
-}
-
-void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
+void SystemData::SetChannel(std::optional<std::string> channel) {
   using EventCode = logger::SetSoftwareDistributionInfoCalledMigratedMetricDimensionPreviousChannel;
   logger::SetSoftwareDistributionInfoCalledMigratedEventCodes event_codes;
 
@@ -140,12 +135,12 @@ void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
   }
 
   event_codes.new_channel = EventCode::Unset;
-  if (info.channel) {
-    if (info.channel.value().empty()) {
+  if (channel.has_value()) {
+    if (channel->empty()) {
       system_profile_.set_channel("<unknown>");
       event_codes.new_channel = EventCode::Unknown;
     } else {
-      system_profile_.set_channel(info.channel.value());
+      system_profile_.set_channel(*channel);
       event_codes.new_channel = EventCode::Valid;
     }
   }
@@ -153,6 +148,10 @@ void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
   logger::InternalMetrics::InternalMetricsFlusher flusher = internal_metrics_->Flusher();
   internal_metrics_->SetSoftwareDistributionInfoCalled(event_codes);
   NotifyChange();
+}
+
+void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
+  SetChannel(info.channel);
 }
 
 void SystemData::OverrideSystemProfile(const SystemProfile& profile) {

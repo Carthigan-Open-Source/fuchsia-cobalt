@@ -36,7 +36,7 @@ class SystemDataInterface {
   virtual void SetAppVersion(const std::string& app_version) = 0;
 
   // Resets the current channel value.
-  virtual void SetChannel(const std::string& channel) = 0;
+  virtual void SetChannel(std::optional<std::string> channel) = 0;
 
   // Resets the current software distribution info.
   virtual void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) = 0;
@@ -103,7 +103,7 @@ class SystemData : public SystemDataInterface {
   const std::string& app_version() const override { return system_profile_.app_version(); }
 
   // Resets the current channel value.
-  void SetChannel(const std::string& channel) override;
+  void SetChannel(std::optional<std::string> channel) override;
 
   const std::string& channel() const override { return system_profile_.channel(); }
 
