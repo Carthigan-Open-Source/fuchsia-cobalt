@@ -11,8 +11,6 @@
 
 #include <gtest/gtest.h>
 
-#include "src/logger/fake_logger.h"
-#include "src/logger/internal_metrics.h"
 #include "src/logging.h"
 #include "src/pb/common.pb.h"
 
@@ -101,31 +99,6 @@ TEST(SystemDataTest, SetChannelWithValue) {
 
   system_data.SetChannel("Channel");
   EXPECT_EQ(system_data.channel(), "Channel");
-}
-
-TEST(SystemDataTest, SetSoftwareDistributionInfoTest) {
-  SystemData system_data("test_product", "", ReleaseStage::DEBUG);
-  logger::testing::FakeLogger logger;
-  logger::InternalMetricsImpl internal_metrics(logger, nullptr);
-  system_data.ResetInternalMetrics(&internal_metrics);
-
-  EXPECT_EQ(system_data.channel(), "<unset>");
-
-  SoftwareDistributionInfo info;
-  system_data.SetSoftwareDistributionInfo(info);
-  EXPECT_EQ(system_data.channel(), "<unset>");
-
-  info.channel = "test_channel";
-  system_data.SetSoftwareDistributionInfo(info);
-  EXPECT_EQ(system_data.channel(), "test_channel");
-
-  info.channel = std::nullopt;
-  system_data.SetSoftwareDistributionInfo(info);
-  EXPECT_EQ(system_data.channel(), "test_channel");
-
-  info.channel = "dogfood_release";
-  system_data.SetSoftwareDistributionInfo(info);
-  EXPECT_EQ(system_data.channel(), "dogfood_release");
 }
 
 }  // namespace cobalt::system_data

@@ -150,10 +150,6 @@ void SystemData::SetChannel(std::optional<std::string> channel) {
   NotifyChange();
 }
 
-void SystemData::SetSoftwareDistributionInfo(SoftwareDistributionInfo info) {
-  SetChannel(info.channel);
-}
-
 void SystemData::OverrideSystemProfile(const SystemProfile& profile) {
   system_profile_ = profile;
   NotifyChange();

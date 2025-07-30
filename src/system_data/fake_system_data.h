@@ -47,13 +47,6 @@ class FakeSystemData : public SystemDataInterface {
     NotifyChange();
   }
 
-  void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override {
-    if (info.channel) {
-      system_profile_.set_channel(info.channel.value());
-    }
-    NotifyChange();
-  }
-
   const std::string& app_version() const override { return system_profile_.app_version(); }
 
   const std::string& channel() const override { return system_profile_.channel(); }

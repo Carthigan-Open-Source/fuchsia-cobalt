@@ -14,10 +14,6 @@
 
 namespace cobalt::system_data {
 
-struct SoftwareDistributionInfo {
-  std::optional<std::string> channel;
-};
-
 // An abstraction of the interface to SystemData that allows mocking in
 // tests.
 class SystemDataInterface {
@@ -37,9 +33,6 @@ class SystemDataInterface {
 
   // Resets the current channel value.
   virtual void SetChannel(std::optional<std::string> channel) = 0;
-
-  // Resets the current software distribution info.
-  virtual void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) = 0;
 
   // Returns the current app_version. Should return "<unset>" if the app_version has never been set.
   [[nodiscard]] virtual const std::string& app_version() const = 0;
@@ -106,8 +99,6 @@ class SystemData : public SystemDataInterface {
   void SetChannel(std::optional<std::string> channel) override;
 
   const std::string& channel() const override { return system_profile_.channel(); }
-
-  void SetSoftwareDistributionInfo(SoftwareDistributionInfo info) override;
 
   const ReleaseStage& release_stage() const override { return release_stage_; }
 
