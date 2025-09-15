@@ -315,6 +315,24 @@ TEST_F(EventLoggersLocalAggregationTest,
           .error_code());
 }
 
+TEST_F(EventLoggersLocalAggregationTest,
+       IntegerHistogramFleetwideHistogramsValidationImpossibleBucketsWithZeroCount) {
+  auto event_record =
+      GetEventRecordWithMetricType(testing::cobalt_new::kFileSystemWriteTimesExponentialMetricId,
+                                   MetricDefinition::INTEGER_HISTOGRAM);
+  IntegerHistogramEvent* event = event_record->event()->mutable_integer_histogram_event();
+  event->mutable_buckets()->Swap(
+      testing::NewHistogram({0, 1, 2, 3, 4, 5}, {100, 101, 102, 0, 0, 0}).get());
+
+  // The histogram is valid because the impossible buckets, i.e. bucket 3 and bucket 4 have count of
+  // 0. The metric FileSystemWriteTimesExponential has 6 buckets: (-infinity, 0), [0, 1), [1, 2),
+  // ^[2, 2)^, ^[2, 2)^, [2, infinity), where bucket 3 and bucket 4 are impossible.
+  auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
+  EXPECT_EQ(Status::OkStatus(), event_logger->PrepareAndValidateEvent(
+                                  testing::cobalt_new::kFileSystemWriteTimesExponentialMetricId,
+                                  MetricDefinition::INTEGER_HISTOGRAM, event_record.get()));
+}
+
 TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
   ReportDefinition report = ReportDefinitionWithReportType(
       testing::cobalt_new::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId,

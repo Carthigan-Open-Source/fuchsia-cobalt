@@ -389,7 +389,8 @@ Status IntegerHistogramEventLogger::ValidateEvent(const EventRecord& event_recor
           .LogError()
           .Build();
     }
-    if (int_bucket_config->IsImpossibleBucket(integer_histogram_event.buckets(i).index())) {
+    if (int_bucket_config->IsImpossibleBucket(integer_histogram_event.buckets(i).index()) &&
+        integer_histogram_event.buckets(i).count() != 0) {
       return util::StatusBuilder(StatusCode::INVALID_ARGUMENT,
                                  "The provided histogram is invalid. The index value is not a "
                                  "valid bucket for the Metric")
