@@ -10,36 +10,36 @@ import java.util.List;
 @javax.annotation.Generated("https://fuchsia.googlesource.com/cobalt/+/refs/heads/master/src/bin/config_parser/src/source_generator/")
 public final class GoldenWithNs {
   public static final String CUSTOMER_NAME = "the_customer";
-  public static final long CUSTOMER_ID = 10L;
+  public static final int CUSTOMER_ID = 10;
   public static final String PROJECT_NAME = "the_project";
-  public static final long PROJECT_ID = 5L;
+  public static final int PROJECT_ID = 5;
 
   // Linear bucket constants for linear buckets
   public static final long LINEAR_BUCKETS_INT_BUCKETS_FLOOR = 0L;
-  public static final long LINEAR_BUCKETS_INT_BUCKETS_NUM_BUCKETS = 140L;
-  public static final long LINEAR_BUCKETS_INT_BUCKETS_STEP_SIZE = 5L;
+  public static final int LINEAR_BUCKETS_INT_BUCKETS_NUM_BUCKETS = 140;
+  public static final int LINEAR_BUCKETS_INT_BUCKETS_STEP_SIZE = 5;
 
   // Exponential bucket constants for exponential buckets report
   public static final long EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_FLOOR = 0L;
-  public static final long EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_NUM_BUCKETS = 3L;
-  public static final long EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_INITIAL_STEP = 2L;
+  public static final int EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_NUM_BUCKETS = 3;
+  public static final int EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_INITIAL_STEP = 2;
   public static final float EXPONENTIAL_BUCKETS_REPORT_INT_BUCKETS_STEP_MULTIPLIER_FLOAT = 2.00f;
 
   // Metric ID Constants
   // the_metric_name
-  public static final long THE_METRIC_NAME_METRIC_ID = 100L;
+  public static final int THE_METRIC_NAME_METRIC_ID = 100;
   // the_other_metric_name
-  public static final long THE_OTHER_METRIC_NAME_METRIC_ID = 200L;
+  public static final int THE_OTHER_METRIC_NAME_METRIC_ID = 200;
   // event groups
-  public static final long EVENT_GROUPS_METRIC_ID = 300L;
+  public static final int EVENT_GROUPS_METRIC_ID = 300;
   // linear buckets
-  public static final long LINEAR_BUCKETS_METRIC_ID = 400L;
+  public static final int LINEAR_BUCKETS_METRIC_ID = 400;
   // exponential buckets
-  public static final long EXPONENTIAL_BUCKETS_METRIC_ID = 500L;
+  public static final int EXPONENTIAL_BUCKETS_METRIC_ID = 500;
   // metric
-  public static final long METRIC_METRIC_ID = 600L;
+  public static final int METRIC_METRIC_ID = 600;
   // second metric
-  public static final long SECOND_METRIC_METRIC_ID = 601L;
+  public static final int SECOND_METRIC_METRIC_ID = 601;
 
   // Enum for the_other_metric_name (Metric Dimension 0)
   public static enum TheOtherMetricNameMetricDimension0 {

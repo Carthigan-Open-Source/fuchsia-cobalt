@@ -90,7 +90,7 @@ func (Java) writeNamespacesEnd(so *sourceOutputter, namespaces []string, outputF
 }
 
 func (Java) writeConstUint32(so *sourceOutputter, value uint32, name ...string) {
-	so.writeLineFmt("  public static final long %s = %dL;", toUpperSnakeCase(name...), value)
+	so.writeLineFmt("  public static final int %s = %d;", toUpperSnakeCase(name...), value)
 }
 
 func (Java) writeConstInt64(so *sourceOutputter, value int64, name ...string) {
