@@ -9,26 +9,20 @@ import "src/registry/report_definition.proto";
 
 option go_package = "src/registry;config";
 
-// A Metric is a category of Events that a user logs to Cobalt.
+// Defines a Metric, which represents a type of Events logged to Cobalt.
 //
-// A Metric belongs to a Project and has a name and a type.
+// Each Metric belongs to a specific Project and is identified by a unique name
+// and ID within that project. Metrics have a defined type (e.g., OCCURRENCE,
+// INTEGER) which dictates the value logged as part of the event.
 //
-// When an Event is logged in Cobalt's Logger interface, a Metric is
-// specified and the Event then belongs to that Metric.
+// When an Event is logged via the Cobalt Logger interface, it's associated with
+// a specific Metric.
 //
-// A MetricDefinition includes a list of ReportDefinitions. These are the
-// definitions of the Reports that should be run for that Metric. Generating a
-// Report involves the Cobalt client sending Observations to the server based
-// on the Events belonging to the Metric, and the server performing an analysis
-// of those Observations in order to generate the Report output.
-//
-// When an Observation is sent from a Cobalt client to the server, it contains
-// a Metric id and a Report id. This indicates that the
-// Observation is derived from the Events belonging to the Metric for the
-// purpose of generating the Report.
-//
-// A MetricDefinition is used to define a Metric.
-//
+// A MetricDefinition also contains a list of ReportDefinitions. These specify
+// the aggregations to be performed on the data logged to this Metric.
+// Generating a Report involves Observations (derived from the Metric's Events)
+// being sent from the Cobalt client to the server for analysis. Each
+// Observation includes the Metric ID and Report ID it pertains to.
 // Next ID: 28
 message MetricDefinition {
   reserved 6, 7, 9, 13, 14, 15, 17, 21, 23, 24;
@@ -50,7 +44,8 @@ message MetricDefinition {
   uint32 project_id = 3;
   uint32 id = 4;
 
-  // A Metric has one of the following types.
+  // Specifies the type of the Metric. The type determines the nature of the
+  // data collected and the relevant fields within MetricDefinition.
   // Next ID: 13
   enum MetricType {
     reserved 1, 2, 3, 4, 5, 6, 7, 9999;
@@ -61,49 +56,48 @@ message MetricDefinition {
 
     // Records that an event has occurred one or many times.
     //
-    // MetricDefinition fields:
+    // Relevant MetricDefinition fields:
     // - metric_dimensions (0 or more)
     // - metric_semantics (required)
     OCCURRENCE = 8;
 
-    // Records an integer measurement.
+    // Records a single integer measurement.
     //
-    // MetricDefinition fields:
+    // Relevant MetricDefinition fields:
     // - metric_dimensions (0 or more)
-    // - metric_units (Either this field or metric_units_other is required.)
-    // - metric_units_other (Either metric_units or this field is required.)
+    // - metric_units or metric_units_other (either field is required)
     // - metric_semantics (required)
     INTEGER = 9;
 
-    // Records many approximate integer measurements.
+    // Records a distribution of integer measurements using buckets.
     //
-    // MetricDefinition fields:
+    // Relevant MetricDefinition fields:
     // - metric_dimensions (0 or more)
-    // - int_buckets
-    // - metric_units (Either this field or metric_units other is required.)
-    // - metric_units_other (Either metric_units or this field is required.)
+    // - int_buckets (required)
+    // - metric_units or metric_units_other (either field is required)
     // - metric_semantics (required)
     INTEGER_HISTOGRAM = 10;
 
-    // Records the fact that a string was observed.
+    // Records the occurrence of a specific string value.
     //
-    // MetricDefinition fields:
+    // Relevant MetricDefinition fields:
     // - metric_dimensions (0 or more)
     // - metric_semantics (required)
-    // - string_candidate_file. (required)
+    // - string_candidate_file (required)
     STRING = 11;
 
     // Experimental. DO NOT USE!
     // Records an instance of a defined structure.
     //
     // MetricDefinition fields:
-    // - struct_fields (0 or more):
+    // - struct_fields (optional):
     STRUCT = 12;
   }
 
   MetricType metric_type = 5;
 
-  // A container for enumerated sets of event codes.
+  // Defines a dimension for a Metric, allowing Events to be categorized using
+  // enumerated event codes.
   message MetricDimension {
     // Name of the dimension. Used only in the generated library for the names
     // of the constants.
@@ -111,32 +105,28 @@ message MetricDefinition {
 
     // The enumerated set of event codes for this dimension.
     //
-    // The keys are the numeric codes and the values are the
-    // human-readable labels for the codes. It is OK to add new elements to this
-    // map or to change the spelling of labels after data collection has
-    // started. It is not OK to change the meaning of any of the codes.
+    // Keys are the numeric codes, and values are their human-readable labels.
+    // It's safe to add new codes or change labels after data collection starts,
+    // but the semantic meaning of existing codes must not change.
     //
-    // If an event code for a dimension is not passed to the Cobalt logger for
-    // an event that occurred, the value zero will be used. Therefore, it is
-    // not recommended to associate the zero event code with a meaningful
-    // label. Instead, omit the zero event code and your reports will contain
-    // event code labels of `<code 0>` when the event code was not specified,
-    // or specify an explicit zero value with a label of `Unknown` or `Unset`.
+    // If an event code for a dimension isn't provided during logging, the value
+    // 0 (zero) is used by default. It's recommended to either:
+    // a) Omit the zero code entirely (reports will show `<code 0>`).
+    // b) Explicitly define code 0 with a label like `Unknown` or `Unset`.
     map<uint32, string> event_codes = 2;
 
-    // max_event_code is the maximal value for any event in this dimension.
-    // Subject to the following rules:
-    //
-    // 1. If you specify max_event_code, you cannot use a value greater than
-    //    that.
-    // 2. If you do not specify max_event_code, you can only use one of the
-    //    explicitly registered values (event_codes).
-    // 3. For the purposes of validation, each dimension is assigned a number
-    //    which is equal to max_event_code+1 if max_event_code is set, or else
-    //    equal to the number of registered values. The product of all of these
-    //    values must not exceed 1024.
-    // 4. Adding, removing, or changing max_event_code is allowed so long as the
-    //    above rules are not violated.
+    // This field should only be used if a customer is using differential
+    // privacy or they aren't listing an event code. For example, to log numbers
+    // between 0 and 19 without names.
+    // The maximum allowed value for an event code in this dimension.
+    // The following rules apply when differential privacy is involved:
+    // 1. If set, logged event codes cannot exceed this value.
+    // 2. If not set, only explicitly defined codes in `event_codes` are allowed.
+    // 3. Validation check: For each dimension, calculate a size (max_event_code + 1
+    //    if set, otherwise the count of defined event_codes). The product of
+    //    these sizes across all dimensions of a metric must not exceed 1024.
+    // 4. This value can be added, removed, or changed later, provided the above
+    //    rules are maintained.
     uint32 max_event_code = 3;
 
     reserved 4;
@@ -169,39 +159,36 @@ message MetricDefinition {
     map<string, string> event_code_aliases = 5;
   }
 
-  // A list of MetricDimensions.
-  //
-  // This field is used in most Metric types.
+  // A list of dimensions used to categorize events for this Metric.
+  // Used by OCCURRENCE, INTEGER, INTEGER_HISTOGRAM, and STRING metric types.
   repeated MetricDimension metric_dimensions = 16;
 
-  // For metrics of types INTEGER and INTEGER_HISTOGRAM, specifies the units of
-  // the integer. Either metric_units or metric_units_other must be specified.
-  // Use metric_units_other if none of the pre-defined MetricUnits are
-  // appropriate.
+  // For INTEGER and INTEGER_HISTOGRAM metrics, specifies the units of the
+  // integer values. Use `metric_units` for predefined units or
+  // `metric_units_other` for custom units. One of these fields is required
+  // for these metric types.
   MetricUnits metric_units = 18;
   string metric_units_other = 19;
 
-  // Specifies a list of pre-defined semantic categories for the metric.
-  // This should augment the description given in the comments.
+  // A list of predefined semantic categories describing the metric's purpose.
+  // This complements the textual description and is required for OCCURRENCE,
+  // INTEGER, INTEGER_HISTOGRAM, and STRING metric types.
   repeated MetricSemantics metric_semantics = 20;
 
-  // The path to a list of candidate strings for a metric of type STRING.
-  // The path should be relative to the root of the Cobalt registry, for
-  // instance "$CUSTOMER/$PROJECT/candidate_strings.txt". String candidate
-  // files should ideally be placed in the same registry and directory as the
-  // project that uses it.
-  //
-  // This is a required field for metrics of type STRING.
+  // Path to a file containing a list of candidate strings.
+  // Required for metrics of type STRING. The path should be relative to the
+  // Cobalt registry root (e.g., "$CUSTOMER/$PROJECT/candidate_strings.txt").
+  // Ideally, place this file within the same project directory.
   string string_candidate_file = 22;
 
-  // The set of buckets for the histograms for this metric. This field is used
-  // only with metrics of type INTEGER_HISTOGRAM.
+  // Definition of buckets for histogram aggregation.
+  // Required for metrics of type INTEGER_HISTOGRAM.
   IntegerBuckets int_buckets = 8;
 
   /////////// The rest of the fields are used with all Metric types ///////////
 
-  // A TimeZonePolicy specifies how the day index of an Event should be computed
-  // based on the system time when the Event is logged.
+  // Specifies how the day index for an Event is determined based on the
+  // when the event was logged.
   enum TimeZonePolicy {
     // Use the date in UTC at logging time to compute the day index.
     UTC = 0;
@@ -225,12 +212,9 @@ message MetricDefinition {
     reserved 2;
     reserved "owner";
 
-    // The date after which this metric is no longer valid. If this field is not
-    // supplied, the metric is considered currently expired, and is not
-    // guaranteed to be reported by cobalt.
-    //
-    // The date must be expressed in yyyy/mm/dd form.
-    // It may be at most one year in the future.
+    // The date (inclusive) after which this metric definition expires and data
+    // collection may cease. If not set, the metric is considered expired.
+    // Format: yyyy/mm/dd. Must be no more than one year in the future.
     string expiration_date = 1;
 
     // Maximum ReleaseStage for which this Metric is allowed to be collected.
@@ -268,21 +252,19 @@ message MetricDefinition {
     // This is a required field for fields of type enum.
     map<uint32, string> enum = 4;
 
-    // The path to a list of candidate strings for a GROUP_BY aggregate referring to a STRING field.
-    // The path should be relative to the root of the Cobalt registry, for
-    // instance "$CUSTOMER/$PROJECT/candidate_strings.txt". String candidate
-    // files should ideally be placed in the same registry and directory as the
-    // project that uses it.
-    //
-    // If string_candidate_file is set for this struct field, it does not need to be set for
-    // aggregates in reports.
+    // Path to a file containing candidate strings for GROUP_BY aggregations on
+    // this field (if it has type STRING). The path should be relative to the
+    // Cobalt registry root (e.g., "$CUSTOMER/$PROJECT/candidate_strings.txt").
+    // If set here, it overrides the need to set it in report aggregates.
     string string_candidate_file = 5;
   }
 
   repeated StructField struct_fields = 27;
 }
 
+// Defines standard units for INTEGER and INTEGER_HISTOGRAM metrics.
 enum MetricUnits {
+  // Use `metric_units_other` field in MetricDefinition for custom units.
   METRIC_UNITS_OTHER = 0;
 
   // Units of time
@@ -300,6 +282,7 @@ enum MetricUnits {
   MEGABYTES = 10;  // 10^6 bytes
 }
 
+// Defines standard semantic categories to classify the purpose of a metric.
 enum MetricSemantics {
   METRIC_SEMANTICS_UNSPECIFIED = 0;
 
