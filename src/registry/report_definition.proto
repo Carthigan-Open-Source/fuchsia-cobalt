@@ -78,7 +78,7 @@ message ReportDefinition {
     //   - Android reports: DO NOT SET. Defaults to 1 day
     // Global aggregation: Sums the counts for each event on the report day per
     //                     system profile
-    // System Profile Selection Policy: REPORT_ALL
+    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
     // Output report row type: OccurrenceCountReportRow
     // (See report_row.proto)
@@ -120,6 +120,9 @@ message ReportDefinition {
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
     // Global aggregation: Sums the counts for each event on the report day per
     //                     system profile
+    // System Profile Selection Policy: SELECT_FIRST and SELECT_LAST will maintain
+    //                                  uniqueness, REPORT_ALL may be useful in
+    //                                  some cases
     //
     // Output report row type: OccurrenceCountReportRow
     // (See report_row.proto)
@@ -128,8 +131,7 @@ message ReportDefinition {
     //   - local_aggregation_procedure
     //   - local_aggregation_period
     //   - expedited_sending
-    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
-    //     uniqueness, REPORT_ALL may be useful in some cases)
+    //   - system_profile_selection
     UNIQUE_DEVICE_COUNTS = 12;
 
     // For each event, produces an int-range histogram where each bucket
@@ -164,6 +166,9 @@ message ReportDefinition {
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
     // Global aggregation: Sums the counts in each int-range bucket for each
     //                     event on the report day per system profile
+    // System Profile Selection Policy: SELECT_FIRST and SELECT_LAST will maintain
+    //                                  uniqueness, REPORT_ALL may be useful in
+    //                                  some cases
     //
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
@@ -174,8 +179,7 @@ message ReportDefinition {
     //   - int_buckets (this is used only on the server for reports without
     //     added privacy, but is used on the client for reports with added
     //     privacy)
-    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
-    //     uniqueness, REPORT_ALL may be useful in some cases)
+    //   - system_profile_selection
     UNIQUE_DEVICE_HISTOGRAMS = 13;
 
     // For each event, produces an int-range histogram where each bucket
@@ -214,6 +218,9 @@ message ReportDefinition {
     // Local aggregation period: DO NOT SET. Defaults to 1 hour
     // Global aggregation: Sums the counts in each int-range bucket for each event
     //                     on the report day per system profile
+    // System Profile Selection Policy: SELECT_FIRST and SELECT_LAST will maintain
+    //                                  uniqueness, REPORT_ALL may be useful in
+    //                                  some cases
     //
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
@@ -223,8 +230,7 @@ message ReportDefinition {
     //   - int_buckets (this is used only on the server for reports without
     //     added privacy, but is used on the client for reports with added
     //     privacy)
-    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
-    //     uniqueness, REPORT_ALL may be useful in some cases)
+    //   - system_profile_selection
     HOURLY_VALUE_HISTOGRAMS = 14;
 
     // For each event, produces an int-range histogram where each bucket counts
@@ -253,7 +259,7 @@ message ReportDefinition {
     //   - Android reports: DO NOT SET. Defaults to 1 day
     // Global aggregation: Sums the counts in each int-range bucket for each event on
     //                     the report day per system profile
-    // System Profile Selection Policy: REPORT_ALL
+    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
@@ -284,7 +290,7 @@ message ReportDefinition {
     // Local aggregation period: DO NOT SET. Defaults to 1 hour
     // Global aggregation: Accumulates the sum and count for each event on the report
     //                     day per system profile
-    // System Profile Selection Policy: REPORT_ALL
+    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
     // Output report row type: SumAndCountReportRow
     // (See report_row.proto)
@@ -325,7 +331,7 @@ message ReportDefinition {
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
     // Global aggregation: Produces several numeric statistics from uploaded values
     //                     for each event on the report day per system profile
-    // System Profile Selection Policy: REPORT_ALL
+    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
     // Output report row type: NumericStatsReportRow
     // (See report_row.proto)
@@ -370,7 +376,7 @@ message ReportDefinition {
     // Local aggregation period: DO NOT SET. Defaults to 1 hour
     // Global aggregation: Produces several numeric statistics from uploaded values
     //                     for each event on the report day per system profile
-    // System Profile Selection Policy: REPORT_ALL
+    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
     // Output report row type: NumericStatsReportRow
     // (See report_row.proto)
@@ -394,7 +400,7 @@ message ReportDefinition {
     //   - Android reports: DO NOT SET. Defaults to 1 day
     // Global aggregation: Sums the counts for each candidate string for each event
     //                     on the report day per system profile
-    // System Profile Selection Policy: REPORT_ALL
+    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
     // Output report row type: StringCountReportRow
     // (See report_row.proto)
@@ -424,6 +430,9 @@ message ReportDefinition {
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
     // Global aggregation: Sums the counts for each candidate string for each event
     //                     on the report day per system profile
+    // System Profile Selection Policy: SELECT_FIRST and SELECT_LAST will maintain
+    //                                  uniqueness, REPORT_ALL may be useful in
+    //                                  some cases
     //
     // Output report row type: StringCountReportRow
     // (See report_row.proto)
@@ -431,8 +440,7 @@ message ReportDefinition {
     // ReportDefinition fields particular to this type:
     //   - local_aggregation_period
     //   - string_buffer_max
-    //   - system_profile_selection (SELECT_FIRST and SELECT LAST will maintain
-    //     uniqueness, REPORT_ALL may be useful in some cases)
+    //   - system_profile_selection
     UNIQUE_DEVICE_STRING_COUNTS = 21;
 
     // Experimental. DO NOT USE!
