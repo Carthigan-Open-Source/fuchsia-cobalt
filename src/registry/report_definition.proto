@@ -71,9 +71,13 @@ message ReportDefinition {
     //
     // Input metric types: OCCURRENCE
     //
-    // Local aggregation: COUNT
-    // Local aggregation period: 1 hour
-    // Global aggregation: OCCURRENCE_COUNTS
+    // Local aggregation: DO NOT SET. Defaults to summing the counts for each event
+    //                    over the local aggregation period per system profile
+    // Local aggregation period:
+    //   - Fuchsia reports: DO NOT SET. Defaults to 1 hour
+    //   - Android reports: DO NOT SET. Defaults to 1 day
+    // Global aggregation: Sums the counts for each event on the report day per
+    //                     system profile
     // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: OccurrenceCountReportRow
@@ -114,7 +118,8 @@ message ReportDefinition {
     //
     // Local aggregation: AT_LEAST_ONCE, SELECT_FIRST, or SELECT_MOST_COMMON
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
-    // Global aggregation: OCCURRENCE_COUNTS
+    // Global aggregation: Sums the counts for each event on the report day per
+    //                     system profile
     //
     // Output report row type: OccurrenceCountReportRow
     // (See report_row.proto)
@@ -150,10 +155,15 @@ message ReportDefinition {
     //
     // Input metric types: OCCURRENCE or INTEGER
     //
-    // Local aggregation: COUNT_AS_INTEGER (used with OCCURRENCE metrics) or
-    //                    NUMERIC_STAT (used with INTEGER metrics)
+    // Local aggregation:
+    //   - INTEGER metrics: SUM_PROCEDURE, MIN_PROCEDURE, MAX_PROCEDURE, MEAN,
+    //                      MEDIAN or PERCENTILE_N
+    //   - OCCURRENCE metrics: DO NOT SET. Defaults to summing the counts for each
+    //                         event over the local aggregation period per
+    //                         system profile
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
-    // Global aggregation: INTEGER_HISTOGRAMS
+    // Global aggregation: Sums the counts in each int-range bucket for each
+    //                     event on the report day per system profile
     //
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
@@ -196,10 +206,14 @@ message ReportDefinition {
     //
     // Input metric types: OCCURRENCE or INTEGER
     //
-    // Local aggregation: COUNT_AS_INTEGER (used with OCCURRENCE metrics) or
-    //                    NUMERIC_STAT (used with INTEGER metrics)
-    // Local aggregation period: one hour
-    // Global aggregation: INTEGER_HISTOGRAMS
+    // Local aggregation:
+    //   - INTEGER metrics: SUM_PROCEDURE, MIN_PROCEDURE, MAX_PROCEDURE, MEAN,
+    //                      MEDIAN or PERCENTILE_N
+    //   - OCCURRENCE metrics: DO NOT SET. Defaults to summing the counts for each event
+    //                         over the local aggregation period per system profile
+    // Local aggregation period: DO NOT SET. Defaults to 1 hour
+    // Global aggregation: Sums the counts in each int-range bucket for each event
+    //                     on the report day per system profile
     //
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
@@ -231,9 +245,14 @@ message ReportDefinition {
     //
     // Input metric types: INTEGER or INTEGER_HISTOGRAM
     //
-    // Local aggregation: INTEGER_HISTOGRAM
-    // Local aggregation period: one hour
-    // Global aggregation: INTEGER_HISTOGRAMS
+    // Local aggregation: DO NOT SET. Defaults to summing the counts in each int-range
+    //                    bucket for each event over the local aggregation period per
+    //                    system profile
+    // Local aggregation period:
+    //   - Fuchsia reports: DO NOT SET. Defaults to 1 hour
+    //   - Android reports: DO NOT SET. Defaults to 1 day
+    // Global aggregation: Sums the counts in each int-range bucket for each event on
+    //                     the report day per system profile
     // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: IntegerHistogramReportRow
@@ -259,9 +278,12 @@ message ReportDefinition {
     //
     // Input metric types: INTEGER
     //
-    // Local aggregation: SUM_AND_COUNT
-    // Local aggregation period: one hour
-    // Global aggregation: SUM_AND_COUNTS
+    // Local aggregation: DO NOT SET. Defaults to accumulating the sum and count for
+    //                    each event over the local aggregation period per system
+    //                    profile
+    // Local aggregation period: DO NOT SET. Defaults to 1 hour
+    // Global aggregation: Accumulates the sum and count for each event on the report
+    //                     day per system profile
     // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: SumAndCountReportRow
@@ -294,10 +316,15 @@ message ReportDefinition {
     //
     // Input metric types: OCCURRENCE or INTEGER
     //
-    // Local aggregation: COUNT_AS_INTEGER (used with OCCURRENCE metrics) or
-    //                    NUMERIC_STAT (used with INTEGER metrics)
+    // Local aggregation:
+    //   - INTEGER metrics: SUM_PROCEDURE, MIN_PROCEDURE, MAX_PROCEDURE, MEAN,
+    //                      MEDIAN or PERCENTILE_N
+    //   - OCCURRENCE metrics: DO NOT SET. Defaults to summing the counts for each
+    //                         event over the local aggregation period per system
+    //                         profile
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
-    // Global aggregation: NUMERIC_STATS
+    // Global aggregation: Produces several numeric statistics from uploaded values
+    //                     for each event on the report day per system profile
     // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: NumericStatsReportRow
@@ -334,10 +361,15 @@ message ReportDefinition {
     //
     // Input metric types: OCCURRENCE or INTEGER
     //
-    // Local aggregation: COUNT_AS_INTEGER (used with OCCURRENCE metrics) or
-    //                    NUMERIC_STAT (used with INTEGER metrics)
-    // Local aggregation period: 1 hour
-    // Global aggregation: NUMERIC_STATS
+    // Local aggregation:
+    //   - INTEGER metrics: SUM_PROCEDURE, MIN_PROCEDURE, MAX_PROCEDURE, MEAN,
+    //                      MEDIAN or PERCENTILE_N
+    //   - OCCURRENCE metrics: DO NOT SET. Defaults to summing the counts for each
+    //                         event over the local aggregation period per system
+    //                         profile
+    // Local aggregation period: DO NOT SET. Defaults to 1 hour
+    // Global aggregation: Produces several numeric statistics from uploaded values
+    //                     for each event on the report day per system profile
     // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: NumericStatsReportRow
@@ -353,9 +385,15 @@ message ReportDefinition {
     //
     // Input metric types: STRING
     //
-    // Local aggregation: STRING_HISTOGRAM
-    // Local aggregation period: 1 hour
-    // Global aggregation: STRING_HISTOGRAMS
+    // Local aggregation: DO NOT SET. Defaults to summing the counts in each string
+    //                    bucket (where the key is the hash of the logged string)
+    //                    for each event over the local aggregation period per
+    //                    system profile
+    // Local aggregation period:
+    //   - Fuchsia reports: DO NOT SET. Defaults to 1 hour
+    //   - Android reports: DO NOT SET. Defaults to 1 day
+    // Global aggregation: Sums the counts for each candidate string for each event
+    //                     on the report day per system profile
     // System Profile Selection Policy: REPORT_ALL
     //
     // Output report row type: StringCountReportRow
@@ -379,8 +417,13 @@ message ReportDefinition {
     //
     // Input metric types: STRING
     //
+    // Local aggregation procedure: DO NOT SET. For each event, increments the count
+    //                              by 1 for the string bucket if this string is
+    //                              logged at least once over the local aggregation
+    //                              period per system profile
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
-    // Global aggregation: STRING_HISTOGRAMS
+    // Global aggregation: Sums the counts for each candidate string for each event
+    //                     on the report day per system profile
     //
     // Output report row type: StringCountReportRow
     // (See report_row.proto)
@@ -498,14 +541,14 @@ message ReportDefinition {
   // with the same ObservationMetadata.
   uint32 reporting_threshold = 13;
 
-  // The on-device function computed on the metric during the aggregation
-  // window.
+  // The on-device function used to aggregate logged data over the local aggregation
+  // period.
   enum LocalAggregationProcedure {
     LOCAL_AGGREGATION_PROCEDURE_UNSET = 0;
 
     // Numerical statistic aggregation procedures to be used with reports
     // of type UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
-    // UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS.
+    // UNIQUE_DEVICE_NUMERIC_STATS and HOURLY_VALUE_NUMERIC_STATS for INTEGER metric.
     // TODO(https://fxbug.dev/42168241): Rename these to remove the '_PROCEDURE' suffix.
     SUM_PROCEDURE = 1;
     MIN_PROCEDURE = 2;
@@ -523,12 +566,11 @@ message ReportDefinition {
     SELECT_MOST_COMMON = 9;
   }
 
-  // This field is required for reports of type
-  // UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
-  // UNIQUE_DEVICE_NUMERIC_STATS, HOURLY_VALUE_NUMERIC_STATS
-  // and UNIQUE_DEVICE_COUNTS. Different report types support
-  // different values of this field. See the comments on the
-  // enum values in LocalAggregationProcedure.
+  // This field is required for reports of type UNIQUE_DEVICE_COUNTS, and for reports
+  // of type UNIQUE_DEVICE_HISTOGRAMS, HOURLY_VALUE_HISTOGRAMS,
+  // UNIQUE_DEVICE_NUMERIC_STATS, HOURLY_VALUE_NUMERIC_STATS for INTEGER metric.
+  // Different report types support different values of this field. See the comments
+  // on the enum values in LocalAggregationProcedure.
   LocalAggregationProcedure local_aggregation_procedure = 17;
 
   // This field is required when
@@ -537,7 +579,7 @@ message ReportDefinition {
   // ignored.
   uint32 local_aggregation_procedure_percentile_n = 18;
 
-  // Time window over which the metric is aggregated. The local aggregation
+  // Time window over which the logged data is aggregated. The local aggregation
   // period is specified for UNIQUE_DEVICE_* report types.
   WindowSize local_aggregation_period = 19;
 
