@@ -80,6 +80,8 @@ message ReportDefinition {
     //                     system profile
     // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
+    // Device sent observation type: IntegerObservation
+    // (See observation.proto)
     // Output report row type: OccurrenceCountReportRow
     // (See report_row.proto)
     //
@@ -124,6 +126,8 @@ message ReportDefinition {
     //                                  uniqueness, REPORT_ALL may be useful in
     //                                  some cases
     //
+    // Device sent observation type: IntegerObservation with value of 1 if the
+    //                               associated event "is accepted"
     // Output report row type: OccurrenceCountReportRow
     // (See report_row.proto)
     //
@@ -170,6 +174,8 @@ message ReportDefinition {
     //                                  uniqueness, REPORT_ALL may be useful in
     //                                  some cases
     //
+    // Device sent observation type: IntegerObservation
+    // (See observation.proto)
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
     //
@@ -222,6 +228,8 @@ message ReportDefinition {
     //                                  uniqueness, REPORT_ALL may be useful in
     //                                  some cases
     //
+    // Device sent observation type: IntegerObservation
+    // (See observation.proto)
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
     //
@@ -261,6 +269,8 @@ message ReportDefinition {
     //                     the report day per system profile
     // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
+    // Device sent observation type: IndexHistogramObservation
+    // (See observation.proto)
     // Output report row type: IntegerHistogramReportRow
     // (See report_row.proto)
     //
@@ -292,6 +302,8 @@ message ReportDefinition {
     //                     day per system profile
     // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
+    // Device sent observation type: SumAndCountObservation
+    // (See observation.proto)
     // Output report row type: SumAndCountReportRow
     // (See report_row.proto)
     //
@@ -333,6 +345,8 @@ message ReportDefinition {
     //                     for each event on the report day per system profile
     // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
+    // Device sent observation type: IntegerObservation
+    // (See observation.proto)
     // Output report row type: NumericStatsReportRow
     // (See report_row.proto)
     //
@@ -378,6 +392,8 @@ message ReportDefinition {
     //                     for each event on the report day per system profile
     // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
+    // Device sent observation type: IntegerObservation
+    // (See observation.proto)
     // Output report row type: NumericStatsReportRow
     // (See report_row.proto)
     //
@@ -402,6 +418,8 @@ message ReportDefinition {
     //                     on the report day per system profile
     // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
     //
+    // Device sent observation type: StringHistogramObservation
+    // (See observation.proto)
     // Output report row type: StringCountReportRow
     // (See report_row.proto)
     //
@@ -434,6 +452,8 @@ message ReportDefinition {
     //                                  uniqueness, REPORT_ALL may be useful in
     //                                  some cases
     //
+    // Device sent observation type: StringHistogramObservation
+    // (See observation.proto)
     // Output report row type: StringCountReportRow
     // (See report_row.proto)
     //
