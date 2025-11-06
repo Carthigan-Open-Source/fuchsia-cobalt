@@ -78,7 +78,7 @@ message ReportDefinition {
     //   - Android reports: DO NOT SET. Defaults to 1 day
     // Global aggregation: Sums the counts for each event on the report day per
     //                     system profile
-    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
+    // System Profile Selection Policy: DO NOT SET. Defaults to REPORT_ALL
     //
     // Device sent observation type: IntegerObservation
     // (See observation.proto)
@@ -267,7 +267,7 @@ message ReportDefinition {
     //   - Android reports: DO NOT SET. Defaults to 1 day
     // Global aggregation: Sums the counts in each int-range bucket for each event on
     //                     the report day per system profile
-    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
+    // System Profile Selection Policy: DO NOT SET. Defaults to REPORT_ALL
     //
     // Device sent observation type: IndexHistogramObservation
     // (See observation.proto)
@@ -300,7 +300,7 @@ message ReportDefinition {
     // Local aggregation period: DO NOT SET. Defaults to 1 hour
     // Global aggregation: Accumulates the sum and count for each event on the report
     //                     day per system profile
-    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
+    // System Profile Selection Policy: DO NOT SET. Defaults to REPORT_ALL
     //
     // Device sent observation type: SumAndCountObservation
     // (See observation.proto)
@@ -343,7 +343,7 @@ message ReportDefinition {
     // Local aggregation period: DAYS_1, DAYS_7, DAYS_28 or DAYS_30.
     // Global aggregation: Produces several numeric statistics from uploaded values
     //                     for each event on the report day per system profile
-    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
+    // System Profile Selection Policy: DO NOT SET. Defaults to REPORT_ALL
     //
     // Device sent observation type: IntegerObservation
     // (See observation.proto)
@@ -390,7 +390,7 @@ message ReportDefinition {
     // Local aggregation period: DO NOT SET. Defaults to 1 hour
     // Global aggregation: Produces several numeric statistics from uploaded values
     //                     for each event on the report day per system profile
-    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
+    // System Profile Selection Policy: DO NOT SET. Defaults to REPORT_ALL
     //
     // Device sent observation type: IntegerObservation
     // (See observation.proto)
@@ -416,7 +416,7 @@ message ReportDefinition {
     //   - Android reports: DO NOT SET. Defaults to 1 day
     // Global aggregation: Sums the counts for each candidate string for each event
     //                     on the report day per system profile
-    // System Profile Selection Policy: Not required. Defaults to REPORT_ALL
+    // System Profile Selection Policy: DO NOT SET. Defaults to REPORT_ALL
     //
     // Device sent observation type: StringHistogramObservation
     // (See observation.proto)
@@ -761,7 +761,8 @@ message ReportDefinition {
   // This field is required for reports of type UNIQUE_DEVICE_COUNTS,
   // UNIQUE_DEVICE_HISTOGRAMS, UNIQUE_DEVICE_STRING_COUNTS, and
   // HOURLY_VALUE_HISTOGRAMS. The value for these reports must be SELECT_LAST,
-  // SELECT_FIRST, or occasionally REPORT_ALL.
+  // SELECT_FIRST, or occasionally REPORT_ALL. For report types other than those
+  // listed above, this field must not be set and is implicitly REPORT_ALL.
   //
   // If the system profile value changed during the aggregation window specified
   // for this report, system_profile_selection specifies which system profile to
