@@ -233,6 +233,8 @@ message MetricDefinition {
   // These IDs must not be reused in new reports.
   repeated uint32 deleted_report_ids = 26;
 
+  // Experimental. DO NOT USE!
+  // A field in the STRUCT metric.
   message StructField {
     uint32 id = 1;
     string name = 2;
@@ -259,6 +261,8 @@ message MetricDefinition {
     string string_candidate_file = 5;
   }
 
+  // Experimental. DO NOT USE!
+  // A list of fields in the STRUCT metric.
   repeated StructField struct_fields = 27;
 }
 

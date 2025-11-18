@@ -661,6 +661,8 @@ message ReportDefinition {
   // the system profile that is currently active on the device.
   bool expedited_sending = 29;
 
+  // Experimental. DO NOT USE!
+  // A specification of an aggregate for a STRUCT report.
   message AggregateDefinition {
     uint32 id = 1;
 
@@ -729,6 +731,8 @@ message ReportDefinition {
     string string_candidate_file = 8;
   }
 
+  // Experimental. DO NOT USE!
+  // A list of aggregates for a STRUCT report.
   repeated AggregateDefinition aggregates = 33;
 
   ///////////////////  Fields used by all report types ///////////////////
