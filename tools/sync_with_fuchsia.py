@@ -203,88 +203,73 @@ def sync_prebuilts(integration_dir, prebuilts_paths, desired_prebuilts):
 
 
 def sync_from_integration(
-    integration_repo,
+    fuchsia_dir,
     manifest_files,
     prebuilts_files,
     desired_prebuilts,
     make_commit,
 ):
-  """Checks out an integration repository and calls update_from_manifest on each manifest_file.
+  """Calls update_from_manifest on each manifest_file.
 
   If make_commit is true, the resulting submodule change will be added to a
   commit.
   """
-  with tempfile.TemporaryDirectory(
-      prefix='fuchsia-integration-'
-  ) as integration_dir:
-    print('Checking out integration repo...')
-    subprocess.check_call(['git', 'clone', integration_repo, integration_dir])
-    print()
+  sync_prebuilts(fuchsia_dir, prebuilts_files, desired_prebuilts)
 
-    sync_prebuilts(integration_dir, prebuilts_files, desired_prebuilts)
+  update_report = []
+  commit_message = []
+  for manifest_file in manifest_files:
+    update_report.extend(
+        update_from_manifest(
+            os.path.join(fuchsia_dir, manifest_file), commit_message
+        )
+    )
 
-    update_report = []
-    commit_message = []
-    for manifest_file in manifest_files:
-      update_report.extend(
-          update_from_manifest(
-              os.path.join(integration_dir, manifest_file), commit_message
-          )
-      )
-
-    commit_msg = ''
-    if len(update_report) > 1:
-      commit_msg = """[roll] Roll %d submodules
+  commit_msg = ''
+  if len(update_report) > 1:
+    commit_msg = """[roll] Roll %d submodules
 
 %s""" % (len(update_report), '\n'.join(sorted(update_report)))
-    elif len(update_report) == 1:
-      if len(commit_message) == 1:
-        commit_msg = commit_message[0]
-      else:
-        commit_msg = '[roll] Roll %s' % update_report[0]
+  elif len(update_report) == 1:
+    if len(commit_message) == 1:
+      commit_msg = commit_message[0]
+    else:
+      commit_msg = '[roll] Roll %s' % update_report[0]
 
-    if commit_msg != '':
-      if make_commit:
-        subprocess.check_call(['git', 'commit', '-am', commit_msg])
-      else:
-        print()
-        print()
-        print(commit_msg)
-        print()
-        print()
+  if commit_msg != '':
+    if make_commit:
+      subprocess.check_call(['git', 'commit', '-am', commit_msg])
+    else:
+      print()
+      print()
+      print(commit_msg)
+      print()
+      print()
 
 
-def sync_files_from_fuchsia(fuchsia_repo, to_copy, retain_paths):
-  """Checks out the fuchsia repo and copies specified files."""
-  with tempfile.TemporaryDirectory(prefix='fuchsia-repo-') as fuchsia_dir:
-    print('Checking out fuchsia repo...')
-    subprocess.check_call(
-        ['git', 'clone', '--depth', '1', fuchsia_repo, fuchsia_dir]
-    )
-    print()
+def sync_files_from_fuchsia(fuchsia_dir, to_copy, retain_paths):
+  """Copies specified files from the fuchsia repo."""
+  retain_paths = [os.path.join(ROOT_DIR, path) for path in retain_paths]
 
-    retain_paths = [os.path.join(ROOT_DIR, path) for path in retain_paths]
-
-    for filename in to_copy:
-      print(f'Copying {filename}')
-      f = os.path.join(fuchsia_dir, filename)
-      t = os.path.join(ROOT_DIR, filename)
-      if os.path.isdir(f):
-        for path in os.listdir(t):
-          fname = os.path.join(t, path)
-          if fname not in retain_paths:
-            if os.path.isdir(fname):
-              shutil.rmtree(fname)
-            else:
-              os.remove(fname)
-        shutil.copytree(f, t, dirs_exist_ok=True)
-      else:
-        shutil.copy2(f, t)
+  for filename in to_copy:
+    print(f'Copying {filename}')
+    f = os.path.join(fuchsia_dir, filename)
+    t = os.path.join(ROOT_DIR, filename)
+    if os.path.isdir(f):
+      for path in os.listdir(t):
+        fname = os.path.join(t, path)
+        if fname not in retain_paths:
+          if os.path.isdir(fname):
+            shutil.rmtree(fname)
+          else:
+            os.remove(fname)
+      shutil.copytree(f, t, dirs_exist_ok=True)
+    else:
+      shutil.copy2(f, t)
 
 
 DEFAULT_FUCHSIA_REPO = 'http://fuchsia.googlesource.com/fuchsia'
-DEFAULT_INTEGRATION_REPO = 'http://fuchsia.googlesource.com/integration'
-DEFAULT_PREBUILTS_FILES = ['prebuilts', 'toolchain']
+DEFAULT_PREBUILTS_FILES = ['manifests/prebuilts', 'manifests/toolchain']
 
 DEFAULT_TO_COPY_FROM_FUCHSIA = [
     'third_party/googletest/BUILD.gn',
@@ -292,7 +277,7 @@ DEFAULT_TO_COPY_FROM_FUCHSIA = [
 ]
 DEFAULT_RETAIN_PATHS = ['third_party/boringssl/src']
 
-DEFAULT_MANIFEST_FILES = ['third_party/flower']
+DEFAULT_MANIFEST_FILES = ['manifests/third_party/all']
 DEFAULT_DESIRED_PREBUILTS = [
     r':fuchsia/third_party/clang/${platform}',
     r':fuchsia/third_party/rust/host/${platform}',
@@ -306,7 +291,6 @@ DEFAULT_DESIRED_PREBUILTS = [
 
 
 def sync(
-    integration_repo=DEFAULT_INTEGRATION_REPO,
     fuchsia_repo=DEFAULT_FUCHSIA_REPO,
     manifest_files=DEFAULT_MANIFEST_FILES,
     to_copy_from_fuchsia=DEFAULT_TO_COPY_FROM_FUCHSIA,
@@ -315,14 +299,21 @@ def sync(
     desired_prebuilts=DEFAULT_DESIRED_PREBUILTS,
     make_commit=False,
 ):
-  sync_files_from_fuchsia(fuchsia_repo, to_copy_from_fuchsia, retain_paths)
-  sync_from_integration(
-      integration_repo,
-      manifest_files,
-      prebuilts_files,
-      desired_prebuilts,
-      make_commit,
-  )
+  with tempfile.TemporaryDirectory(prefix='fuchsia-repo-') as fuchsia_dir:
+    print('Checking out fuchsia repo...')
+    subprocess.check_call(
+        ['git', 'clone', '--depth', '1', fuchsia_repo, fuchsia_dir]
+    )
+    print()
+
+    sync_files_from_fuchsia(fuchsia_dir, to_copy_from_fuchsia, retain_paths)
+    sync_from_integration(
+        fuchsia_dir,
+        manifest_files,
+        prebuilts_files,
+        desired_prebuilts,
+        make_commit,
+    )
 
 
 if __name__ == '__main__':

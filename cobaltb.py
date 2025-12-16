@@ -101,7 +101,6 @@ def _update_config(
 
 def _sync_with_fuchsia(args):
   sync_with_fuchsia.sync(
-      integration_repo=args.integration_repo,
       fuchsia_repo=args.fuchsia_repo,
       manifest_files=args.manifest,
       to_copy_from_fuchsia=args.to_copy_from_fuchsia,
@@ -580,11 +579,6 @@ def main():
           'Pulls the current version of all submodules based on the integration'
           ' repository provided'
       ),
-  )
-  sub_parser.add_argument(
-      '--integration_repo',
-      help='The integration repo to download manifests from.',
-      default=sync_with_fuchsia.DEFAULT_INTEGRATION_REPO,
   )
   sub_parser.add_argument(
       '--fuchsia_repo',
