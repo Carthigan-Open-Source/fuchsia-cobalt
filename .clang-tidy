@@ -2,6 +2,11 @@
 Checks: >
   -*,
   bugprone-*,
+  -bugprone-random-generator-seed,
+  -bugprone-return-const-ref-from-parameter,
+  -bugprone-reserved-identifier,
+  -bugprone-throwing-static-initialization,
+  -bugprone-unchecked-string-to-number-conversion,
 
   clang-diagnostic-*,
   -clang-diagnostic-unused-command-line-argument,
@@ -9,12 +14,16 @@ Checks: >
 
   google-*,
   -google-runtime-references,
+  -google-runtime-float,
 
   misc-*,
   -misc-noexcept*,
   -misc-unused-parameters,
   -misc-const-correctness,
   -misc-include-cleaner,
+  -misc-override-with-different-visibility,
+  -misc-use-internal-linkage,
+  -misc-predictable-rand,
 
   modernize-*,
   -modernize-avoid-c-arrays,
@@ -24,8 +33,18 @@ Checks: >
   -modernize-use-auto,
   -modernize-use-equals-delete,
   -modernize-use-trailing-return-type,
+  -modernize-use-integer-sign-comparison,
+  -modernize-use-ranges,
+  -modernize-use-scoped-lock,
+  -modernize-make-unique,
+  -modernize-type-traits,
 
   performance-*,
+  -performance-for-range-copy,
+  -performance-inefficient-vector-operation,
+  -performance-unnecessary-copy-initialization,
+  -performance-unnecessary-value-param,
+
   readability-*,
   -readability-function-cognitive-complexity,
   -readability-identifier-length,
@@ -33,6 +52,14 @@ Checks: >
   -readability-isolate-declaration,
   -readability-uppercase-literal-suffix,
   -readability-identifier-length,
+  -readability-container-contains,
+  -readability-math-missing-parentheses,
+  -readability-redundant-inline-specifier,
+  -readability-redundant-parentheses,
+  -readability-redundant-typename,
+  -readability-static-accessed-through-instance,
+  -readability-use-concise-preprocessor-directives,
+  -readability-use-std-min-max,
 
 WarningsAsErrors: '*'
 FormatStyle:     file

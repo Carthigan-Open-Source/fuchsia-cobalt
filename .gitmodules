@@ -21,7 +21,7 @@
 	url = https://fuchsia.googlesource.com/third_party/github.com/go-yaml/yaml
 	branch = v2
 [submodule "third_party/curl"]
-	path = third_party/curl
+	path = third_party/curl/src
 	url = https://fuchsia.googlesource.com/third_party/curl
 [submodule "third_party/cobalt_config"]
 	path = third_party/cobalt_config

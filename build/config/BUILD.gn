@@ -124,6 +124,8 @@ config("default_warnings") {
     "-Wno-unused-parameter",
     "-Wextra-semi",
     "-Wnon-virtual-dtor",
+    "-Wno-cast-function-type-mismatch",
+    "-Wno-unterminated-string-initialization",
   ]
 }
 
@@ -148,4 +150,12 @@ config("werror") {
       # Do not add additional -Wno-error to this config.
     ]
   }
+}
+
+config("Wno-undef") {
+  cflags = [ "-Wno-undef" ]
+}
+
+config("Wno-character-conversion") {
+  cflags = [ "-Wno-character-conversion" ]
 }
