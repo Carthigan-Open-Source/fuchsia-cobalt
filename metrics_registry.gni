@@ -317,7 +317,7 @@ template("metrics_registry") {
       name = rust_library_name
 
       version = "1.0.0"
-      edition = "2018"
+      edition = "2024"
       source_root = rust_source_file
 
       if (is_fuchsia_tree) {
