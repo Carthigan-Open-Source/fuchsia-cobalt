@@ -757,9 +757,9 @@ message ReportDefinition {
 
   // String defining the scope of cookie buckets.
   //
-  // Must be the same for all reports that require a device use the same cookie buckets,
-  // e.g. multiple reports for the same experiment, and should be different for reports without
-  // this requirement.
+  // Must be set if cookie bucket is enabled for the report. Must be the same for all reports
+  // that require a device use the same cookie buckets, e.g. multiple reports for the same
+  // experiment, and should be different for reports without this requirement.
   string cookie_bucket_scope = 120;
 
   // This field is required for reports of type UNIQUE_DEVICE_COUNTS,
