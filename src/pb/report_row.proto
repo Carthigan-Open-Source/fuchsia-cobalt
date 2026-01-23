@@ -1,11 +1,13 @@
-edition = "2023";
+edition = "2024";
 
 package cobalt;
 
 import "src/pb/common.proto";
-import "third_party/protobuf/cpp_features.proto";
 
-option features.(pb.cpp).string_type = VIEW;
+import option "third_party/java/protobuf/java_features.proto";
+
+option java_outer_classname = "ReportRow";
+option features.enforce_naming_style = STYLE_LEGACY;
 option features.field_presence = IMPLICIT;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -23,6 +25,8 @@ option features.field_presence = IMPLICIT;
 // This row gives a total count that is associated with a date, a system_profile
 // and an event_vector.
 message OccurrenceCountReportRow {
+  option features.(pb.java).nest_in_file_class = YES;
+
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -71,6 +75,8 @@ message OccurrenceCountReportRow {
 // This row gives the count for one bucket of an int-range histogram
 // associated with a date, a system_profile and an event_vector.
 message IntegerHistogramReportRow {
+  option features.(pb.java).nest_in_file_class = YES;
+
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -131,6 +137,8 @@ message IntegerHistogramReportRow {
 // This row gives the sum and count associated with a date, a system_profile
 // and an event_vector.
 message SumAndCountReportRow {
+  option features.(pb.java).nest_in_file_class = YES;
+
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -190,6 +198,8 @@ message SumAndCountReportRow {
 // This row gives the numeric statistics associated with a date, a
 // system_profile and an event_vector.
 message NumericStatsReportRow {
+  option features.(pb.java).nest_in_file_class = YES;
+
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
   string date = 1;
@@ -278,6 +288,8 @@ message NumericStatsReportRow {
 // This row gives one string and its associated count of occurrences for the
 // string associated with a date, a system_profile and an event_vector.
 message StringCountReportRow {
+  option features.(pb.java).nest_in_file_class = YES;
+
   // The report date. This is the date on which the local aggregation period
   // ended, as measured on the device. This is a string in yyyy-mm-dd format.
   string date = 1;
