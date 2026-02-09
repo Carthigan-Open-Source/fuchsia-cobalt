@@ -57,7 +57,7 @@ go_library("config_parser") {
 }
 
 go_test("config_parser_test") {
-  library = ":config_parser"
+  embed = [ ":config_parser" ]
   deps = [ "//third_party/golibs:github.com/google/go-cmp" ]
 }
 
@@ -82,7 +82,7 @@ go_library("config_validator") {
   deps = [ ":config_parser" ]
 }
 go_test("config_validator_test") {
-  library = ":config_validator"
+  embed = [ ":config_validator" ]
 
   deps = [
     "//third_party/golibs:github.com/golang/glog",
@@ -118,7 +118,7 @@ go_library("privacy") {
 }
 
 go_test("privacy_test") {
-  library = ":privacy"
+  embed = [ ":privacy" ]
 
   deps = [
     "$cobalt_root/src/registry:cobalt_registry_proto_go",
@@ -143,7 +143,7 @@ go_library("registry_util") {
 }
 
 go_test("registry_util_test") {
-  library = ":registry_util"
+  embed = [ ":registry_util" ]
 
   deps = [
     "$cobalt_root/src/registry:cobalt_registry_proto_go",
@@ -216,7 +216,7 @@ go_library("source_generator_test_files") {
 }
 
 go_test("source_generator_test") {
-  library = ":source_generator"
+  embed = [ ":source_generator" ]
 
   deps = [
     ":config_parser",
@@ -240,7 +240,7 @@ go_library("yamlpb") {
 }
 
 go_test("yamlpb_test") {
-  library = ":yamlpb"
+  embed = [ ":yamlpb" ]
 
   deps = [
     ":yamlpb_test_lib",
@@ -268,7 +268,7 @@ go_library("main") {
 }
 
 go_binary("bin") {
-  library = ":main"
+  embed = [ ":main" ]
   output_name = "config_parser"
 }
 
