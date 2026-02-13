@@ -1457,3 +1457,60 @@ func TestValidateStructGlobalLocalAggregateFn(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateSingleExperimentIdPerRow(t *testing.T) {
+	testCases := []struct {
+		name                        string
+		singleExperimentIdPerRow    bool
+		hasSingleExperimentIdPerRow bool
+		allowed                     bool
+		expectError                 bool
+	}{
+		{
+			name:                        "Mismatched single_experiment_id_per_row not set",
+			hasSingleExperimentIdPerRow: false,
+			allowed:                     false,
+			expectError:                 false,
+		},
+		{
+			name:                        "Mismatched single_experiment_id_per_row false",
+			singleExperimentIdPerRow:    false,
+			hasSingleExperimentIdPerRow: true,
+			allowed:                     false,
+			expectError:                 false,
+		},
+		{
+			name:                        "Mismatched single_experiment_id_per_row true but not allowed",
+			singleExperimentIdPerRow:    true,
+			hasSingleExperimentIdPerRow: true,
+			allowed:                     false,
+			expectError:                 true,
+		},
+		{
+			name:                        "Mismatched single_experiment_id_per_row true and allowed",
+			singleExperimentIdPerRow:    true,
+			hasSingleExperimentIdPerRow: true,
+			allowed:                     true,
+			expectError:                 false,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := makeValidReport()
+			if tc.hasSingleExperimentIdPerRow {
+				r.SingleExperimentIdPerRow = tc.singleExperimentIdPerRow
+			}
+
+			err := validateSingleExperimentIdPerRow(r, tc.allowed)
+
+			if tc.expectError {
+				if err == nil {
+					t.Errorf("Accepted report with single_experiment_id_per_row set to %v but not allowed.", tc.singleExperimentIdPerRow)
+				}
+			} else if err != nil {
+				t.Errorf("Rejected report with single_experiment_id_per_row set to %v and allowed: %v", tc.singleExperimentIdPerRow, err)
+			}
+		})
+	}
+}

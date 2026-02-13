@@ -31,7 +31,7 @@ option go_package = "src/registry;config";
 // A ReportDefinition defines a Cobalt Report to be generated.
 // An instance of ReportDefinition is always associated with an instance of
 // MetricDefinition called the owning MetricDefinition.
-// Next ID: 121
+// Next ID: 122
 message ReportDefinition {
   reserved 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 20, 21, 30, 31, 101, 102;
   reserved "aggregation_type", "aggregation_window", "candidate_lis", "dp_release_config",
@@ -749,6 +749,13 @@ message ReportDefinition {
   //
   // The specified experiment ids must be found in one of the project's experiments_namespaces.
   repeated int64 experiment_id = 104;
+
+  // If set to true, guarantees that each row in the output report contains a single
+  // experiment id in its system profile. This allows a single report to be used
+  // for multiple experiments without compromising privacy.
+  //
+  // This field is not supported on Fuchsia.
+  bool single_experiment_id_per_row = 121;
 
   // The number of cookie buckets to be used by the report.
   //

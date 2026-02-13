@@ -105,6 +105,47 @@ func TestMakeJSONReport(t *testing.T) {
 	}
 }
 
+func TestMakeJSONReport_SingleExperimentIdPerRow(t *testing.T) {
+	jo := constructTestJsonOutputter(t)
+	name := "test_name"
+	id := uint32(123456789)
+	r := config.ReportDefinition{
+		ReportName:               name,
+		Id:                       id,
+		ReportType:               config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
+		PrivacyMechanism:         config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED,
+		SingleExperimentIdPerRow: true,
+	}
+	m := config.MetricDefinition{
+		MetricName: name,
+		Id:         id,
+		MetricType: config.MetricDefinition_OCCURRENCE,
+	}
+
+	want := jsonReport{
+		Name:                      name,
+		Id:                        id,
+		ReportType:                "FLEETWIDE_OCCURRENCE_COUNTS",
+		ReportTypeId:              int32(config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS),
+		PrivacyMechanism:          "PRIVACY_MECHANISM_UNSPECIFIED",
+		LocalAggregationProcedure: "LOCAL_AGGREGATION_PROCEDURE_UNSET",
+		SingleExperimentIdPerRow:  true,
+	}
+
+	got := jo.makeJSONReport(&r, &m)
+	if reflect.DeepEqual(want, got) == false {
+		t.Errorf("makeJSONReport (with SingleExperimentIdPerRow set) \n\n GOT: %#v\nWANT: %#v", got, want)
+	}
+
+	r.SingleExperimentIdPerRow = false
+	want.SingleExperimentIdPerRow = false
+
+	got = jo.makeJSONReport(&r, &m)
+	if reflect.DeepEqual(want, got) == false {
+		t.Errorf("makeJSONReport (without SingleExperimentIdPerRow set) \n\n GOT: %#v\nWANT: %#v", got, want)
+	}
+}
+
 func TestMakeJSONMetric(t *testing.T) {
 	jo := constructTestJsonOutputter(t)
 	name := "test_name"

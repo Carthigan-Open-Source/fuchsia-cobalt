@@ -17,10 +17,11 @@ import (
 // This file contains logic to validate list of ReportDefinition protos in MetricDefinition protos.
 
 var (
-	noHourlyReports        = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
-	allowReportingInterval = flag.Bool("allow_reporting_interval", false, "Allow the `reporting_interval` to be set in reports.")
-	validatePoissonMean    = flag.Bool("validate_poisson_mean", true, "Validate that the specified poisson_mean is sufficient to provide the specified privacy level.")
-	allowCookieBucket      = flag.Bool("allow_cookie_bucket", false, "Allow cookie buckets to be used by reports.")
+	noHourlyReports               = flag.Bool("no_hourly_reports", false, "Don't allow reports that send data hourly in the registry.")
+	allowReportingInterval        = flag.Bool("allow_reporting_interval", false, "Allow the `reporting_interval` to be set in reports.")
+	validatePoissonMean           = flag.Bool("validate_poisson_mean", true, "Validate that the specified poisson_mean is sufficient to provide the specified privacy level.")
+	allowCookieBucket             = flag.Bool("allow_cookie_bucket", false, "Allow cookie buckets to be used by reports.")
+	allowSingleExperimentIdPerRow = flag.Bool("allow_single_experiment_id_per_row", false, "Allow single_experiment_id_per_row to be set in reports.")
 )
 
 // errIllegalHourlyReport is returned in validations when no_hourly_reports is set and an hourly report is encountered.
@@ -279,6 +280,10 @@ func validateReports(m *config.MetricDefinition, r *config.ReportDefinition) err
 
 	if err := validateCookieBucketFields(r, *allowCookieBucket); err != nil {
 		reportErrors.addError("num_cookie_buckets or cookie_bucket_scope", err)
+	}
+
+	if err := validateSingleExperimentIdPerRow(r, *allowSingleExperimentIdPerRow); err != nil {
+		reportErrors.addError("single_experiment_id_per_row", err)
 	}
 
 	return reportErrors.err()
@@ -841,5 +846,15 @@ func validateReportExperimentIdSetup(r *config.ReportDefinition) error {
 			"at least one experiment id and vice versa")
 	}
 
+	return nil
+}
+
+func validateSingleExperimentIdPerRow(r *config.ReportDefinition, allowed bool) error {
+	if !r.SingleExperimentIdPerRow {
+		return nil
+	}
+	if !allowed {
+		return fmt.Errorf("single_experiment_id_per_row is not allowed")
+	}
 	return nil
 }

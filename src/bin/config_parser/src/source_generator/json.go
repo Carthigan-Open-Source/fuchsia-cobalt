@@ -58,6 +58,7 @@ type jsonReport struct {
 	LocalAggregationProcedure            string   `json:"local_aggregation_procedure"`
 	LocalAggregationProcedurePercentileN uint32   `json:"local_aggregation_procedure_percentile_n"`
 	ExperimentId                         []int64  `json:"experiment_id"`
+	SingleExperimentIdPerRow             bool     `json:"single_experiment_id_per_row,omitempty"`
 }
 
 // Generates a list of evenly distributed integer values
@@ -95,6 +96,7 @@ func (jo *jsonOutputter) makeJSONReport(report *config.ReportDefinition, metric 
 		LocalAggregationProcedure:            report.GetLocalAggregationProcedure().String(),
 		LocalAggregationProcedurePercentileN: report.GetLocalAggregationProcedurePercentileN(),
 		ExperimentId:                         report.GetExperimentId(),
+		SingleExperimentIdPerRow:             report.GetSingleExperimentIdPerRow(),
 	}
 }
 
