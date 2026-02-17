@@ -134,10 +134,7 @@ foreach(_target_type,
                                "visibility",
                              ])
 
-      not_needed([
-                   "hermetic_deps",
-                   "all_outputs_fresh",
-                 ])
+      not_needed(["hermetic_deps"])
     }
   }
 }
