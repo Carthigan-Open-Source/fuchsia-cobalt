@@ -298,8 +298,7 @@ TEST_F(ProjectConfigsTest, CreateFromCobaltRegistryBase64) {
   auto cobalt_registry = NewTestRegistry();
   std::string bytes;
   cobalt_registry->SerializeToString(&bytes);
-  std::string cobalt_registry_base64;
-  absl::Base64Escape(bytes, &cobalt_registry_base64);
+  const std::string cobalt_registry_base64 = absl::Base64Escape(bytes);
   auto project_configs = ProjectConfigs::CreateFromCobaltRegistryBase64(cobalt_registry_base64);
   EXPECT_TRUE(CheckProjectConfigs(*project_configs));
 }

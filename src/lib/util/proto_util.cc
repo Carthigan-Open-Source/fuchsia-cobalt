@@ -18,7 +18,7 @@ bool SerializeToBase64(const MessageLite& message, std::string* encoded_message)
     return false;
   }
 
-  absl::Base64Escape(serialized_message, encoded_message);
+  *encoded_message = absl::Base64Escape(serialized_message);
   return true;
 }
 
