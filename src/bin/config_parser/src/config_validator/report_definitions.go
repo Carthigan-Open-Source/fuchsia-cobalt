@@ -856,5 +856,8 @@ func validateSingleExperimentIdPerRow(r *config.ReportDefinition, allowed bool) 
 	if !allowed {
 		return fmt.Errorf("single_experiment_id_per_row is not allowed")
 	}
+	if len(r.GetExperimentId()) == 0 {
+		return fmt.Errorf("single_experiment_id_per_row can only be set on reports with experiment IDs")
+	}
 	return nil
 }

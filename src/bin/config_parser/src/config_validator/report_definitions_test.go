@@ -1463,6 +1463,7 @@ func TestValidateSingleExperimentIdPerRow(t *testing.T) {
 		name                        string
 		singleExperimentIdPerRow    bool
 		hasSingleExperimentIdPerRow bool
+		experimentIds               []int64
 		allowed                     bool
 		expectError                 bool
 	}{
@@ -1490,14 +1491,24 @@ func TestValidateSingleExperimentIdPerRow(t *testing.T) {
 			name:                        "Mismatched single_experiment_id_per_row true and allowed",
 			singleExperimentIdPerRow:    true,
 			hasSingleExperimentIdPerRow: true,
+			experimentIds:               []int64{1},
 			allowed:                     true,
 			expectError:                 false,
+		},
+		{
+			name:                        "single_experiment_id_per_row true, allowed, but no experiment_ids",
+			singleExperimentIdPerRow:    true,
+			hasSingleExperimentIdPerRow: true,
+			experimentIds:               nil,
+			allowed:                     true,
+			expectError:                 true,
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := makeValidReport()
+			r.ExperimentId = tc.experimentIds
 			if tc.hasSingleExperimentIdPerRow {
 				r.SingleExperimentIdPerRow = tc.singleExperimentIdPerRow
 			}
