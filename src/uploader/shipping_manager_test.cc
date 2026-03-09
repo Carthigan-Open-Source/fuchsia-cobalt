@@ -21,7 +21,7 @@
 #include "src/observation_store/memory_observation_store.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/system_data/fake_system_data.h"
-#include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
+#include "third_party/protobuf/src/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {
 

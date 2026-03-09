@@ -15,7 +15,7 @@
 #include "src/logging.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
-#include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
+#include "third_party/protobuf/src/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::observation_store {
 

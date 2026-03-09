@@ -16,7 +16,7 @@
 #include "src/pb/encrypted_message.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/uploader/upload_scheduler.h"
-#include "third_party/protobuf/src/google/protobuf/util/delimited_message_util.h"
+#include "third_party/protobuf/src/src/google/protobuf/util/delimited_message_util.h"
 
 namespace cobalt::uploader {
 

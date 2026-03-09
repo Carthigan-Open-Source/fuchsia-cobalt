@@ -11,7 +11,7 @@
 	path = third_party/glog
 	url = https://fuchsia.googlesource.com/third_party/glog
 [submodule "third_party/protobuf"]
-	path = third_party/protobuf
+	path = third_party/protobuf/src
 	url = https://fuchsia.googlesource.com/third_party/protobuf/
 [submodule "third_party/zlib"]
 	path = third_party/zlib
