@@ -6,8 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include "absl/strings/str_cat.h"
 #include "src/logging.h"
-#include "third_party/abseil-cpp/absl/strings/str_cat.h"
 
 namespace {
 

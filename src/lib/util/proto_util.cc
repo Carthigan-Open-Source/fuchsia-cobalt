@@ -4,8 +4,8 @@
 
 #include "src/lib/util/proto_util.h"
 
+#include "absl/strings/escaping.h"
 #include "src/logging.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 using ::google::protobuf::MessageLite;
 

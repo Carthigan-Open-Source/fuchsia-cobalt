@@ -6,10 +6,10 @@
 
 #include <utility>
 
+#include "absl/strings/escaping.h"
 #include "src/lib/util/not_null.h"
 #include "src/logging.h"
 #include "src/registry/project_configs.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::logger {
 

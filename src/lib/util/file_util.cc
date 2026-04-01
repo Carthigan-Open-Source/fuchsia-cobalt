@@ -6,12 +6,12 @@
 #include <fstream>
 #include <string>
 
+#include "absl/strings/ascii.h"
+#include "absl/strings/escaping.h"
 #include "src/lib/util/status_builder.h"
 #include "src/logging.h"
 #include "src/public/lib/status.h"
 #include "src/public/lib/status_codes.h"
-#include "third_party/abseil-cpp/absl/strings/ascii.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::util {
 

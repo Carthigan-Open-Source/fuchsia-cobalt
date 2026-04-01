@@ -7,9 +7,9 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "absl/strings/escaping.h"
 #include "src/lib/util/posix_file_system.h"
 #include "src/uploader/shipping_manager.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt {
 

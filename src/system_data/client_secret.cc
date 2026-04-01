@@ -4,8 +4,8 @@
 
 #include "src/system_data/client_secret.h"
 
+#include "absl/strings/escaping.h"
 #include "src/lib/crypto_util/random.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::system_data {
 

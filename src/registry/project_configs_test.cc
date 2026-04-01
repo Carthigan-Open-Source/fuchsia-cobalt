@@ -8,9 +8,9 @@
 
 #include <gtest/gtest.h>
 
+#include "absl/strings/escaping.h"
 #include "src/lib/util/not_null.h"
 #include "src/public/lib/registry_identifiers.h"
-#include "third_party/abseil-cpp/absl/strings/escaping.h"
 
 namespace cobalt::config {
 

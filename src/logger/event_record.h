@@ -7,8 +7,7 @@
 
 #include <memory>
 
-#include <third_party/abseil-cpp/absl/strings/str_cat.h>
-
+#include "absl/strings/str_cat.h"
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/status_builder.h"

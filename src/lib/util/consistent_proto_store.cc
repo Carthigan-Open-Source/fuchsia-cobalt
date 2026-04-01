@@ -8,9 +8,9 @@
 
 #include <google/protobuf/io/zero_copy_stream_impl.h>
 
+#include "absl/strings/str_cat.h"
 #include "src/logging.h"
 #include "src/public/lib/statusor/status_macros.h"
-#include "third_party/abseil-cpp/absl/strings/str_cat.h"
 
 namespace cobalt::util {
 
