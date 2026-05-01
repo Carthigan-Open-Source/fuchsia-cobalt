@@ -121,9 +121,7 @@ Status FileObservationStore::StoreObservation(std::unique_ptr<StoredObservation>
   size_t estimated_new_byte_count = fields->finalized_bytes + active_file->ByteCount() + obs_size;
   if (estimated_new_byte_count > max_bytes_total_) {
     std::stringstream err;
-    err << name_
-        << ": The observation store is full. estimated_new_byte_count=" << estimated_new_byte_count
-        << " > " << max_bytes_total_ << ".";
+    err << name_ << ": The observation store is full. Maximum size: " << max_bytes_total_ << ".";
     VLOG(4) << err.str();
     return Status(StatusCode::RESOURCE_EXHAUSTED, err.str());
   }

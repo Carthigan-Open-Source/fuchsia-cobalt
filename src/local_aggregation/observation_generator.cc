@@ -7,6 +7,7 @@
 #include <chrono>
 #include <map>
 #include <optional>
+#include <set>
 #include <thread>
 
 #include "src/lib/util/clock.h"
@@ -184,9 +185,14 @@ Status ObservationGenerator::GenerateObservationsOnce(
   if (!generation_errors.empty()) {
     // Set the status code to the error that first occurred during the generation of observations.
     util::StatusBuilder sb(generation_errors.at(0).error_code(), "Encountered ");
-    sb.AppendMsg(generation_errors.size()).AppendMsg(" errors while generating observations");
+    sb.AppendMsg(generation_errors.size())
+        .AppendMsg(" total errors while generating observations. Unique errors:");
+
+    std::set<std::string> seen_errors;
     for (const Status& error : generation_errors) {
-      sb.WithContext("error", error);
+      if (seen_errors.insert(error.error_message()).second) {
+        sb.WithContext("error", error);
+      }
     }
     return sb.Build();
   }
