@@ -104,7 +104,9 @@ bool UnencryptedMessageMaker::Encrypt(const google::protobuf::MessageLite& messa
     return false;
   }
   std::string serialized_message;
-  message.SerializeToString(&serialized_message);
+  if (!message.SerializeToString(&serialized_message)) {
+    return false;
+  }
   encrypted_message->set_ciphertext(serialized_message);
   VLOG(5) << "EncryptedMessage: encryption_scheme=NONE.";
   return true;

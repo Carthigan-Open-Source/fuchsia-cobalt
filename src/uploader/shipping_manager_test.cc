@@ -72,7 +72,7 @@ class FakeHTTPClient : public lib::HTTPClient {
     lib::HTTPResponse response;
     response.http_code = http_response_code_to_return;
     LogResponse resp;
-    resp.SerializeToString(&response.response);
+    (void)resp.SerializeToString(&response.response);
 
     std::promise<StatusOr<lib::HTTPResponse>> response_promise;
     response_promise.set_value(std::move(response));

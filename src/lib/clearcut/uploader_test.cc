@@ -67,7 +67,7 @@ class FakeHttpClient : public HTTPClient {
     if (next_request_wait_millis != -1) {
       resp.set_next_request_wait_millis(next_request_wait_millis);
     }
-    resp.SerializeToString(&response.response);
+    (void)resp.SerializeToString(&response.response);
 
     std::promise<StatusOr<HTTPResponse>> response_promise;
     response_promise.set_value(std::move(response));

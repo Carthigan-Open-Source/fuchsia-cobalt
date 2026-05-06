@@ -86,7 +86,7 @@ const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypte
 StoredObservationBatch* EnvelopeMaker::GetBatch(std::unique_ptr<ObservationMetadata> metadata) {
   // Serialize metadata.
   std::string serialized_metadata;
-  (*metadata).SerializeToString(&serialized_metadata);
+  (void)(*metadata).SerializeToString(&serialized_metadata);
 
   // See if metadata is already in batch_map_. If so return it.
   auto iter = batch_map_.find(serialized_metadata);

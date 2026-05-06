@@ -44,7 +44,8 @@ MakeHybridTinkEncryptedMessageMaker(
   }
   auto keyset_handle = std::move(read_result.value());
 
-  auto primitive_result = keyset_handle->GetPrimitive<::crypto::tink::HybridEncrypt>(::crypto::tink::ConfigHybridV0());
+  auto primitive_result =
+      keyset_handle->GetPrimitive<::crypto::tink::HybridEncrypt>(::crypto::tink::ConfigHybridV0());
   if (!primitive_result.ok()) {
     return StatusFromTinkStatus(primitive_result.status());
   }
@@ -68,7 +69,9 @@ bool HybridTinkEncryptedMessageMaker::Encrypt(const google::protobuf::MessageLit
   }
 
   std::string serialized_message;
-  message.SerializeToString(&serialized_message);
+  if (!message.SerializeToString(&serialized_message)) {
+    return false;
+  }
 
   auto encrypted_result = encrypter_->Encrypt(serialized_message, context_info_);
   if (!encrypted_result.ok()) {
