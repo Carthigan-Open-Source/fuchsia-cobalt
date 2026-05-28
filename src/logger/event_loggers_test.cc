@@ -186,9 +186,6 @@ TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistogramsValidat
 }
 
 TEST_F(EventLoggersLocalAggregationTest, OccurrenceUniqueDeviceHistograms) {
-  ReportDefinition report = ReportDefinitionWithReportType(
-      testing::cobalt_new::kSettingsChangedSettingsChangedUniqueDeviceHistogramsReportId,
-      ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS);
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kSettingsChangedMetricId,
                                                    MetricDefinition::OCCURRENCE);
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::OCCURRENCE);
@@ -233,9 +230,6 @@ TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeansValidationWrongTyp
 }
 
 TEST_F(EventLoggersLocalAggregationTest, IntegerFleetwideMeans) {
-  ReportDefinition report = ReportDefinitionWithReportType(
-      testing::cobalt_new::kStreamingTimeStreamingTimeAggregationReportId,
-      ReportDefinition::FLEETWIDE_MEANS);
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kStreamingTimeMetricId,
                                                    MetricDefinition::INTEGER);
 
@@ -334,9 +328,6 @@ TEST_F(EventLoggersLocalAggregationTest,
 }
 
 TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {
-  ReportDefinition report = ReportDefinitionWithReportType(
-      testing::cobalt_new::kFileSystemWriteTimesFileSystemWriteTimesHistogramReportId,
-      ReportDefinition::FLEETWIDE_HISTOGRAMS);
   auto event_record = GetEventRecordWithMetricType(
       testing::cobalt_new::kFileSystemWriteTimesMetricId, MetricDefinition::INTEGER_HISTOGRAM);
 
@@ -387,8 +378,6 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistogramsValidationWrongTy
 }
 
 TEST_F(EventLoggersLocalAggregationTest, StringStringHistograms) {
-  ReportDefinition report = ReportDefinitionWithReportType(
-      testing::cobalt_new::kComponentComponentHistogramReportId, ReportDefinition::STRING_COUNTS);
   auto event_record = GetEventRecordWithMetricType(testing::cobalt_new::kComponentMetricId,
                                                    MetricDefinition::STRING);
 
@@ -414,9 +403,6 @@ TEST_F(EventLoggersLocalAggregationTest, StringStringHistograms) {
 }
 
 TEST_F(EventLoggersLocalAggregationTest, OccurrenceOtherTimeZone) {
-  ReportDefinition report = ReportDefinitionWithReportType(
-      testing::cobalt_new::kOccurrenceOtherTzFleetwideOccurrenceCountsReportId,
-      ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS);
   std::unique_ptr<EventRecord> event_record = GetEventRecordWithMetricType(
       testing::cobalt_new::kOccurrenceOtherTzMetricId, MetricDefinition::OCCURRENCE);
   std::unique_ptr<EventLogger> event_logger =
