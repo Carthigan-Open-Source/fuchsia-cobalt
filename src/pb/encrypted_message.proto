@@ -40,7 +40,7 @@ message EncryptedMessage {
 
     // Hybrid cipher compatible with Tink hybrid encryption/decryption
     // primitives declared in
-    // third_party/tink/cc/hybrid/hybrid_key_templates.h
+    // third_party/tink-cc/src/tink/hybrid/hybrid_key_templates.h
     // Multiple hybrid encryption schemes are supported and indicated by the
     // type of key used.
     HYBRID_TINK = 2;

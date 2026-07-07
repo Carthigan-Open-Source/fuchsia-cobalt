@@ -27,9 +27,9 @@ test("keys_tests") {
     "$cobalt_root/src/public/lib/statusor",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/googletest:gtest",
-    "//third_party/tink/cc/proto:tink_proto",
+    "//third_party/tink-cc/proto:tink_proto",
   ]
-  public_configs = [ "//third_party/tink:tink_config" ]
+  public_configs = [ "//third_party/tink-cc:tink_config" ]
   configs += [
     "//build/config:no_exceptions",
     "//build/config:no_rtti",

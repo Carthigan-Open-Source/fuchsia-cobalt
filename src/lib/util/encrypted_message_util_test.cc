@@ -13,13 +13,13 @@
 #include "src/pb/envelope.pb.h"
 #include "src/pb/key.pb.h"
 #include "src/pb/observation.pb.h"
-#include "third_party/tink/cc/cleartext_keyset_handle.h"
-#include "third_party/tink/cc/hybrid/config_v0.h"
-#include "third_party/tink/cc/hybrid_config.h"
-#include "third_party/tink/cc/hybrid_decrypt.h"
-#include "third_party/tink/cc/hybrid_key_templates.h"
-#include "third_party/tink/cc/keyset_handle.h"
-#include "third_party/tink/cc/proto/tink.pb.h"
+#include "tink/cleartext_keyset_handle.h"
+#include "tink/hybrid/config_v0.h"
+#include "tink/hybrid_config.h"
+#include "tink/hybrid_decrypt.h"
+#include "tink/hybrid_key_templates.h"
+#include "tink/keyset_handle.h"
+#include "proto/tink.pb.h"
 
 namespace cobalt::util {
 namespace {

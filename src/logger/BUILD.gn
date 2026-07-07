@@ -401,7 +401,7 @@ source_set("internal_metrics_test") {
     "$cobalt_root/src/public/lib:registry_identifiers",
     "//third_party/abseil-cpp",
     "//third_party/googletest:gtest",
-    "//third_party/tink/cc/util:status",
+    "//third_party/tink-cc/tink/util:status",
   ]
 }
 

@@ -6,12 +6,12 @@
 
 #include "src/logging.h"
 #include "src/tracing.h"
-#include "third_party/tink/cc/hybrid/config_v0.h"
-#include "third_party/tink/cc/hybrid/hpke_config.h"
-#include "third_party/tink/cc/hybrid/hybrid_config.h"
-#include "third_party/tink/cc/hybrid_encrypt.h"
-#include "third_party/tink/cc/keyset_handle.h"
-#include "third_party/tink/cc/util/status.h"
+#include "tink/hybrid/config_v0.h"
+#include "tink/hybrid/hpke_config.h"
+#include "tink/hybrid/hybrid_config.h"
+#include "tink/hybrid_encrypt.h"
+#include "tink/keyset_handle.h"
+#include "tink/util/status.h"
 
 namespace cobalt::util {
 
