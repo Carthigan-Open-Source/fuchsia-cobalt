@@ -23,6 +23,10 @@ const dateFormat = "2006/01/02"
 // as a C variable name.
 var validNameRegexp = regexp.MustCompile("^[a-zA-Z][_a-zA-Z0-9]{1,65}$")
 
+// Event code names must contain only alphanumeric characters, dashes, underscores,
+// spaces, brackets, parentheses, commas, and forward slashes.
+var validEventCodeNameRegexp = regexp.MustCompile(`^[a-zA-Z0-9_ \-\[\](),/]+$`)
+
 // Validate a list of MetricDefinitions.
 func validateConfiguredMetricDefinitions(metrics []*config.MetricDefinition) (err error) {
 	metricErrors := newValidationErrors("metric")
@@ -168,6 +172,9 @@ func validateMetricDimensions(m *config.MetricDefinition) error {
 			if seenCodeNames[codeName] {
 				return fmt.Errorf("duplicate event_code name in metric_dimensions %s", name)
 			}
+			if !validEventCodeNameRegexp.MatchString(codeName) {
+				return fmt.Errorf("event_code name %q in metric_dimensions %s must match the regular expression '%v'", codeName, name, validEventCodeNameRegexp)
+			}
 			seenCodeNames[codeName] = true
 		}
 
@@ -181,6 +188,9 @@ func validateMetricDimensions(m *config.MetricDefinition) error {
 			}
 			if seenCodeNames[to] {
 				return fmt.Errorf("cannot have event_code_alias %s, when that name already exists in event_codes", to)
+			}
+			if !validEventCodeNameRegexp.MatchString(to) {
+				return fmt.Errorf("event_code_alias name %q in metric_dimensions %s must match the regular expression '%v'", to, name, validEventCodeNameRegexp)
 			}
 		}
 

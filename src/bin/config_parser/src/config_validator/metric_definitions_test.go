@@ -812,3 +812,65 @@ func TestValidateMakeValidMetadata(t *testing.T) {
 		t.Errorf("Rejected valid metadata: %v", err)
 	}
 }
+
+func TestEventCodeNamesValidCharacters(t *testing.T) {
+	m := makeSomeValidMetric()
+	addDimensions(m, 1)
+
+	// Valid names
+	m.MetricDimensions[0].EventCodes = map[uint32]string{
+		0: "valid_name",
+		1: "valid-name-2",
+		2: "ValidName3",
+		3: "valid name",
+		4: "valid,name",
+		5: "valid/name",
+		6: "valid(name)",
+		7: "[valid]name",
+	}
+	if err := validateMetricDimensions(m); err != nil {
+		t.Errorf("Rejected metric with valid event code names: %v", err)
+	}
+
+	// Invalid names
+	invalidNames := []string{
+		"invalid\"name", // double quote
+		"invalid'name",  // single quote
+		"invalid\\name", // backslash
+		"invalid\nname", // newline
+		"invalid.name",  // dot
+		"",              // empty
+	}
+	for _, name := range invalidNames {
+		m.MetricDimensions[0].EventCodes = map[uint32]string{
+			0: name,
+		}
+		if err := validateMetricDimensions(m); err == nil {
+			t.Errorf("Accepted metric with invalid event code name %q", name)
+		}
+	}
+}
+
+func TestEventCodeAliasesValidCharacters(t *testing.T) {
+	m := makeSomeValidMetric()
+	addDimensions(m, 1)
+
+	// Valid alias
+	m.MetricDimensions[0].EventCodes = map[uint32]string{
+		0: "valid_name",
+	}
+	m.MetricDimensions[0].EventCodeAliases = map[string]string{
+		"valid_name": "valid-alias",
+	}
+	if err := validateMetricDimensions(m); err != nil {
+		t.Errorf("Rejected metric with valid event code alias name: %v", err)
+	}
+
+	// Invalid alias
+	m.MetricDimensions[0].EventCodeAliases = map[string]string{
+		"valid_name": "invalid\"alias",
+	}
+	if err := validateMetricDimensions(m); err == nil {
+		t.Errorf("Accepted metric with invalid event code alias name")
+	}
+}
