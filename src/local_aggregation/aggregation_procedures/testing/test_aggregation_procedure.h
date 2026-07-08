@@ -22,22 +22,18 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
   TestAggregationProcedure() {
     global_project_context_factory_ =
         logger::ProjectContextFactory::CreateFromCobaltRegistryBase64(kCobaltRegistryBase64);
-  }
-
-  std::unique_ptr<logger::ProjectContext> GetProjectContext() {
-    return global_project_context_factory_->NewProjectContext(
+    project_context_ = global_project_context_factory_->NewProjectContext(
         lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId));
   }
 
-  MetricDefinition GetMetricDef(uint32_t metric_id) {
+  std::shared_ptr<const logger::ProjectContext> GetProjectContext() { return project_context_; }
+
+  const MetricDefinition& GetMetricDef(uint32_t metric_id) {
     current_metric_id_ = metric_id;
-
-    auto project_context = global_project_context_factory_->NewProjectContext(
-        lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId));
-    return *project_context->GetMetric(metric_id);
+    return *project_context_->GetMetric(metric_id);
   }
 
-  ReportDefinition GetReportDef(uint32_t metric_id, int report_index) {
+  const ReportDefinition& GetReportDef(uint32_t metric_id, int report_index) {
     current_metric_id_ = metric_id;
     current_report_index_ = report_index;
 
@@ -60,11 +56,8 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
   }
 
   std::unique_ptr<logger::EventRecord> MakeEventRecord(util::TimeInfo time_info) {
-    auto record = logger::EventRecord::MakeEventRecord(
-                      global_project_context_factory_->NewProjectContext(
-                          lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId)),
-                      current_metric_id_)
-                      .value();
+    auto record =
+        logger::EventRecord::MakeEventRecord(project_context_, current_metric_id_).value();
 
     record->event()->set_day_index(time_info.day_index);
     record->event()->set_hour_id(time_info.hour_id);
@@ -153,6 +146,7 @@ class TestAggregationProcedure : public util::testing::TestWithFiles {
 
  private:
   std::unique_ptr<logger::ProjectContextFactory> global_project_context_factory_;
+  std::shared_ptr<logger::ProjectContext> project_context_;
   uint32_t current_metric_id_;
   int current_report_index_;
   uint64_t current_event_vector_buffer_max_;

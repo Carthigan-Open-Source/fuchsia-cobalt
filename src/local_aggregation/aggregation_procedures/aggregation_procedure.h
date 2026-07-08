@@ -204,6 +204,7 @@ class AggregationProcedure {
 
   [[nodiscard]] ReportDefinition::ReportType report_type() const { return report_type_; }
   [[nodiscard]] MetricDefinition::MetricType metric_type() const { return metric_type_; }
+  [[nodiscard]] const MetricDefinition &metric() const { return metric_; }
 
   // Accumulates the data that needs to be checked for observation generation for time_info.
   // The return value is a map from the system_profile_hash, to the data to use to generate the

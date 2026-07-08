@@ -4,6 +4,8 @@
 
 #include "src/local_aggregation/aggregation_procedures/count_aggregation_procedure.h"
 
+#include <limits>
+
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
@@ -69,6 +71,33 @@ TEST_F(CountAggregationProcedureTest, UpdateAggregateWorksCountAsInt) {
   }
 }
 
+TEST_F(CountAggregationProcedureTest, UpdateAggregateSaturatesAtMax) {
+  uint32_t metric_id = kOccurrenceMetricMetricId;
+  util::PinnedUniquePtr<AggregationProcedure> procedure(
+      GetProcedureFor(metric_id, kOccurrenceMetricFleetwideOccurrenceCountsReportReportIndex));
+
+  ReportAggregate aggregate;
+  const uint32_t kHourId = 1;
+  const uint64_t system_profile_hash = uint64_t{56789};
+
+  // Start by adding an event with a count of 5. This will make the test fail if the next addition
+  // overflows.
+  AddOccurrenceEventsForHourWithCount(1, /*count=*/5, kHourId, system_profile_hash, *procedure,
+                                      aggregate);
+
+  // Add an event with a count of uint64_t::max, which is the maximum that the Cobalt API allows.
+  AddOccurrenceEventsForHourWithCount(1, std::numeric_limits<uint64_t>::max(), kHourId,
+                                      system_profile_hash, *procedure, aggregate);
+
+  const SystemProfileAggregate &system_profile_agg =
+      aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+
+  // Ensure that the count of uint64_t::max was safely capped at uint32_t::max instead of
+  // overflowing back to a value of 4.
+  EXPECT_EQ(system_profile_agg.by_event_code(0).data().count(),
+            std::numeric_limits<uint32_t>::max());
+}
+
 TEST_F(CountAggregationProcedureTest, MergeAggregateDataBothSet) {
   AggregateData data;
   data.set_count(10);
@@ -115,6 +144,20 @@ TEST_F(CountAggregationProcedureTest, MergeAggregateDataToSet) {
   procedure->MergeAggregateData(merged_data, data);
 
   EXPECT_EQ(merged_data.count(), 20);
+}
+
+TEST_F(CountAggregationProcedureTest, MergeAggregateDataSaturatesAtMax) {
+  const uint32_t kCount = 10;
+  AggregateData data;
+  data.set_count(kCount);
+  AggregateData merged_data;
+  merged_data.set_count(std::numeric_limits<uint32_t>::max() - (kCount / 2));
+
+  std::unique_ptr<CountAggregationProcedure> procedure =
+      GetProcedure(kOccurrenceMetricMetricId, kOccurrenceMetricHourlyDeviceHistogramsReportIndex);
+  procedure->MergeAggregateData(merged_data, data);
+
+  EXPECT_EQ(merged_data.count(), std::numeric_limits<uint32_t>::max());
 }
 
 TEST_F(CountAggregationProcedureTest, GenerateObservationWorks) {

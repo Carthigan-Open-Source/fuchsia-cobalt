@@ -4,6 +4,8 @@
 
 #include "src/local_aggregation/aggregation_procedures/count_aggregation_procedure.h"
 
+#include <format>
+#include <limits>
 #include <tuple>
 
 #include "src/lib/util/datetime_util.h"
@@ -35,12 +37,34 @@ void CountAggregationProcedure::UpdateAggregateData(const logger::EventRecord &e
                                                     AggregateData &aggregate_data,
                                                     AggregationPeriodBucket & /*bucket*/) {
   uint64_t occurrence_count = event_record.event()->occurrence_event().count();
-  aggregate_data.set_count(aggregate_data.count() + occurrence_count);
+  const uint64_t new_count = static_cast<uint64_t>(aggregate_data.count()) + occurrence_count;
+
+  if (new_count < occurrence_count || new_count > std::numeric_limits<uint32_t>::max()) {
+    LOG(WARNING) << std::format(
+        "Local aggregate has overflowed for {} while adding count={} to existing count={}. "
+        "Capping at uint32 max.",
+        event_record.GetLogDetails(), occurrence_count, aggregate_data.count());
+    aggregate_data.set_count(std::numeric_limits<uint32_t>::max());
+  } else {
+    aggregate_data.set_count(static_cast<uint32_t>(new_count));
+  }
 }
 
 void CountAggregationProcedure::MergeAggregateData(AggregateData &merged_aggregate_data,
                                                    const AggregateData &aggregate_data) {
-  merged_aggregate_data.set_count(merged_aggregate_data.count() + aggregate_data.count());
+  const uint64_t new_count =
+      static_cast<uint64_t>(merged_aggregate_data.count()) + aggregate_data.count();
+
+  if (new_count > std::numeric_limits<uint32_t>::max()) {
+    LOG(WARNING) << std::format(
+        "Local aggregate has overflowed for project_id:{} metric_id:{} while adding "
+        "incoming_count={} to merged_count={}. Capping at uint32 max.",
+        metric().project_id(), metric().id(), aggregate_data.count(),
+        merged_aggregate_data.count());
+    merged_aggregate_data.set_count(std::numeric_limits<uint32_t>::max());
+  } else {
+    merged_aggregate_data.set_count(static_cast<uint32_t>(new_count));
+  }
 }
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>>
