@@ -26,9 +26,6 @@
 [submodule "third_party/cobalt_config"]
 	path = third_party/cobalt_config
 	url = https://fuchsia.googlesource.com/cobalt-registry
-[submodule "third_party/tink"]
-	path = third_party/tink
-	url =  https://fuchsia.googlesource.com/third_party/tink
 [submodule "third_party/tink-cc"]
 	path = third_party/tink-cc/src
 	url = https://fuchsia.googlesource.com/third_party/github.com/tink-crypto/tink-cc
