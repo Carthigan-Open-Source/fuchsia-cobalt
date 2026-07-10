@@ -26,9 +26,6 @@
 [submodule "third_party/cobalt_config"]
 	path = third_party/cobalt_config
 	url = https://fuchsia.googlesource.com/cobalt-registry
-[submodule "third_party/abseil-cpp"]
-	path = third_party/abseil-cpp
-	url = https://fuchsia.googlesource.com/third_party/abseil-cpp/
 [submodule "third_party/tink"]
 	path = third_party/tink
 	url =  https://fuchsia.googlesource.com/third_party/tink
@@ -62,3 +59,6 @@
 [submodule "third_party/boringssl/src"]
 	path = third_party/boringssl/src
 	url = https://fuchsia.googlesource.com/third_party/boringssl
+[submodule "third_party/abseil-cpp/src"]
+	path = third_party/abseil-cpp/src
+	url = https://fuchsia.googlesource.com/third_party/abseil-cpp/
