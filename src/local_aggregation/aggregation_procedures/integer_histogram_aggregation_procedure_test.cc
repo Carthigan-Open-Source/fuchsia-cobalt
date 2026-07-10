@@ -4,6 +4,8 @@
 
 #include "src/local_aggregation/aggregation_procedures/integer_histogram_aggregation_procedure.h"
 
+#include <limits>
+
 #include <gtest/gtest.h>
 
 #include "src/lib/util/datetime_util.h"
@@ -243,6 +245,30 @@ TEST_F(IntegerHistogramAggregationProcedureTest, GenerateObservationWorksInteger
   procedure->ObservationsCommitted(aggregate, util::TimeInfo::FromHourId(kEndHourId),
                                    system_profile_hash);
   EXPECT_EQ(aggregate.hourly().by_hour_id_size(), 0);
+}
+
+TEST_F(IntegerHistogramAggregationProcedureTest, UpdateAggregateSaturatesAtMax) {
+  uint32_t metric_id = kIntegerHistogramMetricMetricId;
+  int report_index = kIntegerHistogramMetricFleetwideHistogramsReportIndex;
+  util::PinnedUniquePtr<AggregationProcedure> procedure(GetProcedureFor(metric_id, report_index));
+
+  ReportAggregate aggregate;
+  const uint32_t kHourId = 1;
+  const uint64_t system_profile_hash = uint64_t{1867};
+
+  // Add a bucket count greater than int64 max.
+  const std::map<uint32_t, uint64_t> kLoggedHistogram = {
+      {1, static_cast<uint64_t>(std::numeric_limits<int64_t>::max()) + 1},
+  };
+  LogIntegerHistogramEvents(kHourId, 1, kLoggedHistogram, system_profile_hash, *procedure,
+                            aggregate);
+
+  const SystemProfileAggregate& system_profile_agg =
+      aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+
+  // Verify that the count was safely capped at int64 max.
+  EXPECT_EQ(system_profile_agg.by_event_code(0).data().integer_histogram().histogram().at(1),
+            std::numeric_limits<int64_t>::max());
 }
 
 }  // namespace cobalt::local_aggregation

@@ -4,6 +4,8 @@
 
 #include "src/local_aggregation/aggregation_procedures/integer_histogram_aggregation_procedure.h"
 
+#include <format>
+#include <limits>
 #include <tuple>
 
 #include "src/lib/client/cpp/buckets_config.h"
@@ -42,7 +44,18 @@ void IntegerHistogramAggregationProcedure::UpdateAggregateData(
       ::google::protobuf::Map<uint32_t, int64_t> *histogram =
           aggregate_data.mutable_integer_histogram()->mutable_histogram();
       for (const HistogramBucket &bucket : int_histogram_event.buckets()) {
-        (*histogram)[bucket.index()] += static_cast<int64_t>(bucket.count());
+        int64_t current = (*histogram)[bucket.index()];
+        uint64_t added = bucket.count();
+        if (added > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()) ||
+            current > std::numeric_limits<int64_t>::max() - static_cast<int64_t>(added)) {
+          LOG(WARNING) << std::format(
+              "Local aggregate has overflowed for {} while adding bucket count={} to existing "
+              "count={}. Capping at int64 max.",
+              event_record.GetLogDetails(), added, current);
+          (*histogram)[bucket.index()] = std::numeric_limits<int64_t>::max();
+        } else {
+          (*histogram)[bucket.index()] += static_cast<int64_t>(added);
+        }
       }
     } break;
     default:
