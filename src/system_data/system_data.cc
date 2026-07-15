@@ -193,6 +193,9 @@ void SystemData::FilteredSystemProfile(const ReportDefinition& report,
           }
         }
       } break;
+      case SystemProfileField::COOKIE_BUCKET:
+        profile_out->set_cookie_bucket(profile_in.cookie_bucket());
+        break;
       default:
         LOG(ERROR) << "Ignoring unknown value for system_profile_field: " << field;
         break;
