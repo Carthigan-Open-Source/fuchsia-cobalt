@@ -4,7 +4,8 @@ License: MIT/X derivate
 License File: src/COPYING
 Upstream Git: https://github.com/curl/curl
 CPEPrefix: cpe:/a:haxx:curl
-Version: 8.18.0
+Version: 8.21.0
+Revision: 68720b4837284335b2d63cb358f8f6ce65f5bc55
 Description:
 
 Curl is a command-line tool for transferring data specified with URL
