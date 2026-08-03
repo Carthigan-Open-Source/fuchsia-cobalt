@@ -56,35 +56,3 @@ group("tests") {
   testonly = true
   deps = [ ":uploader_test" ]
 }
-
-source_set("curl_http_client") {
-  sources = [
-    "curl_http_client.cc",
-    "curl_http_client.h",
-  ]
-
-  deps = [
-    ":curl_handle",
-    "$cobalt_root/src/public/lib:http_client",
-    "//third_party/curl:libcurl",
-  ]
-
-  configs += [ "$cobalt_root:cobalt_config" ]
-}
-
-source_set("curl_handle") {
-  sources = [
-    "curl_handle.cc",
-    "curl_handle.h",
-  ]
-
-  deps = [
-    "$cobalt_root/src/public/lib:http_client",
-    "$cobalt_root/src/public/lib:status",
-    "$cobalt_root/src/public/lib/statusor",
-    "//third_party/curl:libcurl",
-  ]
-
-  configs += [ "$cobalt_root:cobalt_config" ]
-  configs -= [ "//build/config:no_exceptions" ]
-}
