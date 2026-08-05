@@ -1,5 +1,7 @@
 #include "src/algorithms/random/distributions.h"
 
+#include <cmath>
+
 #include <gtest/gtest.h>
 
 #include "src/algorithms/random/random.h"
