@@ -142,7 +142,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 			config.ReportDefinition_SELECT_MOST_COMMON:
 			numEventVectors, err = 1, nil
 		case config.ReportDefinition_AT_LEAST_ONCE:
-			numEventVectors, err = GetEventVectorBufferMax(metric, report), nil
+			numEventVectors, err = GetEventVectorBufferMax(metric, report)
 		default:
 			err = fmt.Errorf("unexpected LocalAggregationProcedure: %v", report.LocalAggregationProcedure)
 		}
@@ -156,7 +156,7 @@ func getNumEventVectorsPerContribution(metric *config.MetricDefinition, report *
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_STRING_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
-		numEventVectors, err = GetEventVectorBufferMax(metric, report), nil
+		numEventVectors, err = GetEventVectorBufferMax(metric, report)
 
 	default:
 		err = fmt.Errorf("unsupported ReportType: %v", report.ReportType)

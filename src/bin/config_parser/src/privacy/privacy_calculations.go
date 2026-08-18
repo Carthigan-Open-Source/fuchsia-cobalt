@@ -9,33 +9,53 @@ package privacy
 import (
 	"config"
 	"fmt"
+	"math"
 )
+
+// Returns the product of uint64 factors, or an error if any multiplication overflows uint64.
+func safeMulUint64(factors ...uint64) (uint64, error) {
+	var result uint64 = 1
+	for _, factor := range factors {
+		if factor == 0 {
+			return 0, nil
+		}
+		if result > math.MaxUint64/factor {
+			return 0, fmt.Errorf("multiplication overflow: %d * %d exceeds uint64 max", result, factor)
+		}
+		result *= factor
+	}
+	return result, nil
+}
 
 // Returns the maximum number of event vectors for which a device stores local aggregates.
 // This is either the event_vector_buffer_max value specified in the ReportDefinition, or
 // (if that field is unset) the total number of valid event vectors for the parent metric.
-func GetEventVectorBufferMax(metric *config.MetricDefinition, report *config.ReportDefinition) (bufferMax uint64) {
+func GetEventVectorBufferMax(metric *config.MetricDefinition, report *config.ReportDefinition) (bufferMax uint64, err error) {
 	if report.EventVectorBufferMax != 0 {
-		return report.EventVectorBufferMax
+		return report.EventVectorBufferMax, nil
 	}
 	return GetNumEventVectors(metric)
 }
 
 // Returns the total number of valid event vectors for a MetricDefinition.
-func GetNumEventVectors(metric *config.MetricDefinition) (numEventVectors uint64) {
+func GetNumEventVectors(metric *config.MetricDefinition) (numEventVectors uint64, err error) {
 	numEventVectors = 1
 	for _, dim := range metric.MetricDimensions {
-		numEventVectors *= uint64(numEventCodes(dim))
+		codes := numEventCodes(dim)
+		numEventVectors, err = safeMulUint64(numEventVectors, codes)
+		if err != nil {
+			return 0, fmt.Errorf("integer overflow calculating number of event vectors: %w", err)
+		}
 	}
-	return numEventVectors
+	return numEventVectors, nil
 }
 
 // A helper function returning the number of valid event codes for a MetricDimension.
-func numEventCodes(dim *config.MetricDefinition_MetricDimension) (numEventCodes uint32) {
+func numEventCodes(dim *config.MetricDefinition_MetricDimension) (numEventCodes uint64) {
 	if dim.MaxEventCode != 0 {
-		return dim.MaxEventCode + 1
+		return uint64(dim.MaxEventCode) + 1
 	}
-	return uint32(len(dim.EventCodes))
+	return uint64(len(dim.EventCodes))
 }
 
 // Returns the number of histogram buckets in an IntegerBuckets.
@@ -74,36 +94,45 @@ func GetCountMinSketchDimensionsForReport(report *config.ReportDefinition) (numC
 // Returns the total number of possible private index values for a report.
 func GetNumPrivateIndices(metric *config.MetricDefinition, report *config.ReportDefinition) (numPrivateIndices uint64, err error) {
 	numPrivateIndices = 0
-	err = nil
+	numEventVectors, err := GetNumEventVectors(metric)
+	if err != nil {
+		return 0, err
+	}
+
 	switch report.GetReportType() {
 	case config.ReportDefinition_UNIQUE_DEVICE_COUNTS:
-		numPrivateIndices = GetNumEventVectors(metric)
+		numPrivateIndices = numEventVectors
 	case config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS,
 		config.ReportDefinition_HOURLY_VALUE_NUMERIC_STATS,
 		config.ReportDefinition_UNIQUE_DEVICE_NUMERIC_STATS:
-		numPrivateIndices = GetNumEventVectors(metric) * uint64(report.GetNumIndexPoints())
+		numPrivateIndices, err = safeMulUint64(numEventVectors, uint64(report.GetNumIndexPoints()))
 	case config.ReportDefinition_FLEETWIDE_MEANS:
-		numPrivateIndices = 2 * GetNumEventVectors(metric) * uint64(report.GetNumIndexPoints())
+		numPrivateIndices, err = safeMulUint64(2, numEventVectors, uint64(report.GetNumIndexPoints()))
 	case config.ReportDefinition_HOURLY_VALUE_HISTOGRAMS,
 		config.ReportDefinition_UNIQUE_DEVICE_HISTOGRAMS:
 		var numBuckets uint64
 		numBuckets, err = GetNumHistogramBuckets(report.GetIntBuckets())
-		numPrivateIndices = GetNumEventVectors(metric) * numBuckets
+		if err == nil {
+			numPrivateIndices, err = safeMulUint64(numEventVectors, numBuckets)
+		}
 	case config.ReportDefinition_FLEETWIDE_HISTOGRAMS:
 		var numBuckets uint64
 		switch metric.GetMetricType() {
 		case config.MetricDefinition_INTEGER:
 			numBuckets, err = GetNumHistogramBuckets(report.GetIntBuckets())
-			numPrivateIndices = GetNumEventVectors(metric) * numBuckets * uint64(report.GetNumIndexPoints())
 		case config.MetricDefinition_INTEGER_HISTOGRAM:
 			numBuckets, err = GetNumHistogramBuckets(metric.GetIntBuckets())
-			numPrivateIndices = GetNumEventVectors(metric) * numBuckets * uint64(report.GetNumIndexPoints())
+		}
+		if err == nil {
+			numPrivateIndices, err = safeMulUint64(numEventVectors, numBuckets, uint64(report.GetNumIndexPoints()))
 		}
 	case config.ReportDefinition_STRING_COUNTS,
 		config.ReportDefinition_UNIQUE_DEVICE_STRING_COUNTS:
 		var numCellsPerHash, numHashes int32
 		numCellsPerHash, numHashes, err = GetCountMinSketchDimensionsForReport(report)
-		numPrivateIndices = uint64(numCellsPerHash) * uint64(numHashes) * GetNumEventVectors(metric)
+		if err == nil {
+			numPrivateIndices, err = safeMulUint64(uint64(numCellsPerHash), uint64(numHashes), numEventVectors)
+		}
 	default:
 		err = fmt.Errorf("unexpected report type %v", report.ReportType)
 	}
