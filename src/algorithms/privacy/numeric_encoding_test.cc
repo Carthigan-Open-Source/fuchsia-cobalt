@@ -1,5 +1,7 @@
 #include "src/algorithms/privacy/numeric_encoding.h"
 
+#include <limits>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -186,6 +188,38 @@ TEST(NumericEncodingTest, HistogramBucketAndCountFromIndex) {
       ++expected_bucket_index;
     }
   }
+}
+
+TEST(NumericEncodingTest, HistogramBucketAndCountFromIndexLargeIndex) {
+  uint64_t max_count = 100u;
+  uint64_t num_index_points = 5u;
+
+  // Choose a bucket_index that exceeds UINT32_MAX to simulate a large 64-bit index.
+  // Adding 4 ensures that when large_bucket_index is truncated to uint32_t, it wraps around
+  // to 3 (a distinct, non-zero value that differs from remainder_index).
+  uint64_t large_bucket_index = static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 4;
+
+  // Choose remainder_index = 2 (in range [0, num_index_points - 1]) to represent the count
+  // component.
+  uint64_t remainder_index = 2;
+
+  // Construct the packed 64-bit index: (bucket_index * num_index_points) + remainder.
+  uint64_t index = large_bucket_index * num_index_points + remainder_index;
+
+  double bucket_count = -1.0;
+  uint32_t bucket_index = 0;
+  HistogramBucketAndCountFromIndex(index, max_count, num_index_points, &bucket_index,
+                                   &bucket_count);
+
+  // The 32-bit bucket_index receives the truncated lower 32 bits of large_bucket_index (3).
+  EXPECT_EQ(bucket_index, static_cast<uint32_t>(large_bucket_index));
+
+  // The decoded bucket_count is derived strictly from remainder_index (2), independent of the
+  // large bucket_index. For range [0, 100] with 5 index points (step size = 100 / (5 - 1) = 25),
+  // index 2 maps to: 0 + (25 * 2) = 50.0.
+  // Ensure bucket_count is correctly decoded and remains within [0, max_count].
+  EXPECT_THAT(bucket_count, DoubleEq(50.0));
+  EXPECT_LE(bucket_count, static_cast<double>(max_count));
 }
 
 TEST(NumericEncodingTest, ValueAndEventVectorIndicesToIndex) {
