@@ -6,6 +6,7 @@ import "src/pb/common.proto";
 
 import option "third_party/java/protobuf/java_features.proto";
 
+option features.default_symbol_visibility = STRICT;
 option java_outer_classname = "ReportRow";
 option features.enforce_naming_style = STYLE_LEGACY;
 option features.field_presence = IMPLICIT;
