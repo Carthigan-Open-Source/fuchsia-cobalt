@@ -135,6 +135,13 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
   // this is an instance of.
   virtual Impl impl() const { return OTHER; }
 
+  // Causes the ShippingManager to shut down. Any active sends will be canceled.
+  // All condition variables will be notified in order to wake up any waiting
+  // threads. The worker thread will exit as soon as it can.
+  //
+  // It then waits for the background thread to end.
+  void ShutDownAndJoin();
+
  private:
   friend class ClearcutV1ShippingManager;
   friend class LocalShippingManager;
@@ -144,13 +151,6 @@ class ShippingManager : public observation_store::ObservationStoreUpdateRecipien
 
   // Has the ShippingManager been shut down?
   bool shut_down() const;
-
-  // Causes the ShippingManager to shut down. Any active sends will be canceled.
-  // All condition variables will be notified in order to wake up any waiting
-  // threads. The worker thread will exit as soon as it can.
-  //
-  // It then waits for the background thread to end.
-  void ShutDownAndJoin();
 
   // Causes the ShippingManager to shut down. Any active sends will be canceled.
   // All condition variables will be notified in order to wake up any waiting

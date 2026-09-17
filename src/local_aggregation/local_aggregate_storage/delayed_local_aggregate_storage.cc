@@ -47,13 +47,7 @@ DelayedLocalAggregateStorage::DelayedLocalAggregateStorage(
   util::NameThread("writeback-thread", writeback_thread_);
 }
 
-DelayedLocalAggregateStorage::~DelayedLocalAggregateStorage() {
-  ShutDown();
-  if (writeback_thread_.joinable()) {
-    VLOG(4) << "~DelayedLocalAggregateStorage(): Waiting for writeback thread to exit...";
-    writeback_thread_.join();
-  }
-}
+DelayedLocalAggregateStorage::~DelayedLocalAggregateStorage() { ShutDown(); }
 
 void DelayedLocalAggregateStorage::ShutDown() {
   VLOG(4) << "DelayedLocalAggregateStorage::ShutDown(): shut-down requested.";
@@ -67,6 +61,11 @@ void DelayedLocalAggregateStorage::ShutDown() {
       LOG(ERROR) << "DelayedLocalAggregateStorage::ShutDown(): Writeback thread did not shut down "
                     "in time. Data loss likely.";
     }
+  }
+
+  if (writeback_thread_.joinable()) {
+    VLOG(4) << "DelayedLocalAggregateStorage::ShutDown(): Waiting for writeback thread to exit...";
+    writeback_thread_.join();
   }
 }
 

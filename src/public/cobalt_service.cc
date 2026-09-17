@@ -161,6 +161,14 @@ CobaltService::CobaltService(CobaltConfig cfg,
   }
 }
 
+CobaltService::~CobaltService() {
+  // Stop and join background worker threads before member destruction begins.
+  // This ensures no background threads attempt to access member variables
+  // (like internal_metrics_) after they have been destructed.
+  local_aggregation_.ShutDown();
+  shipping_manager_->ShutDownAndJoin();
+}
+
 std::unique_ptr<logger::LoggerInterface> CobaltService::NewLogger(
     std::unique_ptr<logger::ProjectContext> project_context) {
   return NewLogger(std::move(project_context), true, {});

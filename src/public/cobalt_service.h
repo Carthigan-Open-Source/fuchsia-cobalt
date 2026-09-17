@@ -62,6 +62,8 @@ class CobaltService : public CobaltServiceInterface, public ClocklessCobaltServi
   CobaltService &operator=(const CobaltService &) = delete;
   CobaltService &operator=(CobaltService &&) = delete;
 
+  ~CobaltService() override;
+
   // NewLogger returns a new instance of a Logger object based on the provided |project_context|.
   std::unique_ptr<logger::LoggerInterface> NewLogger(
       std::unique_ptr<logger::ProjectContext> project_context) override;
