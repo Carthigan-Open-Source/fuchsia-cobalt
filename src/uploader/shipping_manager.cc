@@ -44,7 +44,9 @@ ShippingManager::ShippingManager(const UploadScheduler& upload_scheduler,
     : encrypt_to_analyzer_(encrypt_to_analyzer),
       upload_scheduler_(upload_scheduler),
       next_scheduled_send_time_(std::chrono::system_clock::now() + upload_scheduler_.Interval()),
-      protected_fields_(observation_store) {}
+      protected_fields_(observation_store) {
+  CHECK(encrypt_to_analyzer_ != nullptr);
+}
 
 ShippingManager::~ShippingManager() {
   if (worker_thread_.joinable()) {
@@ -338,7 +340,23 @@ void ClearcutV1ShippingManager::ResetInternalMetrics(logger::InternalMetrics* in
 
 std::unique_ptr<EnvelopeHolder> ClearcutV1ShippingManager::SendEnvelopeToBackend(
     std::unique_ptr<EnvelopeHolder> envelope_to_send) {
-  auto envelope = envelope_to_send->GetEnvelope(encrypt_to_analyzer_);
+  const Envelope& holder_envelope = envelope_to_send->GetEnvelope(encrypt_to_analyzer_);
+  if (envelope_to_send->has_encryption_failure()) {
+    Status status(StatusCode::INTERNAL, "Failed to encrypt observations during envelope assembly.");
+    if (diagnostics_ != nullptr) {
+      diagnostics_->SentObservationResult(status);
+    }
+    {
+      auto locked = protected_fields_.lock();
+      locked->num_send_attempts++;
+      locked->num_failed_attempts++;
+      locked->last_send_status = status;
+    }
+    VLOG(4) << name() << ": Cobalt send to Shuffler failed: (" << status.error_code() << ") "
+            << status.error_message() << ". Observations have been re-enqueued for later.";
+    return envelope_to_send;
+  }
+  Envelope envelope = holder_envelope;
   envelope.set_api_key(api_key_);
 
   Status status = SendEnvelopeToClearcutDestination(envelope, envelope_to_send->Size());
@@ -434,6 +452,20 @@ LocalShippingManager::LocalShippingManager(observation_store::ObservationStore& 
 std::unique_ptr<EnvelopeHolder> LocalShippingManager::SendEnvelopeToBackend(
     std::unique_ptr<EnvelopeHolder> envelope_to_send) {
   const Envelope& envelope = envelope_to_send->GetEnvelope(encrypt_to_analyzer_);
+  if (envelope_to_send->has_encryption_failure()) {
+    Status status(StatusCode::INTERNAL, "Failed to encrypt observations during envelope assembly.");
+    {
+      auto locked = protected_fields_.lock();
+      locked->num_send_attempts++;
+      locked->num_failed_attempts++;
+      locked->last_send_status = status;
+    }
+    VLOG(4) << name() << ": Cobalt save to local file failed: (" << status.error_code() << ") "
+            << status.error_message();
+    // LocalShippingManager uses UploadScheduler::ZeroInterval(), so returning a non-null
+    // EnvelopeHolder here would cause the worker thread to retry immediately in an infinite loop.
+    return nullptr;
+  }
 
   VLOG(5) << name() << " worker: Saving Envelope of size " << envelope_to_send->Size()
           << " bytes to local file.";

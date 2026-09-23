@@ -117,6 +117,9 @@ class ObservationStore : public ObservationStoreWriterInterface {
     // observations.
     virtual const Envelope& GetEnvelope(util::EncryptedMessageMaker* encrypter) = 0;
 
+    // Returns true if observation encryption failed during the last call to GetEnvelope().
+    [[nodiscard]] bool has_encryption_failure() const { return encryption_failed_; }
+
     // Returns an estimated size on the wire of the resulting Envelope owned by
     // this EnvelopeHolder.
     virtual size_t Size() = 0;
@@ -130,7 +133,11 @@ class ObservationStore : public ObservationStoreWriterInterface {
     // profile from the first observation batch.
     static void MoveSystemProfilesToEnvelope(Envelope& envelope);
 
+   protected:
+    void set_encryption_failed(bool failed) { encryption_failed_ = failed; }
+
    private:
+    bool encryption_failed_ = false;
     EnvelopeHolder(const EnvelopeHolder&) = delete;
     EnvelopeHolder& operator=(const EnvelopeHolder&) = delete;
   };

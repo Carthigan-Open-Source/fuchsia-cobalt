@@ -8,6 +8,7 @@
 #include <format>
 #include <iomanip>
 #include <regex>
+#include <tuple>
 #include <utility>
 
 #include "src/logger/internal_metrics.h"
@@ -370,6 +371,7 @@ void FileObservationStore::FileEnvelopeHolder::MergeWith(
   envelope_.Clear();
   cached_file_size_ = 0;
   envelope_read_ = false;
+  set_encryption_failed(false);
 }
 
 const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
@@ -378,9 +380,12 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
     return envelope_;
   }
 
+  envelope_.Clear();
+  set_encryption_failed(false);
+
   std::string serialized_metadata;
   std::unordered_map<std::string, ObservationBatch *> batch_map;
-  ObservationBatch *current_batch;
+  ObservationBatch *current_batch = nullptr;
 
   FileObservationStoreRecord stored;
 
@@ -394,11 +399,12 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
     auto iis = std::move(iis_or).value();
 
     bool clean_eof;
-    while (
-        google::protobuf::util::ParseDelimitedFromZeroCopyStream(&stored, iis.get(), &clean_eof)) {
+    for (stored.Clear();
+         google::protobuf::util::ParseDelimitedFromZeroCopyStream(&stored, iis.get(), &clean_eof);
+         stored.Clear()) {
       if (stored.has_meta_data()) {
         std::unique_ptr<ObservationMetadata> current_metadata(stored.release_meta_data());
-        (void)current_metadata->SerializeToString(&serialized_metadata);
+        std::ignore = current_metadata->SerializeToString(&serialized_metadata);
 
         auto iter = batch_map.find(serialized_metadata);
         if (iter != batch_map.end()) {
@@ -409,12 +415,23 @@ const Envelope &FileObservationStore::FileEnvelopeHolder::GetEnvelope(
           batch_map[serialized_metadata] = current_batch;
         }
       } else if (stored.has_encrypted_observation()) {
+        if (current_batch == nullptr) {
+          clean_eof = false;
+          break;
+        }
         stored.mutable_encrypted_observation()->set_contribution_id(stored.contribution_id());
         current_batch->add_encrypted_observation()->Swap(stored.mutable_encrypted_observation());
       } else if (stored.has_unencrypted_observation()) {
+        if (current_batch == nullptr) {
+          clean_eof = false;
+          break;
+        }
         auto *encrypted = current_batch->add_encrypted_observation();
-        if (!encrypter->Encrypt(stored.unencrypted_observation(), encrypted)) {
-          LOG_FIRST_N(ERROR, 10) << "ERROR: Unable to encrypt observation on read.";
+        if (!encrypter || !encrypter->Encrypt(stored.unencrypted_observation(), encrypted)) {
+          LOG(ERROR) << "Failed to encrypt observation during envelope assembly.";
+          set_encryption_failed(true);
+          envelope_.Clear();
+          return envelope_;
         }
         encrypted->set_contribution_id(stored.contribution_id());
       } else {

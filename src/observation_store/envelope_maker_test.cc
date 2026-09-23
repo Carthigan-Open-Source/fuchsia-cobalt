@@ -24,6 +24,29 @@ constexpr uint32_t kThirdMetricId = 3;
 
 // This is the day index for Friday Dec 2, 2016
 const uint32_t kUtcDayIndex = 17137;
+
+class FakeEncryptedMessageMaker : public util::EncryptedMessageMaker {
+ public:
+  explicit FakeEncryptedMessageMaker(bool should_succeed) : should_succeed_(should_succeed) {}
+
+  bool Encrypt(const google::protobuf::MessageLite& message,
+               EncryptedMessage* encrypted_message) const override {
+    if (!should_succeed_) {
+      return false;
+    }
+    std::string serialized;
+    if (!message.SerializeToString(&serialized)) {
+      return false;
+    }
+    encrypted_message->set_ciphertext(serialized);
+    return true;
+  }
+
+  void set_should_succeed(bool should_succeed) { should_succeed_ = should_succeed; }
+
+ private:
+  bool should_succeed_ = true;
+};
 }  // namespace
 
 class EnvelopeMakerTest : public ::testing::Test {
@@ -434,6 +457,91 @@ TEST_F(EnvelopeMakerTest, MovesSystemProfileToEnvelope) {
   ASSERT_EQ(envelope.batch_size(), 1);
   EXPECT_EQ(envelope.batch(0).meta_data().system_profile_index(), 0);
   EXPECT_FALSE(envelope.batch(0).meta_data().has_system_profile());
+}
+
+TEST_F(EnvelopeMakerTest, MixedRecordsPreservesEncryptedAndEncryptsUnencryptedOnRead) {
+  auto encrypted_obs = std::make_unique<StoredObservation>();
+  encrypted_obs->mutable_encrypted()->set_ciphertext("already_encrypted_payload");
+  encrypted_obs->set_contribution_id("contrib_enc");
+  auto meta1 = std::make_unique<ObservationMetadata>();
+  meta1->set_customer_id(kCustomerId);
+  meta1->set_project_id(kProjectId);
+  meta1->set_metric_id(kFirstMetricId);
+  ASSERT_EQ(
+      StatusCode::OK,
+      envelope_maker_->StoreObservation(std::move(encrypted_obs), std::move(meta1)).error_code());
+
+  auto unencrypted_obs = std::make_unique<StoredObservation>();
+  unencrypted_obs->mutable_unencrypted()->set_random_id("unencrypted_obs_id");
+  unencrypted_obs->set_contribution_id("contrib_unenc");
+  auto meta2 = std::make_unique<ObservationMetadata>();
+  meta2->set_customer_id(kCustomerId);
+  meta2->set_project_id(kProjectId);
+  meta2->set_metric_id(kFirstMetricId);
+
+  std::string expected_serialized;
+  ASSERT_TRUE(unencrypted_obs->unencrypted().SerializeToString(&expected_serialized));
+
+  ASSERT_EQ(
+      StatusCode::OK,
+      envelope_maker_->StoreObservation(std::move(unencrypted_obs), std::move(meta2)).error_code());
+
+  FakeEncryptedMessageMaker fake_encrypter(/*should_succeed=*/true);
+  const Envelope& read_env = envelope_maker_->GetEnvelope(&fake_encrypter);
+  EXPECT_FALSE(envelope_maker_->has_encryption_failure());
+  ASSERT_EQ(read_env.batch_size(), 1);
+  ASSERT_EQ(read_env.batch(0).encrypted_observation_size(), 2);
+
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(0).ciphertext(), "already_encrypted_payload");
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(0).contribution_id(), "contrib_enc");
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(1).ciphertext(), expected_serialized);
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(1).contribution_id(), "contrib_unenc");
+}
+
+TEST_F(EnvelopeMakerTest, EncryptionFailureAbortsEnvelopeAndRetainsObservationsForRetry) {
+  auto unencrypted_obs = std::make_unique<StoredObservation>();
+  unencrypted_obs->mutable_unencrypted()->set_random_id("fail_secure_id");
+  auto meta = std::make_unique<ObservationMetadata>();
+  meta->set_customer_id(kCustomerId);
+  meta->set_project_id(kProjectId);
+  meta->set_metric_id(kFirstMetricId);
+
+  std::string expected_serialized;
+  ASSERT_TRUE(unencrypted_obs->unencrypted().SerializeToString(&expected_serialized));
+
+  ASSERT_EQ(
+      StatusCode::OK,
+      envelope_maker_->StoreObservation(std::move(unencrypted_obs), std::move(meta)).error_code());
+
+  FakeEncryptedMessageMaker fake_encrypter(/*should_succeed=*/false);
+  const Envelope& failed_env = envelope_maker_->GetEnvelope(&fake_encrypter);
+  EXPECT_TRUE(envelope_maker_->has_encryption_failure());
+  EXPECT_EQ(failed_env.batch_size(), 0);
+
+  // Subsequent retry with a working encrypter should succeed and recover the observation.
+  fake_encrypter.set_should_succeed(true);
+  const Envelope& retry_env = envelope_maker_->GetEnvelope(&fake_encrypter);
+  EXPECT_FALSE(envelope_maker_->has_encryption_failure());
+  ASSERT_EQ(retry_env.batch_size(), 1);
+  ASSERT_EQ(retry_env.batch(0).encrypted_observation_size(), 1);
+  EXPECT_EQ(retry_env.batch(0).encrypted_observation(0).ciphertext(), expected_serialized);
+}
+
+TEST_F(EnvelopeMakerTest, NullEncrypterAbortsEnvelopeAndSetsEncryptionFailure) {
+  auto unencrypted_obs = std::make_unique<StoredObservation>();
+  unencrypted_obs->mutable_unencrypted()->set_random_id("null_encrypter_id");
+  auto meta = std::make_unique<ObservationMetadata>();
+  meta->set_customer_id(kCustomerId);
+  meta->set_project_id(kProjectId);
+  meta->set_metric_id(kFirstMetricId);
+
+  ASSERT_EQ(
+      StatusCode::OK,
+      envelope_maker_->StoreObservation(std::move(unencrypted_obs), std::move(meta)).error_code());
+
+  const Envelope& null_env = envelope_maker_->GetEnvelope(nullptr);
+  EXPECT_TRUE(envelope_maker_->has_encryption_failure());
+  EXPECT_EQ(null_env.batch_size(), 0);
 }
 
 }  // namespace cobalt::observation_store

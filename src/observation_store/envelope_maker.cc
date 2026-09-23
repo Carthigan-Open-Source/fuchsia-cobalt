@@ -5,6 +5,7 @@
 #include "src/observation_store/envelope_maker.h"
 
 #include <memory>
+#include <tuple>
 #include <utility>
 
 #include "src/logging.h"
@@ -55,6 +56,7 @@ Status EnvelopeMaker::StoreObservation(std::unique_ptr<StoredObservation> observ
 
 const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypter) {
   envelope_.Clear();
+  set_encryption_failed(false);
 
   int num_batches = static_cast<int>(batch_map_.size());
   for (int i = 0; i < num_batches; i++) {
@@ -71,8 +73,11 @@ const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypte
       if (obs.has_encrypted()) {
         *obs_out = obs.encrypted();
       } else if (obs.has_unencrypted()) {
-        if (!encrypter->Encrypt(obs.unencrypted(), obs_out)) {
-          LOG_FIRST_N(ERROR, 10) << "ERROR: Unable to encrypt observation on read.";
+        if (!encrypter || !encrypter->Encrypt(obs.unencrypted(), obs_out)) {
+          LOG(ERROR) << "Failed to encrypt observation during envelope assembly.";
+          set_encryption_failed(true);
+          envelope_.Clear();
+          return envelope_;
         }
       }
       obs_out->set_contribution_id(obs.contribution_id());
@@ -86,7 +91,7 @@ const Envelope& EnvelopeMaker::GetEnvelope(util::EncryptedMessageMaker* encrypte
 StoredObservationBatch* EnvelopeMaker::GetBatch(std::unique_ptr<ObservationMetadata> metadata) {
   // Serialize metadata.
   std::string serialized_metadata;
-  (void)(*metadata).SerializeToString(&serialized_metadata);
+  std::ignore = (*metadata).SerializeToString(&serialized_metadata);
 
   // See if metadata is already in batch_map_. If so return it.
   auto iter = batch_map_.find(serialized_metadata);

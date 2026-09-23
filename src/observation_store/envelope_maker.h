@@ -55,6 +55,7 @@ class EnvelopeMaker : public ObservationStore::EnvelopeHolder {
     envelope_.Clear();
     batch_map_.clear();
     num_bytes_ = 0;
+    set_encryption_failed(false);
   }
 
   void MergeWith(std::unique_ptr<ObservationStore::EnvelopeHolder> other) override;

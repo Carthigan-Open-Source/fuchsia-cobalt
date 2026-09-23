@@ -90,6 +90,30 @@ class FileObservationStoreTest : public ::testing::Test {
   util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_;
 };
 
+class FakeEncryptedMessageMaker : public util::EncryptedMessageMaker {
+ public:
+  explicit FakeEncryptedMessageMaker(bool should_succeed = true)
+      : should_succeed_(should_succeed) {}
+
+  bool Encrypt(const google::protobuf::MessageLite &message,
+               EncryptedMessage *encrypted_message) const override {
+    if (!should_succeed_) {
+      return false;
+    }
+    std::string serialized;
+    if (!message.SerializeToString(&serialized)) {
+      return false;
+    }
+    encrypted_message->set_ciphertext("fake_encrypted:" + serialized);
+    return true;
+  }
+
+  void set_should_succeed(bool should_succeed) { should_succeed_ = should_succeed; }
+
+ private:
+  bool should_succeed_ = true;
+};
+
 }  // namespace
 
 // Adds some small Observations and checks that the count of received
@@ -518,6 +542,219 @@ TEST_F(FileObservationStoreTest, MovesSystemProfileToEnvelope) {
   ASSERT_EQ(read_env.batch_size(), 1);
   EXPECT_EQ(read_env.batch(0).meta_data().system_profile_index(), 0);
   EXPECT_FALSE(read_env.batch(0).meta_data().has_system_profile());
+}
+
+TEST_F(FileObservationStoreTest, WriteUnencryptedVerifyFileSerializationAndReadBack) {
+  auto observation = std::make_unique<Observation>();
+  observation->set_random_id("unencrypted_obs");
+  observation->mutable_private_index()->set_index(42);
+
+  std::string expected_serialized_obs;
+  ASSERT_TRUE(observation->SerializeToString(&expected_serialized_obs));
+
+  auto metadata = std::make_unique<ObservationMetadata>();
+  metadata->set_customer_id(kCustomerId);
+  metadata->set_project_id(kProjectId);
+  metadata->set_metric_id(kMetricId);
+
+  ASSERT_EQ(StatusCode::OK, store_
+                                ->StoreObservation(std::move(observation), std::move(metadata),
+                                                   /*is_contribution=*/true)
+                                .error_code());
+
+  // TakeNextEnvelopeHolder finalizes the active file so we can inspect its raw records on disk.
+  std::unique_ptr<ObservationStore::EnvelopeHolder> envelope = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(envelope, nullptr);
+
+  std::vector<std::string> finalized_files = store_->ListFinalizedFiles();
+  ASSERT_EQ(finalized_files.size(), 1u);
+
+  {
+    lib::statusor::StatusOr<util::FileSystem::ProtoInputStreamPtr> iis =
+        fs_.NewProtoInputStream(test_dir_name_ + "/" + finalized_files[0]);
+    ASSERT_TRUE(iis.ok());
+
+    FileObservationStoreRecord record;
+    bool clean_eof = false;
+
+    // First record should be metadata.
+    ASSERT_TRUE(
+        google::protobuf::util::ParseDelimitedFromZeroCopyStream(&record, iis->get(), &clean_eof));
+    EXPECT_TRUE(record.has_meta_data());
+
+    // Second record should be the unencrypted observation (not pre-encrypted).
+    record.Clear();
+    ASSERT_TRUE(
+        google::protobuf::util::ParseDelimitedFromZeroCopyStream(&record, iis->get(), &clean_eof));
+    EXPECT_TRUE(record.has_unencrypted_observation());
+    EXPECT_FALSE(record.has_encrypted_observation());
+    EXPECT_EQ(record.unencrypted_observation().random_id(), "unencrypted_obs");
+    EXPECT_EQ(record.unencrypted_observation().private_index().index(), 42u);
+    EXPECT_EQ(record.contribution_id().size(), kContributionIdSize);
+  }
+
+  FakeEncryptedMessageMaker fake_encrypter(/*should_succeed=*/true);
+  const Envelope &read_env = envelope->GetEnvelope(&fake_encrypter);
+  EXPECT_FALSE(envelope->has_encryption_failure());
+  ASSERT_EQ(read_env.batch_size(), 1);
+  ASSERT_EQ(read_env.batch(0).encrypted_observation_size(), 1);
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(0).ciphertext(),
+            "fake_encrypted:" + expected_serialized_obs);
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(0).contribution_id().size(),
+            kContributionIdSize);
+}
+
+TEST_F(FileObservationStoreTest, MixedRecordsPreservesEncryptedAndEncryptsUnencryptedOnRead) {
+  // 1. Store a pre-encrypted observation (simulating records from prior builds).
+  auto encrypted_obs = std::make_unique<EncryptedMessage>();
+  encrypted_obs->set_ciphertext("pre_encrypted_payload");
+  auto metadata1 = std::make_unique<ObservationMetadata>();
+  metadata1->set_customer_id(kCustomerId);
+  metadata1->set_project_id(kProjectId);
+  metadata1->set_metric_id(kMetricId);
+  ASSERT_EQ(StatusCode::OK, store_
+                                ->StoreObservation(std::move(encrypted_obs), std::move(metadata1),
+                                                   /*is_contribution=*/true)
+                                .error_code());
+
+  // 2. Store an unencrypted observation (deferred encryption) with is_contribution = true.
+  auto unencrypted_obs1 = std::make_unique<Observation>();
+  unencrypted_obs1->set_random_id("deferred_obs_1");
+  unencrypted_obs1->mutable_private_index()->set_index(7);
+  std::string expected_serialized_obs1;
+  ASSERT_TRUE(unencrypted_obs1->SerializeToString(&expected_serialized_obs1));
+
+  auto metadata2 = std::make_unique<ObservationMetadata>();
+  metadata2->set_customer_id(kCustomerId);
+  metadata2->set_project_id(kProjectId);
+  metadata2->set_metric_id(kMetricId);
+  ASSERT_EQ(StatusCode::OK,
+            store_
+                ->StoreObservation(std::move(unencrypted_obs1), std::move(metadata2),
+                                   /*is_contribution=*/true)
+                .error_code());
+
+  // 3. Store a second consecutive unencrypted observation with default index (0) and
+  // is_contribution = false to verify that ParseDelimitedFromZeroCopyStream does not merge
+  // prior observation state or leak contribution_id across records.
+  auto unencrypted_obs2 = std::make_unique<Observation>();
+  unencrypted_obs2->set_random_id("deferred_obs_2");
+  unencrypted_obs2->mutable_private_index()->set_index(0);
+  std::string expected_serialized_obs2;
+  ASSERT_TRUE(unencrypted_obs2->SerializeToString(&expected_serialized_obs2));
+
+  auto metadata3 = std::make_unique<ObservationMetadata>();
+  metadata3->set_customer_id(kCustomerId);
+  metadata3->set_project_id(kProjectId);
+  metadata3->set_metric_id(kMetricId);
+  ASSERT_EQ(StatusCode::OK,
+            store_
+                ->StoreObservation(std::move(unencrypted_obs2), std::move(metadata3),
+                                   /*is_contribution=*/false)
+                .error_code());
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> envelope = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(envelope, nullptr);
+
+  FakeEncryptedMessageMaker fake_encrypter(/*should_succeed=*/true);
+  const Envelope &read_env = envelope->GetEnvelope(&fake_encrypter);
+  EXPECT_FALSE(envelope->has_encryption_failure());
+  ASSERT_EQ(read_env.batch_size(), 1);
+  ASSERT_EQ(read_env.batch(0).encrypted_observation_size(), 3);
+
+  // Pre-encrypted observation passes through untouched.
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(0).ciphertext(), "pre_encrypted_payload");
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(0).contribution_id().size(),
+            kContributionIdSize);
+
+  // First unencrypted observation is encrypted just-in-time on read with its contribution_id.
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(1).ciphertext(),
+            "fake_encrypted:" + expected_serialized_obs1);
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(1).contribution_id().size(),
+            kContributionIdSize);
+
+  // Second consecutive unencrypted observation has index=0 and empty contribution_id.
+  EXPECT_EQ(read_env.batch(0).encrypted_observation(2).ciphertext(),
+            "fake_encrypted:" + expected_serialized_obs2);
+  EXPECT_TRUE(read_env.batch(0).encrypted_observation(2).contribution_id().empty());
+}
+
+TEST_F(FileObservationStoreTest, EncryptionFailureAbortsEnvelopeAndRetainsObservationsForRetry) {
+  // Store both a pre-encrypted and an unencrypted observation to verify that if encryption fails
+  // for any observation in the envelope, the entire envelope assembly is aborted and no partial
+  // or corrupted batches are emitted.
+  auto encrypted_obs = std::make_unique<EncryptedMessage>();
+  encrypted_obs->set_ciphertext("pre_encrypted_payload");
+  auto metadata1 = std::make_unique<ObservationMetadata>();
+  metadata1->set_customer_id(kCustomerId);
+  metadata1->set_project_id(kProjectId);
+  metadata1->set_metric_id(kMetricId);
+  ASSERT_EQ(StatusCode::OK, store_
+                                ->StoreObservation(std::move(encrypted_obs), std::move(metadata1),
+                                                   /*is_contribution=*/true)
+                                .error_code());
+
+  auto unencrypted_obs = std::make_unique<Observation>();
+  unencrypted_obs->set_random_id("fail_secure_obs");
+  unencrypted_obs->mutable_private_index()->set_index(99);
+  std::string expected_serialized_obs;
+  ASSERT_TRUE(unencrypted_obs->SerializeToString(&expected_serialized_obs));
+
+  auto metadata2 = std::make_unique<ObservationMetadata>();
+  metadata2->set_customer_id(kCustomerId);
+  metadata2->set_project_id(kProjectId);
+  metadata2->set_metric_id(kMetricId);
+  ASSERT_EQ(StatusCode::OK, store_
+                                ->StoreObservation(std::move(unencrypted_obs), std::move(metadata2),
+                                                   /*is_contribution=*/true)
+                                .error_code());
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> envelope = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(envelope, nullptr);
+
+  // 1. Failing encrypter -> fail-secure: empty envelope returned, has_encryption_failure() is true.
+  FakeEncryptedMessageMaker failing_encrypter(/*should_succeed=*/false);
+  const Envelope &failed_env = envelope->GetEnvelope(&failing_encrypter);
+  EXPECT_TRUE(envelope->has_encryption_failure());
+  EXPECT_EQ(failed_env.batch_size(), 0);
+
+  // 2. Return the envelope holder to the store (simulating upload abort) and verify observations
+  // remain safely on disk and can be encrypted once a working encrypter is available.
+  store_->ReturnEnvelopeHolder(std::move(envelope));
+  EXPECT_FALSE(store_->Empty());
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> retry_envelope =
+      store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(retry_envelope, nullptr);
+
+  FakeEncryptedMessageMaker working_encrypter(/*should_succeed=*/true);
+  const Envelope &recovered_env = retry_envelope->GetEnvelope(&working_encrypter);
+  EXPECT_FALSE(retry_envelope->has_encryption_failure());
+  ASSERT_EQ(recovered_env.batch_size(), 1);
+  ASSERT_EQ(recovered_env.batch(0).encrypted_observation_size(), 2);
+  EXPECT_EQ(recovered_env.batch(0).encrypted_observation(0).ciphertext(), "pre_encrypted_payload");
+  EXPECT_EQ(recovered_env.batch(0).encrypted_observation(1).ciphertext(),
+            "fake_encrypted:" + expected_serialized_obs);
+}
+
+TEST_F(FileObservationStoreTest, NullEncrypterAbortsEnvelopeAndSetsEncryptionFailure) {
+  auto unencrypted_obs = std::make_unique<Observation>();
+  unencrypted_obs->set_random_id("null_encrypter_obs");
+  auto metadata = std::make_unique<ObservationMetadata>();
+  metadata->set_customer_id(kCustomerId);
+  metadata->set_project_id(kProjectId);
+  metadata->set_metric_id(kMetricId);
+  ASSERT_EQ(StatusCode::OK, store_
+                                ->StoreObservation(std::move(unencrypted_obs), std::move(metadata),
+                                                   /*is_contribution=*/true)
+                                .error_code());
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> envelope = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(envelope, nullptr);
+
+  const Envelope &null_env = envelope->GetEnvelope(nullptr);
+  EXPECT_TRUE(envelope->has_encryption_failure());
+  EXPECT_EQ(null_env.batch_size(), 0);
 }
 
 TEST(FilenameGenerator, PadsTimestamp) {

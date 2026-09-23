@@ -103,6 +103,36 @@ std::unique_ptr<ObservationMetadata> CreateObservationMetadata() {
   metadata->set_metric_id(kMetricId);
   return metadata;
 }
+
+std::unique_ptr<Observation> CreateUnencryptedObservationMessage(size_t num_bytes) {
+  CHECK_GT(num_bytes, 4);
+  auto obs = std::make_unique<Observation>();
+  obs->set_random_id(std::string(num_bytes - 4, 'x'));
+  return obs;
+}
+
+class FakeEncryptedMessageMaker : public EncryptedMessageMaker {
+ public:
+  explicit FakeEncryptedMessageMaker(bool should_succeed) : should_succeed_(should_succeed) {}
+
+  bool Encrypt(const google::protobuf::MessageLite& message,
+               EncryptedMessage* encrypted_message) const override {
+    if (!should_succeed_) {
+      return false;
+    }
+    std::string serialized;
+    if (!message.SerializeToString(&serialized)) {
+      return false;
+    }
+    encrypted_message->set_ciphertext(serialized);
+    return true;
+  }
+
+  void set_should_succeed(bool should_succeed) { should_succeed_ = should_succeed; }
+
+ private:
+  bool should_succeed_ = true;
+};
 }  // namespace
 
 class ShippingManagerTest : public ::testing::Test {
@@ -114,7 +144,8 @@ class ShippingManagerTest : public ::testing::Test {
 
  protected:
   void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
-            DiagnosticsInterface* diagnostics = nullptr) {
+            DiagnosticsInterface* diagnostics = nullptr,
+            EncryptedMessageMaker* custom_analyzer_encrypter = nullptr) {
     UploadScheduler upload_scheduler =
         UploadScheduler::Create({
                                     .target_interval = schedule_interval,
@@ -124,9 +155,11 @@ class ShippingManagerTest : public ::testing::Test {
                                 })
             .value();
     http_client_ = new FakeHTTPClient();
+    EncryptedMessageMaker* analyzer_encrypter = custom_analyzer_encrypter != nullptr
+                                                    ? custom_analyzer_encrypter
+                                                    : encrypt_to_analyzer_.get();
     shipping_manager_ = std::make_unique<ClearcutV1ShippingManager>(
-        upload_scheduler, observation_store_, encrypt_to_shuffler_.get(),
-        encrypt_to_analyzer_.get(),
+        upload_scheduler, observation_store_, encrypt_to_shuffler_.get(), analyzer_encrypter,
         std::make_unique<lib::clearcut::ClearcutUploader>(
             "https://test.com", util::TESTONLY_TakeRawPointer(http_client_)),
         diagnostics, TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL, /*max_attempts_per_upload=*/1);
@@ -138,6 +171,14 @@ class ShippingManagerTest : public ::testing::Test {
                                                       CreateObservationMetadata(), false);
     shipping_manager_->NotifyObservationsAdded();
     return retval;
+  }
+
+  Status AddUnencryptedObservation(size_t num_bytes) {
+    Status status = observation_store_.StoreObservation(
+        CreateUnencryptedObservationMessage(num_bytes), CreateObservationMetadata(),
+        /*is_contribution=*/false);
+    shipping_manager_->NotifyObservationsAdded();
+    return status;
   }
 
   void DestroyShippingManager() { shipping_manager_ = nullptr; }
@@ -631,6 +672,40 @@ TEST_F(ShippingManagerTest, RequestSendSoonWithCallback) {
   EXPECT_TRUE(captured_success_arg);
 }
 
+TEST_F(ShippingManagerTest, FailSecureAbortsUploadAndReenqueuesOnEncryptionFailure) {
+  FakeEncryptedMessageMaker fake_analyzer_encrypter(/*should_succeed=*/false);
+  Init(kMaxSeconds, std::chrono::seconds::zero(), /*diagnostics=*/nullptr,
+       &fake_analyzer_encrypter);
+
+  // Add an unencrypted observation.
+  EXPECT_EQ(StatusCode::OK, AddUnencryptedObservation(40).error_code());
+  CheckCallCount(0, 0);
+
+  // Request send soon; encryption fails, so upload should abort and observation re-enqueued.
+  bool captured_success_arg = true;
+  shipping_manager_->RequestSendSoon(
+      [&captured_success_arg](bool success) { captured_success_arg = success; });
+  shipping_manager_->WaitUntilWorkerWaiting(kMaxSeconds);
+
+  CheckCallCount(0, 0);
+  EXPECT_EQ(3u, shipping_manager_->num_send_attempts());
+  EXPECT_EQ(3u, shipping_manager_->num_failed_attempts());
+  EXPECT_EQ(StatusCode::INTERNAL, shipping_manager_->last_send_status().error_code());
+  EXPECT_FALSE(captured_success_arg);
+
+  // Now enable the analyzer encrypter and retry.
+  fake_analyzer_encrypter.set_should_succeed(true);
+  shipping_manager_->RequestSendSoon(
+      [&captured_success_arg](bool success) { captured_success_arg = success; });
+  shipping_manager_->WaitUntilIdle(kMaxSeconds);
+
+  CheckCallCount(1, 1);
+  EXPECT_EQ(4u, shipping_manager_->num_send_attempts());
+  EXPECT_EQ(3u, shipping_manager_->num_failed_attempts());
+  EXPECT_EQ(StatusCode::OK, shipping_manager_->last_send_status().error_code());
+  EXPECT_TRUE(captured_success_arg);
+}
+
 constexpr char test_file_base[] = "/tmp/local_shipping_manager_test";
 
 std::string GetTestFileName(const std::string& base) {
@@ -681,6 +756,22 @@ class LocalShippingManagerTest : public ::testing::Test {
     EXPECT_EQ(expected_observation_count, observation_count);
   }
 
+  void ResetWithEncrypter(EncryptedMessageMaker* encrypter) {
+    shipping_manager_ = nullptr;
+    fs_.Delete(test_file_name_);
+    shipping_manager_ =
+        std::make_unique<LocalShippingManager>(observation_store_, encrypter, test_file_name_, fs_);
+    shipping_manager_->Start();
+  }
+
+  Status AddUnencryptedObservation(size_t num_bytes) {
+    Status status = observation_store_.StoreObservation(
+        CreateUnencryptedObservationMessage(num_bytes), CreateObservationMetadata(),
+        /*is_contribution=*/false);
+    shipping_manager_->NotifyObservationsAdded();
+    return status;
+  }
+
  private:
   MemoryObservationStore observation_store_;
   util::PinnedUniquePtr<EncryptedMessageMaker> encrypt_to_analyzer_;
@@ -703,6 +794,18 @@ TEST_F(LocalShippingManagerTest, ScheduledSave) {
 
   CheckObservationCount(2);
   EXPECT_EQ(StatusCode::OK, shipping_manager_->last_send_status().error_code());
+}
+
+TEST_F(LocalShippingManagerTest, EncryptionFailureAbortsSaveAndDoesNotRetryImmediately) {
+  FakeEncryptedMessageMaker fake_analyzer_encrypter(/*should_succeed=*/false);
+  ResetWithEncrypter(&fake_analyzer_encrypter);
+
+  EXPECT_EQ(StatusCode::OK, AddUnencryptedObservation(40).error_code());
+  shipping_manager_->WaitUntilIdle(kMaxSeconds);
+
+  EXPECT_EQ(1u, shipping_manager_->num_send_attempts());
+  EXPECT_EQ(1u, shipping_manager_->num_failed_attempts());
+  EXPECT_EQ(StatusCode::INTERNAL, shipping_manager_->last_send_status().error_code());
 }
 
 }  // namespace cobalt::uploader
