@@ -76,6 +76,7 @@ source_set("encrypted_message_util_test") {
     "//third_party/googletest:gtest",
     "//third_party/tink-cc/proto:tink_proto",
     "//third_party/tink-cc/tink:cleartext_keyset_handle",
+    "//third_party/tink-cc/tink:insecure_secret_key_access",
     "//third_party/tink-cc/tink/hybrid:config_v0",
     "//third_party/tink-cc/tink/hybrid:hybrid_key_templates",
   ]

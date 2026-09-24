@@ -26,11 +26,10 @@ source_set("tink_fips") {
     "//third_party/tink-cc/src/tink/config/tink_fips.h",
   ]
   public_deps = [
-    "//third_party/abseil-cpp/absl/base:core_headers",
-    "//third_party/boringssl:crypto",
     "//third_party/tink-cc/tink/internal:fips_utils",
     "//third_party/tink-cc/tink/internal:registry_impl",
     "//third_party/tink-cc/tink/util:status",
+    "//third_party/abseil-cpp/absl/base:core_headers",
   ]
   public_configs = [ "//third_party/tink-cc:tink_config" ]
 }
@@ -44,11 +43,12 @@ source_set("global_registry") {
     "//third_party/tink-cc/src/tink/config/global_registry.h",
   ]
   public_deps = [
-    "//third_party/abseil-cpp/absl/log:check",
     "//third_party/tink-cc/tink:configuration",
     "//third_party/tink-cc/tink:key_gen_configuration",
     "//third_party/tink-cc/tink/internal:configuration_impl",
     "//third_party/tink-cc/tink/internal:key_gen_configuration_impl",
+    "//third_party/abseil-cpp/absl/log:absl_check",
   ]
   public_configs = [ "//third_party/tink-cc:tink_config" ]
 }
+

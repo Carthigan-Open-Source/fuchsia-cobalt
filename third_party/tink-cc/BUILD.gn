@@ -3,6 +3,13 @@
 # found in the LICENSE file.
 
 config("tink_config") {
+  cflags = [
+    "-Wno-ignored-qualifiers",
+    "-Wno-deprecated-declarations",
+    "-Wno-deprecated-copy",
+    "-Wno-extra-semi",
+    "-Wno-defaulted-function-deleted",
+  ]
   include_dirs = [
     "$root_gen_dir/third_party/tink-cc/src",
     "//third_party/tink-cc/src",

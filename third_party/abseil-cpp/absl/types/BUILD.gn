@@ -6,6 +6,7 @@ visibility = [
   "$cobalt_root/*",
   "//third_party/abseil-cpp/*",
   "//third_party/gvisor_syscall_tests/*",
+  "//third_party/re2/*",
   "//third_party/tink-cc/*",
 ]
 
@@ -85,5 +86,18 @@ source_set("compare") {
     "../base:config",
     "../base:core_headers",
     "../meta:type_traits",
+  ]
+}
+
+source_set("source_location") {
+  public_configs = [ "//third_party/abseil-cpp:abseil_config" ]
+
+  sources = [ "//third_party/abseil-cpp/src/absl/types/source_location.cc" ]
+  public = [ "//third_party/abseil-cpp/src/absl/types/source_location.h" ]
+
+  deps = [
+    "../base:config",
+    "../base:core_headers",
+    "../base:nullability",
   ]
 }

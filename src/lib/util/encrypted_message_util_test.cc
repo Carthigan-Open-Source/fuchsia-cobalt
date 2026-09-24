@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include "proto/tink.pb.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/pb/envelope.pb.h"
 #include "src/pb/key.pb.h"
@@ -18,8 +19,8 @@
 #include "tink/hybrid_config.h"
 #include "tink/hybrid_decrypt.h"
 #include "tink/hybrid_key_templates.h"
+#include "tink/insecure_secret_key_access.h"
 #include "tink/keyset_handle.h"
-#include "proto/tink.pb.h"
 
 namespace cobalt::util {
 namespace {
@@ -63,8 +64,10 @@ class EncryptedMessageMakerTest : public ::testing::Test {
   // Get a serialized Keyset proto for a public key.
   [[nodiscard]] std::string GetPublicKeysetBytes() const {
     // Get the keyset protobuf message itself.
-    const google::crypto::tink::Keyset public_keyset =
-        ::crypto::tink::CleartextKeysetHandle::GetKeyset(*GetPublicKeysetHandle());
+    auto public_keyset_status = ::crypto::tink::CleartextKeysetHandle::GetKeysetOrError(
+        *GetPublicKeysetHandle(), ::crypto::tink::InsecureSecretKeyAccess::Get());
+    EXPECT_TRUE(public_keyset_status.ok());
+    const google::crypto::tink::Keyset& public_keyset = public_keyset_status.value();
     EXPECT_EQ(1, public_keyset.key_size());
 
     // Serialize and encode the public keyset.
@@ -76,7 +79,8 @@ class EncryptedMessageMakerTest : public ::testing::Test {
   // Decrypt the specified ciphertext.
   std::string Decrypt(const std::string& ciphertext, const std::string& context_info) {
     // Obtain a decrypter to be able to check the encrypted dummy observation.
-    auto decrypter_result = keyset_handle_->GetPrimitive<::crypto::tink::HybridDecrypt>(::crypto::tink::ConfigHybridV0());
+    auto decrypter_result = keyset_handle_->GetPrimitive<::crypto::tink::HybridDecrypt>(
+        ::crypto::tink::ConfigHybridV0());
     EXPECT_TRUE(decrypter_result.ok());
     auto decrypter = std::move(decrypter_result.value());
     auto decrypted_result = decrypter->Decrypt(ciphertext, context_info);
