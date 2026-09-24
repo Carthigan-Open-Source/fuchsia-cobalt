@@ -62,19 +62,7 @@ TEST(EncryptedMessageUtilTest, NoEncryption) {
 class EncryptedMessageMakerTest : public ::testing::Test {
  public:
   // Get a serialized Keyset proto for a public key.
-  [[nodiscard]] std::string GetPublicKeysetBytes() const {
-    // Get the keyset protobuf message itself.
-    auto public_keyset_status = ::crypto::tink::CleartextKeysetHandle::GetKeysetOrError(
-        *GetPublicKeysetHandle(), ::crypto::tink::InsecureSecretKeyAccess::Get());
-    EXPECT_TRUE(public_keyset_status.ok());
-    const google::crypto::tink::Keyset& public_keyset = public_keyset_status.value();
-    EXPECT_EQ(1, public_keyset.key_size());
-
-    // Serialize and encode the public keyset.
-    std::string public_keyset_bytes;
-    EXPECT_TRUE(public_keyset.SerializeToString(&public_keyset_bytes));
-    return public_keyset_bytes;
-  }
+  [[nodiscard]] const std::string& GetPublicKeysetBytes() const { return public_keyset_bytes_; }
 
   // Decrypt the specified ciphertext.
   std::string Decrypt(const std::string& ciphertext, const std::string& context_info) {
@@ -91,13 +79,23 @@ class EncryptedMessageMakerTest : public ::testing::Test {
  protected:
   void SetUp() override {
     auto status = ::crypto::tink::HybridConfig::Register();
-    EXPECT_TRUE(status.ok());
+    ASSERT_TRUE(status.ok());
 
     // Create a new key pair for testing.
     auto keyset_handle_result = ::crypto::tink::KeysetHandle::GenerateNew(
         ::crypto::tink::HybridKeyTemplates::EciesP256HkdfHmacSha256Aes128Gcm());
-    EXPECT_TRUE(keyset_handle_result.ok());
+    ASSERT_TRUE(keyset_handle_result.ok());
     keyset_handle_ = std::move(keyset_handle_result.value());
+
+    // Get the public keyset protobuf message itself.
+    auto public_keyset_status = ::crypto::tink::CleartextKeysetHandle::GetKeysetOrError(
+        *GetPublicKeysetHandle(), ::crypto::tink::InsecureSecretKeyAccess::Get());
+    ASSERT_TRUE(public_keyset_status.ok());
+    const google::crypto::tink::Keyset& public_keyset = public_keyset_status.value();
+    ASSERT_EQ(1, public_keyset.key_size());
+
+    // Serialize and encode the public keyset.
+    ASSERT_TRUE(public_keyset.SerializeToString(&public_keyset_bytes_));
   }
 
  private:
@@ -108,6 +106,7 @@ class EncryptedMessageMakerTest : public ::testing::Test {
   }
 
   std::unique_ptr<::crypto::tink::KeysetHandle> keyset_handle_;
+  std::string public_keyset_bytes_;
 };
 
 // Try to roundtrip an observation through a message encrypter.
