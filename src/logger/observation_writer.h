@@ -54,6 +54,10 @@ class ObservationWriter {
                                         std::unique_ptr<ObservationMetadata> metadata,
                                         bool is_contribution) const;
 
+  [[nodiscard]] const util::EncryptedMessageMaker* observation_encrypter() const {
+    return observation_encrypter_;
+  }
+
  private:
   // Generates a random ID and populates the |random_id| field of |observation|. Currently we use an
   // 8-byte ID but the ID size may change in the future. The ID is (approximately) distinct for each

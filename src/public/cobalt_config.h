@@ -299,6 +299,10 @@ struct CobaltConfig {
   // Flags below control new features in Cobalt Core, that can be turned off or launched with
   // an experiment.
   //////////////////////////////////////////////////////////////////////////////////////////////
+
+  // |defer_observation_encryption|: If true, observations will be stored unencrypted in the
+  // ObservationStore and encrypted to the Analyzer when envelopes are assembled for uploading.
+  bool defer_observation_encryption = true;
 };
 
 }  // namespace cobalt

@@ -63,6 +63,10 @@ class CobaltServicePeer {
   static bool HasCivilTimeConverterInterface(const CobaltService& service) {
     return service.civil_time_converter_.get() != nullptr;
   }
+
+  static bool HasObservationEncrypter(const CobaltService& service) {
+    return service.observation_writer_.observation_encrypter() != nullptr;
+  }
 };
 
 TEST(CobaltService, FailsConstructionWithNoGlobalRegistry) {
@@ -117,6 +121,28 @@ TEST(CobaltServiceTest, CreatesDefaultCivilTimeConverter) {
   cfg.global_registry = std::make_unique<CobaltRegistry>();
   std::unique_ptr<CobaltService> service = CobaltService::Create(std::move(cfg)).value();
   EXPECT_TRUE(CobaltServicePeer::HasCivilTimeConverterInterface(*service));
+}
+
+TEST(CobaltServiceTest, DeferObservationEncryptionDefaultsToTrueAndOmitsWriterEncrypter) {
+  CobaltConfig cfg = MinConfigForTesting();
+  EXPECT_TRUE(cfg.defer_observation_encryption);
+  cfg.global_registry = std::make_unique<CobaltRegistry>();
+  lib::statusor::StatusOr<std::unique_ptr<CobaltService>> service =
+      CobaltService::Create(std::move(cfg));
+  ASSERT_TRUE(service.ok());
+  ASSERT_NE(*service, nullptr);
+  EXPECT_FALSE(CobaltServicePeer::HasObservationEncrypter(**service));
+}
+
+TEST(CobaltServiceTest, DeferObservationEncryptionFalseConfiguresWriterEncrypter) {
+  CobaltConfig cfg = MinConfigForTesting();
+  cfg.defer_observation_encryption = false;
+  cfg.global_registry = std::make_unique<CobaltRegistry>();
+  lib::statusor::StatusOr<std::unique_ptr<CobaltService>> service =
+      CobaltService::Create(std::move(cfg));
+  ASSERT_TRUE(service.ok());
+  ASSERT_NE(*service, nullptr);
+  EXPECT_TRUE(CobaltServicePeer::HasObservationEncrypter(**service));
 }
 
 }  // namespace cobalt
