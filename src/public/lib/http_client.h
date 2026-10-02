@@ -23,7 +23,7 @@ class HTTPResponse {
  public:
   std::string response;
   Status status;
-  int64_t http_code;
+  int64_t http_code = 0;
   std::map<std::string, std::string> headers;
 
   HTTPResponse() = default;
@@ -41,7 +41,7 @@ class HTTPResponse {
   HTTPResponse& operator=(const HTTPResponse&) = delete;
 };
 
-// HTTPRequest contains information used to make a Post request to clearcut.
+// HTTPRequest contains information used to make an HTTP request.
 //
 // This class is non-copyable since url/body may be large.
 class HTTPRequest {
@@ -59,8 +59,8 @@ class HTTPRequest {
   HTTPRequest& operator=(const HTTPRequest&) = delete;
 };
 
-// HTTPClient should implement *either* Post or PostSync. If one is implemented, the other will be
-// implemented based on the other.
+// HTTPClient should implement *either* Post or PostSync, and *either* Get or GetSync. If one is
+// implemented, the other will be implemented based on the other.
 class HTTPClient {
  public:
   // Post an HTTPRequest which will timeout after |timeout_ms| milliseconds.
@@ -78,14 +78,36 @@ class HTTPClient {
     return Post(std::move(request), deadline).get();
   }
 
+  // Send an HTTP GET request which will timeout after |deadline|.
+  virtual std::future<StatusOr<HTTPResponse>> Get(HTTPRequest request,
+                                                  std::chrono::steady_clock::time_point deadline) {
+    return std::async(
+        std::launch::async,
+        [this, request = std::move(request), deadline]() mutable -> StatusOr<HTTPResponse> {
+          return GetSync(std::move(request), deadline);
+        });
+  }
+
+  virtual StatusOr<HTTPResponse> GetSync(HTTPRequest request,
+                                         std::chrono::steady_clock::time_point deadline) {
+    return Get(std::move(request), deadline).get();
+  }
+
   virtual ~HTTPClient() = default;
 };
 
 class EmptyHTTPClient : public HTTPClient {
  public:
+  static constexpr int64_t kHttpOk = 200;
+
   StatusOr<HTTPResponse> PostSync(HTTPRequest request,
                                   std::chrono::steady_clock::time_point deadline) override {
     return Status::OkStatus();
+  }
+
+  StatusOr<HTTPResponse> GetSync(HTTPRequest /*request*/,
+                                 std::chrono::steady_clock::time_point /*deadline*/) override {
+    return HTTPResponse("", Status::OkStatus(), kHttpOk);
   }
 };
 

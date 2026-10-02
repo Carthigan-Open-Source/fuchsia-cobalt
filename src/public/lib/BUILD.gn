@@ -42,6 +42,16 @@ source_set("registry_identifiers") {
   configs += [ "$cobalt_root:cobalt_config" ]
 }
 
+source_set("http_client_test") {
+  testonly = true
+  sources = [ "http_client_test.cc" ]
+  deps = [
+    ":http_client",
+    "//third_party/googletest:gtest",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
 source_set("registry_identifiers_test") {
   testonly = true
   sources = [ "registry_identifiers_test.cc" ]
@@ -55,5 +65,8 @@ source_set("registry_identifiers_test") {
 group("tests") {
   testonly = true
 
-  deps = [ ":registry_identifiers_test" ]
+  deps = [
+    ":http_client_test",
+    ":registry_identifiers_test",
+  ]
 }
