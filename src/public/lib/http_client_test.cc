@@ -71,6 +71,18 @@ TEST(HTTPClientTest, GetDelegatesToGetSync) {
   EXPECT_EQ(result->response, "public-keys-payload");
 }
 
+TEST(HTTPClientTest, EmptyHTTPClientPostSyncReturnsEmptyResponse) {
+  EmptyHTTPClient client;
+
+  StatusOr<HTTPResponse> result =
+      client.PostSync(HTTPRequest("https://example.com/clearcut", "payload"),
+                      std::chrono::steady_clock::now() + kRequestTimeout);
+
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(result->http_code, kHttpOk);
+  EXPECT_TRUE(result->response.empty());
+}
+
 TEST(HTTPClientTest, EmptyHTTPClientGetSyncReturnsEmptyResponse) {
   EmptyHTTPClient client;
 

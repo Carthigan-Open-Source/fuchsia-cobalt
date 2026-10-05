@@ -100,9 +100,9 @@ class EmptyHTTPClient : public HTTPClient {
  public:
   static constexpr int64_t kHttpOk = 200;
 
-  StatusOr<HTTPResponse> PostSync(HTTPRequest request,
-                                  std::chrono::steady_clock::time_point deadline) override {
-    return Status::OkStatus();
+  StatusOr<HTTPResponse> PostSync(HTTPRequest /*request*/,
+                                  std::chrono::steady_clock::time_point /*deadline*/) override {
+    return HTTPResponse("", Status::OkStatus(), kHttpOk);
   }
 
   StatusOr<HTTPResponse> GetSync(HTTPRequest /*request*/,
