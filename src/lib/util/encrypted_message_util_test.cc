@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "proto/tink.pb.h"
+#include "src/lib/util/hybrid_tink_encrypted_message_maker.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/pb/envelope.pb.h"
 #include "src/pb/key.pb.h"
@@ -24,9 +25,6 @@
 
 namespace cobalt::util {
 namespace {
-
-constexpr char kShufflerContextInfo[] = "cobalt-1.0-shuffler";
-constexpr char kAnalyzerContextInfo[] = "cobalt-1.0-analyzer";
 
 std::string MakeCobaltEncryptionKeyBytes(const std::string& key_bytes, uint32_t key_index,
                                          CobaltEncryptionKey::KeyPurpose purpose) {

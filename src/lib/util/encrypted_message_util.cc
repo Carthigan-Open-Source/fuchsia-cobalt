@@ -21,11 +21,6 @@ namespace cobalt::util {
 
 namespace {
 
-#if TQ_COBALT_USE_TINK
-constexpr char kShufflerContextInfo[] = "cobalt-1.0-shuffler";
-constexpr char kAnalyzerContextInfo[] = "cobalt-1.0-analyzer";
-#endif
-
 // Parse and validate a serialized CobaltEncryptionKey.
 lib::statusor::StatusOr<cobalt::CobaltEncryptionKey> ParseCobaltEncryptionKey(
     const std::string& cobalt_encryption_key_bytes) {

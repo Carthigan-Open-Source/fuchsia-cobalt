@@ -67,6 +67,14 @@ class CobaltServicePeer {
   static bool HasObservationEncrypter(const CobaltService& service) {
     return service.observation_writer_.observation_encrypter() != nullptr;
   }
+
+  static const util::EncryptedMessageMaker* encrypt_to_analyzer(const CobaltService& service) {
+    return service.encrypt_to_analyzer_.get();
+  }
+
+  static const util::EncryptedMessageMaker* encrypt_to_shuffler(const CobaltService& service) {
+    return service.encrypt_to_shuffler_.get();
+  }
 };
 
 TEST(CobaltService, FailsConstructionWithNoGlobalRegistry) {
@@ -143,6 +151,29 @@ TEST(CobaltServiceTest, DeferObservationEncryptionFalseConfiguresWriterEncrypter
   ASSERT_TRUE(service.ok());
   ASSERT_NE(*service, nullptr);
   EXPECT_TRUE(CobaltServicePeer::HasObservationEncrypter(**service));
+}
+
+TEST(CobaltServiceTest, CustomEncryptedMessageMakersTakePrecedenceOverStaticKeys) {
+  CobaltConfig cfg = MinConfigForTesting();
+  cfg.global_registry = std::make_unique<CobaltRegistry>();
+
+  auto pipeline = std::make_unique<TargetPipeline>(
+      system_data::Environment::DEVEL, /*shuffler_encryption_key=*/"invalid-static-shuffler-key",
+      /*analyzer_encryption_key=*/"invalid-static-analyzer-key", /*http_client=*/nullptr);
+  auto custom_shuffler = std::make_unique<util::UnencryptedMessageMaker>();
+  const util::EncryptedMessageMaker* expected_shuffler = custom_shuffler.get();
+  auto custom_analyzer = std::make_unique<util::UnencryptedMessageMaker>();
+  const util::EncryptedMessageMaker* expected_analyzer = custom_analyzer.get();
+  pipeline->SetShufflerEncryptedMessageMaker(std::move(custom_shuffler));
+  pipeline->SetAnalyzerEncryptedMessageMaker(std::move(custom_analyzer));
+  cfg.target_pipeline = std::move(pipeline);
+
+  lib::statusor::StatusOr<std::unique_ptr<CobaltService>> service =
+      CobaltService::Create(std::move(cfg));
+  ASSERT_TRUE(service.ok());
+  ASSERT_NE(*service, nullptr);
+  EXPECT_EQ(CobaltServicePeer::encrypt_to_shuffler(**service), expected_shuffler);
+  EXPECT_EQ(CobaltServicePeer::encrypt_to_analyzer(**service), expected_analyzer);
 }
 
 }  // namespace cobalt

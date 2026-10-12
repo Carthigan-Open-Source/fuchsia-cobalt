@@ -39,6 +39,13 @@ util::NotNullUniquePtr<observation_store::ObservationStore> NewObservationStore(
 }
 
 util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltConfig *cfg) {
+  if (std::unique_ptr<util::EncryptedMessageMaker> maker =
+          cfg->target_pipeline->TakeAnalyzerEncryptedMessageMaker();
+      maker != nullptr) {
+    return util::WrapNotNullUniquePtr(std::move(maker)).value();
+  }
+  // TODO(https://fxbug.dev/539564173): Remove static key fallback after all platforms provide
+  // custom makers.
   if (auto key = cfg->target_pipeline->analyzer_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForObservations(*key).value();
   }
@@ -48,6 +55,13 @@ util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToAnalyzer(CobaltC
 
 util::NotNullUniquePtr<util::EncryptedMessageMaker> GetEncryptToShuffler(
     TargetPipelineInterface *pipeline) {
+  if (std::unique_ptr<util::EncryptedMessageMaker> maker =
+          pipeline->TakeShufflerEncryptedMessageMaker();
+      maker != nullptr) {
+    return util::WrapNotNullUniquePtr(std::move(maker)).value();
+  }
+  // TODO(https://fxbug.dev/539564173): Remove static key fallback after all platforms provide
+  // custom makers.
   if (auto key = pipeline->shuffler_encryption_key()) {
     return util::EncryptedMessageMaker::MakeForEnvelopes(*key).value();
   }

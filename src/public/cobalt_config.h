@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "src/lib/clearcut/uploader.h"
+#include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/file_system.h"
 #include "src/local_aggregation/local_aggregate_storage/local_aggregate_storage.h"
 #include "src/pb/common.pb.h"
@@ -68,6 +69,24 @@ class TargetPipelineInterface {
   // the ObservationStore.
   [[nodiscard]] virtual size_t clearcut_max_retries() const { return 0; }
 
+  // Optional custom EncryptedMessageMaker for envelopes sent to the Shuffler (e.g.
+  // DynamicEncryptedMessageMaker). Takes precedence over shuffler_encryption_key().
+  // Ownership is transferred to CobaltService; callers retaining a raw pointer
+  // (e.g. to call UpdateKey()) must stop updating before CobaltService is destroyed.
+  [[nodiscard]] virtual std::unique_ptr<util::EncryptedMessageMaker>
+  TakeShufflerEncryptedMessageMaker() {
+    return nullptr;
+  }
+
+  // Optional custom EncryptedMessageMaker for observations sent to the Analyzer (e.g.
+  // DynamicEncryptedMessageMaker). Takes precedence over analyzer_encryption_key().
+  // Ownership is transferred to CobaltService; callers retaining a raw pointer
+  // (e.g. to call UpdateKey()) must stop updating before CobaltService is destroyed.
+  [[nodiscard]] virtual std::unique_ptr<util::EncryptedMessageMaker>
+  TakeAnalyzerEncryptedMessageMaker() {
+    return nullptr;
+  }
+
  private:
   system_data::Environment environment_;
 };
@@ -114,11 +133,29 @@ class TargetPipeline : public TargetPipelineInterface {
   }
   [[nodiscard]] size_t clearcut_max_retries() const override { return clearcut_max_retries_; }
 
+  void SetShufflerEncryptedMessageMaker(std::unique_ptr<util::EncryptedMessageMaker> maker) {
+    shuffler_encrypted_message_maker_ = std::move(maker);
+  }
+  void SetAnalyzerEncryptedMessageMaker(std::unique_ptr<util::EncryptedMessageMaker> maker) {
+    analyzer_encrypted_message_maker_ = std::move(maker);
+  }
+
+  [[nodiscard]] std::unique_ptr<util::EncryptedMessageMaker> TakeShufflerEncryptedMessageMaker()
+      override {
+    return std::move(shuffler_encrypted_message_maker_);
+  }
+  [[nodiscard]] std::unique_ptr<util::EncryptedMessageMaker> TakeAnalyzerEncryptedMessageMaker()
+      override {
+    return std::move(analyzer_encrypted_message_maker_);
+  }
+
  private:
   std::string shuffler_encryption_key_;
   std::string analyzer_encryption_key_;
   std::unique_ptr<lib::HTTPClient> http_client_;
   size_t clearcut_max_retries_;
+  std::unique_ptr<util::EncryptedMessageMaker> shuffler_encrypted_message_maker_;
+  std::unique_ptr<util::EncryptedMessageMaker> analyzer_encrypted_message_maker_;
 };
 
 struct StorageQuotas {

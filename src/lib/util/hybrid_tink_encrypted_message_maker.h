@@ -11,6 +11,9 @@
 
 namespace cobalt::util {
 
+inline constexpr char kShufflerContextInfo[] = "cobalt-1.0-shuffler";
+inline constexpr char kAnalyzerContextInfo[] = "cobalt-1.0-analyzer";
+
 lib::statusor::StatusOr<util::NotNullUniquePtr<EncryptedMessageMaker>>
 MakeHybridTinkEncryptedMessageMaker(const std::string& public_keyset_bytes,
                                     const std::string& context_info, uint32_t key_index);

@@ -33,6 +33,8 @@ source_set("proto_serialization") {
 
 source_set("encrypted_message_util") {
   sources = [
+    "dynamic_encrypted_message_maker.cc",
+    "dynamic_encrypted_message_maker.h",
     "encrypted_message_util.cc",
     "encrypted_message_util.h",
     "hybrid_tink_encrypted_message_maker.cc",
@@ -52,10 +54,13 @@ source_set("encrypted_message_util") {
   ]
 
   public_deps = [
+    ":datetime_util",
     ":not_null",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/pb",
+    "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/system_data:configuration_data",
     "//third_party/tink-cc/tink:hybrid_encrypt",
     "//third_party/tink-cc/tink:keyset_handle",
     "//third_party/tink-cc/tink/hybrid:hpke_config",
@@ -66,7 +71,10 @@ source_set("encrypted_message_util") {
 
 source_set("encrypted_message_util_test") {
   testonly = true
-  sources = [ "encrypted_message_util_test.cc" ]
+  sources = [
+    "dynamic_encrypted_message_maker_test.cc",
+    "encrypted_message_util_test.cc",
+  ]
   configs += [ "//build/config:no_rtti" ]
   configs -= [ "//build/config:no_rtti" ]
   configs += [ "$cobalt_root:cobalt_config" ]

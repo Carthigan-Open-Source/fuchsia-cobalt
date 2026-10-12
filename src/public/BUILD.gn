@@ -13,6 +13,7 @@ source_set("cobalt_config") {
   public_deps = [
     ":diagnostics_interface",
     "$cobalt_root/src/lib/clearcut",
+    "$cobalt_root/src/lib/util:encrypted_message_util",
     "$cobalt_root/src/lib/util:file_system",
     "$cobalt_root/src/local_aggregation/local_aggregate_storage",
     "$cobalt_root/src/logger:project_context",
