@@ -40,6 +40,7 @@ rustc_test("source_generator_interop_test") {
   }
 }
 
+# LINT.IfChange
 rustc_library("cobalt-client") {
   name = "cobalt_client"
   edition = "2024"
@@ -57,6 +58,8 @@ rustc_library("cobalt-client") {
   visibility = []
   visibility = [ "*" ]
 }
+
+# LINT.ThenChange(BUILD.bazel)
 
 group("tests") {
   testonly = true

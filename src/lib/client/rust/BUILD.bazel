@@ -1,0 +1,26 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load("//build/bazel/rules/host_tests:host_rustc_test.bzl", "host_rustc_test")
+load("//build/bazel/rules/rust:defs.bzl", "rustc_library")
+
+package(default_applicable_licenses = ["//:license"])
+
+# LINT.IfChange
+rustc_library(
+    name = "cobalt-client",
+    srcs = [
+        "src/lib.rs",
+        "src/traits.rs",
+    ],
+    edition = "2024",
+    visibility = ["//visibility:public"],
+)
+
+host_rustc_test(
+    name = "cobalt-client_test",
+    crate = ":cobalt-client",
+    edition = "2024",
+)
+# LINT.ThenChange(BUILD.gn)
