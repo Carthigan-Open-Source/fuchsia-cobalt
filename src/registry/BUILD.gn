@@ -11,6 +11,7 @@ config("proto_config") {
   defines = [ "PROTO_LITE" ]
 }
 
+# LINT.IfChange
 _registry_protos = [
   "cobalt_registry",
   "metric_definition",
@@ -52,6 +53,8 @@ go_library("cobalt_registry_proto_go") {
   }
   deps = [ "//third_party/golibs:google.golang.org/protobuf" ]
 }
+
+# LINT.ThenChange(BUILD.bazel)
 
 source_set("project_configs") {
   sources = [

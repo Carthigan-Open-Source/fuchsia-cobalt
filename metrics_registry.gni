@@ -43,6 +43,7 @@
 
 import("//build/compiled_action.gni")
 
+# LINT.IfChange
 template("metrics_registry") {
   forward_variables_from(invoker, [ "visibility" ])
 
@@ -338,3 +339,4 @@ template("metrics_registry") {
     public_deps = group_deps
   }
 }
+# LINT.ThenChange(metrics_registry.bzl)

@@ -9,6 +9,7 @@ import("//build/go/go_library.gni")
 import("//build/go/go_test.gni")
 import("//third_party/protobuf/proto_library.gni")
 
+# LINT.IfChange
 proto_library("yamlpb_test_proto") {
   generate_cc = false
   generate_go = true
@@ -284,3 +285,4 @@ group("tests") {
     ":yamlpb_test",
   ]
 }
+# LINT.ThenChange(BUILD.bazel)
