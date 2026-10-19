@@ -7,6 +7,8 @@ package privacy
 import (
 	"math"
 	"testing"
+
+	"gonum.org/v1/gonum/dsp/fourier"
 )
 
 // equalWithError compares whether two values are at most error apart
@@ -48,24 +50,34 @@ func deepEqualWithError(distr1, distr2 ProbabilityMassFunction, error float64) b
 func TestComputeTruncationValueBounds(t *testing.T) {
 	distrArray := []float64{0.1, 0.5, 0.41, 0.07, 0.02}
 	truncatedMass := 0.2
-	minBound, maxBound := computeTruncationValueBounds(distrArray, truncatedMass)
+	minBound, maxBound, actualTruncatedMass := computeTruncationValueBounds(distrArray, truncatedMass)
 	expectedMinBound, expectedMaxBound := 1, 2
 	if minBound != expectedMinBound || maxBound != expectedMaxBound {
 		t.Errorf(
 			"Incorrect result returned by computeTruncationValueBounds: expected (%d, %d), got (%d, %d)",
 			expectedMinBound, expectedMaxBound, minBound, maxBound)
 	}
+	if !equalWithError(actualTruncatedMass, 0.19, 1e-9) {
+		t.Errorf(
+			"Incorrect truncated mass returned by computeTruncationValueBounds: expected 0.19, got %f",
+			actualTruncatedMass)
+	}
 }
 
 func TestComputeTruncationValueBoundsTruncateAll(t *testing.T) {
 	distrArray := []float64{0.1, 0.1, 0.1, 0.1, 0.1}
 	truncatedMass := 0.600001
-	minBound, maxBound := computeTruncationValueBounds(distrArray, truncatedMass)
+	minBound, maxBound, actualTruncatedMass := computeTruncationValueBounds(distrArray, truncatedMass)
 	expectedMinBound, expectedMaxBound := 3, 1
 	if minBound != expectedMinBound || maxBound != expectedMaxBound {
 		t.Errorf(
 			"Incorrect result returned by computeTruncationValueBounds: expected (%d, %d), got (%d, %d)",
 			expectedMinBound, expectedMaxBound, minBound, maxBound)
+	}
+	if !equalWithError(actualTruncatedMass, 0.5, 1e-9) {
+		t.Errorf(
+			"Incorrect truncated mass returned by computeTruncationValueBounds: expected 0.5, got %f",
+			actualTruncatedMass)
 	}
 }
 
@@ -119,9 +131,12 @@ func TestConvertMapToShiftedArray(t *testing.T) {
 func TestConvolveHeterogeneousDistributionsNoTruncation(t *testing.T) {
 	pmf1 := ProbabilityMassFunction{0: 0.5, 1: 0.5, 2: 0.0}
 	pmf2 := ProbabilityMassFunction{0: 0.0, 1: 0.5, 2: 0.5}
-	result, err := convolveHeterogeneousDistributions(pmf1, pmf2, 0)
+	result, actualTruncatedMass, err := convolveHeterogeneousDistributions(pmf1, pmf2, 0)
 	if err != nil {
 		t.Errorf("ConvolveHeterogeneousDistributions returned error: %s", err.Error())
+	}
+	if actualTruncatedMass != 0.0 {
+		t.Errorf("Expected truncated mass to be 0.0, got %f", actualTruncatedMass)
 	}
 	expectedPmf := ProbabilityMassFunction{
 		0: 0.0,
@@ -139,9 +154,12 @@ func TestConvolveHeterogeneousDistributionsNoTruncation(t *testing.T) {
 func TestConvolveHeterogeneousDistributionsWithTruncation(t *testing.T) {
 	pmf1 := ProbabilityMassFunction{0: 0.1, 1: 0.9, 2: 0.0}
 	pmf2 := ProbabilityMassFunction{0: 0.0, 1: 0.9, 2: 0.1}
-	result, err := convolveHeterogeneousDistributions(pmf1, pmf2, 0.2)
+	result, actualTruncatedMass, err := convolveHeterogeneousDistributions(pmf1, pmf2, 0.2)
 	if err != nil {
 		t.Errorf("ConvolveHeterogeneousDistributions returned error: %s", err.Error())
+	}
+	if !equalWithError(actualTruncatedMass, 0.18, 0.000001) {
+		t.Errorf("Expected truncated mass to be 0.18, got %f", actualTruncatedMass)
 	}
 	// Mass of 0.09 at 1 and 3 respectively get truncated.
 	expectedPmf := ProbabilityMassFunction{2: 0.82}
@@ -321,8 +339,8 @@ func TestComposeHeterogeneousPLD(t *testing.T) {
 	if !deepEqualWithError(expectedPmf, result.pmf, 0.000001) {
 		t.Errorf("Incorrect result of PLD product: expected %v got %v", expectedPmf, result.pmf)
 	}
-	if !equalWithError(result.infiniteMass, 0.15, 0.000001) {
-		t.Errorf("Incorrect result of PLD product: expected infinite mass 0.15 got %f", result.infiniteMass)
+	if !equalWithError(result.infiniteMass, 0.145, 0.000001) {
+		t.Errorf("Incorrect result of PLD product: expected infinite mass 0.145 got %f", result.infiniteMass)
 	}
 }
 
@@ -350,8 +368,8 @@ func TestComposeHeterogeneousPLDWithTruncation(t *testing.T) {
 	if !deepEqualWithError(expectedPmf, result.pmf, 0.000001) {
 		t.Errorf("Incorrect result of PLD product: expected %v got %v", expectedPmf, result.pmf)
 	}
-	if !equalWithError(result.infiniteMass, 0.011, 0.000001) {
-		t.Errorf("Incorrect result of PLD product: expected infinite mass 0.011 got %f", result.infiniteMass)
+	if !equalWithError(result.infiniteMass, 0.01, 0.000001) {
+		t.Errorf("Incorrect result of PLD product: expected infinite mass 0.01 got %f", result.infiniteMass)
 	}
 }
 
@@ -448,5 +466,77 @@ func TestGetDeltaForPrivacyLossDistribution(t *testing.T) {
 		t.Errorf(
 			"Incorrect result of getDeltaForPrivacyLossDistribution: expected divergence value to be %f got %f",
 			0.1, divergence)
+	}
+}
+
+func TestNextFastLen(t *testing.T) {
+	cases := []struct {
+		n        int
+		expected int
+	}{
+		{0, 1},
+		{1, 1},
+		{13, 15},
+		{97, 100},
+		{87, 90},
+		{3149281, 3200000}, // Factor count for 3188646 is 14 (one 2, thirteen 3s), which crashes NewFFT
+	}
+	for _, c := range cases {
+		got, err := nextFastLen(c.n)
+		if err != nil {
+			t.Fatalf("nextFastLen(%d) returned unexpected error: %v", c.n, err)
+		}
+		if got != c.expected {
+			t.Errorf("nextFastLen(%d) = %d, expected %d", c.n, got, c.expected)
+		}
+		if fourier.NewFFT(got) == nil {
+			t.Errorf("fourier.NewFFT(%d) returned nil", got)
+		}
+	}
+
+	if got, err := nextFastLen(maxFastFFTLength); err != nil || got != maxFastFFTLength {
+		t.Errorf("nextFastLen(%d) = (%d, %v), expected (%d, nil)", maxFastFFTLength, got, err, maxFastFFTLength)
+	}
+	if _, err := nextFastLen(maxFastFFTLength + 1); err == nil {
+		t.Errorf("nextFastLen(%d) expected error, got nil", maxFastFFTLength+1)
+	}
+}
+
+func TestLogSumExp(t *testing.T) {
+	distr := []float64{0.1, 0.9}
+	order := 1.0
+	// 0.1*exp(0) + 0.9*exp(1) = 0.1 + 0.9*2.718281828 = 2.546453645
+	expected := math.Log(0.1 + 0.9*math.Exp(1.0))
+	if got := logSumExp(distr, order); !equalWithError(got, expected, 0.000001) {
+		t.Errorf("logSumExp() = %f, expected %f", got, expected)
+	}
+
+	distr2 := []float64{0.0, 0.0}
+	if got := logSumExp(distr2, order); !math.IsInf(got, -1) {
+		t.Errorf("logSumExp() = %f, expected -Inf", got)
+	}
+
+	distr3 := []float64{0.5, 0.5}
+	order3 := 1000.0 // math.Exp(1000) overflows naive float64 computation
+	expected3 := 1000.0 + math.Log(0.5*math.Exp(-1000.0)+0.5)
+	if got := logSumExp(distr3, order3); !equalWithError(got, expected3, 0.000001) {
+		t.Errorf("logSumExp() = %f, expected %f", got, expected3)
+	}
+}
+
+func TestConvolveHomogeneousDistributionsClampRegression(t *testing.T) {
+	pmf := ProbabilityMassFunction{0: 1e-4, 44: 0.9998, 88: 1e-4}
+	numTimes := uint64(2)
+	truncatedMass := 1e-3
+	_, err := convolveHomogeneousDistributions(pmf, numTimes, truncatedMass)
+	if err != nil {
+		t.Errorf("convolveHomogeneousDistributions returned error: %s", err.Error())
+	}
+}
+
+func TestComputeTruncationValueBoundsForHomogeneousConvolutionZeroMass(t *testing.T) {
+	lower, upper := computeTruncationValueBoundsForHomogeneousConvolution([]float64{0.0, 0.0}, 2, 1e-3)
+	if lower != 0 || upper != 2 {
+		t.Errorf("computeTruncationValueBoundsForHomogeneousConvolution() = (%d, %d), expected (0, 2)", lower, upper)
 	}
 }

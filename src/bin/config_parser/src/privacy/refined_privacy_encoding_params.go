@@ -25,7 +25,7 @@ func getPmfBinomialDistribution(n uint, p float64, truncatedTailMass float64) (P
 		distr[i] = distr[i-1] * p * (float64(n) + float64(1-i)) / (float64(i) * (1 - p))
 	}
 
-	minBound, maxBound := computeTruncationValueBounds(distr, truncatedTailMass)
+	minBound, maxBound, _ := computeTruncationValueBounds(distr, truncatedTailMass)
 	for i := range distr {
 		if i >= minBound && i <= maxBound {
 			pmf[i] = distr[i]
@@ -53,7 +53,7 @@ func getPmfShiftedBinomialDistribution(n uint, p float64, truncatedTailMass floa
 	}
 
 	pmfShiftedDistr := make(ProbabilityMassFunction)
-	minBound, maxBound := computeTruncationValueBounds(shiftedDistr, truncatedTailMass)
+	minBound, maxBound, _ := computeTruncationValueBounds(shiftedDistr, truncatedTailMass)
 	for i := range shiftedDistr {
 		if i >= minBound && i <= maxBound {
 			pmfShiftedDistr[i] = shiftedDistr[i]

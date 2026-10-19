@@ -53,16 +53,21 @@ func (pld *PrivacyLossDistribution) getPLDPmf() ProbabilityMassFunction {
 // computeTruncationValueBounds for an input array and truncation mass computes indices of the
 // arrays such that all values outside of these boundaries (with indices strictly smaller than
 // minBound and strictly greater than maxBound) correspond to tail-values in a distribution with a
-// mass that sum up to at most truncatedMass/2 value for each distribution tails.
+// mass that sum up to at most truncatedMass/2 value for each distribution tails, along with the
+// total positive mass truncated outside [minBound, maxBound].
 // This truncation computation is used in a computation of convolution of a pair of distributions.
 // Note, that this function can return minBound > maxBound (in that case, we need to truncate all
 // elements).
-func computeTruncationValueBounds(distrArray []float64, truncatedMass float64) (int, int) {
+func computeTruncationValueBounds(distrArray []float64, truncatedMass float64) (int, int, float64) {
+	actualTruncatedMass := 0.0
 	sum := 0.0
 	var minBound int
 	for minBound = 0; minBound < len(distrArray); minBound++ {
 		if (sum + distrArray[minBound]) <= truncatedMass/2 {
 			sum += distrArray[minBound]
+			if distrArray[minBound] > 0 {
+				actualTruncatedMass += distrArray[minBound]
+			}
 		} else {
 			break
 		}
@@ -73,11 +78,14 @@ func computeTruncationValueBounds(distrArray []float64, truncatedMass float64) (
 	for maxBound = len(distrArray) - 1; maxBound >= 0; maxBound-- {
 		if (sum + distrArray[maxBound]) <= truncatedMass/2 {
 			sum += distrArray[maxBound]
+			if maxBound >= minBound && distrArray[maxBound] > 0 {
+				actualTruncatedMass += distrArray[maxBound]
+			}
 		} else {
 			break
 		}
 	}
-	return minBound, maxBound
+	return minBound, maxBound, actualTruncatedMass
 }
 
 // minMaxKeyValues for an input PMF finds the minimum and maximum values respectively in the support
@@ -134,29 +142,30 @@ func convertMapToShiftedArray(pmf ProbabilityMassFunction, size int) (shiftedDis
 	return result, nil
 }
 
-// convolveHeterogeneousDistributions uses FFT to compute a convolution of two discrete distributions ((mu1 * mu2)(g) = \sum_{h in G} mu1(h)mu2(g-h)).
+// convolveHeterogeneousDistributions uses FFT to compute a convolution of two discrete distributions ((mu1 * mu2)(g) = \sum_{h in G} mu1(h)mu2(g-h))
+// and returns the resulting probability mass function along with the actual tail mass truncated during convolution.
 // Convolution computation is required for PLD computations: first we construct two PLDs, then, by the properties that PLD of a product is a convolution of PLDs
 // compute a final PLD as a convolution of two PLDs
-func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, truncatedMass float64) (ProbabilityMassFunction, error) {
+func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, truncatedMass float64) (ProbabilityMassFunction, float64, error) {
 	// Compute final array length, so it will contain enough space for all coefficients for target discretization
 	minKey1, maxKey1 := minMaxKeyValues(pmf1)
 	minKey2, maxKey2 := minMaxKeyValues(pmf2)
 	minArrayLength := maxKey1 + maxKey2 + 1 - minKey1 - minKey2
 	// The running time of fft operations depends upon the length of the array and
-	// the size of the largest prime divisor of the length of the array. We use
-	// the next factor of 2 to improve performance.
-	//
-	// TODO(https://fxbug.dev/296499492): Find something better similar to scipy.fft.next_fast_len
-	finalArrayLength := int(math.Pow(2, math.Ceil(math.Log2(float64(minArrayLength)))))
+	// the size of the largest prime divisor of the length of the array.
+	finalArrayLength, err := nextFastLen(minArrayLength)
+	if err != nil {
+		return nil, 0.0, err
+	}
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
 	shiftedDistr1, err := convertMapToShiftedArray(pmf1, finalArrayLength)
 	if err != nil {
-		return nil, err
+		return nil, 0.0, err
 	}
 	shiftedDistr2, err := convertMapToShiftedArray(pmf2, finalArrayLength)
 	if err != nil {
-		return nil, err
+		return nil, 0.0, err
 	}
 
 	fft := fourier.NewFFT(int(finalArrayLength))
@@ -172,7 +181,7 @@ func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, trun
 	rescaledResultArray := rescaleFFTArray(inverseFft)
 
 	// Compute distribution tails and then truncate corresponding values from the final distribution.
-	minNotTruncatedValue, maxNotTruncatedValue := computeTruncationValueBounds(rescaledResultArray, truncatedMass)
+	minNotTruncatedValue, maxNotTruncatedValue, actualTruncatedMass := computeTruncationValueBounds(rescaledResultArray, truncatedMass)
 
 	// Convert shifted discretized array to the original map
 	resultPmf := make(ProbabilityMassFunction)
@@ -181,7 +190,7 @@ func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, trun
 			resultPmf[i+shiftedDistr1.shift+shiftedDistr2.shift] = rescaledResultArray[i]
 		}
 	}
-	return resultPmf, nil
+	return resultPmf, actualTruncatedMass, nil
 }
 
 // computeTruncationValueBoundsForHomogeneousConvolution for an input array and truncation mass
@@ -201,21 +210,19 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 		return lowerBound, upperBound
 	}
 
-	// TODO(https://fxbug.dev/195348085): Explain the choice of orders.
 	for order := -20; order <= 20; order++ {
 		if order == 0 {
 			continue
 		}
 		rescaledOrder := float64(order) / float64(arraySize)
 		// to compute moment-generating function we compute corresponding moment (expectation of e^{o*t})
-		momentValue := 0.0
-		// TODO(https://fxbug.dev/296499687): Is it possible to use LogSumExp (like scipy.special.logsumexp in python)?
-		for value, prob := range distrArray {
-			momentValue += math.Exp(float64(value)*rescaledOrder) * prob
-		}
+		logMomentValue := logSumExp(distrArray, rescaledOrder)
 
 		// compute bound from (5) in the supplementary material
-		bound := (float64(numTimes)*math.Log(momentValue) + math.Log(2.0/truncatedMass)) / rescaledOrder
+		bound := (float64(numTimes)*logMomentValue + math.Log(2.0/truncatedMass)) / rescaledOrder
+		if math.IsInf(bound, 0) || math.IsNaN(bound) {
+			continue
+		}
 		if order > 0 {
 			upperBound = int(math.Min(float64(upperBound), math.Ceil(bound)))
 		} else if order < 0 {
@@ -253,12 +260,15 @@ func convolveHomogeneousDistributions(pmf ProbabilityMassFunction, numTimes uint
 	// Final array length defines how many Fourier coefficients we will compute.
 	// It should be large enough to store distrArray (the initial array).
 	minArrayLength := maxBound - minBound + 1
+	if minArrayLength < len(tempDistr.array) {
+		minArrayLength = len(tempDistr.array)
+	}
 	// The running time of fft operations depends upon the length of the array and
-	// the size of the largest prime divisor of the length of the array. We use
-	// the next factor of 2 to improve performance.
-	//
-	// TODO(https://fxbug.dev/296499492): Find something better similar to scipy.fft.next_fast_len
-	finalArrayLength := int(math.Pow(2, math.Ceil(math.Log2(float64(minArrayLength)))))
+	// the size of the largest prime divisor of the length of the array.
+	finalArrayLength, err := nextFastLen(minArrayLength)
+	if err != nil {
+		return nil, err
+	}
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
 	shiftedDistr, err := convertMapToShiftedArray(pmf, finalArrayLength)
@@ -382,18 +392,18 @@ func composeHeterogeneousPLD(pld1, pld2 *PrivacyLossDistribution, truncatedMass 
 		return nil, fmt.Errorf("Composing PLDs with mixed estimation types (one is optimistic, other is pessimistic) is not supported")
 	}
 
+	var actualTruncatedMass float64
+	pmf, actualTruncatedMass, err = convolveHeterogeneousDistributions(pld1.pmf, pld2.pmf, truncatedMass)
+
+	if err != nil {
+		return nil, err
+	}
+
 	// to compute a new infinite mass use a formula of a probability of two non-independent events
 	newInfiniteMass := pld1.infiniteMass + pld2.infiniteMass - pld1.infiniteMass*pld2.infiniteMass
 	if pld1.pessimisticEstimation {
 		// Truncated mass gets added to infiniteMass.
-		// TODO(https://fxbug.dev/296500421): Only add the mass that is actually truncated instead of `truncatedMass`.
-		newInfiniteMass += truncatedMass
-	}
-
-	pmf, err = convolveHeterogeneousDistributions(pld1.pmf, pld2.pmf, truncatedMass)
-
-	if err != nil {
-		return nil, err
+		newInfiniteMass += actualTruncatedMass
 	}
 
 	resultPld := &PrivacyLossDistribution{
@@ -419,4 +429,61 @@ func (pld *PrivacyLossDistribution) getDeltaForPrivacyLossDistribution(epsilon f
 		}
 	}
 	return divergence
+}
+
+const maxFastFFTLength = 1220703125 // 5^13
+
+// nextFastLen returns the next 5-smooth number greater than or equal to n
+// whose gonum FFTPACK factor count is at most 13.
+// Such numbers have only 2, 3, 5 as their prime factors, decomposed by
+// FFTPACK into factors of 4, 2, 3, and 5.
+func nextFastLen(n int) (int, error) {
+	if n <= 1 {
+		return 1, nil
+	}
+	if n > maxFastFFTLength {
+		return 0, fmt.Errorf("n = %d exceeds maximum supported fast FFT length (%d)", n, maxFastFFTLength)
+	}
+
+	best := maxFastFFTLength
+	for c, p5 := 0, 1; c <= 13 && p5 <= best; c, p5 = c+1, p5*5 {
+		for b, p35 := 0, p5; b <= 13-c && p35 <= best; b, p35 = b+1, p35*3 {
+			target := (n + p35 - 1) / p35
+			a, p2 := 0, 1
+			for p2 < target {
+				p2 *= 2
+				a++
+			}
+			if (a/2)+(a%2)+b+c <= 13 {
+				if cand := p2 * p35; cand < best {
+					best = cand
+				}
+			}
+		}
+	}
+	return best, nil
+}
+
+// logSumExp computes log(sum(prob * exp(value * rescaledOrder))) in a numerically stable way.
+func logSumExp(distrArray []float64, rescaledOrder float64) float64 {
+	maxExponent := math.Inf(-1)
+	for value, prob := range distrArray {
+		if prob > 0 {
+			exponent := float64(value) * rescaledOrder
+			if exponent > maxExponent {
+				maxExponent = exponent
+			}
+		}
+	}
+	if math.IsInf(maxExponent, -1) {
+		return math.Inf(-1)
+	}
+	sum := 0.0
+	for value, prob := range distrArray {
+		if prob > 0 {
+			exponent := float64(value) * rescaledOrder
+			sum += prob * math.Exp(exponent-maxExponent)
+		}
+	}
+	return maxExponent + math.Log(sum)
 }
