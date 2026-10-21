@@ -19,10 +19,10 @@ uint64_t Hash64WithSeed(const uint8_t* data, size_t len, uint64_t seed);
 // Seeded 64 bits hash.
 uint64_t Hash64WithSeed(const std::string& data, uint64_t seed);
 
-// Returns a hash value for data less than max.
+// Returns a hash of data in the range [0, max), or 0 if max is 0.
 size_t TruncatedDigest(const uint8_t* data, size_t len, uint64_t seed, size_t max);
 
-// Returns a hash value for data less than max.
+// Returns a hash of data in the range [0, max), or 0 if max is 0.
 size_t TruncatedDigest(const std::string& data, uint64_t seed, size_t max);
 
 }  // namespace cobalt

@@ -11,11 +11,14 @@
 namespace cobalt {
 
 namespace {
-size_t TruncateDigest(uint64_t digest, size_t max) {
-  // TODO(https://fxbug.dev/278917456): Use a truncation method that preserves the uniformity of
-  // the distribution even if max is not a power of 2.
-  return digest % max;
+
+constexpr size_t kBitsPerUint64 = 64;
+
+// Maps [0, 2^64) linearly onto [0, max) without division.
+size_t TruncateDigest(const uint64_t digest, const size_t max) {
+  return static_cast<size_t>((static_cast<__uint128_t>(digest) * max) >> kBitsPerUint64);
 }
+
 }  // namespace
 
 // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
