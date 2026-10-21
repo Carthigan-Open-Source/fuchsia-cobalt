@@ -79,7 +79,7 @@ testonly = true
 group("default") {
   deps = [
     ":cobalt_core_unittests",
-    "$cobalt_root/src/bin/config_change_validator/src:bin",
+    "$cobalt_root/src/bin/config_change_validator/src:bin($host_toolchain)",
   ]
 
   if (!is_fuchsia_tree) {
