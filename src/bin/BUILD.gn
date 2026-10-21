@@ -6,8 +6,13 @@ visibility = [ "$cobalt_root/*" ]
 
 group("tests") {
   testonly = true
-  deps = [
-    "config_change_validator:tests",
-    "config_parser:tests",
-  ]
+
+  # These Go host tests are not hermetic and do not pass when executed in the
+  # Fuchsia build.
+  if (!is_fuchsia_tree) {
+    deps = [
+      "config_change_validator:tests",
+      "config_parser:tests",
+    ]
+  }
 }
