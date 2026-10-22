@@ -55,8 +55,8 @@ double CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_poi
 
 // TODO(https://fxbug.dev/278930401): NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
-                                      uint32_t* bucket_index, double* bucket_count) {
-  *bucket_index = static_cast<uint32_t>(index / num_index_points);
+                                      uint64_t* bucket_index, double* bucket_count) {
+  *bucket_index = index / num_index_points;
   uint64_t numeric_index = index % num_index_points;
   *bucket_count =
       DoubleFromIndex(numeric_index, 0, static_cast<double>(max_count), num_index_points);

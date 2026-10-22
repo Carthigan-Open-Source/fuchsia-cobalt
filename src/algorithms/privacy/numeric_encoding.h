@@ -47,8 +47,11 @@ double CountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_poi
 
 // Decodes an |index| that was encoded with HistogramBucketAndCountToIndex, decoding the count value
 // as a double.
+//
+// |bucket_index| is not range-checked and may exceed UINT32_MAX for malformed input; callers must
+// validate it before narrowing.
 void HistogramBucketAndCountFromIndex(uint64_t index, uint64_t max_count, uint64_t num_index_points,
-                                      uint32_t* bucket_index, double* bucket_count);
+                                      uint64_t* bucket_index, double* bucket_count);
 
 // ValueAndEventVectorIndicesToIndex uniquely maps a |value_index|, |event_vector_index| pair to a
 // single index.

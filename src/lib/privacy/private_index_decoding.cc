@@ -30,7 +30,7 @@ Status ValidateIndexAsCount(uint64_t index, uint64_t num_index_points) {
   return Status::OkStatus();
 }
 
-Status ValidateIndexAsHistogramBucketIndex(uint32_t index, uint32_t max_bucket_index) {
+Status ValidateIndexAsHistogramBucketIndex(uint64_t index, uint32_t max_bucket_index) {
   if (index > max_bucket_index) {
     return Status(StatusCode::INVALID_ARGUMENT, "index is greater than the maximum bucket index.");
   }
@@ -125,12 +125,12 @@ Status DecodePrivateIndexAsHistogramBucketIndex(
     return decode_event_vector_index;
   }
 
-  *bucket_index = static_cast<uint32_t>(value_index);
   if (Status validate_bucket_index =
-          ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
+          ValidateIndexAsHistogramBucketIndex(value_index, max_bucket_index);
       !validate_bucket_index.ok()) {
     return validate_bucket_index;
   }
+  *bucket_index = static_cast<uint32_t>(value_index);
 
   return Status::OkStatus();
 }
@@ -151,13 +151,15 @@ Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     return decode_event_vector_index;
   }
 
-  HistogramBucketAndCountFromIndex(value_index, max_count, num_index_points, bucket_index,
+  uint64_t raw_bucket_index = 0;
+  HistogramBucketAndCountFromIndex(value_index, max_count, num_index_points, &raw_bucket_index,
                                    bucket_count);
   if (Status validate_bucket_index =
-          ValidateIndexAsHistogramBucketIndex(*bucket_index, max_bucket_index);
+          ValidateIndexAsHistogramBucketIndex(raw_bucket_index, max_bucket_index);
       !validate_bucket_index.ok()) {
     return validate_bucket_index;
   }
+  *bucket_index = static_cast<uint32_t>(raw_bucket_index);
 
   return Status::OkStatus();
 }

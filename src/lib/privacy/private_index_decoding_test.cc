@@ -4,6 +4,8 @@
 
 #include "src/lib/privacy/private_index_decoding.h"
 
+#include <limits>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -212,6 +214,20 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexInvalid) {
   EXPECT_FALSE(status.ok());
 }
 
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexLargeIndex) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+
+  const uint64_t kLargeBucketIndex =
+      static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 1;
+  Status status = DecodePrivateIndexAsHistogramBucketIndex(
+      kLargeBucketIndex * logger::GetNumEventVectors(metric_dimensions_), metric_dimensions_,
+      kMaxBucketIndex, &event_vector, &bucket_index);
+  ASSERT_FALSE(status.ok());
+  EXPECT_EQ(status.error_code(), StatusCode::INVALID_ARGUMENT);
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
+}
+
 TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountValid) {
   std::vector<uint32_t> event_vector;
   uint32_t bucket_index;
@@ -244,6 +260,22 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountInvalid) {
       MaxIndexForHistogramBucketAndCount() + 1, metric_dimensions_, kMaxBucketIndex, kMaxCount,
       kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
   ASSERT_FALSE(status.ok());
+}
+
+TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountLargeIndex) {
+  std::vector<uint32_t> event_vector;
+  uint32_t bucket_index;
+  double bucket_count;
+
+  const uint64_t kLargeBucketIndex =
+      static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 1;
+  Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
+      kLargeBucketIndex * kNumIndexPoints * logger::GetNumEventVectors(metric_dimensions_),
+      metric_dimensions_, kMaxBucketIndex, kMaxCount, kNumIndexPoints, &event_vector, &bucket_index,
+      &bucket_count);
+  ASSERT_FALSE(status.ok());
+  EXPECT_EQ(status.error_code(), StatusCode::INVALID_ARGUMENT);
+  EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
 }
 
 }  // namespace cobalt
