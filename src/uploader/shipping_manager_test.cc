@@ -143,9 +143,14 @@ class ShippingManagerTest : public ::testing::Test {
         observation_store_(kMaxBytesPerObservation, kMaxBytesPerEnvelope, kMaxBytesTotal) {}
 
  protected:
-  void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
-            DiagnosticsInterface* diagnostics = nullptr,
-            EncryptedMessageMaker* custom_analyzer_encrypter = nullptr) {
+  void Init(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval) {
+    InitWithEncrypters(schedule_interval, min_interval, /*custom_shuffler_encrypter=*/nullptr,
+                       /*custom_analyzer_encrypter=*/nullptr);
+  }
+
+  void InitWithEncrypters(std::chrono::seconds schedule_interval, std::chrono::seconds min_interval,
+                          EncryptedMessageMaker* custom_shuffler_encrypter,
+                          EncryptedMessageMaker* custom_analyzer_encrypter) {
     UploadScheduler upload_scheduler =
         UploadScheduler::Create({
                                     .target_interval = schedule_interval,
@@ -155,14 +160,18 @@ class ShippingManagerTest : public ::testing::Test {
                                 })
             .value();
     http_client_ = new FakeHTTPClient();
+    EncryptedMessageMaker* shuffler_encrypter = custom_shuffler_encrypter != nullptr
+                                                    ? custom_shuffler_encrypter
+                                                    : encrypt_to_shuffler_.get();
     EncryptedMessageMaker* analyzer_encrypter = custom_analyzer_encrypter != nullptr
                                                     ? custom_analyzer_encrypter
                                                     : encrypt_to_analyzer_.get();
     shipping_manager_ = std::make_unique<ClearcutV1ShippingManager>(
-        upload_scheduler, observation_store_, encrypt_to_shuffler_.get(), analyzer_encrypter,
+        upload_scheduler, observation_store_, shuffler_encrypter, analyzer_encrypter,
         std::make_unique<lib::clearcut::ClearcutUploader>(
             "https://test.com", util::TESTONLY_TakeRawPointer(http_client_)),
-        diagnostics, TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL, /*max_attempts_per_upload=*/1);
+        /*diagnostics=*/nullptr, TURQUOISE_COBALT_SHUFFLER_INPUT_DEVEL,
+        /*max_attempts_per_upload=*/1);
     shipping_manager_->Start();
   }
 
@@ -674,8 +683,8 @@ TEST_F(ShippingManagerTest, RequestSendSoonWithCallback) {
 
 TEST_F(ShippingManagerTest, FailSecureAbortsUploadAndReenqueuesOnEncryptionFailure) {
   FakeEncryptedMessageMaker fake_analyzer_encrypter(/*should_succeed=*/false);
-  Init(kMaxSeconds, std::chrono::seconds::zero(), /*diagnostics=*/nullptr,
-       &fake_analyzer_encrypter);
+  InitWithEncrypters(kMaxSeconds, std::chrono::seconds::zero(),
+                     /*custom_shuffler_encrypter=*/nullptr, &fake_analyzer_encrypter);
 
   // Add an unencrypted observation.
   EXPECT_EQ(StatusCode::OK, AddUnencryptedObservation(40).error_code());
@@ -695,6 +704,38 @@ TEST_F(ShippingManagerTest, FailSecureAbortsUploadAndReenqueuesOnEncryptionFailu
 
   // Now enable the analyzer encrypter and retry.
   fake_analyzer_encrypter.set_should_succeed(true);
+  shipping_manager_->RequestSendSoon(
+      [&captured_success_arg](bool success) { captured_success_arg = success; });
+  shipping_manager_->WaitUntilIdle(kMaxSeconds);
+
+  CheckCallCount(1, 1);
+  EXPECT_EQ(4u, shipping_manager_->num_send_attempts());
+  EXPECT_EQ(3u, shipping_manager_->num_failed_attempts());
+  EXPECT_EQ(StatusCode::OK, shipping_manager_->last_send_status().error_code());
+  EXPECT_TRUE(captured_success_arg);
+}
+
+TEST_F(ShippingManagerTest, FailSecureAbortsUploadAndReenqueuesOnShufflerEncryptionFailure) {
+  FakeEncryptedMessageMaker fake_shuffler_encrypter(/*should_succeed=*/false);
+  InitWithEncrypters(kMaxSeconds, std::chrono::seconds::zero(), &fake_shuffler_encrypter,
+                     /*custom_analyzer_encrypter=*/nullptr);
+
+  EXPECT_EQ(StatusCode::OK, AddUnencryptedObservation(40).error_code());
+  CheckCallCount(0, 0);
+
+  bool captured_success_arg = true;
+  shipping_manager_->RequestSendSoon(
+      [&captured_success_arg](bool success) { captured_success_arg = success; });
+  shipping_manager_->WaitUntilWorkerWaiting(kMaxSeconds);
+
+  CheckCallCount(0, 0);
+  EXPECT_EQ(3u, shipping_manager_->num_send_attempts());
+  EXPECT_EQ(3u, shipping_manager_->num_failed_attempts());
+  EXPECT_EQ(StatusCode::INTERNAL, shipping_manager_->last_send_status().error_code());
+  EXPECT_FALSE(captured_success_arg);
+
+  // Enable the shuffler encrypter and verify the re-enqueued envelope is uploaded.
+  fake_shuffler_encrypter.set_should_succeed(true);
   shipping_manager_->RequestSendSoon(
       [&captured_success_arg](bool success) { captured_success_arg = success; });
   shipping_manager_->WaitUntilIdle(kMaxSeconds);

@@ -15,6 +15,8 @@
 #include "src/logging.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/public/lib/registry_identifiers.h"
+#include "src/public/lib/status.h"
+#include "src/public/lib/status_codes.h"
 #include "src/uploader/upload_scheduler.h"
 #include "third_party/protobuf/src/src/google/protobuf/util/delimited_message_util.h"
 
@@ -376,8 +378,15 @@ Status ClearcutV1ShippingManager::SendEnvelopeToClearcutDestination(const Envelo
   EncryptedMessage encrypted_message;
 
   if (!encrypt_to_shuffler_->Encrypt(envelope, &encrypted_message)) {
-    LOG_FIRST_N(ERROR, 10) << "Failed to encrypt an envelope to the shuffler. Dropping envelope.";
-    return Status::OkStatus();
+    Status status(StatusCode::INTERNAL, "Failed to encrypt an envelope to the shuffler.");
+    {
+      auto locked = protected_fields_.lock();
+      locked->num_send_attempts++;
+      locked->num_failed_attempts++;
+      locked->last_send_status = status;
+    }
+    LOG_FIRST_N(ERROR, 10) << "Failed to encrypt an envelope to the shuffler.";
+    return status;
   }
 
   for (const auto& observation_batch : envelope.batch()) {
