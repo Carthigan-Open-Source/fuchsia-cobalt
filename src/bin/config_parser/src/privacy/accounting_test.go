@@ -211,7 +211,10 @@ func TestConvolve1000Times(t *testing.T) {
 
 func TestComputeKConvolutionTruncationParams(t *testing.T) {
 	distrArray := []float64{0.1, 0.4, 0.5}
-	minBound, maxBound := computeTruncationValueBoundsForHomogeneousConvolution(distrArray, 3, 0.5)
+	minBound, maxBound, err := computeTruncationValueBoundsForHomogeneousConvolution(distrArray, 3, 0.5)
+	if err != nil {
+		t.Fatalf("computeTruncationValueBoundsForHomogeneousConvolution returned unexpected error: %v", err)
+	}
 	if minBound != 2 || maxBound != 6 {
 		t.Errorf("Incorrect result of computation truncation parameters for KConvolution: expected 2 and 6, got %d and %d", minBound, maxBound)
 	}
@@ -535,8 +538,131 @@ func TestConvolveHomogeneousDistributionsClampRegression(t *testing.T) {
 }
 
 func TestComputeTruncationValueBoundsForHomogeneousConvolutionZeroMass(t *testing.T) {
-	lower, upper := computeTruncationValueBoundsForHomogeneousConvolution([]float64{0.0, 0.0}, 2, 1e-3)
+	lower, upper, err := computeTruncationValueBoundsForHomogeneousConvolution([]float64{0.0, 0.0}, 2, 1e-3)
+	if err != nil {
+		t.Fatalf("computeTruncationValueBoundsForHomogeneousConvolution returned unexpected error: %v", err)
+	}
 	if lower != 0 || upper != 2 {
 		t.Errorf("computeTruncationValueBoundsForHomogeneousConvolution() = (%d, %d), expected (0, 2)", lower, upper)
 	}
+}
+
+func TestComputeKConvolutionTruncationParamsEdgeCases(t *testing.T) {
+	cases := []struct {
+		name          string
+		distrArray    []float64
+		numTimes      uint64
+		truncatedMass float64
+		wantMin       int
+		wantMax       int
+		wantErr       bool
+	}{
+		{
+			name:          "bound_overflows_to_inf",
+			distrArray:    []float64{0.5, 0.5},
+			numTimes:      3,
+			truncatedMass: 1e-320,
+			wantMin:       0,
+			wantMax:       3,
+		},
+		{
+			name:          "sub_unit_mass_at_index_0",
+			distrArray:    []float64{1e-100, 0},
+			numTimes:      3,
+			truncatedMass: 1e-5,
+			wantMin:       3,
+			wantMax:       0,
+		},
+		{
+			name:          "sub_unit_mass_at_index_1",
+			distrArray:    []float64{0, 1e-100},
+			numTimes:      3,
+			truncatedMass: 1e-5,
+			wantMin:       3,
+			wantMax:       0,
+		},
+		{
+			name:          "finite_bound_exceeding_max_int64",
+			distrArray:    []float64{1e-100, 0},
+			numTimes:      math.MaxInt64,
+			truncatedMass: 1e-5,
+			wantMin:       math.MaxInt64,
+			wantMax:       0,
+		},
+		{
+			name:          "max_possible_overflows_int",
+			distrArray:    []float64{0.5, 0.25, 0.25},
+			numTimes:      math.MaxInt,
+			truncatedMass: 1e-5,
+			wantErr:       true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			minBound, maxBound, err := computeTruncationValueBoundsForHomogeneousConvolution(tc.distrArray, tc.numTimes, tc.truncatedMass)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("computeTruncationValueBoundsForHomogeneousConvolution(%v, %d, %g) expected error, got (%d, %d, nil)",
+						tc.distrArray, tc.numTimes, tc.truncatedMass, minBound, maxBound)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("computeTruncationValueBoundsForHomogeneousConvolution(%v, %d, %g) returned unexpected error: %v",
+					tc.distrArray, tc.numTimes, tc.truncatedMass, err)
+			}
+			if minBound != tc.wantMin || maxBound != tc.wantMax {
+				t.Errorf("computeTruncationValueBoundsForHomogeneousConvolution(%v, %d, %g) = (%d, %d), expected (%d, %d)",
+					tc.distrArray, tc.numTimes, tc.truncatedMass, minBound, maxBound, tc.wantMin, tc.wantMax)
+			}
+		})
+	}
+}
+
+func TestConvolveEmptyAndTinyMassDistributions(t *testing.T) {
+	t.Run("homogeneous_empty_pmf", func(t *testing.T) {
+		got, err := convolveHomogeneousDistributions(ProbabilityMassFunction{}, 3, 1e-5)
+		if err != nil {
+			t.Fatalf("convolveHomogeneousDistributions returned unexpected error for empty PMF: %v", err)
+		}
+		if len(got) != 0 {
+			t.Errorf("Expected empty PMF for homogeneous convolution of empty PMF, got %v", got)
+		}
+	})
+
+	t.Run("homogeneous_single_point_tiny_mass", func(t *testing.T) {
+		got, err := convolveHomogeneousDistributions(ProbabilityMassFunction{1: 1e-100}, 3, 1e-5)
+		if err != nil {
+			t.Fatalf("convolveHomogeneousDistributions returned unexpected error for tiny mass PMF: %v", err)
+		}
+		want := ProbabilityMassFunction{3: 1e-300}
+		if !deepEqualWithError(want, got, 1e-305) {
+			t.Errorf("Expected %v for homogeneous convolution of tiny mass PMF, got %v", want, got)
+		}
+	})
+
+	t.Run("homogeneous_multi_point_tiny_mass_truncated_to_empty", func(t *testing.T) {
+		got, err := convolveHomogeneousDistributions(ProbabilityMassFunction{0: 1e-100, 1: 1e-100}, 3, 1e-5)
+		if err != nil {
+			t.Fatalf("convolveHomogeneousDistributions returned unexpected error when all mass is truncated: %v", err)
+		}
+		if len(got) != 0 {
+			t.Errorf("Expected empty PMF when all mass is truncated, got %v", got)
+		}
+	})
+
+	t.Run("heterogeneous_empty_pmf1", func(t *testing.T) {
+		got, truncated, err := convolveHeterogeneousDistributions(ProbabilityMassFunction{}, ProbabilityMassFunction{0: 1.0}, 0)
+		if err != nil || len(got) != 0 || truncated != 0 {
+			t.Errorf("Expected empty PMF, 0 truncated mass, and nil error when pmf1 is empty, got (%v, %f, %v)", got, truncated, err)
+		}
+	})
+
+	t.Run("heterogeneous_empty_pmf2", func(t *testing.T) {
+		got, truncated, err := convolveHeterogeneousDistributions(ProbabilityMassFunction{0: 1.0}, ProbabilityMassFunction{}, 0)
+		if err != nil || len(got) != 0 || truncated != 0 {
+			t.Errorf("Expected empty PMF, 0 truncated mass, and nil error when pmf2 is empty, got (%v, %f, %v)", got, truncated, err)
+		}
+	})
 }

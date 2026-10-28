@@ -147,6 +147,9 @@ func convertMapToShiftedArray(pmf ProbabilityMassFunction, size int) (shiftedDis
 // Convolution computation is required for PLD computations: first we construct two PLDs, then, by the properties that PLD of a product is a convolution of PLDs
 // compute a final PLD as a convolution of two PLDs
 func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, truncatedMass float64) (ProbabilityMassFunction, float64, error) {
+	if len(pmf1) == 0 || len(pmf2) == 0 {
+		return make(ProbabilityMassFunction), 0.0, nil
+	}
 	// Compute final array length, so it will contain enough space for all coefficients for target discretization
 	minKey1, maxKey1 := minMaxKeyValues(pmf1)
 	minKey2, maxKey2 := minMaxKeyValues(pmf2)
@@ -197,17 +200,22 @@ func convolveHeterogeneousDistributions(pmf1, pmf2 ProbabilityMassFunction, trun
 // computes indices of the array that correspond to tail-values in a distribution we get after
 // convolving distrArray numTimes times.
 // Tail mass we truncate for any of two tails is at most truncatedMass value divided by 2.
+// Note, that this function can return minBound > maxBound (in that case, all mass can be truncated).
 // We use the bound (5) from the supplementary materials to compute these truncation bounds:
 // https://github.com/google/differential-privacy/blob/main/common_docs/Privacy_Loss_Distributions.pdf
-func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64, numTimes uint64, truncatedMass float64) (int, int) {
-	arraySize := int(len(distrArray))
-	upperBound := (arraySize - 1) * int(numTimes)
-	lowerBound := 0
+func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64, numTimes uint64, truncatedMass float64) (int, int, error) {
+	arraySize := len(distrArray)
 	if arraySize == 0 {
-		return 0, 0
+		return 0, 0, nil
 	}
+	if numTimes > uint64(math.MaxInt) || (arraySize > 1 && numTimes > uint64(math.MaxInt)/uint64(arraySize-1)) {
+		return 0, 0, fmt.Errorf("maxPossible index overflows int for arraySize=%d and numTimes=%d", arraySize, numTimes)
+	}
+	maxPossible := (arraySize - 1) * int(numTimes)
+	upperBound := maxPossible
+	lowerBound := 0
 	if truncatedMass == 0 {
-		return lowerBound, upperBound
+		return lowerBound, upperBound, nil
 	}
 
 	for order := -20; order <= 20; order++ {
@@ -223,13 +231,26 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 		if math.IsInf(bound, 0) || math.IsNaN(bound) {
 			continue
 		}
+
 		if order > 0 {
-			upperBound = int(math.Min(float64(upperBound), math.Ceil(bound)))
+			ceil := math.Ceil(bound)
+			if ceil < float64(upperBound) {
+				if ceil <= 0 {
+					upperBound = 0
+				} else {
+					upperBound = int(ceil)
+				}
+			}
 		} else if order < 0 {
-			lowerBound = int(math.Max(float64(lowerBound), math.Floor(bound)))
+			floor := math.Floor(bound)
+			if floor >= float64(maxPossible) {
+				lowerBound = maxPossible
+			} else if floor > float64(lowerBound) {
+				lowerBound = int(floor)
+			}
 		}
 	}
-	return lowerBound, upperBound
+	return lowerBound, upperBound, nil
 }
 
 // convolveHomogeneousDistributions for PMF and degree uses FFT to compute a convolution of this PMF with itself degree-times.
@@ -240,6 +261,9 @@ func convolveHomogeneousDistributions(pmf ProbabilityMassFunction, numTimes uint
 	}
 	if numTimes == 1 {
 		return pmf, nil
+	}
+	if len(pmf) == 0 {
+		return make(ProbabilityMassFunction), nil
 	}
 
 	// For applying FFT we convert each map to an array, shifting all values to the smallest value.
@@ -252,9 +276,12 @@ func convolveHomogeneousDistributions(pmf ProbabilityMassFunction, numTimes uint
 
 	// K-times convolution can give us very large array, so, to avoid truncation in a postprocessing,
 	// we precompute truncation bounds and compute values of FFT for part of the array
-	minBound, maxBound := computeTruncationValueBoundsForHomogeneousConvolution(tempDistr.array, numTimes, truncatedMass)
+	minBound, maxBound, err := computeTruncationValueBoundsForHomogeneousConvolution(tempDistr.array, numTimes, truncatedMass)
+	if err != nil {
+		return nil, err
+	}
 	if minBound > maxBound {
-		return nil, fmt.Errorf("Incorrect truncation bound for homogeneous convolution: minBound (%d) is greater than maxBound (%d)", minBound, maxBound)
+		return make(ProbabilityMassFunction), nil
 	}
 
 	// Final array length defines how many Fourier coefficients we will compute.
