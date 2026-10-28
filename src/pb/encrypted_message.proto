@@ -46,16 +46,22 @@ message EncryptedMessage {
     HYBRID_TINK = 2;
   }
 
-  // Which scheme was used to encrypt this message?
-  EncryptionScheme scheme = 1;
+  // Deprecated in favor of |key_index|.
+  //
+  // Which scheme was used to encrypt this message? Server decryption still
+  // honors |scheme| when |key_index| is 0 for legacy messages.
+  EncryptionScheme scheme = 1 [deprecated = true];
 
-  // Which key was used to encrypt this message?
-  // This key is mutually exclusive with |scheme| being set.
+  // Which key was used to encrypt this message? Replaces |scheme| and
+  // |public_key_fingerprint|.
   uint32 key_index = 4;
 
+  // Deprecated in favor of |key_index|.
+  //
   // 32-byte fingerprint (SHA256) of the recipient’s public key.
-  // This is used to facilitate key rotation.
-  bytes public_key_fingerprint = 2;
+  // This was used to facilitate key rotation before |key_index|.
+  bytes public_key_fingerprint = 2
+      [deprecated = true];
 
   // The |contribution_id| field is a cryptographically-secure random number
   // generated and attached by the Cobalt client. The shuffler counts the
