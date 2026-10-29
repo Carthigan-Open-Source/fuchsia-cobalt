@@ -241,6 +241,48 @@ TEST_F(DynamicEncryptedMessageMakerTest, ParsePublicKeysOnlyValidatesSelectedEnv
   EXPECT_EQ(parsed.analyzer_key().key_index(), kProdAnalyzerKeyIndex);
 }
 
+TEST_F(DynamicEncryptedMessageMakerTest,
+       ParsePublicKeysProdShufflerEarlierClampsBothKeysToShufflerExpiration) {
+  CobaltPublicKeys keys = BuildValidPublicKeysProto(kLongExpirationSecs);
+  keys.mutable_prod_shuffler_key()->set_expiration_timestamp_secs(kDefaultExpirationSecs);
+  keys.mutable_prod_analyzer_key()->set_expiration_timestamp_secs(kLongExpirationSecs);
+
+  lib::statusor::StatusOr<ParsedKeyset> result =
+      ParsePublicKeys(keys.SerializeAsString(), system_data::Environment::PROD);
+
+  ASSERT_TRUE(result.ok()) << result.status().error_message();
+  EXPECT_EQ(result->shuffler_key().expiration_timestamp_secs(), kDefaultExpirationSecs);
+  EXPECT_EQ(result->analyzer_key().expiration_timestamp_secs(), kDefaultExpirationSecs);
+}
+
+TEST_F(DynamicEncryptedMessageMakerTest,
+       ParsePublicKeysProdAnalyzerEarlierClampsBothKeysToAnalyzerExpiration) {
+  CobaltPublicKeys keys = BuildValidPublicKeysProto(kLongExpirationSecs);
+  keys.mutable_prod_shuffler_key()->set_expiration_timestamp_secs(kLongExpirationSecs);
+  keys.mutable_prod_analyzer_key()->set_expiration_timestamp_secs(kDefaultExpirationSecs);
+
+  lib::statusor::StatusOr<ParsedKeyset> result =
+      ParsePublicKeys(keys.SerializeAsString(), system_data::Environment::PROD);
+
+  ASSERT_TRUE(result.ok()) << result.status().error_message();
+  EXPECT_EQ(result->shuffler_key().expiration_timestamp_secs(), kDefaultExpirationSecs);
+  EXPECT_EQ(result->analyzer_key().expiration_timestamp_secs(), kDefaultExpirationSecs);
+}
+
+TEST_F(DynamicEncryptedMessageMakerTest,
+       ParsePublicKeysDevelAnalyzerEarlierClampsBothKeysToAnalyzerExpiration) {
+  CobaltPublicKeys keys = BuildValidPublicKeysProto(kLongExpirationSecs);
+  keys.mutable_dev_shuffler_key()->set_expiration_timestamp_secs(kLongExpirationSecs);
+  keys.mutable_dev_analyzer_key()->set_expiration_timestamp_secs(kDefaultExpirationSecs);
+
+  lib::statusor::StatusOr<ParsedKeyset> result =
+      ParsePublicKeys(keys.SerializeAsString(), system_data::Environment::DEVEL);
+
+  ASSERT_TRUE(result.ok()) << result.status().error_message();
+  EXPECT_EQ(result->shuffler_key().expiration_timestamp_secs(), kDefaultExpirationSecs);
+  EXPECT_EQ(result->analyzer_key().expiration_timestamp_secs(), kDefaultExpirationSecs);
+}
+
 TEST_F(DynamicEncryptedMessageMakerTest, ParsePublicKeysEmptyBytesReturnsInvalidArgument) {
   lib::statusor::StatusOr<ParsedKeyset> result =
       ParsePublicKeys("", system_data::Environment::PROD);

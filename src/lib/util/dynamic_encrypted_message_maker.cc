@@ -4,6 +4,7 @@
 
 #include "src/lib/util/dynamic_encrypted_message_maker.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -95,10 +96,11 @@ lib::statusor::StatusOr<ParsedKeyset> ParsePublicKeys(std::string_view pb_bytes,
     return Status(StatusCode::FAILED_PRECONDITION, analyzer_maker.status().error_message());
   }
 
-  return ParsedKeyset(ParsedKey(std::move(*shuffler_maker), shuffler_key->key_index(),
-                                shuffler_key->expiration_timestamp_secs()),
-                      ParsedKey(std::move(*analyzer_maker), analyzer_key->key_index(),
-                                analyzer_key->expiration_timestamp_secs()));
+  const int64_t effective_expiration_secs = std::min(shuffler_key->expiration_timestamp_secs(),
+                                                     analyzer_key->expiration_timestamp_secs());
+  return ParsedKeyset(
+      ParsedKey(std::move(*shuffler_maker), shuffler_key->key_index(), effective_expiration_secs),
+      ParsedKey(std::move(*analyzer_maker), analyzer_key->key_index(), effective_expiration_secs));
 #else
   return Status(StatusCode::UNIMPLEMENTED, "ParsePublicKeys: Cobalt was built without Tink.");
 #endif

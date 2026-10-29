@@ -67,6 +67,9 @@ class ParsedKeyset {
 // Parses a serialized CobaltPublicKeys proto for the specified target environment
 // (PROD or DEVEL), validates the keyset bytes, key indices, and expiration timestamps,
 // and returns initialized Tink hybrid EncryptedMessageMakers for the Shuffler and Analyzer.
+// Both returned keys are clamped to the earlier of the two expiration timestamps so that
+// neither maker remains usable while the other is expired and IsExpired() reflects the
+// keyset as a whole.
 // Returns INVALID_ARGUMENT if the outer CobaltPublicKeys proto or its metadata fields are
 // invalid, or FAILED_PRECONDITION if a public_tink_keyset is empty or rejected by Tink.
 lib::statusor::StatusOr<ParsedKeyset> ParsePublicKeys(std::string_view pb_bytes,
