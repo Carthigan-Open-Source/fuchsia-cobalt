@@ -51,7 +51,7 @@ lib::statusor::StatusOr<ParsedKeyset> ParsePublicKeys(std::string_view pb_bytes,
   }
 
   CobaltPublicKeys public_keys;
-  if (!public_keys.ParseFromArray(pb_bytes.data(), static_cast<int>(pb_bytes.size()))) {
+  if (!public_keys.ParseFromString(pb_bytes)) {
     return Status(StatusCode::INVALID_ARGUMENT,
                   "ParsePublicKeys: Failed to parse CobaltPublicKeys proto.");
   }
