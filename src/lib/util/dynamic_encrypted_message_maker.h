@@ -14,6 +14,7 @@
 #include "google/protobuf/message_lite.h"
 #include "src/lib/util/encrypted_message_util.h"
 #include "src/lib/util/not_null.h"
+#include "src/lib/util/repeated_error_log_limiter.h"
 #include "src/pb/encrypted_message.pb.h"
 #include "src/public/lib/clock_interfaces.h"
 #include "src/public/lib/statusor/statusor.h"
@@ -113,11 +114,18 @@ class DynamicEncryptedMessageMaker : public EncryptedMessageMaker {
   [[nodiscard]] bool IsExpired() const;
 
  private:
+  static constexpr uint32_t kMaxRepeatedErrorLogs = 5;
+
   mutable std::shared_mutex mu_;
   std::unique_ptr<EncryptedMessageMaker> current_maker_;
   uint32_t key_index_ = 0;
   int64_t expiration_timestamp_secs_ = 0;
   SystemClockInterface* const clock_;
+  // Each maker logs up to kMaxRepeatedErrorLogs uninitialized or expired-key
+  // errors. UpdateKey() resets the expired-key limit so each new key's
+  // expiration is logged.
+  mutable RepeatedErrorLogLimiter uninitialized_log_limiter_{kMaxRepeatedErrorLogs};
+  mutable RepeatedErrorLogLimiter expired_log_limiter_{kMaxRepeatedErrorLogs};
 };
 
 }  // namespace cobalt::util

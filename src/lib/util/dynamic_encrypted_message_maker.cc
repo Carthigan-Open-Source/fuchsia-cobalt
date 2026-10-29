@@ -125,15 +125,19 @@ bool DynamicEncryptedMessageMaker::Encrypt(const google::protobuf::MessageLite& 
   }
   std::shared_lock<std::shared_mutex> lock(mu_);
   if (current_maker_ == nullptr) {
-    LOG_FIRST_N(ERROR, 5) << "DynamicEncryptedMessageMaker is uninitialized; refusing encryption.";
+    if (uninitialized_log_limiter_.ShouldLog()) {
+      LOG(ERROR) << "DynamicEncryptedMessageMaker is uninitialized; refusing encryption.";
+    }
     return false;
   }
 
   // Refuse encryption if the key has expired.
   const int64_t now_secs = ToUnixSeconds(clock_->now());
   if (now_secs >= expiration_timestamp_secs_) {
-    LOG_FIRST_N(ERROR, 5) << "Key index " << key_index_ << " has expired (now: " << now_secs
-                          << ", exp: " << expiration_timestamp_secs_ << ")!";
+    if (expired_log_limiter_.ShouldLog()) {
+      LOG(ERROR) << "Key index " << key_index_ << " has expired (now: " << now_secs
+                 << ", exp: " << expiration_timestamp_secs_ << ")!";
+    }
     return false;
   }
   return current_maker_->Encrypt(message, encrypted_message);
@@ -144,6 +148,7 @@ void DynamicEncryptedMessageMaker::UpdateKey(ParsedKey new_key) {
   current_maker_ = new_key.TakeMaker().Unwrap();
   key_index_ = new_key.key_index();
   expiration_timestamp_secs_ = new_key.expiration_timestamp_secs();
+  expired_log_limiter_.Reset();
 }
 
 bool DynamicEncryptedMessageMaker::IsExpired() const {

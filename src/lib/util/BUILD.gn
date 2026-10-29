@@ -56,6 +56,7 @@ source_set("encrypted_message_util") {
   public_deps = [
     ":datetime_util",
     ":not_null",
+    ":repeated_error_log_limiter",
     "$cobalt_root/src:logging",
     "$cobalt_root/src:tracing",
     "$cobalt_root/src/pb",
@@ -317,6 +318,20 @@ source_set("named_type") {
   sources = [ "named_type.h" ]
 }
 
+source_set("repeated_error_log_limiter") {
+  sources = [ "repeated_error_log_limiter.h" ]
+}
+
+source_set("repeated_error_log_limiter_test") {
+  testonly = true
+  sources = [ "repeated_error_log_limiter_test.cc" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [
+    ":repeated_error_log_limiter",
+    "//third_party/googletest:gtest",
+  ]
+}
+
 source_set("not_null") {
   sources = [ "not_null.h" ]
   public_deps = [
@@ -334,6 +349,7 @@ group("tests") {
     ":file_util_test",
     ":hash_test",
     ":protected_fields_test",
+    ":repeated_error_log_limiter_test",
     ":status_builder_test",
     "testing:tests",
   ]
