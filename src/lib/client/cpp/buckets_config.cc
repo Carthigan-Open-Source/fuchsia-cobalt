@@ -4,26 +4,17 @@
 
 #include "src/lib/client/cpp/buckets_config.h"
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
+
 #include "src/logging.h"
 
 namespace cobalt::config {
 
 uint32_t IntegerBucketConfig::BucketIndex(int64_t val) const {
-  // 0 is the underflow bucket.
-  if (val < floors_[0]) {
-    return 0;
-  }
-
-  // TODO(https://fxbug.dev/278918086): Maybe switch to binary search?
-  for (uint32_t i = 1; i < floors_.size(); i++) {
-    if (val >= floors_[i - 1] && val < floors_[i]) {
-      return i;
-    }
-  }
-
-  // floors_.size() is the overflow bucket.
-  return static_cast<uint32_t>(floors_.size());
+  const auto it = std::upper_bound(floors_.begin(), floors_.end(), val);
+  return static_cast<uint32_t>(std::distance(floors_.begin(), it));
 }
 
 std::unique_ptr<IntegerBucketConfig> IntegerBucketConfig::CreateFromProto(
