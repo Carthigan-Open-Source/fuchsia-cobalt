@@ -218,6 +218,11 @@ func computeTruncationValueBoundsForHomogeneousConvolution(distrArray []float64,
 		return lowerBound, upperBound, nil
 	}
 
+	// Evaluate the Chernoff bound over a 40-point grid of moment-generating function parameters
+	// t = order / arraySize for non-zero order in [-20, 20]. This mirrors
+	// dp_accounting.pld.common.compute_self_convolve_bounds in google/differential-privacy,
+	// keeping |order| small to avoid numerical issues when evaluating the moment-generating
+	// function and Chernoff bound.
 	for order := -20; order <= 20; order++ {
 		if order == 0 {
 			continue

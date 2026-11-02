@@ -477,11 +477,18 @@ func TestNextFastLen(t *testing.T) {
 		n        int
 		expected int
 	}{
+		{-5, 1},
 		{0, 1},
 		{1, 1},
+		{2, 2},
+		{7, 8},
+		{11, 12},
 		{13, 15},
-		{97, 100},
 		{87, 90},
+		{97, 100},
+		{1025, 1080},
+		{3125, 3125},
+		{3126, 3200},
 		{3149281, 3200000}, // Factor count for 3188646 is 14 (one 2, thirteen 3s), which crashes NewFFT
 	}
 	for _, c := range cases {
