@@ -20,6 +20,7 @@
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
+#include "src/observation_store/fake_observation_store.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
 // Generated from all_reports_test_registry.yaml
@@ -29,7 +30,7 @@
 namespace cobalt::logger {
 
 using local_aggregation::TestLocalAggregation;
-using testing::FakeObservationStore;
+using observation_store::testing::FakeObservationStore;
 using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;

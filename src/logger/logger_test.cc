@@ -18,6 +18,7 @@
 #include "src/local_aggregation/testing/test_local_aggregation.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
+#include "src/observation_store/fake_observation_store.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
 // Generated from all_reports_test_registry.yaml
@@ -30,9 +31,9 @@
 namespace cobalt::logger {
 
 using local_aggregation::TestLocalAggregation;
+using observation_store::testing::FakeObservationStore;
 using testing::CheckNumericEventObservations;
 using testing::ExpectedReportParticipationObservations;
-using testing::FakeObservationStore;
 using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;

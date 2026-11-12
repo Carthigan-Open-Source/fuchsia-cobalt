@@ -275,6 +275,7 @@ source_set("logger_test_utils") {
     "$cobalt_root/src/system_data:client_secret",
     "//third_party/googletest:gtest",
   ]
+  public_deps = [ "$cobalt_root/src/observation_store:fake_observation_store" ]
   public_configs = [ "$cobalt_root:cobalt_config" ]
   visibility += [ "//src/cobalt/bin/app:cobalt_app_unittests" ]
 }
@@ -289,6 +290,7 @@ source_set("event_loggers_test") {
     "$cobalt_root/src/lib/util/testing:clock_fakes",
     "$cobalt_root/src/local_aggregation/local_aggregate_storage",
     "$cobalt_root/src/logger/test_registries:test_registry",
+    "$cobalt_root/src/observation_store:fake_observation_store",
     "$cobalt_root/src/system_data:client_secret",
   ]
 
@@ -315,6 +317,7 @@ source_set("logger_test") {
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",
     "$cobalt_root/src/logger/test_registries:test_registry",
+    "$cobalt_root/src/observation_store:fake_observation_store",
     "$cobalt_root/src/system_data:client_secret",
   ]
 
@@ -337,6 +340,7 @@ source_set("undated_event_manager_test") {
     "$cobalt_root/src/local_aggregation/testing:test_local_aggregation",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/logger/test_registries:all_report_types_test_registry",
+    "$cobalt_root/src/observation_store:fake_observation_store",
     "$cobalt_root/src/system_data:client_secret",
     "$cobalt_root/src/system_data:fake_system_data",
   ]

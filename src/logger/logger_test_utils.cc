@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "src/logger/project_context_factory.h"
+#include "src/observation_store/fake_observation_store.h"
 #include "src/pb/observation.pb.h"
 
 namespace cobalt::logger::testing {
@@ -41,7 +42,7 @@ HistogramPtr NewHistogram(std::vector<uint32_t> indices, std::vector<uint32_t> c
 
 bool FetchObservations(std::vector<Observation>* observations,
                        const std::vector<uint32_t>& expected_report_ids,
-                       FakeObservationStore& observation_store,
+                       observation_store::testing::FakeObservationStore& observation_store,
                        TestUpdateRecipient* update_recipient) {
   CHECK(observations);
   size_t expected_num_received = observations->size();
@@ -96,7 +97,7 @@ bool FetchObservations(std::vector<Observation>* observations,
 }
 
 bool FetchSingleObservation(Observation* observation, uint32_t expected_report_id,
-                            FakeObservationStore& observation_store,
+                            observation_store::testing::FakeObservationStore& observation_store,
                             TestUpdateRecipient* update_recipient) {
   std::vector<Observation> observations(1);
   std::vector<uint32_t> expected_report_ids;
@@ -108,12 +109,11 @@ bool FetchSingleObservation(Observation* observation, uint32_t expected_report_i
   return true;
 }
 
-bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_ids,
-                                   uint32_t expected_event_code,
-                                   const std::string& expected_component_name,
-                                   int64_t expected_int_value,
-                                   FakeObservationStore& observation_store,
-                                   TestUpdateRecipient* update_recipient) {
+bool CheckNumericEventObservations(
+    const std::vector<uint32_t>& expected_report_ids, uint32_t expected_event_code,
+    const std::string& expected_component_name, int64_t expected_int_value,
+    observation_store::testing::FakeObservationStore& observation_store,
+    TestUpdateRecipient* update_recipient) {
   size_t expected_num_observations = expected_report_ids.size();
   std::vector<Observation> observations(expected_num_observations);
   if (!FetchObservations(&observations, expected_report_ids, observation_store, update_recipient)) {

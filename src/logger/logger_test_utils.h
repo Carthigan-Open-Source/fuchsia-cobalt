@@ -15,6 +15,7 @@
 #include "src/lib/util/posix_file_system.h"
 #include "src/logger/project_context.h"
 #include "src/logger/project_context_factory.h"
+#include "src/observation_store/fake_observation_store.h"
 #include "src/observation_store/observation_store.h"
 #include "src/observation_store/observation_store_update_recipient.h"
 #include "src/public/lib/status.h"
@@ -27,39 +28,6 @@ namespace cobalt::logger::testing {
 // report, and the second element represents the day index of an expected
 // Observation for that report. a pair is a a set of window sizes.
 using ExpectedReportParticipationObservations = std::set<std::pair<MetricReportId, uint32_t>>;
-
-// A mock ObservationStore.
-// TODO(https://fxbug.dev/278925674): Move this to a more appropriate location (Perhaps in
-// src/observation_store)
-class FakeObservationStore : public ::cobalt::observation_store::ObservationStoreWriterInterface {
- public:
-  using ::cobalt::observation_store::ObservationStoreWriterInterface::StoreObservation;
-
-  Status StoreObservation(std::unique_ptr<::cobalt::observation_store::StoredObservation> message,
-                          std::unique_ptr<ObservationMetadata> metadata) override {
-    if (fail_calls_) {
-      return ::cobalt::Status(StatusCode::FAILED_PRECONDITION, "fail_calls was set");
-    }
-    messages_received.emplace_back(std::move(message));
-    metadata_received.emplace_back(std::move(metadata));
-    num_observations_added_++;
-    return Status::OkStatus();
-  }
-
-  std::vector<std::unique_ptr<::cobalt::observation_store::StoredObservation>>
-      messages_received;                                                // NOLINT
-  std::vector<std::unique_ptr<ObservationMetadata>> metadata_received;  // NOLINT
-
-  size_t num_observations_added() const { return num_observations_added_; }
-
-  void ResetObservationCounter() { num_observations_added_ = 0; }
-
-  void SetFailCalls(bool fail_calls) { fail_calls_ = fail_calls; }
-
- private:
-  size_t num_observations_added_ = 0;
-  bool fail_calls_ = false;
-};
 
 // A mock ObservationStoreUpdateRecipient.
 class TestUpdateRecipient : public ::cobalt::observation_store::ObservationStoreUpdateRecipient {
@@ -133,25 +101,24 @@ HistogramPtr NewHistogram(std::vector<uint32_t> indices, std::vector<uint32_t> c
 // pass.
 bool FetchObservations(std::vector<Observation>* observations,
                        const std::vector<uint32_t>& expected_report_ids,
-                       FakeObservationStore& observation_store,
+                       observation_store::testing::FakeObservationStore& observation_store,
                        TestUpdateRecipient* update_recipient);
 
 // Populates |observation| with the contents of a FakeObservationStore,
 // which is expected to contain a single Observation with a report_id
 // of |expected_report_id|. Returns true iff all checks pass.
 bool FetchSingleObservation(Observation* observation, uint32_t expected_report_id,
-                            FakeObservationStore& observation_store,
+                            observation_store::testing::FakeObservationStore& observation_store,
                             TestUpdateRecipient* update_recipient);
 
 // Checks that the contents of a FakeObservationStore is a sequence of
 // IntegerEventObservations specified by the various parameters. Returns
 // true if all checks pass.
-bool CheckNumericEventObservations(const std::vector<uint32_t>& expected_report_ids,
-                                   uint32_t expected_event_code,
-                                   const std::string& expected_component_name,
-                                   int64_t expected_int_value,
-                                   FakeObservationStore& observation_store,
-                                   TestUpdateRecipient* update_recipient);
+bool CheckNumericEventObservations(
+    const std::vector<uint32_t>& expected_report_ids, uint32_t expected_event_code,
+    const std::string& expected_component_name, int64_t expected_int_value,
+    observation_store::testing::FakeObservationStore& observation_store,
+    TestUpdateRecipient* update_recipient);
 
 }  // namespace cobalt::logger::testing
 

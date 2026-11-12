@@ -81,3 +81,13 @@ source_set("tests") {
     "//third_party/googletest:gtest",
   ]
 }
+
+source_set("fake_observation_store") {
+  testonly = true
+  sources = [ "fake_observation_store.h" ]
+  public_configs = [ "$cobalt_root:cobalt_config" ]
+  public_deps = [
+    ":observation_store",
+    "$cobalt_root/src/public/lib:status",
+  ]
+}

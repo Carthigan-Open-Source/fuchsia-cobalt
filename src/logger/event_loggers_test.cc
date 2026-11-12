@@ -24,6 +24,7 @@
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
 #include "src/logger/test_registries/test_registry.cb.h"
+#include "src/observation_store/fake_observation_store.h"
 #include "src/public/lib/status.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
@@ -32,8 +33,8 @@ namespace cobalt::logger {
 
 using internal::EventLogger;
 using local_aggregation::LocalAggregation;
+using observation_store::testing::FakeObservationStore;
 using testing::ExpectedReportParticipationObservations;
-using testing::FakeObservationStore;
 using testing::GetTestProject;
 using testing::GetTestProjectContextFactory;
 using testing::TestUpdateRecipient;
@@ -323,8 +324,8 @@ TEST_F(EventLoggersLocalAggregationTest,
   // ^[2, 2)^, ^[2, 2)^, [2, infinity), where bucket 3 and bucket 4 are impossible.
   auto event_logger = GetEventLoggerForMetricType(MetricDefinition::INTEGER_HISTOGRAM);
   EXPECT_EQ(Status::OkStatus(), event_logger->PrepareAndValidateEvent(
-                                  testing::cobalt_new::kFileSystemWriteTimesExponentialMetricId,
-                                  MetricDefinition::INTEGER_HISTOGRAM, event_record.get()));
+                                    testing::cobalt_new::kFileSystemWriteTimesExponentialMetricId,
+                                    MetricDefinition::INTEGER_HISTOGRAM, event_record.get()));
 }
 
 TEST_F(EventLoggersLocalAggregationTest, IntegerHistogramFleetwideHistograms) {

@@ -18,9 +18,9 @@
 #include "src/local_aggregation/testing/report_all_test_registry_with_select_last_set.cb.h"
 #include "src/local_aggregation/testing/test_registry.cb.h"
 #include "src/logger/event_record.h"
-#include "src/logger/logger_test_utils.h"
 #include "src/logger/observation_writer.h"
 #include "src/logger/project_context_factory.h"
+#include "src/observation_store/fake_observation_store.h"
 #include "src/observation_store/observation_store_internal.pb.h"
 #include "src/public/lib/registry_identifiers.h"
 #include "src/public/lib/statusor/status_macros.h"
@@ -80,7 +80,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
     validated_clock_->SetAccurate(true);
     civil_time_converter_ = std::make_unique<util::UtcTimeConverter>();
     system_data_.SetVersion("never used");
-    test_writer_ = std::make_unique<logger::testing::FakeObservationStore>();
+    test_writer_ = std::make_unique<observation_store::testing::FakeObservationStore>();
     observation_writer_ = std::make_unique<logger::ObservationWriter>(*test_writer_, nullptr);
   }
 
@@ -148,7 +148,7 @@ class LocalAggregationTest : public util::testing::TestWithFiles {
   }
 
   system_data::FakeSystemData system_data_;
-  std::unique_ptr<logger::testing::FakeObservationStore> test_writer_;
+  std::unique_ptr<observation_store::testing::FakeObservationStore> test_writer_;
   std::unique_ptr<logger::ObservationWriter> observation_writer_;
   std::unique_ptr<IncrementingSystemClock> mock_clock_;
   std::unique_ptr<util::UtcTimeConverter> civil_time_converter_;
