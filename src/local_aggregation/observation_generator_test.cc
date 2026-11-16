@@ -1218,8 +1218,10 @@ TEST_F(ObservationGeneratorTest, DoesNotDeadlock) {
   aggregate_storage_ = LocalAggregateStorage::New(LocalAggregateStorage::StorageStrategy::Delayed,
                                                   local_aggregation_store_path(), fs(),
                                                   *project_context_factory_, system_data_, 0);
+  const std::string obs_store_dir = test_folder() + "/obs_store";
+  ASSERT_TRUE(fs().MakeDirectory(obs_store_dir));
   observation_store::FileObservationStore obs_store(10000, 10000, 10000, fs(), nullptr,
-                                                    test_folder() + "/obs_store");
+                                                    obs_store_dir);
   BasicLogger logger(this);
   logger::InternalMetricsImpl internal_metrics(logger, nullptr);
   obs_store.ResetInternalMetrics(&internal_metrics);

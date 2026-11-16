@@ -48,6 +48,7 @@ class FileObservationStoreTest : public ::testing::Test {
   FileObservationStoreTest()
       : test_dir_name_(GetTestDirName(test_dir_base)),
         encrypt_(util::EncryptedMessageMaker::MakeUnencrypted()) {
+    EXPECT_TRUE(fs_.MakeDirectory(test_dir_name_));
     MakeStore();
   }
 

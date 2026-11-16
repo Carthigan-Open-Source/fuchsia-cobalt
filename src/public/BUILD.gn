@@ -116,6 +116,7 @@ source_set("cobalt_service_test") {
   deps = [
     ":cobalt_service",
     "$cobalt_root/src/lib/util:posix_file_system",
+    "$cobalt_root/src/observation_store",
     "//third_party/googletest:gmock",
     "//third_party/googletest:gtest",
   ]

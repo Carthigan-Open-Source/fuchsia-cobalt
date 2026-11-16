@@ -241,7 +241,9 @@ struct CobaltConfig {
 
   // |observation_store_directory|: If |use_memory_observation_store| is false, this is the absolute
   // path to the directory the observation_store will use to store observations. This directory
-  // doesn't need to exist yet, but its parent directory must already exist.
+  // doesn't need to exist yet, but its parent directory must already exist. If creating this
+  // directory fails, Cobalt logs an error and falls back to an in-memory observation store, so
+  // buffered observations will not persist across restarts.
   std::string observation_store_directory;
 
   // |local_aggregate_proto_store_path|: DEPRECATED The file or folder specified here will be

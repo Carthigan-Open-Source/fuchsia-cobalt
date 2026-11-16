@@ -110,7 +110,8 @@ class FileObservationStore : public ObservationStore {
   // filesystem.
   //
   // |root_directory|. The absolute path to the directory where the observation
-  // files should be written. (e.g. /system/data/cobalt_legacy)
+  // files should be written (e.g. /system/data/cobalt_legacy). The directory
+  // must already exist on |fs|.
   //
   // |name| is used in log messages to distinguish this instance of
   // FileObservationStore.

@@ -33,6 +33,18 @@ util::NotNullUniquePtr<observation_store::ObservationStore> NewObservationStore(
     return util::MakeNotNullUniquePtr<observation_store::MemoryObservationStore>(
         cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total);
   }
+
+  // Check if observation_store_directory already exists.
+  if (!fs.ListFiles(cfg.observation_store_directory).ok()) {
+    // If it doesn't exist, create it here.
+    if (!fs.MakeDirectory(cfg.observation_store_directory)) {
+      LOG(ERROR) << "Failed to create observation_store_directory: "
+                 << cfg.observation_store_directory << ". Falling back to MemoryObservationStore.";
+      return util::MakeNotNullUniquePtr<observation_store::MemoryObservationStore>(
+          cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total);
+    }
+  }
+
   return util::MakeNotNullUniquePtr<observation_store::FileObservationStore>(
       cfg.max_bytes_per_event, cfg.max_bytes_per_envelope, cfg.max_bytes_total, fs, diagnostics,
       cfg.observation_store_directory, "V1 FileObservationStore");
