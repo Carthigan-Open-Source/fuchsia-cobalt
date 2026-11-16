@@ -5,6 +5,7 @@
 #include "src/lib/util/encrypted_message_util.h"
 
 #include "google/protobuf/message_lite.h"
+#include "src/lib/util/hybrid_tink_encrypted_message_maker.h"
 #include "src/lib/util/not_null.h"
 #include "src/logging.h"
 #include "src/pb/encrypted_message.pb.h"
@@ -12,10 +13,6 @@
 #include "src/public/lib/status.h"
 #include "src/public/lib/status_codes.h"
 #include "src/tracing.h"
-
-#if TQ_COBALT_USE_TINK
-#include "src/lib/util/hybrid_tink_encrypted_message_maker.h"
-#endif
 
 namespace cobalt::util {
 
@@ -62,13 +59,9 @@ EncryptedMessageMaker::MakeForEnvelopes(const std::string& cobalt_encryption_key
     return Status(StatusCode::INVALID_ARGUMENT, "EncryptedMessageMaker: Expected a shuffler key.");
   }
 
-#if TQ_COBALT_USE_TINK
   return MakeHybridTinkEncryptedMessageMaker(cobalt_encryption_key.serialized_key(),
                                              kShufflerContextInfo,
                                              cobalt_encryption_key.key_index());
-#else
-  return Status(StatusCode::UNIMPLEMENTED, "EncryptedMessageMaker: Cobalt was built without Tink.");
-#endif
 }
 
 lib::statusor::StatusOr<util::NotNullUniquePtr<EncryptedMessageMaker>>
@@ -83,13 +76,9 @@ EncryptedMessageMaker::MakeForObservations(const std::string& cobalt_encryption_
     return Status(StatusCode::INVALID_ARGUMENT, "EncryptedMessageMaker: Expected an analyzer key.");
   }
 
-#if TQ_COBALT_USE_TINK
   return MakeHybridTinkEncryptedMessageMaker(cobalt_encryption_key.serialized_key(),
                                              kAnalyzerContextInfo,
                                              cobalt_encryption_key.key_index());
-#else
-  return Status(StatusCode::UNIMPLEMENTED, "EncryptedMessageMaker: Cobalt was built without Tink.");
-#endif
 }
 
 bool UnencryptedMessageMaker::Encrypt(const google::protobuf::MessageLite& message,

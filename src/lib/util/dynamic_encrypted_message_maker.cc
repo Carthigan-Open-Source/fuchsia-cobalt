@@ -14,14 +14,11 @@
 #include <utility>
 
 #include "src/lib/util/datetime_util.h"
+#include "src/lib/util/hybrid_tink_encrypted_message_maker.h"
 #include "src/logging.h"
 #include "src/pb/cobalt_public_keys.pb.h"
 #include "src/public/lib/status.h"
 #include "src/public/lib/status_codes.h"
-
-#if TQ_COBALT_USE_TINK
-#include "src/lib/util/hybrid_tink_encrypted_message_maker.h"
-#endif
 
 namespace cobalt::util {
 namespace {
@@ -82,7 +79,6 @@ lib::statusor::StatusOr<ParsedKeyset> ParsePublicKeys(std::string_view pb_bytes,
     return analyzer_status;
   }
 
-#if TQ_COBALT_USE_TINK
   lib::statusor::StatusOr<NotNullUniquePtr<EncryptedMessageMaker>> shuffler_maker =
       MakeHybridTinkEncryptedMessageMaker(shuffler_key->public_tink_keyset(), kShufflerContextInfo,
                                           shuffler_key->key_index());
@@ -101,9 +97,6 @@ lib::statusor::StatusOr<ParsedKeyset> ParsePublicKeys(std::string_view pb_bytes,
   return ParsedKeyset(
       ParsedKey(std::move(*shuffler_maker), shuffler_key->key_index(), effective_expiration_secs),
       ParsedKey(std::move(*analyzer_maker), analyzer_key->key_index(), effective_expiration_secs));
-#else
-  return Status(StatusCode::UNIMPLEMENTED, "ParsePublicKeys: Cobalt was built without Tink.");
-#endif
 }
 
 DynamicEncryptedMessageMaker::DynamicEncryptedMessageMaker(SystemClockInterface* clock)
