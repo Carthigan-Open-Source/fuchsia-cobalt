@@ -6,6 +6,7 @@ package privacy
 
 import (
 	"config"
+	"math"
 	"testing"
 
 	"github.com/golang/glog"
@@ -259,6 +260,33 @@ func TestGetSparsityForReport(t *testing.T) {
 	unsetReportTypeReport := config.ReportDefinition{
 		ReportName: "UnsetReportType",
 	}
+	overflowReport := config.ReportDefinition{
+		ReportName:           "OverflowReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:           &buckets,
+		EventVectorBufferMax: math.MaxUint64 / 2,
+	}
+	// Verify that exact boundaries do not overflow.
+	boundaryMaxReport := config.ReportDefinition{
+		ReportName:           "BoundaryMaxReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_HISTOGRAMS,
+		IntBuckets:           &buckets,
+		EventVectorBufferMax: math.MaxUint64 / uint64(numLinearBuckets),
+	}
+	// Verify wrap-around to zero is caught.
+	wrapAroundZeroReport := config.ReportDefinition{
+		ReportName:           "WrapAroundZeroReport",
+		ReportType:           config.ReportDefinition_FLEETWIDE_MEANS,
+		EventVectorBufferMax: 1 << 63,
+	}
+	// Verify int32 sketch parameters multiply and compare correctly as uint64.
+	stringSketchOverflowReport := config.ReportDefinition{
+		ReportName:           "StringSketchOverflowReport",
+		ReportType:           config.ReportDefinition_STRING_COUNTS,
+		EventVectorBufferMax: 1,
+		StringBufferMax:      2147483648,
+		StringSketchParams:   &config.StringSketchParameters{NumHashes: 641, NumCellsPerHash: 6700417},
+	}
 
 	type args struct {
 		metric *config.MetricDefinition
@@ -300,6 +328,14 @@ func TestGetSparsityForReport(t *testing.T) {
 		// Invalid input:
 		// This report does not have a report type set.
 		{args{&occurrenceMetric, &unsetReportTypeReport}, false, 0},
+
+		// These reports will cause an integer overflow in the sparsity calculation.
+		{args{&integerMetric, &overflowReport}, false, 0},
+		{args{&integerMetric, &wrapAroundZeroReport}, false, 0},
+
+		// Valid cases for large sparsity and boundary max
+		{args{&stringMetric, &stringSketchOverflowReport}, true, 4294967297},
+		{args{&integerMetric, &boundaryMaxReport}, true, (math.MaxUint64 / uint64(numLinearBuckets)) * uint64(numLinearBuckets)},
 	}
 	for _, test := range tests {
 		result, err := getSparsityForReport(test.input.metric, test.input.report)

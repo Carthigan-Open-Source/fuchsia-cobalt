@@ -129,7 +129,11 @@ func getSparsityForReport(metric *config.MetricDefinition, report *config.Report
 		return sparsity, err
 	}
 
-	return numEventVectors * numBuckets, nil
+	sparsity, err = safeMulUint64(numEventVectors, numBuckets)
+	if err != nil {
+		return 0, fmt.Errorf("integer overflow calculating sparsity for report: %w", err)
+	}
+	return sparsity, nil
 }
 
 // Returns the max number of event vectors which may be included in a contribution for |report|.
@@ -211,10 +215,10 @@ func getPerEventVectorSparsityForString(report *config.ReportDefinition) (sparsi
 		return 0, fmt.Errorf("num_hashes and num_cells_per_hash must be set to positive values for string reports with privacy.")
 	}
 
-	if report.StringBufferMax != 0 && int32(report.StringBufferMax) < numCellsPerHash {
-		sparsity, err = uint64(report.StringBufferMax)*uint64(numHashes), nil
+	if report.StringBufferMax != 0 && uint64(report.StringBufferMax) < uint64(numCellsPerHash) {
+		sparsity, err = safeMulUint64(uint64(report.StringBufferMax), uint64(numHashes))
 	} else {
-		sparsity, err = uint64(numCellsPerHash*numHashes), nil
+		sparsity, err = safeMulUint64(uint64(numCellsPerHash), uint64(numHashes))
 	}
 
 	return
