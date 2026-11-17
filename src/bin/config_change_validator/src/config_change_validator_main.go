@@ -20,10 +20,6 @@ import (
 )
 
 var (
-	// TODO(https://fxbug.dev/278914731): Remove once these flags aren't used.
-	oldCfg = flag.String("old_config", "", "Path of the old generated config. DEPRECATED")
-	newCfg = flag.String("new_config", "", "Path of the new generated config. DEPRECATED")
-
 	oldRegistry = flag.String("old_registry", "", "Path of the old metrics registry protobuf.")
 	newRegistry = flag.String("new_registry", "", "Path of the new metrics registry protobuf.")
 	commitMsg   = flag.String("commit_msg", "", "The commit message of the change that is being verified.")
@@ -48,14 +44,6 @@ func readRegistry(fname string) (out config.CobaltRegistry, err error) {
 
 func main() {
 	flag.Parse()
-
-	if *oldRegistry == "" && *oldCfg != "" {
-		*oldRegistry = *oldCfg
-	}
-
-	if *newRegistry == "" && *newCfg != "" {
-		*newRegistry = *newCfg
-	}
 
 	if (*oldRegistry == "") || (*newRegistry == "") {
 		glog.Exit("Both 'old_registry' and 'new_registry' are required")
