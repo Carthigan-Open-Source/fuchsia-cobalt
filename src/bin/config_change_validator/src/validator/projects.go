@@ -31,7 +31,7 @@ func CompareProjects(oldCfg, newCfg *config.ProjectConfig, ignoreCompatChecks bo
 		if ok {
 			err := CompareMetrics(oldMetric, newMetric, ignoreCompatChecks)
 			if err != nil {
-				return fmt.Errorf("for metric named '%s': %v", oldMetric.MetricName, err)
+				return fmt.Errorf("for metric '%s' (ID %d): %v", oldMetric.MetricName, oldMetricId, err)
 			}
 		}
 	}
@@ -51,7 +51,22 @@ func CompareProjects(oldCfg, newCfg *config.ProjectConfig, ignoreCompatChecks bo
 			}
 		}
 		if !found && !ignoreCompatChecks {
-			return fmt.Errorf("for metric named '%s': the deleted metric's ID %v must be added to the deleted_metrics for the project", newlyDeletedMetricName, newlyDeletedMetricId)
+			return fmt.Errorf("for metric '%s' (ID %d): the deleted metric's ID must be added to the deleted_metrics for the project", newlyDeletedMetricName, newlyDeletedMetricId)
+		}
+	}
+
+	if !ignoreCompatChecks {
+		for _, oldDeletedId := range oldCfg.DeletedMetricIds {
+			found := false
+			for _, newDeletedId := range newCfg.DeletedMetricIds {
+				if oldDeletedId == newDeletedId {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("previously deleted metric ID %d is missing from deleted_metric_ids", oldDeletedId)
+			}
 		}
 	}
 

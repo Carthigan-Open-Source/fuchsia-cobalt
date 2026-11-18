@@ -6,6 +6,7 @@ package validator
 
 import (
 	"config"
+	"strings"
 	"testing"
 )
 
@@ -120,4 +121,27 @@ func TestMovedMetricsWithDeletedReports(t *testing.T) {
 	if err = CompareProjects(oldCfg, newCfg, true); err != nil {
 		t.Errorf("rejected valid change when ignoreCompatChecks=true, got %v", err)
 	}
+}
+
+func TestRemovingPreviouslyDeletedMetricId(t *testing.T) {
+	oldCfg := &config.ProjectConfig{
+		DeletedMetricIds: []uint32{10, 20},
+	}
+	newCfg := &config.ProjectConfig{
+		DeletedMetricIds: []uint32{10},
+	}
+
+	t.Run("RejectsWhenCompatEnforced", func(t *testing.T) {
+		err := CompareProjects(oldCfg, newCfg, false)
+		want := "previously deleted metric ID 20 is missing from deleted_metric_ids"
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("CompareProjects() error = %v, want substring %q", err, want)
+		}
+	})
+
+	t.Run("AllowsWhenCompatIgnored", func(t *testing.T) {
+		if err := CompareProjects(oldCfg, newCfg, true); err != nil {
+			t.Errorf("CompareProjects() returned unexpected error when ignoreCompatChecks=true: %v", err)
+		}
+	})
 }

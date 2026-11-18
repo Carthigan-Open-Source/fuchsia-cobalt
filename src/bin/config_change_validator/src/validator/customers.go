@@ -10,29 +10,36 @@ import (
 )
 
 func CompareCustomers(oldCfg, newCfg *config.CustomerConfig, ignoreCompatChecks bool) error {
-	newProjects := map[string]*config.ProjectConfig{}
-	newProjectIds := map[uint32]bool{}
+	newProjects := map[uint32]*config.ProjectConfig{}
 	for _, proj := range newCfg.Projects {
-		newProjects[proj.ProjectName] = proj
-		newProjectIds[proj.ProjectId] = true
+		newProjects[proj.ProjectId] = proj
 	}
 
-	oldProjects := map[string]*config.ProjectConfig{}
+	oldProjects := map[uint32]*config.ProjectConfig{}
 	newlyDeletedProjectIds := map[uint32]string{}
 	for _, proj := range oldCfg.Projects {
-		oldProjects[proj.ProjectName] = proj
-		_, ok := newProjectIds[proj.ProjectId]
+		oldProjects[proj.ProjectId] = proj
+		_, ok := newProjects[proj.ProjectId]
 		if !ok {
 			newlyDeletedProjectIds[proj.ProjectId] = proj.ProjectName
 		}
 	}
 
-	for name, oldProj := range oldProjects {
-		newProj, ok := newProjects[name]
+	for id, oldProj := range oldProjects {
+		newProj, ok := newProjects[id]
 		if ok {
 			err := CompareProjects(oldProj, newProj, ignoreCompatChecks)
 			if err != nil {
-				return fmt.Errorf("for project named '%s': %v", name, err)
+				return fmt.Errorf("for project '%s' (ID %d): %v", oldProj.ProjectName, id, err)
+			}
+		}
+	}
+
+	for id, newProj := range newProjects {
+		if _, ok := oldProjects[id]; !ok {
+			err := CompareProjects(&config.ProjectConfig{}, newProj, ignoreCompatChecks)
+			if err != nil {
+				return fmt.Errorf("for project '%s' (ID %d): %v", newProj.ProjectName, id, err)
 			}
 		}
 	}
@@ -46,7 +53,22 @@ func CompareCustomers(oldCfg, newCfg *config.CustomerConfig, ignoreCompatChecks 
 			}
 		}
 		if !found && !ignoreCompatChecks {
-			return fmt.Errorf("for project named '%s': the deleted project's ID %v must be added to the deleted_projects for the customer", newlyDeletedProjectName, newlyDeletedProjectId)
+			return fmt.Errorf("for project '%s' (ID %d): the deleted project's ID must be added to the deleted_projects for the customer", newlyDeletedProjectName, newlyDeletedProjectId)
+		}
+	}
+
+	if !ignoreCompatChecks {
+		for _, oldDeletedId := range oldCfg.DeletedProjectIds {
+			found := false
+			for _, newDeletedId := range newCfg.DeletedProjectIds {
+				if oldDeletedId == newDeletedId {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("previously deleted project ID %d is missing from deleted_project_ids", oldDeletedId)
+			}
 		}
 	}
 

@@ -6,6 +6,7 @@ package validator
 
 import (
 	"config"
+	"strings"
 	"testing"
 )
 
@@ -151,6 +152,100 @@ func TestCompareMetrics(t *testing.T) {
 				t.Errorf("rejected change when new.MetaData.MaxReleaseStage=DEBUG, got %v", err)
 			}
 			tt.n.MetaData = origMeta
+		})
+	}
+}
+
+func TestCompareMetricsIDMatching(t *testing.T) {
+	oldWithReportAll := &config.MetricDefinition{
+		MetaData:   &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+		MetricType: config.MetricDefinition_OCCURRENCE,
+		Reports: []*config.ReportDefinition{{
+			Id:                     10,
+			ReportName:             "ReportA",
+			SystemProfileSelection: config.SystemProfileSelectionPolicy_REPORT_ALL,
+		}},
+	}
+
+	tests := []struct {
+		name               string
+		oldMetric          *config.MetricDefinition
+		newMetric          *config.MetricDefinition
+		ignoreCompatChecks bool
+		wantErrSubstring   string
+	}{
+		{
+			name:      "RejectsIncompatibleChangeInRenamedReport",
+			oldMetric: oldWithReportAll,
+			newMetric: &config.MetricDefinition{
+				MetaData:   &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+				MetricType: config.MetricDefinition_OCCURRENCE,
+				Reports: []*config.ReportDefinition{{
+					Id:                     10,
+					ReportName:             "ReportB",
+					SystemProfileSelection: config.SystemProfileSelectionPolicy_SELECT_LAST,
+				}},
+			},
+			ignoreCompatChecks: false,
+			wantErrSubstring:   "for report 'ReportA' (ID 10): Switching from REPORT_ALL to SELECT_* is not well supported.",
+		},
+		{
+			name:      "AcceptsReusingDeletedReportNameWithNewReportId",
+			oldMetric: oldWithReportAll,
+			newMetric: &config.MetricDefinition{
+				MetaData:   &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+				MetricType: config.MetricDefinition_OCCURRENCE,
+				Reports: []*config.ReportDefinition{{
+					Id:                     11,
+					ReportName:             "ReportA",
+					SystemProfileSelection: config.SystemProfileSelectionPolicy_SELECT_LAST,
+				}},
+				DeletedReportIds: []uint32{10},
+			},
+			ignoreCompatChecks: false,
+			wantErrSubstring:   "",
+		},
+		{
+			name: "RejectsRemovingPreviouslyDeletedReportId",
+			oldMetric: &config.MetricDefinition{
+				MetaData:         &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+				MetricType:       config.MetricDefinition_OCCURRENCE,
+				DeletedReportIds: []uint32{10, 20},
+			},
+			newMetric: &config.MetricDefinition{
+				MetaData:         &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+				MetricType:       config.MetricDefinition_OCCURRENCE,
+				DeletedReportIds: []uint32{10},
+			},
+			ignoreCompatChecks: false,
+			wantErrSubstring:   "previously deleted report ID 20 is missing from deleted_report_ids",
+		},
+		{
+			name: "AllowsRemovingPreviouslyDeletedReportIdWhenCompatIgnored",
+			oldMetric: &config.MetricDefinition{
+				MetaData:         &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+				MetricType:       config.MetricDefinition_OCCURRENCE,
+				DeletedReportIds: []uint32{10, 20},
+			},
+			newMetric: &config.MetricDefinition{
+				MetaData:         &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+				MetricType:       config.MetricDefinition_OCCURRENCE,
+				DeletedReportIds: []uint32{10},
+			},
+			ignoreCompatChecks: true,
+			wantErrSubstring:   "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := CompareMetrics(tt.oldMetric, tt.newMetric, tt.ignoreCompatChecks)
+			if tt.wantErrSubstring == "" && err != nil {
+				t.Errorf("CompareMetrics() returned unexpected error: %v", err)
+			}
+			if tt.wantErrSubstring != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErrSubstring)) {
+				t.Errorf("CompareMetrics() error = %v, want substring %q", err, tt.wantErrSubstring)
+			}
 		})
 	}
 }

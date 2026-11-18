@@ -40,29 +40,27 @@ func CompareMetrics(oldMetric, newMetric *config.MetricDefinition, ignoreCompatC
 		}
 	}
 
-	newReports := map[string]*config.ReportDefinition{}
-	newReportIds := map[uint32]bool{}
+	newReports := map[uint32]*config.ReportDefinition{}
 	for _, report := range newMetric.Reports {
-		newReports[report.ReportName] = report
-		newReportIds[report.Id] = true
+		newReports[report.Id] = report
 	}
 
-	oldReports := map[string]*config.ReportDefinition{}
+	oldReports := map[uint32]*config.ReportDefinition{}
 	newlyDeletedReportIds := map[uint32]string{}
 	for _, report := range oldMetric.Reports {
-		oldReports[report.ReportName] = report
-		_, ok := newReportIds[report.Id]
+		oldReports[report.Id] = report
+		_, ok := newReports[report.Id]
 		if !ok {
 			newlyDeletedReportIds[report.Id] = report.ReportName
 		}
 	}
 
-	for name, oldReport := range oldReports {
-		newReport, ok := newReports[name]
+	for id, oldReport := range oldReports {
+		newReport, ok := newReports[id]
 		if ok {
 			err := CompareReports(oldReport, newReport, ignoreCompatChecks)
 			if err != nil {
-				return fmt.Errorf("for report named '%s': %v", name, err)
+				return fmt.Errorf("for report '%s' (ID %d): %v", oldReport.ReportName, id, err)
 			}
 		}
 	}
@@ -76,7 +74,22 @@ func CompareMetrics(oldMetric, newMetric *config.MetricDefinition, ignoreCompatC
 			}
 		}
 		if !found && !ignoreCompatChecks {
-			return fmt.Errorf("for report named '%s': the deleted report's ID %v must be added to the deleted_reports for the metric", newlyDeletedReportName, newlyDeletedReportId)
+			return fmt.Errorf("for report '%s' (ID %d): the deleted report's ID must be added to the deleted_reports for the metric", newlyDeletedReportName, newlyDeletedReportId)
+		}
+	}
+
+	if !ignoreCompatChecks {
+		for _, oldDeletedId := range oldMetric.DeletedReportIds {
+			found := false
+			for _, newDeletedId := range newMetric.DeletedReportIds {
+				if oldDeletedId == newDeletedId {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("previously deleted report ID %d is missing from deleted_report_ids", oldDeletedId)
+			}
 		}
 	}
 
