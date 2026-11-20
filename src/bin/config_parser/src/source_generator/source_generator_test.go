@@ -187,23 +187,23 @@ var cfgTests = []struct {
 	{"golden.cb.h", CppOutputFactory("config", []string{}, newOptionsWithFeatures("generate-config-base64"))},
 	{"golden.cb.rs", RustOutputFactory("config", []string{}, newOptionsWithFeatures("generate-config-base64"))},
 	{"golden.cb.go", GoOutputFactory("config", "package", newOptionsWithFeatures("generate-config-base64"))},
-	{"Golden.java", JavaOutputFactory("config", []string{}, newOptionsWithFeatures("generate-config-base64"), "golden")},
+	{"Golden.java", JavaOutputFactory([]string{}, newOptionsWithFeatures("generate-config-base64"), "golden")},
 
 	{"golden_with_ns.cb.h", CppOutputFactory("config", []string{"ns1", "ns2"}, generatorOptions{})},
 	{"golden_with_ns.cb.rs", RustOutputFactory("config", []string{"ns1", "ns2"}, generatorOptions{})},
-	{"GoldenWithNs.java", JavaOutputFactory("config", []string{"ns1", "ns2"}, generatorOptions{}, "golden_with_ns")},
+	{"GoldenWithNs.java", JavaOutputFactory([]string{"ns1", "ns2"}, generatorOptions{}, "golden_with_ns")},
 
 	{"golden_for_testing.cb.dart", DartOutputFactory("config", newOptionsWithFeatures("testing"))},
 	{"golden_for_testing.cb.h", CppOutputFactory("config", []string{}, newOptionsWithFeatures("testing"))},
 	{"golden_for_testing.cb.rs", RustOutputFactory("config", []string{}, newOptionsWithFeatures("testing"))},
 	{"golden_for_testing.cb.go", GoOutputFactory("config", "package", newOptionsWithFeatures("testing"))},
-	{"GoldenForTesting.java", JavaOutputFactory("config", []string{}, newOptionsWithFeatures("testing"), "golden_for_testing")},
+	{"GoldenForTesting.java", JavaOutputFactory([]string{}, newOptionsWithFeatures("testing"), "golden_for_testing")},
 
 	{"golden_with_name_maps.cb.dart", DartOutputFactory("config", newOptionsWithNameMaps("100,200,300,400,500,600,601"))},
 	{"golden_with_name_maps.cb.h", CppOutputFactory("config", []string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601"))},
 	{"golden_with_name_maps.cb.rs", RustOutputFactory("config", []string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601"))},
 	{"golden_with_name_maps.cb.go", GoOutputFactory("config", "package", newOptionsWithNameMaps("100,200,300,400,500,600,601"))},
-	{"GoldenWithNameMaps.java", JavaOutputFactory("config", []string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601"), "golden_with_name_maps")},
+	{"GoldenWithNameMaps.java", JavaOutputFactory([]string{}, newOptionsWithNameMaps("100,200,300,400,500,600,601"), "golden_with_name_maps")},
 
 	{"golden_with_name_maps_filtered.cb.h", CppOutputFactory("config", []string{}, newOptionsWithNameMaps("300"))},
 

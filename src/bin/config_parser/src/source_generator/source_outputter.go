@@ -19,6 +19,7 @@ import (
 type outputLanguage interface {
 	getCommentPrefix() string
 	supportsTypeAlias() bool
+	supportsConfigBase64() bool
 
 	writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string)
 	writeExtraFooter(so *sourceOutputter, projectName, customerName string, namespaces []string)
@@ -420,12 +421,11 @@ func (so *sourceOutputter) writeFile(c, filtered *config.CobaltRegistry) error {
 		}
 	}
 
-	b64Bytes, err := Base64Output(c, filtered)
-	if err != nil {
-		return err
-	}
-
-	if so.options.shouldGenerateConfigBase64() {
+	if so.options.shouldGenerateConfigBase64() && so.language.supportsConfigBase64() {
+		b64Bytes, err := Base64Output(c, filtered)
+		if err != nil {
+			return err
+		}
 		so.writeComment("The base64 encoding of the bytes of a serialized CobaltRegistry proto message.")
 		so.language.writeStringConstant(so, string(b64Bytes), so.varName)
 	}
@@ -463,7 +463,7 @@ func getOutputFormatter(format, namespace, goPackageName, varName string, option
 		}
 		return GoOutputFactory(varName, goPackageName, options), nil
 	case "java":
-		return JavaOutputFactory(varName, namespaceList, options, outFilename), nil
+		return JavaOutputFactory(namespaceList, options, outFilename), nil
 	case "json":
 		return JSONOutputFactory(), nil
 	case "rust":

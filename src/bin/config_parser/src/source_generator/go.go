@@ -14,8 +14,9 @@ type Go struct {
 	currentEnum string
 }
 
-func (*Go) getCommentPrefix() string { return "//" }
-func (*Go) supportsTypeAlias() bool  { return true }
+func (*Go) getCommentPrefix() string   { return "//" }
+func (*Go) supportsTypeAlias() bool    { return true }
+func (*Go) supportsConfigBase64() bool { return true }
 
 func (g *Go) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 	so.writeLineFmt("package %s", g.packageName)

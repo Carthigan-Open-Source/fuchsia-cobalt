@@ -11,8 +11,9 @@ import (
 
 type Dart struct{}
 
-func (Dart) getCommentPrefix() string { return "//" }
-func (Dart) supportsTypeAlias() bool  { return false }
+func (Dart) getCommentPrefix() string   { return "//" }
+func (Dart) supportsTypeAlias() bool    { return false }
+func (Dart) supportsConfigBase64() bool { return true }
 
 func (Dart) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }

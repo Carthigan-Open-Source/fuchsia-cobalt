@@ -12,8 +12,9 @@ import (
 
 type Rust struct{}
 
-func (Rust) getCommentPrefix() string { return "//" }
-func (Rust) supportsTypeAlias() bool  { return true }
+func (Rust) getCommentPrefix() string   { return "//" }
+func (Rust) supportsTypeAlias() bool    { return true }
+func (Rust) supportsConfigBase64() bool { return true }
 
 func (Rust) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 }

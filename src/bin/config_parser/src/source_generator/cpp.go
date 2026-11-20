@@ -23,8 +23,9 @@ func getHeaderGuard(projectName, customerName string, namespaces []string) strin
 	return toUpperSnakeCase(base, "gen") + "_"
 }
 
-func (CPP) getCommentPrefix() string { return "//" }
-func (CPP) supportsTypeAlias() bool  { return true }
+func (CPP) getCommentPrefix() string   { return "//" }
+func (CPP) supportsTypeAlias() bool    { return true }
+func (CPP) supportsConfigBase64() bool { return true }
 
 func (CPP) writeExtraHeader(so *sourceOutputter, projectName, customerName string, namespaces []string) {
 	if projectName == "" || customerName == "" {

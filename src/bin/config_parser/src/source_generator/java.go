@@ -12,8 +12,9 @@ import (
 
 type Java struct{}
 
-func (Java) getCommentPrefix() string { return "  //" }
-func (Java) supportsTypeAlias() bool  { return false }
+func (Java) getCommentPrefix() string   { return "  //" }
+func (Java) supportsTypeAlias() bool    { return false }
+func (Java) supportsConfigBase64() bool { return false }
 
 func getPackageName(namespaces []string) string {
 	ns := make([]string, len(namespaces))
@@ -150,13 +151,12 @@ func (Java) writeStructEnd(so *sourceOutputter) {
 	so.writeLine("  }")
 }
 
-// Returns an output formatter that will output the contents of a Java source
-// file that contains a variable declaration for a string literal that contains
-// the base64-encoding of the serialized proto.
+// JavaOutputFactory returns an OutputFormatter for a Java source file
+// containing registry constants.
 //
-// varName will be the name of the variable containing the base64-encoded serialized proto.
-// namespace is a list of nested namespaces inside of which the variable will be defined.
-// If features contains "testing", constants will also be generated for each report.
-func JavaOutputFactory(varName string, namespace []string, options generatorOptions, outFilename string) OutputFormatter {
-	return newSourceOutputterWithNamespacesAndFilename(Java{}, varName, namespace, options, outFilename).getOutputFormatter()
+// namespace is a list of nested package segments inside of which the class is
+// defined. If options enables the "testing" feature, constants are also
+// generated for each report.
+func JavaOutputFactory(namespace []string, options generatorOptions, outFilename string) OutputFormatter {
+	return newSourceOutputterWithNamespacesAndFilename(Java{}, "", namespace, options, outFilename).getOutputFormatter()
 }
