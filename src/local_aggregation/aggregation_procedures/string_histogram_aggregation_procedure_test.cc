@@ -339,4 +339,261 @@ TEST_F(StringHistogramAggregationProcedureTest, RejectExcessStrings) {
   ASSERT_EQ(aggregate.hourly().by_hour_id_size(), 0);
 }
 
+TEST_F(StringHistogramAggregationProcedureTest, StringBufferMaxDoesNotAllocateEmptyEventVector) {
+  ReportDefinition report =
+      GetReportDef(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  report.set_event_vector_buffer_max(2);
+  report.set_string_buffer_max(1);
+  StringHistogramAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  ReportAggregate aggregate;
+  const uint32_t kHourId = 11;
+  const uint64_t kSystemProfileHash = 111111;
+  const std::string kStringA = "Nunc dictum justo ac arcu.";
+  const std::string kStringB = "Suspendisse ullamcorper mi vel pulvinar dictum.";
+
+  const auto log_event = [&](const uint32_t event_code, const std::string& value) {
+    std::unique_ptr<logger::EventRecord> record =
+        MakeEventRecord(util::TimeInfo::FromHourId(kHourId));
+    StringEvent* event = record->event()->mutable_string_event();
+    event->add_event_code(event_code);
+    event->set_string_value(value);
+    procedure.UpdateAggregate(*record, aggregate, kSystemProfileHash,
+                              util::FromUnixSeconds(util::HourIdToUnixSeconds(kHourId)));
+  };
+
+  log_event(1, kStringA);
+  log_event(2, kStringB);
+  log_event(3, kStringA);
+
+  const AggregationPeriodBucket& bucket = aggregate.hourly().by_hour_id().at(kHourId);
+  ASSERT_EQ(bucket.string_hashes_ff64_size(), 1u);
+  EXPECT_EQ(bucket.string_hashes_ff64(0), util::FarmhashFingerprint64(kStringA));
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1u);
+
+  const SystemProfileAggregate& system_profile_agg = bucket.system_profile_aggregates(0);
+  ASSERT_EQ(system_profile_agg.by_event_code_size(), 2);
+  EXPECT_EQ(system_profile_agg.by_event_code(0).event_codes(0), 1u);
+  EXPECT_EQ(system_profile_agg.by_event_code(1).event_codes(0), 3u);
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure.GenerateObservations(util::TimeInfo::FromHourId(kHourId), aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  const std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+  ASSERT_EQ(observations.size(), 1u);
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+  ASSERT_EQ(histogram.string_hashes_ff64_size(), 1);
+  EXPECT_EQ(histogram.string_hashes_ff64(0), util::FarmhashFingerprint64(kStringA));
+  ASSERT_EQ(histogram.string_histograms_size(), 2);
+  ASSERT_EQ(histogram.string_histograms(0).event_codes_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).event_codes(0), 1u);
+  ASSERT_EQ(histogram.string_histograms(0).bucket_indices_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).bucket_indices(0), 0u);
+  ASSERT_EQ(histogram.string_histograms(0).bucket_counts_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).bucket_counts(0), 1);
+  ASSERT_EQ(histogram.string_histograms(1).event_codes_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(1).event_codes(0), 3u);
+  ASSERT_EQ(histogram.string_histograms(1).bucket_indices_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(1).bucket_indices(0), 0u);
+  ASSERT_EQ(histogram.string_histograms(1).bucket_counts_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(1).bucket_counts(0), 1);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, StringBufferMaxZeroDoesNotAllocateBucket) {
+  ReportDefinition report =
+      GetReportDef(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  report.set_string_buffer_max(0);
+  StringHistogramAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  ReportAggregate aggregate;
+  const uint32_t kHourId = 11;
+  const uint64_t kSystemProfileHash = 111111;
+  std::unique_ptr<logger::EventRecord> record =
+      MakeEventRecord(util::TimeInfo::FromHourId(kHourId));
+  StringEvent* event = record->event()->mutable_string_event();
+  event->add_event_code(1);
+  event->set_string_value("Nunc dictum justo ac arcu.");
+
+  procedure.UpdateAggregate(*record, aggregate, kSystemProfileHash,
+                            util::FromUnixSeconds(util::HourIdToUnixSeconds(kHourId)));
+  EXPECT_EQ(aggregate.hourly().by_hour_id_size(), 0);
+}
+
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop storing legacy hash.
+TEST_F(StringHistogramAggregationProcedureTest,
+       StringBufferMaxLegacyHashDoesNotAllocateEmptyEventVector) {
+  ReportDefinition report =
+      GetReportDef(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  report.set_event_vector_buffer_max(2);
+  report.set_string_buffer_max(1);
+  StringHistogramAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  const uint32_t kHourId = 11;
+  const uint64_t kSystemProfileHash = 111111;
+  const std::string kStringA = "Nunc dictum justo ac arcu.";
+  const std::string kStringB = "Suspendisse ullamcorper mi vel pulvinar dictum.";
+
+  ReportAggregate aggregate;
+  (*aggregate.mutable_hourly()->mutable_by_hour_id())[kHourId].add_string_hashes(
+      util::FarmhashFingerprint(kStringA));
+
+  const auto log_event = [&](const uint32_t event_code, const std::string& value) {
+    std::unique_ptr<logger::EventRecord> record =
+        MakeEventRecord(util::TimeInfo::FromHourId(kHourId));
+    StringEvent* event = record->event()->mutable_string_event();
+    event->add_event_code(event_code);
+    event->set_string_value(value);
+    procedure.UpdateAggregate(*record, aggregate, kSystemProfileHash,
+                              util::FromUnixSeconds(util::HourIdToUnixSeconds(kHourId)));
+  };
+
+  log_event(1, kStringA);
+  log_event(2, kStringB);
+  log_event(3, kStringA);
+
+  const AggregationPeriodBucket& bucket = aggregate.hourly().by_hour_id().at(kHourId);
+  ASSERT_EQ(bucket.string_hashes_size(), 1);
+  EXPECT_EQ(bucket.string_hashes(0), util::FarmhashFingerprint(kStringA));
+  EXPECT_EQ(bucket.string_hashes_ff64_size(), 0);
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1);
+  const SystemProfileAggregate& system_profile_agg = bucket.system_profile_aggregates(0);
+  ASSERT_EQ(system_profile_agg.by_event_code_size(), 2);
+  EXPECT_EQ(system_profile_agg.by_event_code(0).event_codes(0), 1u);
+  EXPECT_EQ(system_profile_agg.by_event_code(1).event_codes(0), 3u);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, DroppedExcessStringDoesNotUpdateSelectLastProfile) {
+  ReportDefinition report =
+      GetReportDef(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  report.set_system_profile_selection(SELECT_LAST);
+  report.set_string_buffer_max(1);
+  StringHistogramAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  ReportAggregate aggregate;
+  const uint32_t kHourId = 11;
+  const int64_t kFirstTime = util::HourIdToUnixSeconds(kHourId);
+  const int64_t kSecondTime = kFirstTime + 60;
+  const uint64_t kFirstProfileHash = 111111;
+  const uint64_t kSecondProfileHash = 222222;
+
+  std::unique_ptr<logger::EventRecord> first = MakeEventRecord(util::TimeInfo::FromHourId(kHourId));
+  first->event()->mutable_string_event()->add_event_code(1);
+  first->event()->mutable_string_event()->set_string_value("Nunc dictum justo ac arcu.");
+  procedure.UpdateAggregate(*first, aggregate, kFirstProfileHash,
+                            util::FromUnixSeconds(kFirstTime));
+
+  std::unique_ptr<logger::EventRecord> second =
+      MakeEventRecord(util::TimeInfo::FromHourId(kHourId));
+  second->event()->mutable_string_event()->add_event_code(2);
+  second->event()->mutable_string_event()->set_string_value(
+      "Suspendisse ullamcorper mi vel pulvinar dictum.");
+  procedure.UpdateAggregate(*second, aggregate, kSecondProfileHash,
+                            util::FromUnixSeconds(kSecondTime));
+
+  const SystemProfileAggregate& system_profile_agg =
+      aggregate.hourly().by_hour_id().at(kHourId).system_profile_aggregates(0);
+  EXPECT_EQ(system_profile_agg.system_profile_hash(), kFirstProfileHash);
+  EXPECT_EQ(system_profile_agg.last_seen_timestamp(), kFirstTime);
+  EXPECT_EQ(system_profile_agg.by_event_code_size(), 1);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, MergeSkipsEmptyEventVectorAggregate) {
+  ReportDefinition report =
+      GetReportDef(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+  report.set_system_profile_selection(SELECT_LAST);
+  StringHistogramAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  SystemProfileAggregate merged;
+  merged.set_system_profile_hash(111111);
+  merged.set_first_seen_timestamp(100);
+  merged.set_last_seen_timestamp(100);
+  EventCodesAggregateData* valid_entry = merged.add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_string_histogram()->mutable_histogram())[0] = 2;
+
+  SystemProfileAggregate empty_newer;
+  empty_newer.set_system_profile_hash(222222);
+  empty_newer.set_first_seen_timestamp(200);
+  empty_newer.set_last_seen_timestamp(200);
+  EventCodesAggregateData* empty_entry = empty_newer.add_by_event_code();
+  empty_entry->add_event_codes(77);
+  empty_entry->mutable_data()->mutable_string_histogram();
+
+  procedure.MergeSystemProfileAggregates(merged, empty_newer);
+  EXPECT_EQ(merged.system_profile_hash(), 111111u);
+  EXPECT_EQ(merged.last_seen_timestamp(), 100u);
+  ASSERT_EQ(merged.by_event_code_size(), 1);
+  EXPECT_EQ(merged.by_event_code(0).event_codes(0), 1u);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest,
+       GenerateObservationsSkipsEmptyEventVectorAggregate) {
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+
+  const uint32_t kHourId = 11;
+  const uint64_t kSystemProfileHash = 111111;
+  ReportAggregate aggregate;
+  AggregationPeriodBucket& bucket = (*aggregate.mutable_hourly()->mutable_by_hour_id())[kHourId];
+  bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("Nunc dictum justo ac arcu."));
+
+  SystemProfileAggregate* sp1 = bucket.add_system_profile_aggregates();
+  sp1->set_system_profile_hash(kSystemProfileHash);
+  EventCodesAggregateData* empty_entry = sp1->add_by_event_code();
+  empty_entry->add_event_codes(99);
+  empty_entry->mutable_data()->mutable_string_histogram();
+
+  EventCodesAggregateData* valid_entry = sp1->add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_string_histogram()->mutable_histogram())[0] = 2;
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kHourId), aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  const std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+  ASSERT_EQ(observations.size(), 1u);
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+  ASSERT_EQ(histogram.string_histograms_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).event_codes(0), 1u);
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, GenerateObservationsReturnsEmptyWhenAllEmpty) {
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+
+  const uint32_t kHourId = 11;
+  ReportAggregate aggregate;
+  AggregationPeriodBucket& bucket = (*aggregate.mutable_hourly()->mutable_by_hour_id())[kHourId];
+  bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("Nunc dictum justo ac arcu."));
+
+  SystemProfileAggregate* sp1 = bucket.add_system_profile_aggregates();
+  sp1->set_system_profile_hash(111111);
+  EventCodesAggregateData* empty_entry = sp1->add_by_event_code();
+  empty_entry->add_event_codes(99);
+  empty_entry->mutable_data()->mutable_string_histogram();
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromHourId(kHourId), aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  EXPECT_TRUE(observations_or.value().empty());
+}
+
+TEST_F(StringHistogramAggregationProcedureTest, GenerateHourlyObservationSkipsEmptyHistogram) {
+  std::unique_ptr<StringHistogramAggregationProcedure> procedure =
+      GetProcedure(kStringMetricMetricId, kStringMetricStringCountsReportIndex);
+
+  AggregationPeriodBucket bucket;
+  bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("Nunc dictum justo ac arcu."));
+  EventCodesAggregateData empty_entry;
+  empty_entry.add_event_codes(99);
+  empty_entry.mutable_data()->mutable_string_histogram();
+
+  AggregateDataToGenerate to_generate(bucket.string_hashes_ff64(), /*use_legacy_hash=*/false);
+  to_generate.aggregate_data.emplace_back(empty_entry);
+  lib::statusor::StatusOr<std::unique_ptr<Observation>> direct_obs =
+      procedure->GenerateHourlyObservation(to_generate);
+  ASSERT_EQ(direct_obs.status().error_code(), StatusCode::OK);
+  EXPECT_EQ(direct_obs.value(), nullptr);
+}
+
 }  // namespace cobalt::local_aggregation

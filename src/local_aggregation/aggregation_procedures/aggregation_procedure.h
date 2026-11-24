@@ -164,6 +164,33 @@ class AggregationProcedure {
                                      std::optional<uint64_t> system_profile_hash) const;
 
  protected:
+  // Returns true if |event_record| can be added to |bucket|. Subclasses may override this
+  // to reject an event before SystemProfileAggregate or EventCodesAggregateData entries are
+  // allocated.
+  [[nodiscard]] virtual bool CanUpdateAggregateData(
+      const logger::EventRecord & /*event_record*/,
+      const AggregationPeriodBucket & /*bucket*/) const {
+    return true;
+  }
+
+  // Returns true if |aggregate_data| contains recorded data. Used to skip empty entries during
+  // observation generation and aggregate merging.
+  [[nodiscard]] virtual bool HasAggregateData(const AggregateData &aggregate_data) const {
+    return aggregate_data.aggregate_data_case() != AggregateData::AGGREGATE_DATA_NOT_SET;
+  }
+
+  // Returns true if |string_value| is already buffered in |bucket| or |bucket| has room for a new
+  // string hash under |string_buffer_max|.
+  [[nodiscard]] static bool CanBufferString(const std::string &string_value,
+                                            const AggregationPeriodBucket &bucket,
+                                            uint32_t string_buffer_max);
+
+  // Returns the index of |string_value| in |bucket|'s string hash list, adding it if |bucket| has
+  // room under |string_buffer_max|, or std::nullopt if the buffer is full.
+  [[nodiscard]] static std::optional<uint32_t> BufferString(const std::string &string_value,
+                                                            AggregationPeriodBucket &bucket,
+                                                            uint32_t string_buffer_max);
+
   // UpdateAggregateData takes an |event_record| and adds it to the given |aggregate_data|
   // object according to the aggregation procedure implemented by this instance of
   // AggregationProcedure.
@@ -222,6 +249,11 @@ class AggregationProcedure {
   }
 
  private:
+  // Returns the existing AggregationPeriodBucket associated with |time|, or a static empty bucket
+  // if none exists yet.
+  [[nodiscard]] const AggregationPeriodBucket &PeekAggregationPeriodBucket(
+      const util::TimeInfo &time, const ReportAggregate &aggregate) const;
+
   // Returns a mutable reference to the AggregationPeriodBucket associated with the given time
   // specifier.
   //

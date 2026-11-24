@@ -4,10 +4,12 @@
 
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <optional>
 
+#include "src/lib/util/hash.h"
 #include "src/lib/util/not_null.h"
 #include "src/lib/util/status_builder.h"
 #include "src/local_aggregation/aggregation_procedures/at_least_once_aggregation_procedure.h"
@@ -139,12 +141,89 @@ lib::statusor::StatusOr<ReportAggregate *> AggregationProcedure::GetReportAggreg
   return report_aggregate;
 }
 
+const AggregationPeriodBucket &AggregationProcedure::PeekAggregationPeriodBucket(
+    const util::TimeInfo &time, const ReportAggregate &aggregate) const {
+  if (IsDaily()) {
+    const auto &by_day = aggregate.daily().by_day_index();
+    const auto it = by_day.find(time.day_index);
+    return it != by_day.end() ? it->second : AggregationPeriodBucket::default_instance();
+  }
+  const auto &by_hour = aggregate.hourly().by_hour_id();
+  const auto it = by_hour.find(time.hour_id);
+  return it != by_hour.end() ? it->second : AggregationPeriodBucket::default_instance();
+}
+
 AggregationPeriodBucket &AggregationProcedure::GetAggregationPeriodBucket(
     const util::TimeInfo &time, ReportAggregate &aggregate) const {
   if (IsDaily()) {
     return (*aggregate.mutable_daily()->mutable_by_day_index())[time.day_index];
   }
   return (*aggregate.mutable_hourly()->mutable_by_hour_id())[time.hour_id];
+}
+
+namespace {
+
+// Selects the bucket's active string hash list, continuing to use legacy hashes if they are
+// already stored in the bucket and Farmhash Fingerprint 64 hashes otherwise.
+//
+// TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
+// them.
+struct StringHashBuffer {
+  bool use_legacy_hash;
+  const google::protobuf::RepeatedPtrField<std::string> *hashes;
+
+  [[nodiscard]] std::string Hash(const std::string &string_value) const {
+    return use_legacy_hash ? util::FarmhashFingerprint(string_value)
+                           : util::FarmhashFingerprint64(string_value);
+  }
+
+  [[nodiscard]] std::optional<uint32_t> FindIndex(const std::string &hash_bytes) const {
+    for (int i = 0; i < hashes->size(); ++i) {
+      if (hashes->at(i) == hash_bytes) {
+        return static_cast<uint32_t>(i);
+      }
+    }
+    return std::nullopt;
+  }
+};
+
+StringHashBuffer GetStringHashBuffer(const AggregationPeriodBucket &bucket) {
+  const bool use_legacy_hash = !bucket.string_hashes().empty();
+  return {.use_legacy_hash = use_legacy_hash,
+          .hashes = use_legacy_hash ? &bucket.string_hashes() : &bucket.string_hashes_ff64()};
+}
+
+}  // namespace
+
+bool AggregationProcedure::CanBufferString(const std::string &string_value,
+                                           const AggregationPeriodBucket &bucket,
+                                           const uint32_t string_buffer_max) {
+  const StringHashBuffer buffer = GetStringHashBuffer(bucket);
+  if (static_cast<uint32_t>(buffer.hashes->size()) < string_buffer_max) {
+    return true;
+  }
+  return buffer.FindIndex(buffer.Hash(string_value)).has_value();
+}
+
+std::optional<uint32_t> AggregationProcedure::BufferString(const std::string &string_value,
+                                                           AggregationPeriodBucket &bucket,
+                                                           const uint32_t string_buffer_max) {
+  const StringHashBuffer buffer = GetStringHashBuffer(bucket);
+  const std::string bytes = buffer.Hash(string_value);
+  if (const std::optional<uint32_t> index = buffer.FindIndex(bytes); index.has_value()) {
+    return index;
+  }
+
+  if (static_cast<uint32_t>(buffer.hashes->size()) < string_buffer_max) {
+    const uint32_t index = static_cast<uint32_t>(buffer.hashes->size());
+    if (buffer.use_legacy_hash) {
+      bucket.add_string_hashes(bytes);
+    } else {
+      bucket.add_string_hashes_ff64(bytes);
+    }
+    return index;
+  }
+  return std::nullopt;
 }
 
 bool AggregationProcedure::IsValidEventType(Event::TypeCase type) const {
@@ -277,6 +356,11 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
     return;
   }
 
+  if (!CanUpdateAggregateData(event_record,
+                              PeekAggregationPeriodBucket(event_record.GetTimeInfo(), aggregate))) {
+    return;
+  }
+
   std::reference_wrapper<AggregationPeriodBucket> bucket =
       GetAggregationPeriodBucket(event_record.GetTimeInfo(), aggregate);
 
@@ -289,7 +373,29 @@ void AggregationProcedure::UpdateAggregate(const logger::EventRecord &event_reco
 
 void AggregationProcedure::MergeSystemProfileAggregates(SystemProfileAggregate &merged_aggregate,
                                                         const SystemProfileAggregate &aggregate) {
-  if (system_profile_selection_policy_ == SELECT_FIRST) {
+  const bool aggregate_has_data = std::any_of(
+      aggregate.by_event_code().begin(), aggregate.by_event_code().end(),
+      [this](const EventCodesAggregateData &data) { return HasAggregateData(data.data()); });
+
+  // Remove any pre-existing empty entries from merged_aggregate so they do not occupy
+  // event_vector_buffer_max_ slots or preserve stale timestamps.
+  google::protobuf::RepeatedPtrField<EventCodesAggregateData> *merged_by_event_code =
+      merged_aggregate.mutable_by_event_code();
+  merged_by_event_code->erase(
+      std::remove_if(
+          merged_by_event_code->begin(), merged_by_event_code->end(),
+          [this](const EventCodesAggregateData &data) { return !HasAggregateData(data.data()); }),
+      merged_by_event_code->end());
+
+  if (!aggregate_has_data) {
+    return;
+  }
+
+  if (merged_by_event_code->empty()) {
+    merged_aggregate.set_system_profile_hash(aggregate.system_profile_hash());
+    merged_aggregate.set_first_seen_timestamp(aggregate.first_seen_timestamp());
+    merged_aggregate.set_last_seen_timestamp(aggregate.last_seen_timestamp());
+  } else if (system_profile_selection_policy_ == SELECT_FIRST) {
     if (aggregate.first_seen_timestamp() < merged_aggregate.first_seen_timestamp()) {
       merged_aggregate.set_system_profile_hash(aggregate.system_profile_hash());
       merged_aggregate.set_first_seen_timestamp(aggregate.first_seen_timestamp());
@@ -308,6 +414,9 @@ void AggregationProcedure::MergeSystemProfileAggregates(SystemProfileAggregate &
   }
 
   for (const EventCodesAggregateData &aggregate_data : aggregate.by_event_code()) {
+    if (!HasAggregateData(aggregate_data.data())) {
+      continue;
+    }
     // Find or create the corresponding AggregateData in the merged system profile aggregate.
     lib::statusor::StatusOr<std::reference_wrapper<AggregateData>> data =
         GetAggregateData(merged_aggregate, aggregate_data.event_codes());
@@ -369,6 +478,16 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
         AggregateDataToGenerate agg_to_generate = GetAggregateDataToGenerateForFF64Migration(agg);
         for (SystemProfileAggregate &system_profile_aggregate :
              *agg->mutable_system_profile_aggregates()) {
+          bool has_data = false;
+          for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
+            if (HasAggregateData(data.data())) {
+              agg_to_generate.aggregate_data.push_back(data);
+              has_data = true;
+            }
+          }
+          if (!has_data) {
+            continue;
+          }
           // For SELECT_FIRST and SELECT_LAST there should only be one SystemProfileAggregate, but
           // for multi-day reports the correct system profile to use has to be determined from the
           // multiple AggregationPeriodBuckets for the days in the aggregation window.
@@ -380,9 +499,6 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
                      system_profile_aggregate.first_seen_timestamp() < first_seen_timestamp) {
             system_profile_hash = system_profile_aggregate.system_profile_hash();
             first_seen_timestamp = system_profile_aggregate.first_seen_timestamp();
-          }
-          for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
-            agg_to_generate.aggregate_data.push_back(data);
           }
         }
         if (!agg_to_generate.aggregate_data.empty()) {
@@ -402,10 +518,14 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
              *agg->mutable_system_profile_aggregates()) {
           AggregateDataToGenerate agg_to_generate = GetAggregateDataToGenerateForFF64Migration(agg);
           for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
-            agg_to_generate.aggregate_data.push_back(data);
+            if (HasAggregateData(data.data())) {
+              agg_to_generate.aggregate_data.push_back(data);
+            }
           }
-          data_to_generate[system_profile_aggregate.system_profile_hash()].emplace_back(
-              std::move(agg_to_generate));
+          if (!agg_to_generate.aggregate_data.empty()) {
+            data_to_generate[system_profile_aggregate.system_profile_hash()].emplace_back(
+                std::move(agg_to_generate));
+          }
         }
       }
     }
@@ -417,10 +537,14 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
            *agg->mutable_system_profile_aggregates()) {
         AggregateDataToGenerate agg_to_generate = GetAggregateDataToGenerateForFF64Migration(agg);
         for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
-          agg_to_generate.aggregate_data.push_back(data);
+          if (HasAggregateData(data.data())) {
+            agg_to_generate.aggregate_data.push_back(data);
+          }
         }
-        data_to_generate[system_profile_aggregate.system_profile_hash()].emplace_back(
-            std::move(agg_to_generate));
+        if (!agg_to_generate.aggregate_data.empty()) {
+          data_to_generate[system_profile_aggregate.system_profile_hash()].emplace_back(
+              std::move(agg_to_generate));
+        }
       }
     }
   }

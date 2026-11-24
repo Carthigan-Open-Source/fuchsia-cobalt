@@ -38,6 +38,12 @@ class AtLeastOnceStringAggregationProcedure : public AggregationProcedure {
       const std::set<std::vector<uint32_t>> &event_vectors,
       const util::TimeInfo &time_info) override;
 
+ protected:
+  [[nodiscard]] bool CanUpdateAggregateData(const logger::EventRecord &event_record,
+                                            const AggregationPeriodBucket &bucket) const override;
+
+  [[nodiscard]] bool HasAggregateData(const AggregateData &aggregate_data) const override;
+
  private:
   bool is_expedited_;
   uint32_t string_buffer_max_;

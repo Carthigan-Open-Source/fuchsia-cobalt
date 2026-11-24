@@ -4,46 +4,33 @@
 
 #include "src/local_aggregation/aggregation_procedures/string_histogram_aggregation_procedure.h"
 
+#include <optional>
 #include <tuple>
 
-#include "src/lib/util/hash.h"
 #include "src/local_aggregation/aggregation_procedures/aggregation_procedure.h"
 #include "src/logger/encoder.h"
 #include "src/pb/observation.pb.h"
 
 namespace cobalt::local_aggregation {
 
+bool StringHistogramAggregationProcedure::CanUpdateAggregateData(
+    const logger::EventRecord &event_record, const AggregationPeriodBucket &bucket) const {
+  return CanBufferString(event_record.event()->string_event().string_value(), bucket,
+                         string_buffer_max_);
+}
+
+bool StringHistogramAggregationProcedure::HasAggregateData(
+    const AggregateData &aggregate_data) const {
+  return !aggregate_data.string_histogram().histogram().empty();
+}
+
 void StringHistogramAggregationProcedure::UpdateAggregateData(
     const logger::EventRecord &event_record, AggregateData &aggregate_data,
     AggregationPeriodBucket &bucket) {
-  StringHistogram *histogram = aggregate_data.mutable_string_histogram();
-
-  // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
-  // them. Continue to use legacy hashes if they're already stored in the current aggregation period
-  // bucket. Use Farmhash Fingerprint 64 hashes otherwise.
-  bool use_legacy_hash = !bucket.string_hashes().empty();
-  std::string bytes =
-      use_legacy_hash
-          ? util::FarmhashFingerprint(event_record.event()->string_event().string_value())
-          : util::FarmhashFingerprint64(event_record.event()->string_event().string_value());
-  const google::protobuf::RepeatedPtrField<std::string> &string_hashes =
-      use_legacy_hash ? bucket.string_hashes() : bucket.string_hashes_ff64();
-
-  for (int i = 0; i < string_hashes.size(); i++) {
-    if (string_hashes.at(i) == bytes) {
-      (*histogram->mutable_histogram())[i] += 1;
-      return;
-    }
-  }
-
-  if (string_hashes.size() < string_buffer_max_) {
-    // Add new entry
-    (*histogram->mutable_histogram())[string_hashes.size()] += 1;
-    if (use_legacy_hash) {
-      bucket.add_string_hashes(bytes);
-    } else {
-      bucket.add_string_hashes_ff64(bytes);
-    }
+  if (const std::optional<uint32_t> index = BufferString(
+          event_record.event()->string_event().string_value(), bucket, string_buffer_max_);
+      index.has_value()) {
+    (*aggregate_data.mutable_string_histogram()->mutable_histogram())[*index] += 1;
   }
 }
 
@@ -65,6 +52,9 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(
   data.reserve(bucket.aggregate_data.size());
 
   for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
+    if (!HasAggregateData(aggregate_data.data())) {
+      continue;
+    }
     const StringHistogram &histogram = aggregate_data.data().string_histogram();
     std::vector<uint32_t> event_codes(aggregate_data.event_codes().begin(),
                                       aggregate_data.event_codes().end());

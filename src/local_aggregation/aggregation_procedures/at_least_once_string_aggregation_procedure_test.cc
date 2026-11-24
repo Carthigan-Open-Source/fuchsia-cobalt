@@ -1126,13 +1126,307 @@ TEST_F(AtLeastOnceStringAggregationProcedureTest, RejectExcessStrings) {
 
   const SystemProfileAggregate& system_profile_agg =
       report_aggregate.daily().by_day_index().at(kDayIndex).system_profile_aggregates(0);
+  ASSERT_EQ(system_profile_agg.by_event_code_size(), 1);
+  EXPECT_EQ(system_profile_agg.by_event_code(0).event_codes(0), 0);
   ASSERT_LT(system_profile_agg.by_event_code(0).data().unique_strings().unique_strings_size(),
             kTestStrings1.size());
   ASSERT_EQ(system_profile_agg.by_event_code(0).data().unique_strings().unique_strings_size(),
             string_buffer_max);
-  ASSERT_LT(system_profile_agg.by_event_code(1).data().unique_strings().unique_strings_size(),
-            kTestStrings2.size());
-  ASSERT_EQ(system_profile_agg.by_event_code(1).data().unique_strings().unique_strings_size(), 0);
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest, StringBufferMaxDoesNotAllocateEmptyEventVector) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+  report.set_event_vector_buffer_max(2);
+  report.set_string_buffer_max(1);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  ReportAggregate report_aggregate;
+  const uint32_t kDayIndex = 10000;
+  const uint64_t kSystemProfileHash = 2222;
+  const std::string kStringA = "Nunc dictum justo ac arcu.";
+  const std::string kStringB = "Suspendisse ullamcorper mi vel pulvinar dictum.";
+
+  const auto log_event = [&](const uint32_t event_code, const std::string& value) {
+    std::unique_ptr<logger::EventRecord> record =
+        MakeEventRecord(util::TimeInfo::FromDayIndex(kDayIndex));
+    StringEvent* event = record->event()->mutable_string_event();
+    event->add_event_code(event_code);
+    event->set_string_value(value);
+    procedure.UpdateAggregate(*record, report_aggregate, kSystemProfileHash,
+                              util::FromUnixSeconds(util::DayIndexToUnixSeconds(kDayIndex)));
+  };
+
+  log_event(1, kStringA);
+  log_event(2, kStringB);
+  log_event(3, kStringA);
+
+  const AggregationPeriodBucket& bucket = report_aggregate.daily().by_day_index().at(kDayIndex);
+  ASSERT_EQ(bucket.string_hashes_ff64_size(), 1);
+  EXPECT_EQ(bucket.string_hashes_ff64(0), util::FarmhashFingerprint64(kStringA));
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1);
+
+  const SystemProfileAggregate& system_profile_agg = bucket.system_profile_aggregates(0);
+  ASSERT_EQ(system_profile_agg.by_event_code_size(), 2);
+  EXPECT_EQ(system_profile_agg.by_event_code(0).event_codes(0), 1u);
+  EXPECT_EQ(system_profile_agg.by_event_code(1).event_codes(0), 3u);
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure.GenerateObservations(util::TimeInfo::FromDayIndex(kDayIndex), report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  const std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+  ASSERT_EQ(observations.size(), 1u);
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+  ASSERT_EQ(histogram.string_hashes_ff64_size(), 1);
+  EXPECT_EQ(histogram.string_hashes_ff64(0), util::FarmhashFingerprint64(kStringA));
+  ASSERT_EQ(histogram.string_histograms_size(), 2);
+  ASSERT_EQ(histogram.string_histograms(0).event_codes_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).event_codes(0), 1u);
+  ASSERT_EQ(histogram.string_histograms(0).bucket_indices_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).bucket_indices(0), 0u);
+  ASSERT_EQ(histogram.string_histograms(0).bucket_counts_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).bucket_counts(0), 1);
+  ASSERT_EQ(histogram.string_histograms(1).event_codes_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(1).event_codes(0), 3u);
+  ASSERT_EQ(histogram.string_histograms(1).bucket_indices_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(1).bucket_indices(0), 0u);
+  ASSERT_EQ(histogram.string_histograms(1).bucket_counts_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(1).bucket_counts(0), 1);
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest,
+       StringBufferMaxReportAllDoesNotAllocateEmptySystemProfile) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+  report.set_system_profile_selection(REPORT_ALL);
+  report.set_string_buffer_max(1);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  ReportAggregate report_aggregate;
+  const uint32_t kDayIndex = 10000;
+  const uint64_t kProfile1 = 1111;
+  const uint64_t kProfile2 = 2222;
+  AddStringEventsForDay(kDayIndex, {{1, {"Nunc dictum justo ac arcu."}}}, kProfile1, procedure,
+                        report_aggregate);
+  AddStringEventsForDay(kDayIndex, {{2, {"Suspendisse ullamcorper mi vel pulvinar dictum."}}},
+                        kProfile2, procedure, report_aggregate);
+
+  const AggregationPeriodBucket& bucket = report_aggregate.daily().by_day_index().at(kDayIndex);
+  ASSERT_EQ(bucket.system_profile_aggregates_size(), 1);
+  EXPECT_EQ(bucket.system_profile_aggregates(0).system_profile_hash(), kProfile1);
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest, MergeSkipsEmptyEventVectorAggregate) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+  report.set_system_profile_selection(SELECT_LAST);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  SystemProfileAggregate merged;
+  merged.set_system_profile_hash(1111);
+  merged.set_first_seen_timestamp(100);
+  merged.set_last_seen_timestamp(100);
+  EventCodesAggregateData* valid_entry = merged.add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+      UniqueString();
+
+  SystemProfileAggregate empty_newer;
+  empty_newer.set_system_profile_hash(2222);
+  empty_newer.set_first_seen_timestamp(200);
+  empty_newer.set_last_seen_timestamp(200);
+  EventCodesAggregateData* empty_entry = empty_newer.add_by_event_code();
+  empty_entry->add_event_codes(77);
+  empty_entry->mutable_data()->mutable_unique_strings();
+
+  procedure.MergeSystemProfileAggregates(merged, empty_newer);
+  EXPECT_EQ(merged.system_profile_hash(), 1111u);
+  EXPECT_EQ(merged.last_seen_timestamp(), 100u);
+  ASSERT_EQ(merged.by_event_code_size(), 1);
+  EXPECT_EQ(merged.by_event_code(0).event_codes(0), 1u);
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest, MergePrunesEmptyEntriesFromMergedAggregate) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+  report.set_system_profile_selection(SELECT_LAST);
+  report.set_event_vector_buffer_max(1);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  SystemProfileAggregate merged;
+  merged.set_system_profile_hash(1111);
+  merged.set_first_seen_timestamp(200);
+  merged.set_last_seen_timestamp(200);
+  EventCodesAggregateData* empty_entry = merged.add_by_event_code();
+  empty_entry->add_event_codes(99);
+  empty_entry->mutable_data()->mutable_unique_strings();
+
+  SystemProfileAggregate valid_source;
+  valid_source.set_system_profile_hash(2222);
+  valid_source.set_first_seen_timestamp(100);
+  valid_source.set_last_seen_timestamp(100);
+  EventCodesAggregateData* valid_entry = valid_source.add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+      UniqueString();
+
+  procedure.MergeSystemProfileAggregates(merged, valid_source);
+  EXPECT_EQ(merged.system_profile_hash(), 2222u);
+  EXPECT_EQ(merged.first_seen_timestamp(), 100u);
+  EXPECT_EQ(merged.last_seen_timestamp(), 100u);
+  ASSERT_EQ(merged.by_event_code_size(), 1);
+  EXPECT_EQ(merged.by_event_code(0).event_codes(0), 1u);
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest,
+       GenerateObservationsSkipsEmptyEventVectorAggregate) {
+  std::unique_ptr<AtLeastOnceStringAggregationProcedure> procedure = GetProcedure(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+
+  const uint32_t kDayIndex = 10000;
+  ReportAggregate report_aggregate;
+  AggregationPeriodBucket& bucket =
+      (*report_aggregate.mutable_daily()->mutable_by_day_index())[kDayIndex];
+  bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("Nunc dictum justo ac arcu."));
+
+  SystemProfileAggregate* sp1 = bucket.add_system_profile_aggregates();
+  sp1->set_system_profile_hash(1111);
+  EventCodesAggregateData* empty_entry = sp1->add_by_event_code();
+  empty_entry->add_event_codes(99);
+  empty_entry->mutable_data()->mutable_unique_strings();
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure->GenerateObservations(util::TimeInfo::FromDayIndex(kDayIndex), report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  EXPECT_TRUE(observations_or.value().empty());
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest,
+       GenerateObservationsSelectLastSkipsAllEmptyDayForProfileSelection) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex);
+  report.set_system_profile_selection(SELECT_LAST);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  const uint32_t kDay1 = 10000;
+  const uint32_t kDay2 = 10001;
+  const uint64_t kValidProfileHash = 1111;
+  const uint64_t kEmptyDayProfileHash = 2222;
+  const std::string kStringA = "Nunc dictum justo ac arcu.";
+
+  ReportAggregate report_aggregate;
+  AggregationPeriodBucket& bucket1 =
+      (*report_aggregate.mutable_daily()->mutable_by_day_index())[kDay1];
+  bucket1.add_string_hashes_ff64(util::FarmhashFingerprint64(kStringA));
+  SystemProfileAggregate* sp1 = bucket1.add_system_profile_aggregates();
+  sp1->set_system_profile_hash(kValidProfileHash);
+  sp1->set_first_seen_timestamp(100);
+  sp1->set_last_seen_timestamp(100);
+  EventCodesAggregateData* valid_entry = sp1->add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+      UniqueString();
+
+  AggregationPeriodBucket& bucket2 =
+      (*report_aggregate.mutable_daily()->mutable_by_day_index())[kDay2];
+  bucket2.add_string_hashes_ff64(util::FarmhashFingerprint64(kStringA));
+  SystemProfileAggregate* sp2 = bucket2.add_system_profile_aggregates();
+  sp2->set_system_profile_hash(kEmptyDayProfileHash);
+  sp2->set_first_seen_timestamp(200);
+  sp2->set_last_seen_timestamp(200);
+  EventCodesAggregateData* empty_entry = sp2->add_by_event_code();
+  empty_entry->add_event_codes(99);
+  empty_entry->mutable_data()->mutable_unique_strings();
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure.GenerateObservations(util::TimeInfo::FromDayIndex(kDay2), report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  const std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, kValidProfileHash);
+}
+
+TEST_F(AtLeastOnceStringAggregationProcedureTest,
+       GenerateObservationsReportAllSkipsAllEmptySystemProfile) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport1DayReportIndex);
+  report.set_system_profile_selection(REPORT_ALL);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  const uint32_t kDayIndex = 10000;
+  const uint64_t kValidProfileHash = 1111;
+  const uint64_t kEmptyProfileHash = 2222;
+  ReportAggregate report_aggregate;
+  AggregationPeriodBucket& bucket =
+      (*report_aggregate.mutable_daily()->mutable_by_day_index())[kDayIndex];
+  bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("Nunc dictum justo ac arcu."));
+
+  SystemProfileAggregate* sp1 = bucket.add_system_profile_aggregates();
+  sp1->set_system_profile_hash(kValidProfileHash);
+  EventCodesAggregateData* valid_entry = sp1->add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+      UniqueString();
+
+  SystemProfileAggregate* sp2 = bucket.add_system_profile_aggregates();
+  sp2->set_system_profile_hash(kEmptyProfileHash);
+  EventCodesAggregateData* empty_entry = sp2->add_by_event_code();
+  empty_entry->add_event_codes(2);
+  empty_entry->mutable_data()->mutable_unique_strings();
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure.GenerateObservations(util::TimeInfo::FromDayIndex(kDayIndex), report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  const std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+  ASSERT_EQ(observations.size(), 1u);
+  EXPECT_EQ(observations[0].system_profile_hash, kValidProfileHash);
+  ASSERT_NE(observations[0].observation, nullptr);
+}
+
+// TODO(https://fxbug.dev/322409910): Delete this test after clients stop storing legacy hash.
+TEST_F(AtLeastOnceStringAggregationProcedureTest,
+       GenerateObservationsReportAllPreservesLegacyDayWhenOtherDayIsEmpty) {
+  ReportDefinition report = GetReportDef(
+      kStringMetricMetricId, kStringMetricUniqueDeviceStringCountsReport7DaysReportIndex);
+  report.set_system_profile_selection(REPORT_ALL);
+  AtLeastOnceStringAggregationProcedure procedure(GetMetricDef(kStringMetricMetricId), report);
+
+  const uint32_t kDay1 = 10000;
+  const uint32_t kDay2 = 10001;
+  const uint64_t kProfileHash = 1111;
+  const std::string kStringA = "Nunc dictum justo ac arcu.";
+
+  ReportAggregate report_aggregate;
+  AggregationPeriodBucket& legacy_bucket =
+      (*report_aggregate.mutable_daily()->mutable_by_day_index())[kDay1];
+  legacy_bucket.add_string_hashes(util::FarmhashFingerprint(kStringA));
+  SystemProfileAggregate* sp_day1 = legacy_bucket.add_system_profile_aggregates();
+  sp_day1->set_system_profile_hash(kProfileHash);
+  EventCodesAggregateData* valid_entry = sp_day1->add_by_event_code();
+  valid_entry->add_event_codes(1);
+  (*valid_entry->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+      UniqueString();
+
+  AggregationPeriodBucket& ff64_bucket =
+      (*report_aggregate.mutable_daily()->mutable_by_day_index())[kDay2];
+  ff64_bucket.add_string_hashes_ff64(util::FarmhashFingerprint64(kStringA));
+  SystemProfileAggregate* sp_day2 = ff64_bucket.add_system_profile_aggregates();
+  sp_day2->set_system_profile_hash(kProfileHash);
+  EventCodesAggregateData* empty_entry = sp_day2->add_by_event_code();
+  empty_entry->add_event_codes(2);
+  empty_entry->mutable_data()->mutable_unique_strings();
+
+  lib::statusor::StatusOr<std::vector<ObservationAndSystemProfile>> observations_or =
+      procedure.GenerateObservations(util::TimeInfo::FromDayIndex(kDay2), report_aggregate);
+  ASSERT_EQ(observations_or.status().error_code(), StatusCode::OK);
+  const std::vector<ObservationAndSystemProfile> observations = std::move(observations_or).value();
+  ASSERT_EQ(observations.size(), 1u);
+  ASSERT_NE(observations[0].observation, nullptr);
+  const StringHistogramObservation& histogram = observations[0].observation->string_histogram();
+  ASSERT_EQ(histogram.string_hashes_size(), 1);
+  EXPECT_EQ(histogram.string_hashes(0), util::FarmhashFingerprint(kStringA));
+  ASSERT_EQ(histogram.string_histograms_size(), 1);
+  EXPECT_EQ(histogram.string_histograms(0).event_codes(0), 1u);
 }
 
 TEST_F(AtLeastOnceStringAggregationProcedureTest,

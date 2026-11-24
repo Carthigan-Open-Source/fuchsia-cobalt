@@ -29,6 +29,12 @@ class StringHistogramAggregationProcedure : public HourlyAggregationProcedure {
 
   [[nodiscard]] std::string DebugString() const override;
 
+ protected:
+  [[nodiscard]] bool CanUpdateAggregateData(const logger::EventRecord &event_record,
+                                            const AggregationPeriodBucket &bucket) const override;
+
+  [[nodiscard]] bool HasAggregateData(const AggregateData &aggregate_data) const override;
+
  private:
   uint32_t string_buffer_max_;
 };
