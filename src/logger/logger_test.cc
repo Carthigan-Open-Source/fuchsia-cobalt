@@ -4,8 +4,10 @@
 
 #include "src/logger/logger.h"
 
+#include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <google/protobuf/text_format.h>
 #include <google/protobuf/util/message_differencer.h>
@@ -13,6 +15,7 @@
 
 #include "src/lib/util/datetime_util.h"
 #include "src/lib/util/encrypted_message_util.h"
+#include "src/lib/util/hash.h"
 #include "src/lib/util/testing/clock_fakes.h"
 #include "src/lib/util/testing/test_with_files.h"
 #include "src/local_aggregation/testing/test_local_aggregation.h"
@@ -50,6 +53,58 @@ namespace {
 constexpr int kDay = 60 * 60 * 24;
 // Number of seconds in an ideal year
 constexpr int kYear = kDay * 365;
+
+// Verifies the hourly observations emitted for NewLoginModuleFrameRate (FLEETWIDE_MEANS and
+// FLEETWIDE_HISTOGRAMS). NewLoginModuleFrameRate_PerDevice (UNIQUE_DEVICE_NUMERIC_STATS) is a
+// daily report whose local_aggregation_period is unset in the test registry, so only the two
+// hourly reports emit.
+::testing::AssertionResult CheckLoginModuleFrameRateObservations(
+    const std::vector<uint32_t>& expected_event_codes, int64_t expected_value,
+    uint32_t expected_bucket_index, FakeObservationStore& store,
+    TestUpdateRecipient* update_recipient) {
+  const std::vector<uint32_t> expected_report_ids = {
+      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateAggregatedReportId,
+      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateHistogramReportId};
+  std::vector<Observation> observations(expected_report_ids.size());
+  if (!testing::FetchObservations(&observations, expected_report_ids, store, update_recipient)) {
+    return ::testing::AssertionFailure() << "Failed to fetch expected observations";
+  }
+
+  // Report 0: FLEETWIDE_MEANS -> SumAndCountObservation.
+  if (!observations[0].has_sum_and_count() ||
+      observations[0].sum_and_count().sums_and_counts_size() != 1) {
+    return ::testing::AssertionFailure() << "Expected 1 SumAndCount entry";
+  }
+  const SumAndCountObservation::SumAndCount& sum_and_count =
+      observations[0].sum_and_count().sums_and_counts(0);
+  if (std::vector<uint32_t>(sum_and_count.event_codes().begin(),
+                            sum_and_count.event_codes().end()) != expected_event_codes) {
+    return ::testing::AssertionFailure() << "Unexpected event_codes in SumAndCountObservation";
+  }
+  if (sum_and_count.sum() != expected_value || sum_and_count.count() != 1u) {
+    return ::testing::AssertionFailure()
+           << "Expected sum=" << expected_value << " count=1, got sum=" << sum_and_count.sum()
+           << " count=" << sum_and_count.count();
+  }
+
+  // Report 1: FLEETWIDE_HISTOGRAMS -> IndexHistogramObservation.
+  if (!observations[1].has_index_histogram() ||
+      observations[1].index_histogram().index_histograms_size() != 1) {
+    return ::testing::AssertionFailure() << "Expected 1 IndexHistogram entry";
+  }
+  const IndexHistogram& histogram = observations[1].index_histogram().index_histograms(0);
+  if (std::vector<uint32_t>(histogram.event_codes().begin(), histogram.event_codes().end()) !=
+      expected_event_codes) {
+    return ::testing::AssertionFailure() << "Unexpected event_codes in IndexHistogramObservation";
+  }
+  if (histogram.bucket_indices_size() != 1 || histogram.bucket_counts_size() != 1 ||
+      histogram.bucket_indices(0) != expected_bucket_index || histogram.bucket_counts(0) != 1) {
+    return ::testing::AssertionFailure()
+           << "Unexpected histogram bucket in IndexHistogramObservation";
+  }
+
+  return ::testing::AssertionSuccess();
+}
 
 }  // namespace
 
@@ -214,10 +269,9 @@ TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {
 }
 
 TEST_F(LoggerTest, LogInteger) {
-  std::vector<uint32_t> expected_report_ids = {
-      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateAggregatedReportId,
-      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateHistogramReportId,
-      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRatePerDeviceReportId};
+  // Generate up until last hour so prior periods are initialized before logging.
+  GenerateHourlyAggregatedObservations(-1);
+  ResetObservationStore();
 
   // Use no event codes when the metric has one dimension. Expect StatusCode::OK.
   ASSERT_EQ(StatusCode::OK,
@@ -225,10 +279,14 @@ TEST_F(LoggerTest, LogInteger) {
                 ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
                              std::vector<uint32_t>({}))
                 .error_code());
-  // TODO(https://fxbug.dev/278924711): once local_aggregation supports testing, enable this.
-  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "", 5123,
-  //                                           *observation_store_, update_recipient_.get()));
+  GenerateHourlyAggregatedObservations(1);
+  // Linear buckets with floor=0, step_size=1000 place 5123 in bucket index 6.
+  EXPECT_TRUE(CheckLoginModuleFrameRateObservations({}, 5123, 6u, *observation_store_,
+                                                    update_recipient_.get()));
   ResetObservationStore();
+
+  // Advance the clock to the next hour so the second log falls in an uncommitted hour.
+  mock_clock_->increment_by(std::chrono::hours(1));
 
   // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
   ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
@@ -237,47 +295,57 @@ TEST_F(LoggerTest, LogInteger) {
                              std::vector<uint32_t>({45, 46}))
                 .error_code());
 
-  // All good
+  // All good.
   ASSERT_EQ(StatusCode::OK,
             logger_
                 ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
                              std::vector<uint32_t>({45}))
                 .error_code());
-  // TODO(https://fxbug.dev/278924711): once local_aggregation supports testing, enable this.
-  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 45u, "", 5123,
-  //                                          *observation_store_, update_recipient_.get()));
+  GenerateHourlyAggregatedObservations(1);
+  EXPECT_TRUE(CheckLoginModuleFrameRateObservations({45u}, 5123, 6u, *observation_store_,
+                                                    update_recipient_.get()));
 }
 
 TEST_F(LoggerTest, LogIntegerHistogram) {
-  std::vector<uint32_t> indices = {0, 1, 2, 3};
-  std::vector<uint32_t> counts = {100, 101, 102, 103};
+  GenerateHourlyAggregatedObservations(-1);
+  ResetObservationStore();
+
+  const std::vector<uint32_t> indices = {0, 1, 2, 3};
+  const std::vector<uint32_t> counts = {100, 101, 102, 103};
   auto histogram = testing::NewHistogram(indices, counts);
   ASSERT_EQ(StatusCode::OK,
             logger_
                 ->LogIntegerHistogram(testing::all_report_types::kNewFileSystemWriteTimesMetricId,
                                       std::move(histogram), std::vector<uint32_t>({47}))
                 .error_code());
-  // TODO(https://fxbug.dev/278924711): once local_aggregation supports testing, enable this.
-  // Observation observation;
-  // uint32_t expected_report_id =
-  //     testing::all_report_types::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
-  // ASSERT_TRUE(FetchSingleObservation(&observation, expected_report_id, *observation_store_,
-  //                                    update_recipient_.get()));
-  // ASSERT_TRUE(observation.has_histogram());
-  // auto histogram_observation = observation.histogram();
-  // EXPECT_EQ(47u, histogram_observation.event_code());
-  // EXPECT_EQ(histogram_observation.component_name_hash().size(), 32u);
-  // EXPECT_EQ(static_cast<size_t>(histogram_observation.buckets_size()), indices.size());
-  // for (auto i = 0u; i < indices.size(); i++) {
-  //   const auto& bucket = histogram_observation.buckets(i);
-  //   EXPECT_EQ(bucket.index(), indices[i]);
-  //   EXPECT_EQ(bucket.count(), counts[i]);
-  // }
+  GenerateHourlyAggregatedObservations(1);
+
+  Observation observation;
+  const uint32_t expected_report_id =
+      testing::all_report_types::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
+  ASSERT_TRUE(testing::FetchSingleObservation(&observation, expected_report_id, *observation_store_,
+                                              update_recipient_.get()));
+  ASSERT_TRUE(observation.has_index_histogram());
+  ASSERT_EQ(observation.index_histogram().index_histograms_size(), 1);
+  const IndexHistogram& histogram_observation = observation.index_histogram().index_histograms(0);
+  ASSERT_EQ(histogram_observation.event_codes_size(), 1);
+  EXPECT_EQ(histogram_observation.event_codes(0), 47u);
+  ASSERT_EQ(static_cast<size_t>(histogram_observation.bucket_indices_size()), indices.size());
+  ASSERT_EQ(static_cast<size_t>(histogram_observation.bucket_counts_size()), counts.size());
+  std::map<uint32_t, int64_t> actual_buckets;
+  for (int i = 0; i < histogram_observation.bucket_indices_size(); ++i) {
+    EXPECT_TRUE(actual_buckets
+                    .emplace(histogram_observation.bucket_indices(i),
+                             histogram_observation.bucket_counts(i))
+                    .second);
+  }
+  const std::map<uint32_t, int64_t> expected_buckets = {{0u, 100}, {1u, 101}, {2u, 102}, {3u, 103}};
+  EXPECT_EQ(actual_buckets, expected_buckets);
 }
 
 TEST_F(LoggerTest, LogString) {
-  std::vector<uint32_t> expected_report_ids = {
-      testing::all_report_types::kNewComponentNewComponentHistogramReportId};
+  GenerateHourlyAggregatedObservations(-1);
+  ResetObservationStore();
 
   // Use a non-zero event code even though the metric does not have any
   // metric dimensions defined. Expect kInvalidArgument.
@@ -302,9 +370,23 @@ TEST_F(LoggerTest, LogString) {
                                             "component4", std::vector<uint32_t>({}))
                                 .error_code());
 
-  // TODO(https://fxbug.dev/278924711): once local_aggregation supports testing, enable this.
-  // EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0u, "component4", 4004,
-  //                                           *observation_store_, update_recipient_.get()));
+  GenerateHourlyAggregatedObservations(1);
+
+  Observation observation;
+  ASSERT_TRUE(testing::FetchSingleObservation(
+      &observation, testing::all_report_types::kNewComponentNewComponentHistogramReportId,
+      *observation_store_, update_recipient_.get()));
+  ASSERT_TRUE(observation.has_string_histogram());
+  const StringHistogramObservation& string_histogram = observation.string_histogram();
+  ASSERT_EQ(string_histogram.string_hashes_ff64_size(), 1);
+  EXPECT_EQ(string_histogram.string_hashes_ff64(0), util::FarmhashFingerprint64("component4"));
+  ASSERT_EQ(string_histogram.string_histograms_size(), 1);
+  const IndexHistogram& histogram = string_histogram.string_histograms(0);
+  EXPECT_EQ(histogram.event_codes_size(), 0);
+  ASSERT_EQ(histogram.bucket_indices_size(), 1);
+  ASSERT_EQ(histogram.bucket_counts_size(), 1);
+  EXPECT_EQ(histogram.bucket_indices(0), 0u);
+  EXPECT_EQ(histogram.bucket_counts(0), 1);
 }
 
 TEST_F(LoggerTest, TestPausingLogging) {
