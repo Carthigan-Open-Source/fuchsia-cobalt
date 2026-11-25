@@ -7,6 +7,7 @@
 
 import os
 import sys
+
 # Ensure that this file can import from cobalt root even if run as a script.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -30,6 +31,9 @@ TEST_FILE_REGEX = re.compile('.*_(unit)?tests?.cc$')
 TEST_FILE_CLANG_TIDY_CHECKS = [
     '-bugprone-easily-swappable-parameters',
     '-misc-non-private-member-variables-in-classes',
+    # GoogleTest's GTEST_DEATH_TEST_ macro intentionally omits braces on its
+    # trailing `else` branch to support streaming failure messages.
+    '-readability-inconsistent-ifelse-braces',
     '-readability-magic-numbers',
 ]
 
