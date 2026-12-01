@@ -108,8 +108,12 @@ message SystemProfile {
   // The cookie bucket this device belongs to in the context of an experiment
   // report.
   //
-  // The value will be in the range (0, cookie_bucket_size] as specified in the
-  // report definition.
+  // For reports that include `COOKIE_BUCKET` in
+  // `ReportDefinition.system_profile_field` (`num_cookie_buckets > 0`), the
+  // value is in `[0, num_cookie_buckets)` (where `0` is a valid bucket). For
+  // other reports this field is unset and defaults to `0` (proto3 implicit
+  // presence), so check `ReportDefinition` rather than `cookie_bucket != 0` to
+  // determine whether cookie bucketing is enabled.
   int32 cookie_bucket = 16;
 
   reserved 3, 6, 7, 10, 12, 15;
