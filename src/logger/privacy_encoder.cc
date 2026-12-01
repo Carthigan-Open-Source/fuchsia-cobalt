@@ -9,8 +9,8 @@
 #include "src/algorithms/privacy/poisson.h"
 #include "src/algorithms/random/random.h"
 #include "src/lib/client/cpp/buckets_config.h"
-#include "src/logger/event_vector_index.h"
 #include "src/lib/privacy/private_index_decoding.h"
+#include "src/logger/event_vector_index.h"
 #include "src/pb/observation.pb.h"
 #include "src/public/lib/statusor/status_macros.h"
 
@@ -31,14 +31,19 @@ lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
 PrivacyEncoder::MaybeMakePrivateObservations(std::unique_ptr<Observation> observation,
                                              const MetricDefinition &metric_def,
                                              const ReportDefinition &report_def) {
-  if (report_def.privacy_mechanism() != ReportDefinition::PRIVACY_MECHANISM_UNSPECIFIED &&
-      report_def.privacy_mechanism() != ReportDefinition::DE_IDENTIFICATION) {
-    return MakePrivateObservations(observation.get(), metric_def, report_def);
+  switch (report_def.privacy_mechanism()) {
+    case ReportDefinition::DE_IDENTIFICATION: {
+      std::vector<std::unique_ptr<Observation>> observations;
+      observations.push_back(std::move(observation));
+      return observations;
+    }
+    case ReportDefinition::SHUFFLED_DIFFERENTIAL_PRIVACY:
+      return MakePrivateObservations(observation.get(), metric_def, report_def);
+    case ReportDefinition::PRIVACY_MECHANISM_UNSPECIFIED:
+      return Status(StatusCode::INVALID_ARGUMENT, "report has unspecified privacy mechanism.");
+    default:
+      return Status(StatusCode::INVALID_ARGUMENT, "report has unrecognized privacy mechanism.");
   }
-
-  std::vector<std::unique_ptr<Observation>> observations;
-  observations.push_back(std::move(observation));
-  return observations;
 }
 
 lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>

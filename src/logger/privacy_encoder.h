@@ -34,12 +34,14 @@ class PrivacyEncoder {
 
   virtual ~PrivacyEncoder() = default;
 
-  // If the report definition does not specify a privacy level, MaybeMakeObservations returns
-  // |observation|. Else, MaybeMakeObservations transforms a user contribution for a local
-  // aggregation period into a list of private observations. If the local aggregation produced an
-  // Observation for the period, then this should be passed as
-  // |observation|. If not (i.e. if no events were logged during the
-  // aggregation period), then |observation| should be nullptr.
+  // If the report definition has |privacy_mechanism| set to DE_IDENTIFICATION,
+  // MaybeMakePrivateObservations returns |observation|. If |privacy_mechanism| is
+  // SHUFFLED_DIFFERENTIAL_PRIVACY, MaybeMakePrivateObservations transforms a user contribution for
+  // a local aggregation period into a list of private observations. If the local aggregation
+  // produced an Observation for the period, then this should be passed as |observation|. If not
+  // (i.e. if no events were logged during the aggregation period), then |observation| should be
+  // nullptr. Returns INVALID_ARGUMENT if |privacy_mechanism| is PRIVACY_MECHANISM_UNSPECIFIED or
+  // unrecognized.
   virtual lib::statusor::StatusOr<std::vector<std::unique_ptr<Observation>>>
   MaybeMakePrivateObservations(std::unique_ptr<Observation> observation,
                                const MetricDefinition &metric_def,

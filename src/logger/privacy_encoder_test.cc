@@ -91,7 +91,7 @@ class PrivacyEncoderTest : public testing::Test {
     return privacy_encoder_->AddNoise(indices, metric_def, report_def);
   }
 
-    lib::statusor::StatusOr<std::vector<uint64_t>> FilterIndices(const std::vector<uint64_t> &indices,
+  lib::statusor::StatusOr<std::vector<uint64_t>> FilterIndices(const std::vector<uint64_t> &indices,
                                                                const MetricDefinition &metric_def,
                                                                const ReportDefinition &report_def) {
     return privacy_encoder_->FilterIndices(indices, metric_def, report_def);
@@ -157,6 +157,30 @@ TEST_F(PrivacyEncoderTest, MaybeMakePrivateObservationsNoAddedPrivacyReportNoAgg
   std::vector<std::unique_ptr<Observation>> observations = std::move(status_or).value();
   ASSERT_EQ(observations.size(), 1u);
   EXPECT_EQ(observations[0].get(), nullptr);
+}
+
+TEST_F(PrivacyEncoderTest,
+       MaybeMakePrivateObservationsUnspecifiedPrivacyMechanismReturnsInvalidArgument) {
+  const MetricDefinition metric_def;
+  ReportDefinition report_def;
+  report_def.set_privacy_mechanism(ReportDefinition::PRIVACY_MECHANISM_UNSPECIFIED);
+  auto observation = std::make_unique<Observation>();
+  const auto status_or = GetPrivacyEncoder()->MaybeMakePrivateObservations(std::move(observation),
+                                                                           metric_def, report_def);
+  ASSERT_FALSE(status_or.ok());
+  EXPECT_EQ(status_or.status().error_code(), StatusCode::INVALID_ARGUMENT);
+}
+
+TEST_F(PrivacyEncoderTest,
+       MaybeMakePrivateObservationsUnrecognizedPrivacyMechanismReturnsInvalidArgument) {
+  const MetricDefinition metric_def;
+  ReportDefinition report_def;
+  report_def.set_privacy_mechanism(static_cast<ReportDefinition::PrivacyMechanism>(99));
+  auto observation = std::make_unique<Observation>();
+  const auto status_or = GetPrivacyEncoder()->MaybeMakePrivateObservations(std::move(observation),
+                                                                           metric_def, report_def);
+  ASSERT_FALSE(status_or.ok());
+  EXPECT_EQ(status_or.status().error_code(), StatusCode::INVALID_ARGUMENT);
 }
 
 TEST_F(PrivacyEncoderTest, MakePrivateObservationsNoAddedPrivacyReport) {

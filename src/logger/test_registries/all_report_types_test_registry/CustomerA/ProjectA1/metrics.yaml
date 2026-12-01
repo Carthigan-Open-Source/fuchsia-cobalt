@@ -28,12 +28,15 @@ metric_definitions:
     - report_name: "LedgerMemoryUsage_Aggregated"
       id: 12
       report_type: HOURLY_VALUE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
     - report_name: "LedgerMemoryUsage_Histogram"
       id: 13
       report_type: FLEETWIDE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
     - report_name: "LedgerMemoryUsage_PerDeviceMax"
       id: 14
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
   meta_data: &meta_data
     max_release_stage: GA
 
@@ -48,14 +51,17 @@ metric_definitions:
     - report_name: "NewReadCacheHitCounts"
       id: 1
       report_type: FLEETWIDE_OCCURRENCE_COUNTS
+      privacy_mechanism: DE_IDENTIFICATION
       system_profile_selection: SELECT_FIRST
     - report_name: "NewReadCacheHitHistograms"
       id: 2
       report_type: HOURLY_VALUE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
       system_profile_selection: SELECT_FIRST
     - report_name: "NewReadCacheHitStats"
       id: 3
       report_type: HOURLY_VALUE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
       system_profile_selection: SELECT_FIRST
   meta_data: *meta_data
 
@@ -73,6 +79,7 @@ metric_definitions:
     - report_name: "NewStreamingTime_PerDeviceTotal"
       id: 1
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
   meta_data: *meta_data
 
 - id: 16
@@ -90,9 +97,11 @@ metric_definitions:
     - report_name: "NewLoginModuleFrameRate_Aggregated"
       id: 1
       report_type: FLEETWIDE_MEANS
+      privacy_mechanism: DE_IDENTIFICATION
     - report_name: "NewLoginModuleFrameRate_Histogram"
       id: 2
       report_type: FLEETWIDE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
       int_buckets:
         linear:
           floor: 0
@@ -101,6 +110,7 @@ metric_definitions:
     - report_name: "NewLoginModuleFrameRate_PerDevice"
       id: 3
       report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
       local_aggregation_procedure: SUM_PROCEDURE
   meta_data: *meta_data
 
@@ -120,6 +130,7 @@ metric_definitions:
     - report_name: "NewFileSystemWriteTimes_Histogram"
       id: 1
       report_type: FLEETWIDE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
       int_buckets:
         linear:
           floor: 0
@@ -137,5 +148,6 @@ metric_definitions:
     - report_name: "NewComponent_Histogram"
       id: 1
       report_type: STRING_COUNTS
+      privacy_mechanism: DE_IDENTIFICATION
       string_buffer_max: 30
   meta_data: *meta_data

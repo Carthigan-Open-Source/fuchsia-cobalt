@@ -20,10 +20,12 @@ metric_definitions:
       - report_name: "SettingsChanged_UniqueDeviceHistograms"
         id: 1
         report_type: UNIQUE_DEVICE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_FIRST
       - report_name: "SettingsChanged_UniqueDeviceHistograms_Two"
         id: 2
         report_type: UNIQUE_DEVICE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_FIRST
     meta_data:
       expiration_date: "2021/01/01"
@@ -43,10 +45,12 @@ metric_definitions:
       - report_name: "StreamingTime_Aggregation"
         id: 1
         report_type: FLEETWIDE_MEANS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_LAST
       - report_name: "StreamingTime_Aggregation_Two"
         id: 2
         report_type: FLEETWIDE_MEANS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_LAST
     meta_data:
       expiration_date: "2021/01/01"
@@ -68,6 +72,7 @@ metric_definitions:
       - report_name: "FileSystemWriteTimes_Histogram"
         id: 1
         report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_LAST
         int_buckets:
           linear:
@@ -77,6 +82,7 @@ metric_definitions:
       - report_name: "FileSystemWriteTimes_Histogram_Two"
         id: 2
         report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_LAST
         int_buckets:
           linear:
@@ -97,11 +103,13 @@ metric_definitions:
       - report_name: "Component_Histogram"
         id: 1
         report_type: STRING_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
         string_buffer_max: 30
         system_profile_selection: SELECT_LAST
       - report_name: "Component_Histogram_Two"
         id: 2
         report_type: STRING_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
         string_buffer_max: 30
         system_profile_selection: SELECT_LAST
     meta_data:
@@ -147,10 +155,12 @@ metric_definitions:
       - report_name: "FileSystemWriteTimes_Exponential_Histogram"
         id: 1
         report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_LAST
       - report_name: "FileSystemWriteTimes_Exponential_Histogram_Two"
         id: 2
         report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
         system_profile_selection: SELECT_LAST
     meta_data:
       expiration_date: "2025/01/01"
