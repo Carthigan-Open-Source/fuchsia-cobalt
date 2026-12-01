@@ -330,55 +330,6 @@ func convolveHomogeneousDistributions(pmf ProbabilityMassFunction, numTimes uint
 	return resultPmf, nil
 }
 
-// generatePLD for two PMFs generates a new privacy loss distribution (PLD) of two distributions
-// Computed using a formula PLD_{D1/D2}(y) = \sum_{o: y = ln{D1(o)/D2(o)}} D1(o).
-// For more details see Section 2 in https://github.com/google/differential-privacy/blob/main/common_docs/Privacy_Loss_Distributions.pdf.
-// We refer to upperPmf to be distribution in the numerator, and lowerPmf is distribution in the denominator.
-func generatePLD(upperPmf, lowerPmf ProbabilityMassFunction, logTruncatedMass, discretization float64, pessimistic bool) *PrivacyLossDistribution {
-	var infMass float64 = 0.0
-	// For all outputs such that probability under upperPmf is non-zero, but it is zero for the lower distribution,
-	// then log(upper_dist(O)/lower_distr(O))=inf.
-	// Hence we need to add mass of upper_dist(O) to the infinite mass.
-	for value, prob := range upperPmf {
-		if prob > 0 && lowerPmf[value] == 0 {
-			infMass += upperPmf[value]
-		}
-	}
-
-	roundedPmf := make(ProbabilityMassFunction)
-	// Compute probability of non-infinite values in PLD.
-	for value := range lowerPmf {
-		if lowerPmf[value] != 0 && upperPmf[value] != 0 {
-			// Values in the support of PLD are of the form ln{upperPmf(o)/lowerPmf(o)} for output o in support of upperPmf.
-			logLowerMass := math.Log(lowerPmf[value])
-			logUpperMass := math.Log(upperPmf[value])
-			// Check that this value is large enough, so we should care about it in current estimation.
-			// If it is small, we add it to infinite mass under pessimistic estimation.
-			if logUpperMass > logTruncatedMass {
-				scaledPrivacyLoss := (logUpperMass - logLowerMass) / float64(discretization)
-				// Discretizing floating point privacy loss values to integers.
-				if pessimistic {
-					roundedPmf[int(math.Ceil(scaledPrivacyLoss))] += upperPmf[value]
-				} else {
-					roundedPmf[int(math.Floor(scaledPrivacyLoss))] += upperPmf[value]
-				}
-			} else if pessimistic {
-				// For pessimistic estimate we want to account for any truncated mass. Here we account this mass as an infinite mass.
-				// by increasing an infinity mass by probability of the truncated outcome.
-				infMass += upperPmf[value]
-			}
-		}
-	}
-
-	pld := &PrivacyLossDistribution{
-		discretization:        discretization,
-		infiniteMass:          infMass,
-		pmf:                   roundedPmf,
-		pessimisticEstimation: pessimistic}
-
-	return pld
-}
-
 // composeHomogeneousPLD computes PLD of a cross product of the same distributions based on PLD of the distributions
 func composeHomogeneousPLD(pld *PrivacyLossDistribution, numTimes uint64, truncatedMass float64) (*PrivacyLossDistribution, error) {
 	var pmf ProbabilityMassFunction

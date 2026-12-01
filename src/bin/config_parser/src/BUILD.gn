@@ -100,7 +100,6 @@ go_library("privacy") {
     "poisson.go",
     "privacy_calculations.go",
     "privacy_encoding_params.go",
-    "refined_privacy_encoding_params.go",
   ]
 
   # Add test files
@@ -109,7 +108,6 @@ go_library("privacy") {
     "poisson_test.go",
     "privacy_calculations_test.go",
     "privacy_encoding_params_test.go",
-    "refined_privacy_encoding_params_test.go",
   ]
 
   deps = [

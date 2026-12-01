@@ -114,7 +114,6 @@ go_library(
         "privacy/poisson.go",
         "privacy/privacy_calculations.go",
         "privacy/privacy_encoding_params.go",
-        "privacy/refined_privacy_encoding_params.go",
     ],
     importpath = "privacy",
     deps = [
@@ -131,7 +130,6 @@ go_test(
         "privacy/poisson_test.go",
         "privacy/privacy_calculations_test.go",
         "privacy/privacy_encoding_params_test.go",
-        "privacy/refined_privacy_encoding_params_test.go",
     ],
     embed = [":privacy"],
     target_compatible_with = HOST_OS_CONSTRAINTS,
