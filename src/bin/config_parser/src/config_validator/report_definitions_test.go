@@ -1167,15 +1167,16 @@ func TestValidateReportDefitionForExperimentReports(t *testing.T) {
 
 func TestValidateReportCookieBucketFields(t *testing.T) {
 	testCases := []struct {
-		name               string
-		allowed            bool
-		numCookieBuckets   int32
-		cookieBucketScope  string
-		systemProfileField []config.SystemProfileField
-		experimentID       []int64
-		privacyMechanism   config.ReportDefinition_PrivacyMechanism
-		expectError        bool
-		expectedError      string
+		name                     string
+		allowed                  bool
+		numCookieBuckets         int32
+		cookieBucketScope        string
+		systemProfileField       []config.SystemProfileField
+		experimentID             []int64
+		privacyMechanism         config.ReportDefinition_PrivacyMechanism
+		singleExperimentIdPerRow bool
+		expectError              bool
+		expectedError            string
 	}{
 		{
 			name:             "num_cookie_buckets is set when COOKIE_BUCKET is not set",
@@ -1276,6 +1277,37 @@ func TestValidateReportCookieBucketFields(t *testing.T) {
 			experimentID:       []int64{1},
 			expectError:        false,
 		},
+		{
+			name:                     "Valid single_experiment_id_per_row report with cookie buckets and no scope",
+			allowed:                  true,
+			systemProfileField:       []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:         20,
+			experimentID:             []int64{1, 2},
+			singleExperimentIdPerRow: true,
+			expectError:              false,
+		},
+		{
+			name:                     "cookie_bucket_scope is set on single_experiment_id_per_row report",
+			allowed:                  true,
+			systemProfileField:       []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:         20,
+			cookieBucketScope:        "scope",
+			experimentID:             []int64{1, 2},
+			singleExperimentIdPerRow: true,
+			expectError:              true,
+			expectedError:            "Accepted single_experiment_id_per_row report with cookie_bucket_scope set",
+		},
+		{
+			name:                     "cookie_bucket_scope is whitespace on single_experiment_id_per_row report",
+			allowed:                  true,
+			systemProfileField:       []config.SystemProfileField{config.SystemProfileField_COOKIE_BUCKET, config.SystemProfileField_EXPERIMENT_IDS},
+			numCookieBuckets:         20,
+			cookieBucketScope:        " ",
+			experimentID:             []int64{1, 2},
+			singleExperimentIdPerRow: true,
+			expectError:              true,
+			expectedError:            "Accepted single_experiment_id_per_row report with whitespace cookie_bucket_scope",
+		},
 	}
 
 	for _, tc := range testCases {
@@ -1286,6 +1318,7 @@ func TestValidateReportCookieBucketFields(t *testing.T) {
 			r.CookieBucketScope = tc.cookieBucketScope
 			r.SystemProfileField = tc.systemProfileField
 			r.ExperimentId = tc.experimentID
+			r.SingleExperimentIdPerRow = tc.singleExperimentIdPerRow
 
 			if tc.privacyMechanism != 0 {
 				r.PrivacyMechanism = tc.privacyMechanism

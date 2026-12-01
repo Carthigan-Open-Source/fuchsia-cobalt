@@ -764,9 +764,15 @@ message ReportDefinition {
 
   // String defining the scope of cookie buckets.
   //
-  // Must be set if cookie bucket is enabled for the report. Must be the same for all reports
-  // that require a device use the same cookie buckets, e.g. multiple reports for the same
-  // experiment, and should be different for reports without this requirement.
+  // Must be set if cookie bucket is enabled for the report, unless the report sets
+  // single_experiment_id_per_row. Must be the same for all reports that require a device use the
+  // same cookie buckets, e.g. multiple reports for the same experiment, and should be different
+  // for reports without this requirement.
+  //
+  // Must not be set on reports with single_experiment_id_per_row. Each row of such a report holds
+  // one experiment ID, and the client uses that experiment ID in place of the scope, so a device
+  // has the same bucket in all such reports in a project for the same experiment, and independent
+  // buckets in different experiments.
   string cookie_bucket_scope = 120;
 
   // This field is required for reports of type UNIQUE_DEVICE_COUNTS,

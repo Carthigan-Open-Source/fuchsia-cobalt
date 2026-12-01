@@ -808,7 +808,13 @@ func validateCookieBucketFields(r *config.ReportDefinition, allowed bool) error 
 	if r.GetNumCookieBuckets() != 20 {
 		return fmt.Errorf("num_cookie_buckets must be either 0 or 20")
 	}
-	if strings.TrimSpace(r.GetCookieBucketScope()) == "" {
+	if r.SingleExperimentIdPerRow {
+		// Each row of a report with single_experiment_id_per_row hashes its experiment ID in place
+		// of a scope (see cookie_bucket_scope in report_definition.proto).
+		if r.GetCookieBucketScope() != "" {
+			return fmt.Errorf("cookie_bucket_scope must not be set on reports with single_experiment_id_per_row, which use each row's experiment ID in its place")
+		}
+	} else if strings.TrimSpace(r.GetCookieBucketScope()) == "" {
 		return fmt.Errorf("cookie_bucket_scope must be set for report with cookie buckets enabled")
 	}
 	if r.PrivacyMechanism == config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY {
