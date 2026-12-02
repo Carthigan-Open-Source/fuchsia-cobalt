@@ -42,8 +42,9 @@ lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
 uint64_t GetNumEventCodes(const MetricDefinition::MetricDimension &metric_dim);
 
 // A helper function which returns the number of valid event vectors associated to
-// |metric_dimensions|.
-uint64_t GetNumEventVectors(
+// |metric_dimensions|, or INVALID_ARGUMENT if any dimension has zero valid event codes or if the
+// product overflows uint64_t.
+lib::statusor::StatusOr<uint64_t> GetNumEventVectors(
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> &metric_dimensions);
 
 // A helper function which returns the index of |event_code| in an enumeration of the valid event

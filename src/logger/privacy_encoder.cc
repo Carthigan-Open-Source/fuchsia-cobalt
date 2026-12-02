@@ -149,20 +149,19 @@ PrivacyEncoder::FilterImpossibleFleetwideHistogramsBuckets(const std::vector<uin
 
 lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
     const MetricDefinition &metric_def, const ReportDefinition &report_def) {
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   switch (report_def.report_type()) {
     case ReportDefinition::UNIQUE_DEVICE_COUNTS: {
-      return GetNumEventVectors(metric_def.metric_dimensions()) - 1;
+      return num_event_vectors - 1;
     }
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
     case ReportDefinition::HOURLY_VALUE_NUMERIC_STATS:
     case ReportDefinition::UNIQUE_DEVICE_NUMERIC_STATS: {
-      return (GetNumEventVectors(metric_def.metric_dimensions()) * report_def.num_index_points()) -
-             1;
+      return (num_event_vectors * report_def.num_index_points()) - 1;
     }
     case ReportDefinition::FLEETWIDE_MEANS: {
-      return (2 * (GetNumEventVectors(metric_def.metric_dimensions()) *
-                   report_def.num_index_points())) -
-             1;
+      return (2 * (num_event_vectors * report_def.num_index_points())) - 1;
     }
     case ReportDefinition::HOURLY_VALUE_HISTOGRAMS:
     case ReportDefinition::UNIQUE_DEVICE_HISTOGRAMS: {
@@ -171,7 +170,7 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
       if (!num_buckets.ok()) {
         return num_buckets;
       }
-      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.value()) - 1;
+      return (num_event_vectors * num_buckets.value()) - 1;
     }
     case ReportDefinition::FLEETWIDE_HISTOGRAMS: {
       lib::statusor::StatusOr<uint32_t> num_buckets =
@@ -189,23 +188,18 @@ lib::statusor::StatusOr<uint64_t> PrivacyEncoder::MaxIndexForReport(
           return Status(StatusCode::INVALID_ARGUMENT,
                         "invalid metric type with FLEETWIDE_HISTOGRAMS report.");
       }
-      return (GetNumEventVectors(metric_def.metric_dimensions()) * num_buckets.value() *
-              report_def.num_index_points()) -
-             1;
+      return (num_event_vectors * num_buckets.value() * report_def.num_index_points()) - 1;
     }
     case ReportDefinition::STRING_COUNTS: {
       CB_ASSIGN_OR_RETURN(size_t num_cells_per_hash, GetNumCountMinCellsPerHash(report_def));
       CB_ASSIGN_OR_RETURN(size_t num_hashes, GetNumCountMinHashes(report_def));
-      return (num_cells_per_hash * num_hashes * GetNumEventVectors(metric_def.metric_dimensions()) *
-              report_def.num_index_points()) -
+      return (num_cells_per_hash * num_hashes * num_event_vectors * report_def.num_index_points()) -
              1;
     }
     case ReportDefinition::UNIQUE_DEVICE_STRING_COUNTS: {
       CB_ASSIGN_OR_RETURN(size_t num_cells_per_hash, GetNumCountMinCellsPerHash(report_def));
       CB_ASSIGN_OR_RETURN(size_t num_hashes, GetNumCountMinHashes(report_def));
-      return (num_cells_per_hash * num_hashes *
-              GetNumEventVectors(metric_def.metric_dimensions())) -
-             1;
+      return (num_cells_per_hash * num_hashes * num_event_vectors) - 1;
     }
     default:
       return Status(StatusCode::UNIMPLEMENTED, "this is not yet implemented");
@@ -369,6 +363,8 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &o
     return Status(StatusCode::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
   }
 
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   std::vector<uint64_t> occurred_indices;
   for (const auto &value : observation.integer().values()) {
     std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
@@ -377,8 +373,8 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceIntegerReport(const Observation &o
     uint64_t value_index =
         IntegerToIndex(clipped_value, report_def.min_value(), report_def.max_value(),
                        report_def.num_index_points(), gen_.get());
-    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        value_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+    occurred_indices.push_back(
+        ValueAndEventVectorIndicesToIndex(value_index, event_vector_index, num_event_vectors - 1));
   }
 
   return occurred_indices;
@@ -393,6 +389,8 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &obs
     return Status(StatusCode::INVALID_ARGUMENT, "observation type is not SumAndCountObservation.");
   }
 
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   for (const auto &value : observation.sum_and_count().sums_and_counts()) {
     std::vector<uint32_t> event_codes(value.event_codes().begin(), value.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
@@ -403,10 +401,10 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideMeansReport(const Observation &obs
     uint64_t clipped_count = ClipCount(value.count(), report_def);
     uint64_t count_index = CountToIndex(clipped_count, report_def.max_count(),
                                         report_def.num_index_points(), gen_.get());
-    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        sum_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
-    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        count_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+    occurred_indices.push_back(
+        ValueAndEventVectorIndicesToIndex(sum_index, event_vector_index, num_event_vectors - 1));
+    occurred_indices.push_back(
+        ValueAndEventVectorIndicesToIndex(count_index, event_vector_index, num_event_vectors - 1));
   }
 
   return occurred_indices;
@@ -421,6 +419,8 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceHistogramsReport(const Observation
     return Status(StatusCode::INVALID_ARGUMENT, "observation type is not IntegerObservation.");
   }
 
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   std::unique_ptr<config::IntegerBucketConfig> integer_buckets =
       config::IntegerBucketConfig::CreateFromProto(report_def.int_buckets());
 
@@ -429,8 +429,8 @@ PrivacyEncoder::PrepareIndexVectorForPerDeviceHistogramsReport(const Observation
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
     uint32_t bucket_index = integer_buckets->BucketIndex(value.value());
-    occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-        bucket_index, event_vector_index, GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+    occurred_indices.push_back(
+        ValueAndEventVectorIndicesToIndex(bucket_index, event_vector_index, num_event_vectors - 1));
   }
 
   return occurred_indices;
@@ -446,6 +446,8 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
                   "observation type is not IndexHistogramObservation.");
   }
 
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   for (const auto &histogram : observation.index_histogram().index_histograms()) {
     std::vector<uint32_t> event_codes(histogram.event_codes().begin(),
                                       histogram.event_codes().end());
@@ -457,8 +459,7 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
           histogram.bucket_indices(i), clipped_count, report_def.max_count(),
           report_def.num_index_points(), gen_.get());
       occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-          histogram_index, event_vector_index,
-          GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+          histogram_index, event_vector_index, num_event_vectors - 1));
     }
   }
   return occurred_indices;
@@ -474,6 +475,8 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
     return Status(StatusCode::INVALID_ARGUMENT,
                   "observation type is not StringHistogramObservation.");
   }
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   std::vector<uint64_t> occurred_indices;
 
   for (const auto &string_histogram : observation.string_histogram().string_histograms()) {
@@ -499,8 +502,7 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
             HistogramBucketAndCountToIndex(cell_index, clipped_count, report_def.max_count(),
                                            report_def.num_index_points(), gen_.get());
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-            count_min_index, event_vector_index,
-            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+            count_min_index, event_vector_index, num_event_vectors - 1));
       }
     }
   }
@@ -515,6 +517,8 @@ PrivacyEncoder::PrepareIndexVectorForUniqueDeviceStringCountsReport(
     return Status(StatusCode::INVALID_ARGUMENT,
                   "observation type is not StringHistogramObservation.");
   }
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      GetNumEventVectors(metric_def.metric_dimensions()));
   std::vector<uint64_t> occurred_indices;
 
   for (const auto &string_histogram : observation.string_histogram().string_histograms()) {
@@ -535,9 +539,8 @@ PrivacyEncoder::PrepareIndexVectorForUniqueDeviceStringCountsReport(
     for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
       CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
       if (cell_value > 0) {
-        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-            cell_index, event_vector_index,
-            GetNumEventVectors(metric_def.metric_dimensions()) - 1));
+        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(cell_index, event_vector_index,
+                                                                     num_event_vectors - 1));
       }
     }
   }

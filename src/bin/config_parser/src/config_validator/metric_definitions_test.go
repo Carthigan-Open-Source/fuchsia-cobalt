@@ -330,6 +330,101 @@ func TestValidateEventCodesNoEventCodes(t *testing.T) {
 	}
 }
 
+func TestValidateMetricDimensionsEventVectorCount(t *testing.T) {
+	tests := []struct {
+		name       string
+		dimensions []*config.MetricDefinition_MetricDimension
+		wantErr    bool
+	}{
+		{
+			name: "two_dims_max_int32_fits",
+			dimensions: []*config.MetricDefinition_MetricDimension{
+				{Dimension: "d0", MaxEventCode: math.MaxInt32},
+				{Dimension: "d1", MaxEventCode: math.MaxInt32},
+			},
+			wantErr: false,
+		},
+		{
+			name: "two_dims_max_int32_plus_three_codes_fits",
+			dimensions: []*config.MetricDefinition_MetricDimension{
+				{Dimension: "d0", MaxEventCode: math.MaxInt32},
+				{Dimension: "d1", MaxEventCode: math.MaxInt32},
+				{Dimension: "d2", EventCodes: map[uint32]string{0: "A", 1: "B", 2: "C"}},
+			},
+			wantErr: false,
+		},
+		{
+			name: "two_dims_max_int32_plus_four_codes_overflows",
+			dimensions: []*config.MetricDefinition_MetricDimension{
+				{Dimension: "d0", MaxEventCode: math.MaxInt32},
+				{Dimension: "d1", MaxEventCode: math.MaxInt32},
+				{Dimension: "d2", EventCodes: map[uint32]string{0: "A", 1: "B", 2: "C", 3: "D"}},
+			},
+			wantErr: true,
+		},
+		{
+			name: "three_dims_max_int32_overflows",
+			dimensions: []*config.MetricDefinition_MetricDimension{
+				{Dimension: "d0", MaxEventCode: math.MaxInt32},
+				{Dimension: "d1", MaxEventCode: math.MaxInt32},
+				{Dimension: "d2", MaxEventCode: math.MaxInt32},
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := makeSomeValidMetric()
+			m.MetricDimensions = tc.dimensions
+			err := validateMetricDimensions(m)
+			if (err != nil) != tc.wantErr {
+				t.Errorf("validateMetricDimensions(%s) = %v, wantErr=%v", tc.name, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateMetricDefinitionEventVectorCountDeIdentification(t *testing.T) {
+	tests := []struct {
+		name       string
+		dimensions []*config.MetricDefinition_MetricDimension
+		wantErr    bool
+	}{
+		{
+			name: "two_dims_max_int32_valid",
+			dimensions: []*config.MetricDefinition_MetricDimension{
+				{Dimension: "d0", MaxEventCode: math.MaxInt32},
+				{Dimension: "d1", MaxEventCode: math.MaxInt32},
+			},
+			wantErr: false,
+		},
+		{
+			name: "three_dims_max_int32_overflows",
+			dimensions: []*config.MetricDefinition_MetricDimension{
+				{Dimension: "d0", MaxEventCode: math.MaxInt32},
+				{Dimension: "d1", MaxEventCode: math.MaxInt32},
+				{Dimension: "d2", MaxEventCode: math.MaxInt32},
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := makeSomeValidMetric()
+			m.MetricDimensions = tc.dimensions
+			m.Reports = []*config.ReportDefinition{
+				makeValidReportWithNameAndType("the_report_name", config.ReportDefinition_FLEETWIDE_OCCURRENCE_COUNTS),
+			}
+			err := validateMetricDefinition(m)
+			if (err != nil) != tc.wantErr {
+				t.Errorf("validateMetricDefinition(%s) = %v, wantErr=%v", tc.name, err, tc.wantErr)
+			}
+		})
+	}
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Tests concerning metric units.
 ////////////////////////////////////////////////////////////////////////////////

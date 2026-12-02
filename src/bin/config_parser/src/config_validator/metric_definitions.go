@@ -8,6 +8,7 @@ import (
 	"config"
 	"fmt"
 	"math"
+	"privacy"
 	"regexp"
 	"strings"
 	"time"
@@ -154,7 +155,6 @@ func validateMetricDimensions(m *config.MetricDefinition) error {
 	}
 
 	seenNames := make(map[string]bool)
-	numOptions := 1
 	for i, md := range m.MetricDimensions {
 		if md.Dimension == "" {
 			return fmt.Errorf("dimension %d has no 'dimension' name", i)
@@ -206,15 +206,17 @@ func validateMetricDimensions(m *config.MetricDefinition) error {
 					return fmt.Errorf("event index %v in metric_dimension %v is greater than max_event_code %v", j, name, md.MaxEventCode)
 				}
 			}
-			numOptions *= int(md.MaxEventCode + 1)
 		} else {
 			for j := range md.EventCodes {
 				if j > math.MaxInt32 {
 					return fmt.Errorf("event index %v in metric_dimension %v is is too large (greater than INT32.MAX)", j, name)
 				}
 			}
-			numOptions *= len(md.EventCodes)
 		}
+	}
+
+	if _, err := privacy.GetNumEventVectors(m); err != nil {
+		return err
 	}
 
 	return nil

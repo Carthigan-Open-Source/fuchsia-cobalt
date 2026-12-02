@@ -4,6 +4,8 @@
 
 #include "src/logger/event_vector_index.h"
 
+#include <limits>
+
 #include <gtest/gtest.h>
 
 #include "src/registry/metric_definition.pb.h"
@@ -11,6 +13,9 @@
 namespace cobalt::logger {
 
 namespace {
+
+constexpr uint32_t kMaxUint32 = std::numeric_limits<uint32_t>::max();
+
 std::string EventVectorAsString(const std::vector<uint32_t> &event_vector) {
   std::stringstream buf;
   buf << "{";
@@ -20,6 +25,38 @@ std::string EventVectorAsString(const std::vector<uint32_t> &event_vector) {
   buf << "}";
   return buf.str();
 }
+
+MetricDefinition MakeLargeMaxEventCodeMetric() {
+  MetricDefinition metric_def;
+  MetricDefinition::MetricDimension *const dim_0 = metric_def.add_metric_dimensions();
+  dim_0->set_dimension("dimension_uint32_max");
+  dim_0->set_max_event_code(kMaxUint32);
+
+  MetricDefinition::MetricDimension *const dim_1 = metric_def.add_metric_dimensions();
+  dim_1->set_dimension("dimension_small");
+  dim_1->set_max_event_code(2);
+  return metric_def;
+}
+
+MetricDefinition MakeEmptyDimensionMetric() {
+  MetricDefinition metric_def;
+  MetricDefinition::MetricDimension *const dim = metric_def.add_metric_dimensions();
+  dim->set_dimension("empty_dimension");
+  return metric_def;
+}
+
+MetricDefinition MakeOverflowMaxEventCodeMetric() {
+  MetricDefinition metric_def;
+  MetricDefinition::MetricDimension *const dim_0 = metric_def.add_metric_dimensions();
+  dim_0->set_dimension("dimension_0");
+  dim_0->set_max_event_code(kMaxUint32);
+
+  MetricDefinition::MetricDimension *const dim_1 = metric_def.add_metric_dimensions();
+  dim_1->set_dimension("dimension_1");
+  dim_1->set_max_event_code(kMaxUint32);
+  return metric_def;
+}
+
 }  // namespace
 
 // Test GetNumEventCodes() when the metric dimension has no max_event_code and
@@ -57,6 +94,15 @@ TEST(GetNumEventCodesTest, MaxEventCode) {
   EXPECT_EQ(GetNumEventCodes(dimension), 11u);
 }
 
+// Test GetNumEventCodes() when max_event_code is UINT32_MAX (2^32 - 1).
+TEST(GetNumEventCodesTest, MaxEventCodeUint32Max) {
+  MetricDefinition::MetricDimension dimension;
+  dimension.set_dimension("dimension 1");
+  dimension.set_max_event_code(kMaxUint32);
+
+  EXPECT_EQ(GetNumEventCodes(dimension), 4294967296ULL);
+}
+
 // Test GetNumEventVectors with MetricDimensions which have
 // consecutive and non-consecutive event codes and max_event_code.
 TEST(GetNumEventVectorsTest, AllDimensionTypes) {
@@ -83,7 +129,39 @@ TEST(GetNumEventVectorsTest, AllDimensionTypes) {
 
   uint64_t expected = 132;
 
-  EXPECT_EQ(GetNumEventVectors(metric_dimensions), expected);
+  const lib::statusor::StatusOr<uint64_t> num_event_vectors = GetNumEventVectors(metric_dimensions);
+  ASSERT_TRUE(num_event_vectors.ok());
+  EXPECT_EQ(*num_event_vectors, expected);
+}
+
+// Test GetNumEventVectors() with max_event_code = UINT32_MAX and a second dimension.
+TEST(GetNumEventVectorsTest, LargeMaxEventCode) {
+  const MetricDefinition metric_def = MakeLargeMaxEventCodeMetric();
+
+  const lib::statusor::StatusOr<uint64_t> num_event_vectors =
+      GetNumEventVectors(metric_def.metric_dimensions());
+  ASSERT_TRUE(num_event_vectors.ok());
+  EXPECT_EQ(*num_event_vectors, 3ULL * 4294967296ULL);
+}
+
+// Test GetNumEventVectors() returns INVALID_ARGUMENT when a dimension has zero valid event codes.
+TEST(GetNumEventVectorsTest, EmptyDimensionReturnsInvalidArgument) {
+  const MetricDefinition metric_def = MakeEmptyDimensionMetric();
+
+  const lib::statusor::StatusOr<uint64_t> num_event_vectors =
+      GetNumEventVectors(metric_def.metric_dimensions());
+  ASSERT_FALSE(num_event_vectors.ok());
+  EXPECT_EQ(num_event_vectors.status().error_code(), StatusCode::INVALID_ARGUMENT);
+}
+
+// Test GetNumEventVectors() returns INVALID_ARGUMENT when the product overflows uint64_t.
+TEST(GetNumEventVectorsTest, OverflowReturnsInvalidArgument) {
+  const MetricDefinition metric_def = MakeOverflowMaxEventCodeMetric();
+
+  const lib::statusor::StatusOr<uint64_t> num_event_vectors =
+      GetNumEventVectors(metric_def.metric_dimensions());
+  ASSERT_FALSE(num_event_vectors.ok());
+  EXPECT_EQ(num_event_vectors.status().error_code(), StatusCode::INVALID_ARGUMENT);
 }
 
 // Test EventCodeToIndexForDimension() when the metric dimension has no
@@ -316,6 +394,116 @@ TEST(EventVectorFromIndexTest, InvalidEventVectorIndex) {
   // vector.
   uint64_t invalid_index = 134;
   EXPECT_FALSE(EventVectorFromIndex(invalid_index, metric_def.metric_dimensions()).ok());
+}
+
+// Check that EventVectorFromIndex() returns an error status when the index exceeds
+// the number of valid event vectors for dimensions with max_event_code = UINT32_MAX.
+TEST(EventVectorFromIndexTest, InvalidEventVectorIndexLargeMaxEventCode) {
+  const MetricDefinition metric_def = MakeLargeMaxEventCodeMetric();
+  constexpr uint64_t kOutOfRangeIndex = 12884901888ULL;
+
+  EXPECT_FALSE(EventVectorFromIndex(kOutOfRangeIndex, metric_def.metric_dimensions()).ok());
+}
+
+// Test EventVectorToIndex() and EventVectorFromIndex() at the origin of a large max_event_code
+// metric.
+TEST(EventVectorToIndexTest, LargeMaxEventCodeOrigin) {
+  const MetricDefinition metric_def = MakeLargeMaxEventCodeMetric();
+  const std::vector<uint32_t> event_vector = {0, 0};
+
+  const lib::statusor::StatusOr<uint64_t> index = EventVectorToIndex(event_vector, metric_def);
+  ASSERT_TRUE(index.ok());
+  EXPECT_EQ(*index, 0ULL);
+
+  const lib::statusor::StatusOr<std::vector<uint32_t>> decoded =
+      EventVectorFromIndex(*index, metric_def.metric_dimensions());
+  ASSERT_TRUE(decoded.ok());
+  EXPECT_EQ(*decoded, event_vector);
+}
+
+// Test EventVectorToIndex() and EventVectorFromIndex() at UINT32_MAX in the first dimension.
+TEST(EventVectorToIndexTest, LargeMaxEventCodeFirstDimMax) {
+  const MetricDefinition metric_def = MakeLargeMaxEventCodeMetric();
+  const std::vector<uint32_t> event_vector = {kMaxUint32, 0};
+
+  const lib::statusor::StatusOr<uint64_t> index = EventVectorToIndex(event_vector, metric_def);
+  ASSERT_TRUE(index.ok());
+  EXPECT_EQ(*index, 4294967295ULL);
+
+  const lib::statusor::StatusOr<std::vector<uint32_t>> decoded =
+      EventVectorFromIndex(*index, metric_def.metric_dimensions());
+  ASSERT_TRUE(decoded.ok());
+  EXPECT_EQ(*decoded, event_vector);
+}
+
+// Test EventVectorToIndex() and EventVectorFromIndex() across the 32-bit boundary into the second
+// dimension.
+TEST(EventVectorToIndexTest, LargeMaxEventCodeSecondDimStep) {
+  const MetricDefinition metric_def = MakeLargeMaxEventCodeMetric();
+  const std::vector<uint32_t> event_vector = {0, 1};
+
+  const lib::statusor::StatusOr<uint64_t> index = EventVectorToIndex(event_vector, metric_def);
+  ASSERT_TRUE(index.ok());
+  EXPECT_EQ(*index, 4294967296ULL);
+
+  const lib::statusor::StatusOr<std::vector<uint32_t>> decoded =
+      EventVectorFromIndex(*index, metric_def.metric_dimensions());
+  ASSERT_TRUE(decoded.ok());
+  EXPECT_EQ(*decoded, event_vector);
+}
+
+// Test EventVectorToIndex() and EventVectorFromIndex() at the maximum event vector across both
+// dimensions.
+TEST(EventVectorToIndexTest, LargeMaxEventCodeAllDimsMax) {
+  const MetricDefinition metric_def = MakeLargeMaxEventCodeMetric();
+  const std::vector<uint32_t> event_vector = {kMaxUint32, 2};
+
+  const lib::statusor::StatusOr<uint64_t> index = EventVectorToIndex(event_vector, metric_def);
+  ASSERT_TRUE(index.ok());
+  EXPECT_EQ(*index, 12884901887ULL);
+
+  const lib::statusor::StatusOr<std::vector<uint32_t>> decoded =
+      EventVectorFromIndex(*index, metric_def.metric_dimensions());
+  ASSERT_TRUE(decoded.ok());
+  EXPECT_EQ(*decoded, event_vector);
+}
+
+// Check that EventVectorToIndex() returns INVALID_ARGUMENT when a dimension has zero event codes.
+TEST(EventVectorToIndexTest, EmptyDimensionReturnsInvalidArgument) {
+  const MetricDefinition metric_def = MakeEmptyDimensionMetric();
+
+  const lib::statusor::StatusOr<uint64_t> index = EventVectorToIndex({0}, metric_def);
+  ASSERT_FALSE(index.ok());
+  EXPECT_EQ(index.status().error_code(), StatusCode::INVALID_ARGUMENT);
+}
+
+// Check that EventVectorToIndex() returns INVALID_ARGUMENT when event vectors overflow uint64_t.
+TEST(EventVectorToIndexTest, OverflowReturnsInvalidArgument) {
+  const MetricDefinition metric_def = MakeOverflowMaxEventCodeMetric();
+
+  const lib::statusor::StatusOr<uint64_t> index = EventVectorToIndex({0, 0}, metric_def);
+  ASSERT_FALSE(index.ok());
+  EXPECT_EQ(index.status().error_code(), StatusCode::INVALID_ARGUMENT);
+}
+
+// Check that EventVectorFromIndex() returns INVALID_ARGUMENT when a dimension has zero event codes.
+TEST(EventVectorFromIndexTest, EmptyDimensionReturnsInvalidArgument) {
+  const MetricDefinition metric_def = MakeEmptyDimensionMetric();
+
+  const lib::statusor::StatusOr<std::vector<uint32_t>> decoded =
+      EventVectorFromIndex(0, metric_def.metric_dimensions());
+  ASSERT_FALSE(decoded.ok());
+  EXPECT_EQ(decoded.status().error_code(), StatusCode::INVALID_ARGUMENT);
+}
+
+// Check that EventVectorFromIndex() returns INVALID_ARGUMENT when event vectors overflow uint64_t.
+TEST(EventVectorFromIndexTest, OverflowReturnsInvalidArgument) {
+  const MetricDefinition metric_def = MakeOverflowMaxEventCodeMetric();
+
+  const lib::statusor::StatusOr<std::vector<uint32_t>> decoded =
+      EventVectorFromIndex(0, metric_def.metric_dimensions());
+  ASSERT_FALSE(decoded.ok());
+  EXPECT_EQ(decoded.status().error_code(), StatusCode::INVALID_ARGUMENT);
 }
 
 }  // namespace cobalt::logger

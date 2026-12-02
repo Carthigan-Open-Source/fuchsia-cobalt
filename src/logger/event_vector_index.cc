@@ -4,6 +4,8 @@
 
 #include "src/logger/event_vector_index.h"
 
+#include <limits>
+
 #include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 
@@ -28,17 +30,25 @@ std::vector<uint32_t> GetSortedEnumeratedEventCodes(
 
 uint64_t GetNumEventCodes(const MetricDefinition::MetricDimension &metric_dim) {
   if (metric_dim.max_event_code() != 0u) {
-    return metric_dim.max_event_code() + 1;
+    return static_cast<uint64_t>(metric_dim.max_event_code()) + 1;
   }
   return metric_dim.event_codes_size();
 }
 
-uint64_t GetNumEventVectors(
+lib::statusor::StatusOr<uint64_t> GetNumEventVectors(
     const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>
         &metric_dimensions) {
   uint64_t num_event_vectors = 1;
   for (const auto &metric_dim : metric_dimensions) {
-    num_event_vectors *= GetNumEventCodes(metric_dim);
+    const uint64_t num_codes = GetNumEventCodes(metric_dim);
+    if (num_codes == 0) {
+      return Status(StatusCode::INVALID_ARGUMENT,
+                    "metric dimension must have at least one valid event code");
+    }
+    if (num_event_vectors > std::numeric_limits<uint64_t>::max() / num_codes) {
+      return Status(StatusCode::INVALID_ARGUMENT, "number of event vectors overflows uint64_t");
+    }
+    num_event_vectors *= num_codes;
   }
   return num_event_vectors;
 }
@@ -87,13 +97,16 @@ lib::statusor::StatusOr<uint64_t> EventVectorToIndex(std::vector<uint32_t> event
     return Status(StatusCode::INVALID_ARGUMENT,
                   "event_vector size differs from number of metric dimensions");
   }
+  CB_RETURN_IF_ERROR(GetNumEventVectors(metric_def.metric_dimensions()).status());
   uint64_t multiplier = 1;
   uint64_t result = 0;
   for (size_t i = 0; i < event_vector.size(); ++i) {
-    CB_ASSIGN_OR_RETURN(uint32_t index, EventCodeToIndexForDimension(
-                                            event_vector[i], metric_def.metric_dimensions(i)));
+    const MetricDefinition::MetricDimension &metric_dim =
+        metric_def.metric_dimensions(static_cast<int>(i));
+    CB_ASSIGN_OR_RETURN(const uint64_t index,
+                        EventCodeToIndexForDimension(event_vector[i], metric_dim));
     result += index * multiplier;
-    multiplier *= GetNumEventCodes(metric_def.metric_dimensions(static_cast<int>(i)));
+    multiplier *= GetNumEventCodes(metric_dim);
   }
 
   return result;
@@ -103,14 +116,11 @@ lib::statusor::StatusOr<std::vector<uint32_t>> EventVectorFromIndex(
     uint64_t index, const google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension>
                         &metric_dimensions) {
   std::vector<uint32_t> result;
-  uint64_t divisor = 1;
-  for (const auto &dim : metric_dimensions) {
-    divisor *= GetNumEventCodes(dim);
-  }
+  CB_ASSIGN_OR_RETURN(uint64_t divisor, GetNumEventVectors(metric_dimensions));
 
   for (int i = metric_dimensions.size() - 1; i >= 0; --i) {
     divisor /= GetNumEventCodes(metric_dimensions[i]);
-    CB_ASSIGN_OR_RETURN(uint32_t decoded_event_code,
+    CB_ASSIGN_OR_RETURN(const uint32_t decoded_event_code,
                         EventCodeFromIndexForDimension(index / divisor, metric_dimensions[i]));
     result.insert(result.begin(), decoded_event_code);
     index = index % divisor;

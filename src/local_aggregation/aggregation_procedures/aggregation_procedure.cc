@@ -36,6 +36,9 @@ lib::statusor::StatusOr<util::NotNullUniquePtr<AggregationProcedure>> Aggregatio
     const std::string &customer_name, const std::string &project_name,
     const MetricDefinition &metric, const ReportDefinition &report) {
   VLOG(5) << "Getting aggregation procedure for report type " << report.report_type();
+  if (report.event_vector_buffer_max() == 0) {
+    CB_RETURN_IF_ERROR(logger::GetNumEventVectors(metric.metric_dimensions()).status());
+  }
   switch (report.report_type()) {
     case ReportDefinition::FLEETWIDE_OCCURRENCE_COUNTS:
       return {util::MakeNotNullUniquePtr<CountAggregationProcedure>(metric, report)};
@@ -115,7 +118,13 @@ AggregationProcedure::AggregationProcedure(const MetricDefinition &metric,
   if (report.event_vector_buffer_max() > 0) {
     event_vector_buffer_max_ = report.event_vector_buffer_max();
   } else {
-    event_vector_buffer_max_ = logger::GetNumEventVectors(metric.metric_dimensions());
+    const lib::statusor::StatusOr<uint64_t> num_event_vectors =
+        logger::GetNumEventVectors(metric.metric_dimensions());
+    if (!num_event_vectors.ok()) {
+      LOG(FATAL) << "Registry validator should not allow invalid metric dimensions: "
+                 << num_event_vectors.status();
+    }
+    event_vector_buffer_max_ = *num_event_vectors;
   }
 }
 

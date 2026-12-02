@@ -49,24 +49,20 @@ class PrivateIndexDecodingTest : public testing::Test {
     (*dimension->mutable_event_codes())[2] = "dim_1";
   }
 
-  uint64_t MaxEventVectorIndex() { return logger::GetNumEventVectors(metric_dimensions_) - 1; }
+  uint64_t NumEventVectors() { return logger::GetNumEventVectors(metric_dimensions_).value(); }
 
-  uint64_t MaxIndexForNumericValue() {
-    return (logger::GetNumEventVectors(metric_dimensions_) * kNumIndexPoints) - 1;
-  }
+  uint64_t MaxEventVectorIndex() { return NumEventVectors() - 1; }
+
+  uint64_t MaxIndexForNumericValue() { return (NumEventVectors() * kNumIndexPoints) - 1; }
 
   uint64_t MinIndexForCount() { return MaxIndexForNumericValue() + 1; }
 
   uint64_t MaxIndexForCount() { return (2 * MinIndexForCount()) - 1; }
 
-  uint64_t MaxIndexForHistogramBucket() {
-    return (logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1)) - 1;
-  }
+  uint64_t MaxIndexForHistogramBucket() { return (NumEventVectors() * (kMaxBucketIndex + 1)) - 1; }
 
   uint64_t MaxIndexForHistogramBucketAndCount() {
-    return (logger::GetNumEventVectors(metric_dimensions_) * (kMaxBucketIndex + 1) *
-            kNumIndexPoints) -
-           1;
+    return (NumEventVectors() * (kMaxBucketIndex + 1) * kNumIndexPoints) - 1;
   }
 
   google::protobuf::RepeatedPtrField<MetricDefinition::MetricDimension> metric_dimensions_;
@@ -220,9 +216,9 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexLargeIndex) {
 
   const uint64_t kLargeBucketIndex =
       static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 1;
-  Status status = DecodePrivateIndexAsHistogramBucketIndex(
-      kLargeBucketIndex * logger::GetNumEventVectors(metric_dimensions_), metric_dimensions_,
-      kMaxBucketIndex, &event_vector, &bucket_index);
+  Status status = DecodePrivateIndexAsHistogramBucketIndex(kLargeBucketIndex * NumEventVectors(),
+                                                           metric_dimensions_, kMaxBucketIndex,
+                                                           &event_vector, &bucket_index);
   ASSERT_FALSE(status.ok());
   EXPECT_EQ(status.error_code(), StatusCode::INVALID_ARGUMENT);
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));
@@ -270,9 +266,8 @@ TEST_F(PrivateIndexDecodingTest, DecodeAsHistogramBucketIndexAndCountLargeIndex)
   const uint64_t kLargeBucketIndex =
       static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) + 1;
   Status status = DecodePrivateIndexAsHistogramBucketIndexAndCount(
-      kLargeBucketIndex * kNumIndexPoints * logger::GetNumEventVectors(metric_dimensions_),
-      metric_dimensions_, kMaxBucketIndex, kMaxCount, kNumIndexPoints, &event_vector, &bucket_index,
-      &bucket_count);
+      kLargeBucketIndex * kNumIndexPoints * NumEventVectors(), metric_dimensions_, kMaxBucketIndex,
+      kMaxCount, kNumIndexPoints, &event_vector, &bucket_index, &bucket_count);
   ASSERT_FALSE(status.ok());
   EXPECT_EQ(status.error_code(), StatusCode::INVALID_ARGUMENT);
   EXPECT_EQ(event_vector, std::vector<uint32_t>({0, 0, 0}));

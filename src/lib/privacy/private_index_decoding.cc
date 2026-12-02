@@ -6,6 +6,7 @@
 
 #include "src/algorithms/privacy/numeric_encoding.h"
 #include "src/logger/event_vector_index.h"
+#include "src/public/lib/statusor/status_macros.h"
 #include "src/public/lib/statusor/statusor.h"
 
 namespace cobalt {
@@ -59,8 +60,10 @@ Status DecodePrivateIndexAsDouble(
     std::vector<uint32_t>* event_vector, double* double_value) {
   uint64_t event_vector_index = 0;
   uint64_t value_index = 0;
-  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
-                                      &value_index, &event_vector_index);
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      logger::GetNumEventVectors(metric_dimensions));
+  ValueAndEventVectorIndicesFromIndex(index, num_event_vectors - 1, &value_index,
+                                      &event_vector_index);
   if (Status decode_event_vector_index =
           DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
       !decode_event_vector_index.ok()) {
@@ -83,8 +86,10 @@ cobalt::Status DecodePrivateIndexAsSumOrCount(
     std::vector<uint32_t>* event_vector, SumOrCount* sum_or_count) {
   uint64_t event_vector_index = 0;
   uint64_t value_index = 0;
-  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
-                                      &value_index, &event_vector_index);
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      logger::GetNumEventVectors(metric_dimensions));
+  ValueAndEventVectorIndicesFromIndex(index, num_event_vectors - 1, &value_index,
+                                      &event_vector_index);
   if (Status decode_event_vector_index =
           DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
       !decode_event_vector_index.ok()) {
@@ -117,8 +122,10 @@ Status DecodePrivateIndexAsHistogramBucketIndex(
     uint32_t max_bucket_index, std::vector<uint32_t>* event_vector, uint32_t* bucket_index) {
   uint64_t event_vector_index = 0;
   uint64_t value_index = 0;
-  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
-                                      &value_index, &event_vector_index);
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      logger::GetNumEventVectors(metric_dimensions));
+  ValueAndEventVectorIndicesFromIndex(index, num_event_vectors - 1, &value_index,
+                                      &event_vector_index);
   if (Status decode_event_vector_index =
           DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
       !decode_event_vector_index.ok()) {
@@ -143,8 +150,10 @@ Status DecodePrivateIndexAsHistogramBucketIndexAndCount(
     std::vector<uint32_t>* event_vector, uint32_t* bucket_index, double* bucket_count) {
   uint64_t event_vector_index = 0;
   uint64_t value_index = 0;
-  ValueAndEventVectorIndicesFromIndex(index, logger::GetNumEventVectors(metric_dimensions) - 1,
-                                      &value_index, &event_vector_index);
+  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
+                      logger::GetNumEventVectors(metric_dimensions));
+  ValueAndEventVectorIndicesFromIndex(index, num_event_vectors - 1, &value_index,
+                                      &event_vector_index);
   if (Status decode_event_vector_index =
           DecodePrivateIndexAsEventVector(event_vector_index, metric_dimensions, event_vector);
       !decode_event_vector_index.ok()) {
