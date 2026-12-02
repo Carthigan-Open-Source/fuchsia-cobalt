@@ -12,6 +12,7 @@ package main
 import (
 	"config"
 	"flag"
+	"fmt"
 	"io/ioutil"
 	"validator"
 
@@ -23,6 +24,7 @@ var (
 	oldRegistry = flag.String("old_registry", "", "Path of the old metrics registry protobuf.")
 	newRegistry = flag.String("new_registry", "", "Path of the new metrics registry protobuf.")
 	commitMsg   = flag.String("commit_msg", "", "The commit message of the change that is being verified.")
+	assertEqual = flag.Bool("assert_equal", false, "Fail unless old_registry and new_registry are equal in every field.")
 )
 
 func check(e error) {
@@ -54,6 +56,13 @@ func main() {
 
 	n, err := readRegistry(*newRegistry)
 	check(err)
+
+	if *assertEqual || validator.ShouldAssertEqual(*commitMsg) {
+		if err := validator.AssertRegistriesEqual(&o, &n); err != nil {
+			glog.Exit(err)
+		}
+		fmt.Println("PASS: the compiled registry is unchanged, as COBALT_ASSERT_EQUAL_REGISTRY or --assert_equal requires.")
+	}
 
 	check(validator.CompareRegistries(&o, &n, validator.ShouldSkipCompatibilityChecks(*commitMsg)))
 }

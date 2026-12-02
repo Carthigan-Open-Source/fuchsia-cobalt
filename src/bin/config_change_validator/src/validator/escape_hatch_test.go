@@ -5,8 +5,9 @@
 package validator
 
 import (
-	"github.com/golang/glog"
 	"testing"
+
+	"github.com/golang/glog"
 )
 
 // The try-bots expect glog to be imported, but we do not use it.
@@ -33,6 +34,30 @@ func TestShouldSkipCompatibilityChecks(t *testing.T) {
 			r := ShouldSkipCompatibilityChecks(tt.msg)
 			if r != tt.skip {
 				t.Errorf("Got %v, want %v", r, tt.skip)
+			}
+		})
+	}
+}
+
+func TestShouldAssertEqual(t *testing.T) {
+	tests := []struct {
+		name string
+		msg  string
+		want bool
+	}{
+		{"Normal", "A Commit message body", false},
+		{"AssertEqual(1)", "COBALT_ASSERT_EQUAL_REGISTRY=1", true},
+		{"AssertEqual(yes)", "COBALT_ASSERT_EQUAL_REGISTRY= yes", true},
+		{"AssertEqual(true)", "COBALT_ASSERT_EQUAL_REGISTRY =true", true},
+		{"AssertEqual(ok)", "COBALT_ASSERT_EQUAL_REGISTRY  =  ok", true},
+		{"NotOnItsOwnLine", ".. COBALT_ASSERT_EQUAL_REGISTRY=true ..", false},
+		{"MultilineAssertEqual", "Refactor metrics.yaml\n\nCOBALT_ASSERT_EQUAL_REGISTRY = true\nBug: b/579556045", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ShouldAssertEqual(tt.msg); got != tt.want {
+				t.Errorf("ShouldAssertEqual(%q) = %v, want %v", tt.msg, got, tt.want)
 			}
 		})
 	}
