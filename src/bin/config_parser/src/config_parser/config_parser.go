@@ -3,12 +3,13 @@
 // found in the LICENSE file.
 
 // This file contains flag definitions for the config_parser package as well
-// as all the functions which make direct use of these flags.
-// TODO(https://fxbug.dev/278917650): Refactor and test. This is half of the logic that was ripped out
-// config_parser_main.go and it still needs to be refactored.
+// as functions that parse registry configurations and list config files from
+// those flags.
+
 package config_parser
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 )
@@ -35,84 +36,98 @@ func init() {
 	flag.Var(&configDirs, "config_dir", "Required. Directory containing the config, can be specified multiple times.")
 }
 
-// checkFlags verifies that the specified flags are compatible with each other.
-func checkFlags() error {
-	if len(configDirs) == 0 {
-		return fmt.Errorf("One or more 'config_dir' must be set.")
-	}
-	return nil
-}
-
-// appendNewCustomers adds the new project configs to the list, verifying that
-// none of their customers overlap with existing customers.
-func appendNewCustomers(existingCustomers map[uint32]string, configs []ProjectConfigData, newConfigs ...ProjectConfigData) (map[uint32]string, []ProjectConfigData, error) {
-	for _, config := range newConfigs {
-		if customerName, ok := existingCustomers[config.CustomerId]; ok {
-			return nil, nil, fmt.Errorf("Duplicate customer ID %v for customers %s and %s", config.CustomerId, customerName, config.CustomerName)
-		}
-	}
-	configs = append(configs, newConfigs...)
-	for _, config := range newConfigs {
-		existingCustomers[config.CustomerId] = config.CustomerName
-	}
-	return existingCustomers, configs, nil
-}
-
 // ParseProjectConfigDataFromFlags uses the specified flags to find the
 // specified registry, read and parse it.
 func ParseProjectConfigDataFromFlags() ([]ProjectConfigData, error) {
-	if err := checkFlags(); err != nil {
-		return nil, err
-	}
-
-	existingCustomers := make(map[uint32]string)
-	configs := []ProjectConfigData{}
-	var pc ProjectConfigData
-	var err error
-	var tempErr error
-	found := false
-	if *customerId >= 0 && *projectId >= 0 {
-		for _, configDir := range configDirs {
-			if pc, tempErr = ReadProjectConfigDataFromDir(configDir, uint32(*customerId), uint32(*projectId)); tempErr != nil {
-				err = tempErr
-				continue
-			}
-			if existingCustomers, configs, tempErr = appendNewCustomers(existingCustomers, configs, pc); tempErr != nil {
-				err = tempErr
-				continue
-			}
-			found = true
-		}
-		if !found {
-			return nil, err
-		}
-		err = nil
-	} else {
-		var dirConfigs []ProjectConfigData
-		for _, configDir := range configDirs {
-			if dirConfigs, err = ReadConfigFromDir(configDir); err != nil {
-				return nil, err
-			}
-			if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, dirConfigs...); err != nil {
-				return nil, err
-			}
-		}
-	}
-	return configs, err
+	return parseProjectConfigDataFromDirs(configDirs, *customerId, *projectId)
 }
 
 // GetConfigFilesListFromFlags returns a list of all the files that comprise
 // the registry being parsed. This can be used to generate a depfile.
 func GetConfigFilesListFromFlags() ([]string, error) {
-	if err := checkFlags(); err != nil {
+	return configFilesFromDirs(configDirs)
+}
+
+func checkConfigDirs(dirs []string) error {
+	if len(dirs) == 0 {
+		return errors.New("one or more 'config_dir' must be set")
+	}
+	return nil
+}
+
+// appendNewCustomers adds newConfigs to configs after verifying that none of
+// their customer IDs collide with existingCustomers.
+func appendNewCustomers(existingCustomers map[uint32]string, configs []ProjectConfigData, newConfigs ...ProjectConfigData) (map[uint32]string, []ProjectConfigData, error) {
+	if existingCustomers == nil {
+		existingCustomers = make(map[uint32]string)
+	}
+	for _, cfg := range newConfigs {
+		if customerName, ok := existingCustomers[cfg.CustomerId]; ok {
+			return nil, nil, fmt.Errorf("duplicate customer ID %d for customers %q and %q", cfg.CustomerId, customerName, cfg.CustomerName)
+		}
+	}
+	configs = append(configs, newConfigs...)
+	for _, cfg := range newConfigs {
+		existingCustomers[cfg.CustomerId] = cfg.CustomerName
+	}
+	return existingCustomers, configs, nil
+}
+
+// parseProjectConfigDataFromDirs parses project configs across dirs. When both
+// customerID and projectID are non-negative, it searches dirs for that project
+// (tolerating per-dir misses if at least one dir matches, while rejecting
+// duplicate customer IDs). Otherwise, it reads all projects from every dir and
+// returns on the first read or duplicate-customer error.
+func parseProjectConfigDataFromDirs(dirs []string, customerID, projectID int64) ([]ProjectConfigData, error) {
+	if err := checkConfigDirs(dirs); err != nil {
 		return nil, err
 	}
-	files := []string{}
-	var dirFiles []string
-	var err error
-	for _, configDir := range configDirs {
-		dirFiles, err = GetConfigFilesListFromConfigDir(configDir)
+
+	existingCustomers := make(map[uint32]string)
+	var configs []ProjectConfigData
+	if customerID >= 0 && projectID >= 0 {
+		var lastErr error
+		found := false
+		for _, configDir := range dirs {
+			pc, err := ReadProjectConfigDataFromDir(configDir, uint32(customerID), uint32(projectID))
+			if err != nil {
+				lastErr = err
+				continue
+			}
+			if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, pc); err != nil {
+				return nil, err
+			}
+			found = true
+		}
+		if !found {
+			return nil, lastErr
+		}
+		return configs, nil
+	}
+
+	for _, configDir := range dirs {
+		dirConfigs, err := ReadConfigFromDir(configDir)
+		if err != nil {
+			return nil, err
+		}
+		if existingCustomers, configs, err = appendNewCustomers(existingCustomers, configs, dirConfigs...); err != nil {
+			return nil, err
+		}
+	}
+	return configs, nil
+}
+
+func configFilesFromDirs(dirs []string) ([]string, error) {
+	if err := checkConfigDirs(dirs); err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, configDir := range dirs {
+		dirFiles, err := GetConfigFilesListFromConfigDir(configDir)
+		if err != nil {
+			return nil, err
+		}
 		files = append(files, dirFiles...)
 	}
-	return files, err
+	return files, nil
 }

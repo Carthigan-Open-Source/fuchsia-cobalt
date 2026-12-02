@@ -41,6 +41,7 @@ go_library("config_parser") {
 
   # Add test files
   sources += [
+    "config_parser_test.go",
     "config_reader_test.go",
     "device_privacy_set_test.go",
     "expand_defaults_test.go",

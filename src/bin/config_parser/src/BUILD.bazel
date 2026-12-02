@@ -56,6 +56,7 @@ go_library(
 go_test(
     name = "config_parser_test",
     srcs = [
+        "config_parser/config_parser_test.go",
         "config_parser/config_reader_test.go",
         "config_parser/device_privacy_set_test.go",
         "config_parser/expand_defaults_test.go",
