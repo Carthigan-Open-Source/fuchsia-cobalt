@@ -26,7 +26,7 @@ class AtTimePointLoggerInterface {
   virtual ~AtTimePointLoggerInterface() = default;
 
   // Logs that an occurrence event happened at a particular point in time given
-  // by |event_timestamp|.
+  // by |event_timestamp|. A count of 0 is ignored.
   virtual Status LogOccurrence(uint32_t metric_id, uint64_t count,
                                const ::std::vector<uint32_t>& event_codes,
                                const ::std::chrono::system_clock::time_point& event_timestamp) = 0;

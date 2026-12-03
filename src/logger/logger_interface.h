@@ -33,8 +33,9 @@ class LoggerInterface {
   // be one of the Metrics from the ProjectContext passed to the constructor,
   // and it must be of type OCCURRENCE.
   //
-  // |count| The number of times the event occurred. One may choose to
-  // always set this value to 1 if events are logged every time they occur.
+  // |count| The number of times the event occurred. A value of 0 is ignored.
+  // One may choose to always set this value to 1 if events are logged every
+  // time they occur.
   //
   // |event_codes| The event codes for the event that occurred. There must be
   // one for each metric dimension specified in the MetricDefinition. Use the

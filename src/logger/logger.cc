@@ -191,6 +191,11 @@ Status Logger::Log(uint32_t metric_id, MetricDefinition::MetricType metric_type,
     return validation_result;
   }
 
+  if (event_record->event()->has_occurrence_event() &&
+      event_record->event()->occurrence_event().count() == 0) {
+    return Status::OkStatus();
+  }
+
   auto now = validated_clock_->now();
   if (!now) {
     VLOG(kVerboseLoggingLevel)
@@ -246,6 +251,11 @@ Status Logger::LogAtTimePoint(uint32_t metric_id, MetricDefinition::MetricType m
       event_logger->PrepareAndValidateEvent(metric_id, metric_type, event_record.get());
   if (!validation_result.ok()) {
     return validation_result;
+  }
+
+  if (event_record->event()->has_occurrence_event() &&
+      event_record->event()->occurrence_event().count() == 0) {
+    return Status::OkStatus();
   }
 
   return event_logger->Log(std::move(event_record), event_timestamp);

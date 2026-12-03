@@ -268,6 +268,45 @@ TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {
                                 .error_code());
 }
 
+// Verifies that logging an occurrence with count 0 validates arguments and otherwise drops the
+// event without recording or buffering it.
+TEST_F(LoggerTest, LogOccurrenceZeroIgnored) {
+  validated_clock_->SetAccurate(true);
+  EXPECT_EQ(StatusCode::OK,
+            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {42})
+                .error_code());
+  EXPECT_EQ(0, local_aggregation_->num_events_added());
+  EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
+
+  validated_clock_->SetAccurate(false);
+  EXPECT_EQ(StatusCode::OK,
+            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {42})
+                .error_code());
+  EXPECT_EQ(0, local_aggregation_->num_events_added());
+  EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
+
+  validated_clock_->SetAccurate(true);
+  EXPECT_EQ(StatusCode::OK,
+            logger_
+                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {42},
+                                start_time_)
+                .error_code());
+  EXPECT_EQ(0, local_aggregation_->num_events_added());
+
+  // Invalid arguments still fail validation even when count is 0.
+  EXPECT_EQ(
+      StatusCode::INVALID_ARGUMENT,
+      logger_->LogOccurrence(100000 /* A metric id that doesn't exist */, 0, {}).error_code());
+  EXPECT_EQ(
+      StatusCode::INVALID_ARGUMENT,
+      logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {43, 44})
+          .error_code());
+  EXPECT_EQ(
+      StatusCode::INVALID_ARGUMENT,
+      logger_->LogOccurrence(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 0, {})
+          .error_code());
+}
+
 TEST_F(LoggerTest, LogInteger) {
   // Generate up until last hour so prior periods are initialized before logging.
   GenerateHourlyAggregatedObservations(-1);
