@@ -89,6 +89,70 @@ func TestNoOverrideSystemProfileSelectionDefaults(t *testing.T) {
 
 }
 
+type privacyMechanismCase struct {
+	name   string
+	report *config.ReportDefinition
+	want   config.ReportDefinition_PrivacyMechanism
+}
+
+func runPrivacyMechanismCases(t *testing.T, tests []privacyMechanismCase) {
+	t.Helper()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			expandDefaultsForReport(tc.report)
+			if got := tc.report.PrivacyMechanism; got != tc.want {
+				t.Errorf("expandDefaultsForReport() for %q: PrivacyMechanism = %v, want %v", tc.name, got, tc.want)
+			}
+		})
+	}
+}
+
+// A report that sets shuffled_dp but leaves out privacy_mechanism: the parser
+// fills in SHUFFLED_DIFFERENTIAL_PRIVACY.
+func TestExpandDefaultsPrivacyMechanism(t *testing.T) {
+	runPrivacyMechanismCases(t, []privacyMechanismCase{
+		{
+			name: "shuffled_dp_present_derives_shuffled_differential_privacy",
+			report: &config.ReportDefinition{
+				PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+					ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+						Epsilon:            1.0,
+						Delta:              0.001,
+						ReportingThreshold: 10000,
+						PoissonMean:        0.01,
+					},
+				},
+			},
+			want: config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
+		},
+	})
+}
+
+// Reports with no privacy_mechanism and no shuffled_dp, or with an explicit
+// mechanism: the parser leaves privacy_mechanism alone, so the validator still
+// rejects a missing mechanism or DE_IDENTIFICATION with shuffled_dp.
+func TestExpandDefaultsLeavesOtherPrivacyMechanismsForValidator(t *testing.T) {
+	runPrivacyMechanismCases(t, []privacyMechanismCase{
+		{
+			name:   "shuffled_dp_absent_leaves_privacy_mechanism_unset",
+			report: &config.ReportDefinition{},
+			want:   config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED,
+		},
+		{
+			name: "explicit_de_identification_not_overridden_even_with_shuffled_dp",
+			report: &config.ReportDefinition{
+				PrivacyMechanism: config.ReportDefinition_DE_IDENTIFICATION,
+				PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+					ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+						ReportingThreshold: 10000,
+					},
+				},
+			},
+			want: config.ReportDefinition_DE_IDENTIFICATION,
+		},
+	})
+}
+
 func TestExpandDefaultsForStructMetricNameAndId(t *testing.T) {
 	fieldName := "field_name"
 	r := &config.ReportDefinition{

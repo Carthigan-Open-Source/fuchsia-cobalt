@@ -42,6 +42,10 @@ func expandDefaultsForReport(report *config.ReportDefinition) {
 			report.SystemProfileSelection = def
 		}
 	}
+
+	if report.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED && report.GetShuffledDp() != nil {
+		report.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
+	}
 }
 
 func expandDefaultsForStructMetric(m *config.MetricDefinition) {
