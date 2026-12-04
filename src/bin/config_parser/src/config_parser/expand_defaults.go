@@ -46,6 +46,20 @@ func expandDefaultsForReport(report *config.ReportDefinition) {
 	if report.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED && report.GetShuffledDp() != nil {
 		report.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
 	}
+
+	// TODO(https://fxbug.dev/593196576): Once no metrics.yaml writes
+	// reporting_threshold both on the report and in shuffled_dp (82 reports do
+	// today, all with equal values), make the parser reject a report whose YAML
+	// writes both, so authors write it only in shuffled_dp. The check must read
+	// the YAML, because after this copy the compiled report always has both.
+	// Keep the copy: the registry shipped to devices must still set both fields.
+	if sdp := report.GetShuffledDp(); sdp != nil {
+		if report.ReportingThreshold == 0 && sdp.ReportingThreshold > 0 {
+			report.ReportingThreshold = sdp.ReportingThreshold
+		} else if sdp.ReportingThreshold == 0 && report.ReportingThreshold > 0 {
+			sdp.ReportingThreshold = report.ReportingThreshold
+		}
+	}
 }
 
 func expandDefaultsForStructMetric(m *config.MetricDefinition) {

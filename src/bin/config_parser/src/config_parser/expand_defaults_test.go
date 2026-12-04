@@ -153,6 +153,93 @@ func TestExpandDefaultsLeavesOtherPrivacyMechanismsForValidator(t *testing.T) {
 	})
 }
 
+type reportingThresholdCase struct {
+	name               string
+	report             *config.ReportDefinition
+	wantReportThresh   uint32
+	wantShuffledThresh uint32
+}
+
+func runReportingThresholdCases(t *testing.T, tests []reportingThresholdCase) {
+	t.Helper()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			expandDefaultsForReport(tc.report)
+			if got := tc.report.ReportingThreshold; got != tc.wantReportThresh {
+				t.Errorf("expandDefaultsForReport() for %q: ReportingThreshold = %d, want %d", tc.name, got, tc.wantReportThresh)
+			}
+			if got := tc.report.GetShuffledDp().GetReportingThreshold(); got != tc.wantShuffledThresh {
+				t.Errorf("expandDefaultsForReport() for %q: ShuffledDp.ReportingThreshold = %d, want %d", tc.name, got, tc.wantShuffledThresh)
+			}
+		})
+	}
+}
+
+// A shuffled DP report that writes its reporting threshold in only one of the
+// two places: the parser copies it to the other.
+func TestExpandDefaultsReportingThreshold(t *testing.T) {
+	runReportingThresholdCases(t, []reportingThresholdCase{
+		{
+			name: "shuffled_dp_threshold_copied_to_report",
+			report: &config.ReportDefinition{
+				PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+					ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+						Epsilon:            1.0,
+						Delta:              0.001,
+						ReportingThreshold: 10000,
+						PoissonMean:        0.01,
+					},
+				},
+			},
+			wantReportThresh:   10000,
+			wantShuffledThresh: 10000,
+		},
+		{
+			name: "report_threshold_copied_into_shuffled_dp_when_unset",
+			report: &config.ReportDefinition{
+				ReportingThreshold: 5000,
+				PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+					ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+						Epsilon:     1.0,
+						Delta:       0.001,
+						PoissonMean: 0.01,
+					},
+				},
+			},
+			wantReportThresh:   5000,
+			wantShuffledThresh: 5000,
+		},
+	})
+}
+
+// Thresholds the validator rejects or doesn't check: the parser leaves the
+// written values alone.
+func TestExpandDefaultsLeavesOtherThresholdsForValidator(t *testing.T) {
+	runReportingThresholdCases(t, []reportingThresholdCase{
+		{
+			name: "mismatched_explicit_thresholds_left_untouched_for_validator",
+			report: &config.ReportDefinition{
+				ReportingThreshold: 5000,
+				PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+					ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+						ReportingThreshold: 10000,
+					},
+				},
+			},
+			wantReportThresh:   5000,
+			wantShuffledThresh: 10000,
+		},
+		{
+			name: "report_threshold_without_shuffled_dp_left_untouched",
+			report: &config.ReportDefinition{
+				ReportingThreshold: 5000,
+			},
+			wantReportThresh:   5000,
+			wantShuffledThresh: 0,
+		},
+	})
+}
+
 func TestExpandDefaultsForStructMetricNameAndId(t *testing.T) {
 	fieldName := "field_name"
 	r := &config.ReportDefinition{
