@@ -5,6 +5,7 @@
 package config_parser
 
 import (
+	"strings"
 	"testing"
 
 	"config"
@@ -119,6 +120,57 @@ report_configs:
 
 	if err := parseProjectConfigData(y, &c); err == nil {
 		t.Error("Accepted non-unique encoding id.")
+	}
+}
+
+// protojson accepts JSON (camelCase) field names, but the parser rejects them
+// so checks that read the YAML before unmarshaling see every key.
+func TestParseProjectConfigDataRejectsJSONFieldNames(t *testing.T) {
+	tests := []struct {
+		name    string
+		yaml    string
+		wantErr string
+	}{
+		{
+			name: "top_level",
+			yaml: `
+metricDefinitions:
+- metric_name: the_metric_name
+  id: 1
+`,
+			wantErr: `use the proto field name "metric_definitions", not "metricDefinitions"`,
+		},
+		{
+			name: "metric",
+			yaml: `
+metric_definitions:
+- metricName: the_metric_name
+  id: 1
+`,
+			wantErr: `metric_definitions[0]: use the proto field name "metric_name", not "metricName"`,
+		},
+		{
+			name: "report",
+			yaml: `
+metric_definitions:
+- metric_name: the_metric_name
+  id: 1
+  reports:
+  - report_name: the_report
+    id: 1
+    privacyMechanism: DE_IDENTIFICATION
+`,
+			wantErr: `metric_definitions[0].reports[0]: use the proto field name "privacy_mechanism", not "privacyMechanism"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := ProjectConfigData{CustomerId: 1, ProjectId: 10, CustomerName: "customer_name", ProjectName: "project_name"}
+			err := parseProjectConfigData(tt.yaml, &c)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("parseProjectConfigData(%s) = %v, want error containing %q", tt.name, err, tt.wantErr)
+			}
+		})
 	}
 }
 

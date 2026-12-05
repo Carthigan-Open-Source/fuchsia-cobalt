@@ -35,7 +35,14 @@ type ProjectConfigData struct {
 // the ProjectConfigFile field in ProjectConfigData.
 func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 	c.ProjectConfigFile = &config.ProjectConfigFile{}
-	if err := yamlpb.UnmarshalString(y, c.ProjectConfigFile); err != nil {
+	rawMap, err := yamlpb.UnmarshalToMap(y)
+	if err != nil {
+		return fmt.Errorf("Error while parsing yaml: %v", err)
+	}
+	if err := yamlpb.RejectJSONFieldNames(rawMap, c.ProjectConfigFile.ProtoReflect().Descriptor()); err != nil {
+		return fmt.Errorf("Error while parsing yaml: %v", err)
+	}
+	if err := yamlpb.UnmarshalMap(rawMap, c.ProjectConfigFile); err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
 

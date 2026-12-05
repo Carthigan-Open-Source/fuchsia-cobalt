@@ -35,4 +35,5 @@ message TestMessage {
     NestedTestMessage first_oneof = 9;
     OtherNestedTestMessage second_oneof = 10;
   }
+  map<string, NestedTestMessage> nested_m = 11;
 }

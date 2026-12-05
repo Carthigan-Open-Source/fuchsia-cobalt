@@ -240,6 +240,7 @@ go_library(
     deps = [
         "//third_party/golibs/vendor/google.golang.org/protobuf/encoding/protojson",
         "//third_party/golibs/vendor/google.golang.org/protobuf/proto",
+        "//third_party/golibs/vendor/google.golang.org/protobuf/reflect/protoreflect",
         "//third_party/golibs/vendor/gopkg.in/yaml.v2:yaml_v2",
     ],
 )

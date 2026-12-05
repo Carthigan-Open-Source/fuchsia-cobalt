@@ -217,3 +217,118 @@ uint32_v: 12
 		t.Error("No error returned when unmarshalling string with duplicate keys.")
 	}
 }
+
+// UnmarshalToMap followed by UnmarshalMap gives the same message as
+// UnmarshalString.
+func TestUnmarshalToMapThenUnmarshalMap(t *testing.T) {
+	s := `
+uint32_v: 10
+nested_r:
+- uint32_v: 5
+second_oneof:
+  string_v: something
+`
+	v, err := UnmarshalToMap(s)
+	if err != nil {
+		t.Fatalf("UnmarshalToMap(%q) error = %v", s, err)
+	}
+	got := test_pb.TestMessage{}
+	if err := UnmarshalMap(v, &got); err != nil {
+		t.Fatalf("UnmarshalMap(%v) error = %v", v, err)
+	}
+	want := test_pb.TestMessage{}
+	if err := UnmarshalString(s, &want); err != nil {
+		t.Fatalf("UnmarshalString(%q) error = %v", s, err)
+	}
+	if !proto.Equal(&got, &want) {
+		t.Errorf("UnmarshalMap(%v) = %v, want %v (the UnmarshalString result)", v, &got, &want)
+	}
+}
+
+// Input that UnmarshalString also rejects: empty and comment-only YAML, a
+// top-level list, and duplicate keys.
+func TestUnmarshalToMapRejectsNonMappingInput(t *testing.T) {
+	tests := []struct {
+		name string
+		yaml string
+	}{
+		{name: "empty", yaml: ""},
+		{name: "comment_only", yaml: "# nothing here\n"},
+		{name: "top_level_list", yaml: "- 1\n- 2\n"},
+		{name: "duplicate_key", yaml: "uint32_v: 11\nuint32_v: 12\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if v, err := UnmarshalToMap(tc.yaml); err == nil {
+				t.Errorf("UnmarshalToMap(%q) = %v, want an error", tc.yaml, v)
+			}
+		})
+	}
+}
+
+// UnmarshalMap rejects fields the message doesn't define, like UnmarshalString.
+func TestUnmarshalMapRejectsUnknownField(t *testing.T) {
+	in := map[string]any{"not_a_field": 1}
+	m := test_pb.TestMessage{}
+	if err := UnmarshalMap(in, &m); err == nil {
+		t.Errorf("UnmarshalMap(%v) = nil, want an error for an unknown field", in)
+	}
+}
+
+// Proto field names pass at every level, and keys that aren't fields are left
+// for UnmarshalMap to reject.
+func TestRejectJSONFieldNamesAcceptsProtoNames(t *testing.T) {
+	in := map[string]any{
+		"uint32_v":     1,
+		"nested_v":     map[string]any{"uint32_v": 2},
+		"nested_r":     []any{map[string]any{"uint32_v": 3}},
+		"nested_m":     map[string]any{"a": map[string]any{"uint32_v": 4}},
+		"second_oneof": map[string]any{"string_v": "oneof"},
+		"not_a_field":  map[string]any{"uint32V": 5},
+	}
+	if err := RejectJSONFieldNames(in, (&test_pb.TestMessage{}).ProtoReflect().Descriptor()); err != nil {
+		t.Errorf("RejectJSONFieldNames(%v) = %v, want nil", in, err)
+	}
+}
+
+func TestRejectJSONFieldNamesRejectsJSONNames(t *testing.T) {
+	tests := []struct {
+		name    string
+		in      map[string]any
+		wantErr string
+	}{
+		{
+			name:    "top_level",
+			in:      map[string]any{"uint32V": 1},
+			wantErr: `use the proto field name "uint32_v", not "uint32V"`,
+		},
+		{
+			name:    "nested_message",
+			in:      map[string]any{"nested_v": map[string]any{"uint32V": 2}},
+			wantErr: `nested_v: use the proto field name "uint32_v", not "uint32V"`,
+		},
+		{
+			name:    "repeated_message",
+			in:      map[string]any{"nested_r": []any{map[string]any{"uint32_v": 3}, map[string]any{"uint32V": 3}}},
+			wantErr: `nested_r[1]: use the proto field name "uint32_v", not "uint32V"`,
+		},
+		{
+			name:    "message_valued_map",
+			in:      map[string]any{"nested_m": map[string]any{"a": map[string]any{"uint32V": 4}}},
+			wantErr: `nested_m["a"]: use the proto field name "uint32_v", not "uint32V"`,
+		},
+		{
+			name:    "oneof_message",
+			in:      map[string]any{"secondOneof": map[string]any{"string_v": "oneof"}},
+			wantErr: `use the proto field name "second_oneof", not "secondOneof"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := RejectJSONFieldNames(tt.in, (&test_pb.TestMessage{}).ProtoReflect().Descriptor())
+			if err == nil || err.Error() != tt.wantErr {
+				t.Errorf("RejectJSONFieldNames(%s) = %v, want %q", tt.name, err, tt.wantErr)
+			}
+		})
+	}
+}

@@ -13,10 +13,12 @@ package yamlpb
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
 
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"gopkg.in/yaml.v2"
 )
 
@@ -68,6 +70,116 @@ func toStrMap(i map[interface{}]interface{}) (o map[string]interface{}, err erro
 		}
 	}
 	return o, nil
+}
+
+// UnmarshalToMap parses a YAML string into a string-keyed, JSON-compatible map.
+func UnmarshalToMap(s string) (map[string]any, error) {
+	var m any
+	if err := yaml.UnmarshalStrict([]byte(s), &m); err != nil {
+		return nil, fmt.Errorf("cannot unmarshal yaml string: %v", err)
+	}
+	v, err := toJsonCompatibleValue(m)
+	if err != nil {
+		return nil, err
+	}
+	strMap, ok := v.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("expected top-level YAML mapping, got %T", v)
+	}
+	return strMap, nil
+}
+
+// UnmarshalMap populates pb from a JSON-compatible map produced by UnmarshalToMap.
+func UnmarshalMap(v map[string]any, pb proto.Message) error {
+	j, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return protojson.Unmarshal(j, pb)
+}
+
+// RejectJSONFieldNames returns an error if any key of m is the JSON
+// (camelCase) name of a field of md, such as metricDefinitions, instead of the
+// field's proto name, such as metric_definitions. It checks nested messages,
+// repeated messages, and message-valued maps the same way. protojson accepts
+// both spellings, but code that reads the raw map before UnmarshalMap looks
+// only for proto names, so a JSON name could slip past those checks. Keys that
+// aren't fields of md are left for UnmarshalMap to reject as unknown.
+func RejectJSONFieldNames(m map[string]any, md protoreflect.MessageDescriptor) error {
+	return rejectJSONFieldNames(m, md, "")
+}
+
+func rejectJSONFieldNames(m map[string]any, md protoreflect.MessageDescriptor, path string) error {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	fields := md.Fields()
+	for _, key := range keys {
+		fd := fields.ByName(protoreflect.Name(key))
+		if fd == nil {
+			if fd = fields.ByJSONName(key); fd != nil {
+				err := fmt.Errorf("use the proto field name %q, not %q", fd.Name(), key)
+				if path != "" {
+					return fmt.Errorf("%s: %v", path, err)
+				}
+				return err
+			}
+			continue
+		}
+		fieldPath := key
+		if path != "" {
+			fieldPath = path + "." + key
+		}
+		if err := rejectJSONFieldNamesInValue(m[key], fd, fieldPath); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func rejectJSONFieldNamesInValue(v any, fd protoreflect.FieldDescriptor, path string) error {
+	if fd.IsMap() {
+		md := fd.MapValue().Message()
+		if md == nil {
+			return nil
+		}
+		entries, _ := v.(map[string]any)
+		keys := make([]string, 0, len(entries))
+		for k := range entries {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			if err := rejectJSONFieldNamesInMessage(entries[k], md, fmt.Sprintf("%s[%q]", path, k)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	md := fd.Message()
+	if md == nil {
+		return nil
+	}
+	if fd.IsList() {
+		items, _ := v.([]any)
+		for i, item := range items {
+			if err := rejectJSONFieldNamesInMessage(item, md, fmt.Sprintf("%s[%d]", path, i)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return rejectJSONFieldNamesInMessage(v, md, path)
+}
+
+func rejectJSONFieldNamesInMessage(v any, md protoreflect.MessageDescriptor, path string) error {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil
+	}
+	return rejectJSONFieldNames(m, md, path)
 }
 
 // UnmarshalString will populate the fields of a protocol buffer based on a YAML
