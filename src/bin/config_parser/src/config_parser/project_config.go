@@ -31,6 +31,29 @@ type ProjectConfigData struct {
 	IsDeletedCustomer             bool
 }
 
+// deriveOtherTimeZonePolicies sets time_zone_policy to OTHER_TIME_ZONE on
+// metrics that set other_time_zone and leave time_zone_policy out of the YAML.
+// After unmarshaling, a missing policy and an explicit UTC look the same (the
+// proto3 zero value), so this reads the raw YAML map. parseProjectConfigData
+// has already rejected JSON (camelCase) field names, so time_zone_policy is the
+// only spelling to look for. It must run right after unmarshaling, while metrics
+// still line up one to one with the YAML entries.
+func deriveOtherTimeZonePolicies(rawMap map[string]any, metrics []*config.MetricDefinition) {
+	rawMetrics, _ := rawMap["metric_definitions"].([]any)
+	for i, metric := range metrics {
+		if i >= len(rawMetrics) {
+			return
+		}
+		metricMap, _ := rawMetrics[i].(map[string]any)
+		if _, explicit := metricMap["time_zone_policy"]; explicit {
+			continue
+		}
+		if metric.TimeZonePolicy == config.MetricDefinition_UTC && metric.OtherTimeZone != "" {
+			metric.TimeZonePolicy = config.MetricDefinition_OTHER_TIME_ZONE
+		}
+	}
+}
+
 // Parse the configuration for one project from the yaml string provided into
 // the ProjectConfigFile field in ProjectConfigData.
 func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
@@ -45,6 +68,7 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 	if err := yamlpb.UnmarshalMap(rawMap, c.ProjectConfigFile); err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
+	deriveOtherTimeZonePolicies(rawMap, c.ProjectConfigFile.MetricDefinitions)
 
 	for _, e := range c.ProjectConfigFile.MetricDefinitions {
 		e.CustomerId = c.CustomerId

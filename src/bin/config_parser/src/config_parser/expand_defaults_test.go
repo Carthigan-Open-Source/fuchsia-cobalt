@@ -240,6 +240,152 @@ func TestExpandDefaultsLeavesOtherThresholdsForValidator(t *testing.T) {
 	})
 }
 
+// The parser sets OTHER_TIME_ZONE only when other_time_zone is set and
+// time_zone_policy is left out. An explicit UTC or LOCAL next to
+// other_time_zone is kept as written, so the validator still reports it.
+func TestParseProjectConfigDataTimeZonePolicy(t *testing.T) {
+	tests := []struct {
+		name       string
+		yaml       string
+		wantPolicy config.MetricDefinition_TimeZonePolicy
+	}{
+		{
+			name: "omitted_time_zone_policy_with_other_time_zone_derives_other_time_zone",
+			yaml: `
+metric_definitions:
+- metric_name: m1
+  id: 1
+  other_time_zone: "America/Los_Angeles"
+`,
+			wantPolicy: config.MetricDefinition_OTHER_TIME_ZONE,
+		},
+		{
+			name: "omitted_other_time_zone_leaves_utc",
+			yaml: `
+metric_definitions:
+- metric_name: m1
+  id: 1
+`,
+			wantPolicy: config.MetricDefinition_UTC,
+		},
+		{
+			name: "empty_other_time_zone_leaves_utc",
+			yaml: `
+metric_definitions:
+- metric_name: m1
+  id: 1
+  other_time_zone: ""
+`,
+			wantPolicy: config.MetricDefinition_UTC,
+		},
+		{
+			name: "explicit_utc_with_other_time_zone_preserved_for_validator_error",
+			yaml: `
+metric_definitions:
+- metric_name: m1
+  id: 1
+  time_zone_policy: UTC
+  other_time_zone: "America/Los_Angeles"
+`,
+			wantPolicy: config.MetricDefinition_UTC,
+		},
+		{
+			name: "explicit_local_with_other_time_zone_preserved_for_validator_error",
+			yaml: `
+metric_definitions:
+- metric_name: m1
+  id: 1
+  time_zone_policy: LOCAL
+  other_time_zone: "America/Los_Angeles"
+`,
+			wantPolicy: config.MetricDefinition_LOCAL,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := ProjectConfigData{
+				CustomerId:   1,
+				ProjectId:    10,
+				CustomerName: "fuchsia",
+				ProjectName:  "local_storage",
+			}
+			if err := parseProjectConfigData(tc.yaml, &c); err != nil {
+				t.Fatalf("parseProjectConfigData() for %q: unexpected error: %v", tc.name, err)
+			}
+			metrics := c.ProjectConfigFile.MetricDefinitions
+			if len(metrics) != 1 {
+				t.Fatalf("parseProjectConfigData() for %q parsed %d metrics, want 1", tc.name, len(metrics))
+			}
+			if got := metrics[0].TimeZonePolicy; got != tc.wantPolicy {
+				t.Errorf("parseProjectConfigData() for %q: TimeZonePolicy = %v, want %v", tc.name, got, tc.wantPolicy)
+			}
+		})
+	}
+}
+
+// --exclude_metric removes metrics after parsing and before ExpandDefaults.
+// Each remaining metric must keep the time_zone_policy that its own YAML entry
+// implies, not the one of the metric that used to be at its position.
+func TestTimeZonePolicySurvivesExcludedMetrics(t *testing.T) {
+	tests := []struct {
+		name       string
+		yaml       string
+		wantPolicy config.MetricDefinition_TimeZonePolicy
+	}{
+		{
+			name: "omitted_policy_after_excluded_explicit_policy_derives_other_time_zone",
+			yaml: `
+metric_definitions:
+- metric_name: excluded
+  id: 1
+  time_zone_policy: LOCAL
+- metric_name: kept
+  id: 2
+  other_time_zone: "America/Los_Angeles"
+`,
+			wantPolicy: config.MetricDefinition_OTHER_TIME_ZONE,
+		},
+		{
+			name: "explicit_utc_after_excluded_omitted_policy_preserved_for_validator",
+			yaml: `
+metric_definitions:
+- metric_name: excluded
+  id: 1
+- metric_name: kept
+  id: 2
+  time_zone_policy: UTC
+  other_time_zone: "America/Los_Angeles"
+`,
+			wantPolicy: config.MetricDefinition_UTC,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := ProjectConfigData{
+				CustomerId:   1,
+				ProjectId:    10,
+				CustomerName: "fuchsia",
+				ProjectName:  "local_storage",
+			}
+			if err := parseProjectConfigData(tc.yaml, &c); err != nil {
+				t.Fatalf("parseProjectConfigData() for %q: unexpected error: %v", tc.name, err)
+			}
+			configs, err := RemoveExcludedMetrics([]string{"1:10:1"}, []ProjectConfigData{c})
+			if err != nil {
+				t.Fatalf("RemoveExcludedMetrics() for %q: unexpected error: %v", tc.name, err)
+			}
+			ExpandDefaults(configs)
+			metrics := configs[0].ProjectConfigFile.MetricDefinitions
+			if len(metrics) != 1 || metrics[0].MetricName != "kept" {
+				t.Fatalf("RemoveExcludedMetrics() for %q left %v, want only metric \"kept\"", tc.name, metrics)
+			}
+			if got := metrics[0].TimeZonePolicy; got != tc.wantPolicy {
+				t.Errorf("parseProjectConfigData() then RemoveExcludedMetrics() for %q: TimeZonePolicy of metric \"kept\" = %v, want %v", tc.name, got, tc.wantPolicy)
+			}
+		})
+	}
+}
+
 func TestExpandDefaultsForStructMetricNameAndId(t *testing.T) {
 	fieldName := "field_name"
 	r := &config.ReportDefinition{
