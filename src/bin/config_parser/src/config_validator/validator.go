@@ -130,6 +130,12 @@ func validateProjectConfigData(c *config_parser.ProjectConfigData, deletedCustom
 		return fmt.Errorf("Internal customer %d can not contain experiments", c.CustomerId)
 	}
 
+	if d := c.ProjectConfigFile.GetProjectDefaults(); d != nil {
+		if err := validateProjectDefaults(d); err != nil {
+			return err
+		}
+	}
+
 	if err = validateConfiguredMetricDefinitions(c.ProjectConfigFile.MetricDefinitions); err != nil {
 		return err
 	}
@@ -184,5 +190,17 @@ func validateReportExperimentNamespaces(metrics []*config.MetricDefinition, hasE
 		}
 	}
 
+	return nil
+}
+
+// validateProjectDefaults checks a file's project_defaults block even when every
+// metric overrides it, so a bad date can't sit unnoticed.
+func validateProjectDefaults(d *config.ProjectDefaults) error {
+	if d.ExpirationDate == "" {
+		return fmt.Errorf("project_defaults: set expiration_date")
+	}
+	if err := validateExpirationDate(d.ExpirationDate); err != nil {
+		return fmt.Errorf("project_defaults: %v", err)
+	}
 	return nil
 }

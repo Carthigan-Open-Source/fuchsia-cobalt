@@ -10,8 +10,22 @@ option go_package = "src/registry;config";
 
 import "src/registry/metric_definition.proto";
 
-// ProjectConfigFile is a representation of a yaml config file for a single
-// cobalt project.
+// ProjectConfigFile is a representation of a yaml config file (metrics.yaml)
+// for a single cobalt project.
+//
+// Authoring file-level defaults in metrics.yaml:
+//
+// A project's metrics.yaml file may define a top-level `project_defaults`
+// block (see ProjectDefaults) that the config parser copies onto each metric
+// before producing the compiled CobaltRegistry. A value set on an individual
+// metric takes precedence over the value in `project_defaults`:
+//
+//   project_defaults:
+//     expiration_date: "2027/05/01"
+//   metric_definitions:
+//   - metric_name: foo
+//     meta_data:
+//       max_release_stage: GA
 message ProjectConfigFile {
   reserved 1, 2, 3;
 
@@ -21,6 +35,20 @@ message ProjectConfigFile {
   // Metric IDs that have been previously used and deleted from this project.
   // These IDs must not be reused in new metrics.
   repeated uint32 deleted_metric_ids = 5;
+
+  // Optional defaults for every metric in this file.
+  ProjectDefaults project_defaults = 6;
+}
+
+// Defaults that a metrics.yaml file sets once for all of its metrics. The
+// config parser copies them onto each metric, so they never appear in the
+// compiled CobaltRegistry. A value set on an individual metric takes
+// precedence over the default here. Only the fields below can be set at file
+// level; in particular there is no file-level max_release_stage, because one
+// edit to a shared stage could move every metric in the file to production.
+message ProjectDefaults {
+  // Inherited by metrics whose own meta_data.expiration_date is unset.
+  string expiration_date = 1;
 }
 
 // Configuration for the Cobalt projects of a customer.

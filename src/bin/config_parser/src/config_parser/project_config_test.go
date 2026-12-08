@@ -248,3 +248,76 @@ metric_definitions:
 		t.Errorf("%v\n!=\n%v", prototext.Format(&e), prototext.Format(c.ProjectConfigFile))
 	}
 }
+
+func TestParseProjectConfigDataProjectDefaults(t *testing.T) {
+	y := `
+project_defaults:
+  expiration_date: "2026/05/04"
+metric_definitions:
+- metric_name: inherited_metric
+  id: 1
+  meta_data:
+    max_release_stage: GA
+`
+	c := ProjectConfigData{
+		CustomerId:   1,
+		ProjectId:    10,
+		CustomerName: "customer_name",
+		ProjectName:  "project_name",
+	}
+	if err := parseProjectConfigData(y, &c); err != nil {
+		t.Fatalf("parseProjectConfigData() unexpected error: %v", err)
+	}
+	if got := c.ProjectConfigFile.GetProjectDefaults().GetExpirationDate(); got != "2026/05/04" {
+		t.Errorf("parseProjectConfigData() ProjectConfigFile.ProjectDefaults.ExpirationDate = %q, want %q", got, "2026/05/04")
+	}
+
+	ExpandDefaults([]ProjectConfigData{c})
+	m := c.ProjectConfigFile.MetricDefinitions[0]
+	if got := m.GetMetaData().GetExpirationDate(); got != "2026/05/04" {
+		t.Errorf("ExpandDefaults() inherited_metric ExpirationDate = %q, want %q", got, "2026/05/04")
+	}
+	if got := m.GetMetaData().GetMaxReleaseStage(); got != config.ReleaseStage_GA {
+		t.Errorf("ExpandDefaults() inherited_metric MaxReleaseStage = %v, want %v", got, config.ReleaseStage_GA)
+	}
+}
+
+func TestParseProjectConfigDataProjectDefaultsErrors(t *testing.T) {
+	tests := []struct {
+		name        string
+		yaml        string
+		wantSubstrs []string
+	}{
+		{
+			name: "max_release_stage_in_project_defaults",
+			yaml: `
+project_defaults:
+  expiration_date: "2026/05/04"
+  max_release_stage: GA
+metric_definitions:
+- metric_name: the_metric_name
+  id: 1
+`,
+			wantSubstrs: []string{`unknown field "max_release_stage"`},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := ProjectConfigData{
+				CustomerId:   1,
+				ProjectId:    10,
+				CustomerName: "customer_name",
+				ProjectName:  "project_name",
+			}
+			err := parseProjectConfigData(tc.yaml, &c)
+			if err == nil {
+				t.Fatalf("parseProjectConfigData() for %q = nil, want error containing %v", tc.name, tc.wantSubstrs)
+			}
+			for _, sub := range tc.wantSubstrs {
+				if !strings.Contains(err.Error(), sub) {
+					t.Errorf("parseProjectConfigData() for %q: error = %q, missing substring %q", tc.name, err.Error(), sub)
+				}
+			}
+		})
+	}
+}

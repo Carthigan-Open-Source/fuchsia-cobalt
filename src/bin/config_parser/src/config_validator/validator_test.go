@@ -5,7 +5,9 @@ import (
 	"config_parser"
 	"fmt"
 	"github.com/google/go-cmp/cmp"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestEmptyValidationErrors(t *testing.T) {
@@ -323,5 +325,98 @@ func TestValidateProjectConfigDatasDeletedMetric(t *testing.T) {
 	err := ValidateProjectConfigDatas(configs)
 	if err == nil {
 		t.Errorf("Validation did not catch expected error for reusing deleted metric ID")
+	}
+}
+
+func projectDefaultsTestConfigs(defaults *config.ProjectDefaults, m *config.MetricDefinition) []config_parser.ProjectConfigData {
+	return []config_parser.ProjectConfigData{
+		{
+			CustomerName: "customer5",
+			CustomerId:   5,
+			ProjectName:  "project3",
+			ProjectId:    3,
+			Contact:      "project3@customer5.com",
+			ProjectConfigFile: &config.ProjectConfigFile{
+				ProjectDefaults:   defaults,
+				MetricDefinitions: []*config.MetricDefinition{m},
+			},
+		},
+	}
+}
+
+// A metric that leaves out expiration_date passes once it inherits a valid
+// date from project_defaults.
+func TestValidateProjectConfigDatasProjectDefaultsExpirationDate(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
+	m.MetaData.ExpirationDate = ""
+	date := time.Now().UTC().AddDate(0, 6, 0).Format(dateFormat)
+	configs := projectDefaultsTestConfigs(&config.ProjectDefaults{ExpirationDate: date}, m)
+	config_parser.ExpandDefaults(configs)
+	if err := ValidateProjectConfigDatas(configs); err != nil {
+		t.Fatalf("ValidateProjectConfigDatas() unexpected error: %v", err)
+	}
+	if got := m.GetMetaData().GetExpirationDate(); got != date {
+		t.Errorf("ExpandDefaults() metric ExpirationDate = %q, want %q from project_defaults", got, date)
+	}
+}
+
+func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
+	tests := []struct {
+		name     string
+		defaults *config.ProjectDefaults
+		// clearMetaData removes the metric's meta_data before ExpandDefaults.
+		clearMetaData bool
+		wantSubstrs   []string
+		// wantAbsent lists text the error must not contain.
+		wantAbsent []string
+	}{
+		{
+			name:        "invalid_expiration_date_format_even_when_uninherited",
+			defaults:    &config.ProjectDefaults{ExpirationDate: "2026-05-04"},
+			wantSubstrs: []string{"customer5/project3", "project_defaults: expiration_date (2026-05-04) field is invalid, it must use the yyyy/mm/dd format"},
+		},
+		{
+			name:        "expiration_date_over_one_year_away_even_when_uninherited",
+			defaults:    &config.ProjectDefaults{ExpirationDate: time.Now().UTC().AddDate(1, 0, 2).Format(dateFormat)},
+			wantSubstrs: []string{"customer5/project3", "project_defaults: expiration_date must be no later than"},
+		},
+		{
+			name:        "empty_project_defaults",
+			defaults:    &config.ProjectDefaults{},
+			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date"},
+		},
+		{
+			name:          "metric_without_meta_data_still_needs_max_release_stage",
+			defaults:      &config.ProjectDefaults{ExpirationDate: time.Now().UTC().AddDate(0, 6, 0).Format(dateFormat)},
+			clearMetaData: true,
+			wantSubstrs:   []string{"customer5/project3", "max_release_stage is required"},
+			// The inherited date must fill in expiration_date.
+			wantAbsent: []string{"expiration_date field is required"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := makeValidMetricWithMultipleValidReports()
+			if tc.clearMetaData {
+				m.MetaData = nil
+			}
+			configs := projectDefaultsTestConfigs(tc.defaults, m)
+			config_parser.ExpandDefaults(configs)
+			err := ValidateProjectConfigDatas(configs)
+			if err == nil {
+				t.Fatalf("ValidateProjectConfigDatas() for %q = nil, want error containing %v", tc.name, tc.wantSubstrs)
+			}
+			for _, sub := range tc.wantSubstrs {
+				if !strings.Contains(err.Error(), sub) {
+					t.Errorf("ValidateProjectConfigDatas() for %q: error = %q, missing substring %q", tc.name, err.Error(), sub)
+				}
+			}
+			for _, sub := range tc.wantAbsent {
+				if strings.Contains(err.Error(), sub) {
+					t.Errorf("ValidateProjectConfigDatas() for %q: error = %q, want no %q", tc.name, err.Error(), sub)
+				}
+			}
+		})
 	}
 }

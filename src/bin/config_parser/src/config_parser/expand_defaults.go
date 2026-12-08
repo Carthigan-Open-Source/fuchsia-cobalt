@@ -13,12 +13,26 @@ func ExpandDefaults(configs []ProjectConfigData) {
 }
 
 func expandDefaultsForConfig(c *ProjectConfigData) {
+	defaults := c.ProjectConfigFile.GetProjectDefaults()
 	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
+		expandDefaultsForMetric(metric, defaults)
 		if metric.MetricType == config.MetricDefinition_STRUCT {
 			expandDefaultsForStructMetric(metric)
 		}
 		for _, report := range metric.Reports {
 			expandDefaultsForReport(report)
+		}
+	}
+}
+
+// expandDefaultsForMetric copies the file's project_defaults onto metric.
+func expandDefaultsForMetric(metric *config.MetricDefinition, defaults *config.ProjectDefaults) {
+	if defaults.GetExpirationDate() != "" {
+		if metric.MetaData == nil {
+			metric.MetaData = &config.MetricDefinition_Metadata{}
+		}
+		if metric.MetaData.ExpirationDate == "" {
+			metric.MetaData.ExpirationDate = defaults.ExpirationDate
 		}
 	}
 }

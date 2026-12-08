@@ -4,6 +4,10 @@ import (
 	"config"
 	"fmt"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"google.golang.org/protobuf/encoding/prototext"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestExpandEventVectorBufferMax(t *testing.T) {
@@ -527,5 +531,151 @@ func TestExpandDefaultsForStructMetricStringCandidateFile(t *testing.T) {
 	aggregate = r.Aggregates[1]
 	if aggregate.StringCandidateFile != fileNameReport {
 		t.Error("Expected string_candidate_file to not have been copied from metric field.")
+	}
+}
+
+type projectDefaultsCase struct {
+	name           string
+	defaults       *config.ProjectDefaults
+	metricMeta     *config.MetricDefinition_Metadata
+	wantMetricMeta *config.MetricDefinition_Metadata
+}
+
+func runProjectDefaultsCases(t *testing.T, tests []projectDefaultsCase) {
+	t.Helper()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := &config.MetricDefinition{
+				Id:         1,
+				MetricName: "test_metric",
+				MetaData:   tc.metricMeta,
+			}
+			c := ProjectConfigData{
+				CustomerName: "fuchsia",
+				CustomerId:   1,
+				ProjectName:  "local_storage",
+				ProjectId:    1,
+				ProjectConfigFile: &config.ProjectConfigFile{
+					ProjectDefaults:   tc.defaults,
+					MetricDefinitions: []*config.MetricDefinition{m},
+				},
+			}
+			ExpandDefaults([]ProjectConfigData{c})
+			if diff := cmp.Diff(tc.wantMetricMeta, m.MetaData, cmp.Comparer(proto.Equal)); diff != "" {
+				t.Errorf("ExpandDefaults() for %q: metric.MetaData diff (-want +got):\n%s", tc.name, diff)
+			}
+		})
+	}
+}
+
+// Valid metrics, which always set their own max_release_stage: they inherit
+// the file's expiration_date unless they set their own.
+func TestExpandDefaultsProjectDefaults(t *testing.T) {
+	runProjectDefaultsCases(t, []projectDefaultsCase{
+		{
+			name:     "metric_keeps_own_max_release_stage_and_inherits_expiration_date",
+			defaults: &config.ProjectDefaults{ExpirationDate: "2026/05/04"},
+			metricMeta: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_DEBUG,
+				AlsoLogLocally:  true,
+			},
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2026/05/04",
+				MaxReleaseStage: config.ReleaseStage_DEBUG,
+				AlsoLogLocally:  true,
+			},
+		},
+		{
+			name:     "metric_overrides_expiration_date",
+			defaults: &config.ProjectDefaults{ExpirationDate: "2026/05/04"},
+			metricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2027/01/01",
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2027/01/01",
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+		},
+	})
+}
+
+// Metrics the validator rejects because meta_data is missing or has no
+// max_release_stage: the parser only copies the file's defaults, so the
+// validator still reports the error.
+func TestExpandDefaultsLeavesInvalidMetaDataForValidator(t *testing.T) {
+	runProjectDefaultsCases(t, []projectDefaultsCase{
+		{
+			name:       "metric_without_meta_data_gets_only_expiration_date",
+			defaults:   &config.ProjectDefaults{ExpirationDate: "2026/05/04"},
+			metricMeta: nil,
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate: "2026/05/04",
+			},
+		},
+		{
+			name:           "no_project_defaults_leaves_nil_metric_metadata_for_validator_error",
+			defaults:       nil,
+			metricMeta:     nil,
+			wantMetricMeta: nil,
+		},
+	})
+}
+
+// A file that uses project_defaults compiles to the same registry as the same
+// file with each value written on every metric.
+func TestProjectDefaultsCompileLikeExplicitValues(t *testing.T) {
+	withDefaults := `
+project_defaults:
+  expiration_date: "2026/05/04"
+metric_definitions:
+- id: 1
+  metric_name: inherits
+  metric_type: OCCURRENCE
+  meta_data:
+    max_release_stage: GA
+- id: 2
+  metric_name: overrides
+  metric_type: OCCURRENCE
+  meta_data:
+    max_release_stage: DEBUG
+    expiration_date: "2026/01/01"
+`
+	explicit := `
+metric_definitions:
+- id: 1
+  metric_name: inherits
+  metric_type: OCCURRENCE
+  meta_data:
+    max_release_stage: GA
+    expiration_date: "2026/05/04"
+- id: 2
+  metric_name: overrides
+  metric_type: OCCURRENCE
+  meta_data:
+    max_release_stage: DEBUG
+    expiration_date: "2026/01/01"
+`
+	compile := func(y string) *config.CobaltRegistry {
+		t.Helper()
+		c := ProjectConfigData{
+			CustomerName: "fuchsia",
+			CustomerId:   1,
+			ProjectName:  "local_storage",
+			ProjectId:    10,
+		}
+		if err := parseProjectConfigData(y, &c); err != nil {
+			t.Fatalf("parseProjectConfigData() unexpected error: %v", err)
+		}
+		configs := []ProjectConfigData{c}
+		ExpandDefaults(configs)
+		reg := MergeConfigs(configs)
+		return &reg
+	}
+	got, want := compile(withDefaults), compile(explicit)
+	// Comparing the text form gives a readable diff without protocmp, which
+	// isn't available in this build.
+	if diff := cmp.Diff(prototext.Format(want), prototext.Format(got)); diff != "" {
+		t.Errorf("ExpandDefaults() then MergeConfigs() with project_defaults differs from explicit values (-want +got):\n%s", diff)
 	}
 }

@@ -112,24 +112,27 @@ func validateMetricDefinition(m *config.MetricDefinition) (err error) {
 	return validateReportDefinitions(m)
 }
 
+// validateExpirationDate checks that date uses the yyyy/mm/dd format and is no
+// more than one year from today. Metrics and a file's project_defaults share it.
+func validateExpirationDate(date string) error {
+	exp, err := time.ParseInLocation(dateFormat, date, time.UTC)
+	if err != nil {
+		return fmt.Errorf("expiration_date (%v) field is invalid, it must use the yyyy/mm/dd format", date)
+	}
+	if maxExp := time.Now().AddDate(1, 0, 0); exp.After(maxExp) {
+		return fmt.Errorf("expiration_date must be no later than %v", maxExp.Format(dateFormat))
+	}
+	return nil
+}
+
 // Validate a single instance of Metadata.
 func validateMetadata(m *config.MetricDefinition_Metadata) (err error) {
 	errors := []string{}
 
 	if len(m.ExpirationDate) == 0 {
 		errors = append(errors, "expiration_date field is required")
-	} else {
-		var exp time.Time
-		exp, err = time.ParseInLocation(dateFormat, m.ExpirationDate, time.UTC)
-		if err != nil {
-			errors = append(errors, fmt.Sprintf("expiration_date (%v) field is invalid, it must use the yyyy/mm/dd format", m.ExpirationDate))
-		} else {
-			// Date one year and one day from today.
-			maxExp := time.Now().AddDate(1, 0, 0)
-			if exp.After(maxExp) {
-				errors = append(errors, fmt.Sprintf("expiration_date must be no later than %v", maxExp.Format(dateFormat)))
-			}
-		}
+	} else if err := validateExpirationDate(m.ExpirationDate); err != nil {
+		errors = append(errors, err.Error())
 	}
 
 	if m.MaxReleaseStage == config.ReleaseStage_RELEASE_STAGE_NOT_SET {
