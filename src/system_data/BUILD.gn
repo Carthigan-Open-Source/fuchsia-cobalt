@@ -67,7 +67,6 @@ source_set("unittests") {
   deps = [
     ":client_secret",
     ":system_data",
-    "$cobalt_root/src:logging",
     "$cobalt_root/src/logger:fake_logger",
     "$cobalt_root/src/logger:internal_metrics",
     "//third_party/abseil-cpp",
