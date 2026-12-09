@@ -676,3 +676,282 @@ system_profile_presets:
 		})
 	}
 }
+
+// A file that uses aggregation_presets compiles to the same registry as the
+// same file with each preset field written on every report. A field the report
+// writes itself replaces the preset's value.
+func TestParseProjectConfigDataAggregationPresets(t *testing.T) {
+	withPresets := `
+aggregation_presets:
+  unique_devices_daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+    system_profile_selection: SELECT_LAST
+    local_aggregation_period: WINDOW_1_DAY
+    local_aggregation_procedure: AT_LEAST_ONCE
+metric_definitions:
+- id: 1
+  metric_name: daily_usage
+  metric_type: OCCURRENCE
+  reports:
+  - report_name: daily_device_counts
+    id: 1
+    aggregation_preset: unique_devices_daily
+  - report_name: weekly_device_counts
+    id: 2
+    aggregation_preset: unique_devices_daily
+    local_aggregation_period: WINDOW_7_DAYS
+`
+	explicit := `
+metric_definitions:
+- id: 1
+  metric_name: daily_usage
+  metric_type: OCCURRENCE
+  reports:
+  - report_name: daily_device_counts
+    id: 1
+    report_type: UNIQUE_DEVICE_COUNTS
+    system_profile_selection: SELECT_LAST
+    local_aggregation_period: WINDOW_1_DAY
+    local_aggregation_procedure: AT_LEAST_ONCE
+  - report_name: weekly_device_counts
+    id: 2
+    report_type: UNIQUE_DEVICE_COUNTS
+    system_profile_selection: SELECT_LAST
+    local_aggregation_period: WINDOW_7_DAYS
+    local_aggregation_procedure: AT_LEAST_ONCE
+`
+	compile := func(name, y string) config.CobaltRegistry {
+		c := ProjectConfigData{CustomerId: 1, ProjectId: 10, CustomerName: "customer_name", ProjectName: "project_name"}
+		if err := parseProjectConfigData(y, &c); err != nil {
+			t.Fatalf("parseProjectConfigData(%s) unexpected error: %v", name, err)
+		}
+		configs := []ProjectConfigData{c}
+		ExpandDefaults(configs)
+		return MergeConfigs(configs)
+	}
+	got := compile("withPresets", withPresets)
+	want := compile("explicit", explicit)
+	if !proto.Equal(&want, &got) {
+		t.Errorf("MergeConfigs(withPresets) differs from MergeConfigs(explicit):\nwant:\n%s\ngot:\n%s", prototext.Format(&want), prototext.Format(&got))
+	}
+}
+
+func TestParseProjectConfigDataAggregationPresetsErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		yaml    string
+		wantErr string
+	}{
+		{
+			name: "unknown_preset",
+			yaml: `
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: non_existent
+`,
+			wantErr: `metric "m1", report "r1": unknown aggregation_preset "non_existent"`,
+		},
+		{
+			name: "preset_with_invalid_value_overridden_by_every_report",
+			yaml: `
+aggregation_presets:
+  daily:
+    report_type: NOT_A_REPORT_TYPE
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+    report_type: UNIQUE_DEVICE_COUNTS
+`,
+			wantErr: `aggregation_preset "daily": proto:`,
+		},
+		{
+			name: "unused_preset",
+			yaml: `
+aggregation_presets:
+  unused_daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+`,
+			wantErr: `unused aggregation_preset "unused_daily"`,
+		},
+		{
+			name: "preset_not_a_mapping",
+			yaml: `
+aggregation_presets:
+  daily: UNIQUE_DEVICE_COUNTS
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily" must be a non-empty mapping`,
+		},
+		{
+			name: "preset_with_privacy_mechanism",
+			yaml: `
+aggregation_presets:
+  daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+    privacy_mechanism: DE_IDENTIFICATION
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily" may not set "privacy_mechanism"`,
+		},
+		{
+			name: "preset_with_id",
+			yaml: `
+aggregation_presets:
+  daily:
+    id: 99
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily" may not set "id"`,
+		},
+		{
+			name: "preset_with_system_profile_field",
+			yaml: `
+aggregation_presets:
+  daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+    system_profile_field: [BOARD_NAME]
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily" may not set "system_profile_field"`,
+		},
+		{
+			name: "preset_with_event_vector_buffer_max",
+			yaml: `
+aggregation_presets:
+  daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+    event_vector_buffer_max: 10
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily" may not set "event_vector_buffer_max"`,
+		},
+		{
+			name: "preset_with_misspelled_key",
+			yaml: `
+aggregation_presets:
+  daily:
+    report_typ: UNIQUE_DEVICE_COUNTS
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily" may not set "report_typ"; an aggregation preset may set only local_aggregation_period, local_aggregation_procedure, local_aggregation_procedure_percentile_n, report_type, reporting_interval, system_profile_selection`,
+		},
+		{
+			name: "preset_with_json_field_name",
+			yaml: `
+aggregation_presets:
+  daily:
+    reportType: UNIQUE_DEVICE_COUNTS
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `aggregation_preset "daily": use the proto field name "report_type", not "reportType"`,
+		},
+		{
+			name: "json_name_aggregation_presets",
+			yaml: `
+aggregationPresets:
+  daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregation_preset: daily
+`,
+			wantErr: `use "aggregation_presets", not "aggregationPresets"`,
+		},
+		{
+			name: "json_name_aggregation_preset_on_report",
+			yaml: `
+aggregation_presets:
+  daily:
+    report_type: UNIQUE_DEVICE_COUNTS
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+    aggregationPreset: daily
+`,
+			wantErr: `metric "m1", report "r1": use "aggregation_preset", not "aggregationPreset"`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := ProjectConfigData{CustomerId: 1, ProjectId: 10, CustomerName: "customer_name", ProjectName: "project_name"}
+			err := parseProjectConfigData(tt.yaml, &c)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("parseProjectConfigData(%s) = %v, want error containing %q", tt.name, err, tt.wantErr)
+			}
+		})
+	}
+}
+
+// A misspelled entry in allowedAggregationPresetKeys would let no preset set
+// that field and would go unnoticed until someone tried.
+func TestAllowedAggregationPresetKeysAreReportDefinitionFields(t *testing.T) {
+	fields := (&config.ReportDefinition{}).ProtoReflect().Descriptor().Fields()
+	for k := range allowedAggregationPresetKeys {
+		if fields.ByTextName(k) == nil {
+			t.Errorf("allowedAggregationPresetKeys has %q, which is not a ReportDefinition field", k)
+		}
+	}
+}

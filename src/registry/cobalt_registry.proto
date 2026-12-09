@@ -13,7 +13,8 @@ import "src/registry/metric_definition.proto";
 // ProjectConfigFile is a representation of a yaml config file (metrics.yaml)
 // for a single cobalt project.
 //
-// Authoring file-level defaults and system profile presets in metrics.yaml:
+// Authoring file-level defaults, system profile presets, and aggregation presets in
+// metrics.yaml:
 //
 // A project's metrics.yaml file may define a top-level `project_defaults`
 // block (see ProjectDefaults) that the config parser copies onto each metric
@@ -61,8 +62,33 @@ import "src/registry/metric_definition.proto";
 // A report that sets `system_profile_preset` or writes `system_profile_field` itself
 // (even an empty list) doesn't use `project_defaults.system_profile_preset`, so
 // arch_counts collects only ARCH. A report may set fields its profile leaves
-// out, like experiment_id above, but not fields the profile sets. Unknown and
-// unused system profile presets are rejected at parse time.
+// out, like experiment_id above, but not fields the profile sets.
+//
+// A file may also define named `aggregation_presets`, which set how a report
+// aggregates and when it reports. A report uses one with
+// `aggregation_preset: <name>`. A preset may set only `report_type`,
+// `local_aggregation_period`, `local_aggregation_procedure`,
+// `local_aggregation_procedure_percentile_n`, `system_profile_selection`, and
+// `reporting_interval`, and a key the report writes itself replaces the
+// preset's value:
+//
+//   aggregation_presets:
+//     unique_devices_daily:
+//       report_type: UNIQUE_DEVICE_COUNTS
+//       system_profile_selection: SELECT_LAST
+//       local_aggregation_period: WINDOW_1_DAY
+//       local_aggregation_procedure: AT_LEAST_ONCE
+//   metric_definitions:
+//   - metric_name: daily_usage
+//     reports:
+//     - report_name: daily_device_counts
+//       aggregation_preset: unique_devices_daily
+//     - report_name: weekly_device_counts
+//       aggregation_preset: unique_devices_daily
+//       local_aggregation_period: WINDOW_7_DAYS
+//
+// Unknown and unused system profile presets and aggregation presets are rejected at
+// parse time.
 message ProjectConfigFile {
   reserved 1, 2, 3;
 

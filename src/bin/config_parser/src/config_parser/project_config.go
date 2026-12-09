@@ -57,7 +57,7 @@ func deriveOtherTimeZonePolicies(rawMap map[string]any, metrics []*config.Metric
 }
 
 // reportDescriptor describes ReportDefinition, whose fields named blocks such
-// as system profile presets copy onto reports.
+// as system profile presets and aggregation presets copy onto reports.
 var reportDescriptor = (&config.ReportDefinition{}).ProtoReflect().Descriptor()
 
 func cloneJSONValue(v any) any {
@@ -105,10 +105,12 @@ func mapEntryLabel(m map[string]any, nameKey string) string {
 // misleading error, such as an unused system profile preset.
 var topLevelRawKeyJSONNames = map[string]string{
 	"systemProfilePresets": "system_profile_presets",
+	"aggregationPresets":   "aggregation_presets",
 }
 
 var reportRawKeyJSONNames = map[string]string{
 	"systemProfilePreset": "system_profile_preset",
+	"aggregationPreset":   "aggregation_preset",
 }
 
 // rejectRawKeyJSONNames returns an error if m has a key from jsonNames.
@@ -345,6 +347,98 @@ func resolveSystemProfilePresets(rawMap map[string]any) error {
 	return nil
 }
 
+// allowedAggregationPresetKeys lists the report fields an aggregation preset may
+// set: how a report aggregates and when it reports. Everything else (report
+// identity, system profile, privacy, release stage, consent, and any field
+// added to ReportDefinition later) stays on each report, so a new field can
+// only come from a preset after someone adds it here on purpose.
+var allowedAggregationPresetKeys = map[string]bool{
+	"report_type":                              true,
+	"local_aggregation_period":                 true,
+	"local_aggregation_procedure":              true,
+	"local_aggregation_procedure_percentile_n": true,
+	"system_profile_selection":                 true,
+	"reporting_interval":                       true,
+}
+
+func parseAggregationPresets(rawMap map[string]any) (map[string]map[string]any, error) {
+	rawPresets, exists := rawMap["aggregation_presets"]
+	if !exists {
+		return nil, nil
+	}
+	delete(rawMap, "aggregation_presets")
+
+	presetsMap, ok := rawPresets.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("aggregation_presets must be a mapping")
+	}
+
+	presets := make(map[string]map[string]any, len(presetsMap))
+	for _, name := range sortedKeys(presetsMap) {
+		fields, ok := presetsMap[name].(map[string]any)
+		if !ok || len(fields) == 0 {
+			return nil, fmt.Errorf("aggregation_preset %q must be a non-empty mapping", name)
+		}
+		if err := yamlpb.RejectJSONFieldNames(fields, reportDescriptor); err != nil {
+			return nil, fmt.Errorf("aggregation_preset %q: %v", name, err)
+		}
+		for _, k := range sortedKeys(fields) {
+			if !allowedAggregationPresetKeys[k] {
+				return nil, fmt.Errorf("aggregation_preset %q may not set %q; an aggregation preset may set only %s", name, k, strings.Join(sortedKeys(allowedAggregationPresetKeys), ", "))
+			}
+		}
+		// Check the values too, so a bad value fails here even when every report
+		// that uses the preset overrides that key.
+		if err := yamlpb.UnmarshalMap(fields, &config.ReportDefinition{}); err != nil {
+			return nil, fmt.Errorf("aggregation_preset %q: %v", name, err)
+		}
+		presets[name] = fields
+	}
+	return presets, nil
+}
+
+// resolveAggregationPresets reads the top-level aggregation_presets block and
+// copies the preset each report names onto the report. A key the report sets
+// itself replaces the preset's value. Unknown and unused presets are errors.
+func resolveAggregationPresets(rawMap map[string]any) error {
+	presets, err := parseAggregationPresets(rawMap)
+	if err != nil {
+		return err
+	}
+	used := make(map[string]bool, len(presets))
+	err = forEachRawReport(rawMap, func(reportMap map[string]any, metricLabel, reportLabel string) error {
+		raw, has := reportMap["aggregation_preset"]
+		if !has {
+			return nil
+		}
+		name, ok := raw.(string)
+		if !ok || name == "" {
+			return fmt.Errorf("metric %q, report %q: aggregation_preset must be a non-empty string", metricLabel, reportLabel)
+		}
+		fields, exists := presets[name]
+		if !exists {
+			return fmt.Errorf("metric %q, report %q: unknown aggregation_preset %q", metricLabel, reportLabel, name)
+		}
+		used[name] = true
+		delete(reportMap, "aggregation_preset")
+		for k, v := range fields {
+			if _, reportHasKey := reportMap[k]; !reportHasKey {
+				reportMap[k] = cloneJSONValue(v)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, name := range sortedKeys(presets) {
+		if !used[name] {
+			return fmt.Errorf("unused aggregation_preset %q", name)
+		}
+	}
+	return nil
+}
+
 // Parse the configuration for one project from the yaml string provided into
 // the ProjectConfigFile field in ProjectConfigData.
 func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
@@ -360,6 +454,9 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
 	if err := resolveSystemProfilePresets(rawMap); err != nil {
+		return fmt.Errorf("Error while parsing yaml: %v", err)
+	}
+	if err := resolveAggregationPresets(rawMap); err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
 	if err := yamlpb.UnmarshalMap(rawMap, c.ProjectConfigFile); err != nil {
