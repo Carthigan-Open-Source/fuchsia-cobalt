@@ -196,14 +196,13 @@ func validateReportExperimentNamespaces(metrics []*config.MetricDefinition, hasE
 // validateProjectDefaults checks a file's project_defaults block even when every
 // metric overrides it, so a bad date can't sit unnoticed.
 func validateProjectDefaults(d *config.ProjectDefaults) error {
-	if d.ExpirationDate == "" {
-		if d.AlsoLogLocally {
-			return nil
-		}
-		return fmt.Errorf("project_defaults: set expiration_date or also_log_locally: true")
+	if d.ExpirationDate == "" && !d.AlsoLogLocally && d.SystemProfilePreset == "" {
+		return fmt.Errorf("project_defaults: set expiration_date, also_log_locally: true, or system_profile_preset")
 	}
-	if err := validateExpirationDate(d.ExpirationDate); err != nil {
-		return fmt.Errorf("project_defaults: %v", err)
+	if d.ExpirationDate != "" {
+		if err := validateExpirationDate(d.ExpirationDate); err != nil {
+			return fmt.Errorf("project_defaults: %v", err)
+		}
 	}
 	return nil
 }

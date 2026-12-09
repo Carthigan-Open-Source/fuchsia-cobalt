@@ -359,3 +359,320 @@ metric_definitions:
 		}
 	}
 }
+
+// A file that uses system_profile_presets and project_defaults.system_profile_preset
+// compiles to the same registry as the same file with every field written on
+// each report.
+func TestParseProjectConfigDataSystemProfilePresets(t *testing.T) {
+	withProfiles := `
+project_defaults:
+  system_profile_preset: device
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME, PRODUCT_NAME]
+  experiment:
+    system_profile_field: [BOARD_NAME, COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 20
+    single_experiment_id_per_row: true
+    experiment_id: [12345, 12346]
+  dedicated_experiment:
+    system_profile_field: [BOARD_NAME, COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 20
+metric_definitions:
+- id: 1
+  metric_name: daily_usage
+  metric_type: OCCURRENCE
+  reports:
+  - report_name: daily_device_counts
+    id: 1
+  - report_name: experiment_counts
+    id: 2
+    system_profile_preset: experiment
+  - report_name: dedicated_experiment_counts
+    id: 3
+    system_profile_preset: dedicated_experiment
+    experiment_id: [12347]
+    cookie_bucket_scope: my_study
+  - report_name: arch_counts
+    id: 4
+    system_profile_field: [ARCH]
+  - report_name: no_profile_counts
+    id: 5
+    system_profile_field: []
+`
+	explicit := `
+metric_definitions:
+- id: 1
+  metric_name: daily_usage
+  metric_type: OCCURRENCE
+  reports:
+  - report_name: daily_device_counts
+    id: 1
+    system_profile_field: [BOARD_NAME, PRODUCT_NAME]
+  - report_name: experiment_counts
+    id: 2
+    system_profile_field: [BOARD_NAME, COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 20
+    single_experiment_id_per_row: true
+    experiment_id: [12345, 12346]
+  - report_name: dedicated_experiment_counts
+    id: 3
+    system_profile_field: [BOARD_NAME, COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 20
+    experiment_id: [12347]
+    cookie_bucket_scope: my_study
+  - report_name: arch_counts
+    id: 4
+    system_profile_field: [ARCH]
+  - report_name: no_profile_counts
+    id: 5
+`
+	compile := func(name, y string) config.CobaltRegistry {
+		c := ProjectConfigData{CustomerId: 1, ProjectId: 10, CustomerName: "customer_name", ProjectName: "project_name"}
+		if err := parseProjectConfigData(y, &c); err != nil {
+			t.Fatalf("parseProjectConfigData(%s) unexpected error: %v", name, err)
+		}
+		configs := []ProjectConfigData{c}
+		ExpandDefaults(configs)
+		return MergeConfigs(configs)
+	}
+	got := compile("withProfiles", withProfiles)
+	want := compile("explicit", explicit)
+	if !proto.Equal(&want, &got) {
+		t.Errorf("MergeConfigs(withProfiles) differs from MergeConfigs(explicit):\nwant:\n%s\ngot:\n%s", prototext.Format(&want), prototext.Format(&got))
+	}
+}
+
+func TestParseProjectConfigDataSystemProfilePresetsErrors(t *testing.T) {
+	const reports = `
+metric_definitions:
+- id: 1
+  metric_name: m1
+  reports:
+  - report_name: r1
+    id: 1
+`
+	tests := []struct {
+		name    string
+		yaml    string
+		wantErr string
+	}{
+		{
+			name: "unknown_profile_in_project_defaults",
+			yaml: `
+project_defaults:
+  system_profile_preset: missing
+` + reports,
+			wantErr: `project_defaults: unknown system_profile_preset "missing"`,
+		},
+		{
+			name: "unknown_profile_on_report",
+			yaml: reports + `    system_profile_preset: missing
+`,
+			wantErr: `metric "m1", report "r1": unknown system_profile_preset "missing"`,
+		},
+		{
+			name: "unused_profile",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME]
+` + reports,
+			wantErr: `unused system_profile_preset "device"`,
+		},
+		{
+			name: "profile_not_a_mapping",
+			yaml: `
+system_profile_presets:
+  device: [BOARD_NAME]
+` + reports,
+			wantErr: `system_profile_preset "device" must be a non-empty mapping`,
+		},
+		{
+			name: "empty_profile",
+			yaml: `
+system_profile_presets:
+  device: {}
+` + reports,
+			wantErr: `system_profile_preset "device" must be a non-empty mapping`,
+		},
+		{
+			name: "cookie_bucket_scope_not_allowed",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME]
+    cookie_bucket_scope: my_study
+` + reports,
+			wantErr: `system_profile_preset "device" may not set "cookie_bucket_scope"; a system profile preset may set only experiment_id, num_cookie_buckets, single_experiment_id_per_row, system_profile_field`,
+		},
+		{
+			name: "json_name_system_profile_presets",
+			yaml: `
+systemProfilePresets:
+  device:
+    system_profile_field: [BOARD_NAME]
+` + reports,
+			wantErr: `use "system_profile_presets", not "systemProfilePresets"`,
+		},
+		{
+			name: "json_name_system_profile_preset_on_report",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME]
+` + reports + `    systemProfilePreset: device
+`,
+			wantErr: `metric "m1", report "r1": use "system_profile_preset", not "systemProfilePreset"`,
+		},
+		{
+			name: "json_name_inside_profile",
+			yaml: `
+system_profile_presets:
+  device:
+    systemProfileField: [BOARD_NAME]
+` + reports,
+			wantErr: `system_profile_preset "device": use the proto field name "system_profile_field", not "systemProfileField"`,
+		},
+		{
+			name: "json_name_in_project_defaults",
+			yaml: `
+project_defaults:
+  systemProfilePreset: device
+` + reports,
+			wantErr: `project_defaults: use the proto field name "system_profile_preset", not "systemProfilePreset"`,
+		},
+		{
+			name: "missing_system_profile_field",
+			yaml: `
+system_profile_presets:
+  experiment:
+    single_experiment_id_per_row: true
+` + reports,
+			wantErr: `system_profile_preset "experiment": must set a non-empty system_profile_field`,
+		},
+		{
+			name: "empty_system_profile_field",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: []
+` + reports,
+			wantErr: `system_profile_preset "device": must set a non-empty system_profile_field`,
+		},
+		{
+			name: "num_cookie_buckets_without_cookie_bucket",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME]
+    num_cookie_buckets: 20
+` + reports,
+			wantErr: `system_profile_preset "device": num_cookie_buckets needs COOKIE_BUCKET in system_profile_field`,
+		},
+		{
+			name: "num_cookie_buckets_zero",
+			yaml: `
+system_profile_presets:
+  experiment:
+    system_profile_field: [COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 0
+` + reports,
+			wantErr: `system_profile_preset "experiment": num_cookie_buckets must be 20`,
+		},
+		{
+			name: "num_cookie_buckets_not_20",
+			yaml: `
+system_profile_presets:
+  experiment:
+    system_profile_field: [COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 10
+` + reports,
+			wantErr: `system_profile_preset "experiment": num_cookie_buckets must be 20`,
+		},
+		{
+			name: "single_experiment_id_per_row_without_experiment_ids",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME]
+    single_experiment_id_per_row: false
+` + reports,
+			wantErr: `system_profile_preset "device": single_experiment_id_per_row needs EXPERIMENT_IDS in system_profile_field`,
+		},
+		{
+			name: "experiment_id_without_experiment_ids",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [BOARD_NAME]
+    experiment_id: [12345]
+` + reports,
+			wantErr: `system_profile_preset "device": experiment_id needs EXPERIMENT_IDS in system_profile_field`,
+		},
+		{
+			name: "experiment_id_without_split_rows",
+			yaml: `
+system_profile_presets:
+  experiment:
+    system_profile_field: [EXPERIMENT_IDS]
+    experiment_id: [12345]
+` + reports,
+			wantErr: `system_profile_preset "experiment": experiment_id needs single_experiment_id_per_row: true`,
+		},
+		{
+			name: "empty_experiment_id",
+			yaml: `
+system_profile_presets:
+  experiment:
+    system_profile_field: [EXPERIMENT_IDS]
+    single_experiment_id_per_row: true
+    experiment_id: []
+` + reports,
+			wantErr: `system_profile_preset "experiment": experiment_id must not be empty`,
+		},
+		{
+			name: "invalid_enum_in_profile",
+			yaml: `
+system_profile_presets:
+  device:
+    system_profile_field: [NOT_A_FIELD]
+` + reports,
+			wantErr: `system_profile_preset "device": proto:`,
+		},
+		{
+			name: "report_overrides_its_profile",
+			yaml: `
+system_profile_presets:
+  experiment:
+    system_profile_field: [COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 20
+` + reports + `    system_profile_preset: experiment
+    num_cookie_buckets: 20
+`,
+			wantErr: `metric "m1", report "r1": report using system_profile_preset "experiment" may not also set num_cookie_buckets`,
+		},
+		{
+			name: "report_conflicts_with_default_profile",
+			yaml: `
+project_defaults:
+  system_profile_preset: experiment
+system_profile_presets:
+  experiment:
+    system_profile_field: [COOKIE_BUCKET, EXPERIMENT_IDS]
+    num_cookie_buckets: 20
+` + reports + `    num_cookie_buckets: 20
+`,
+			wantErr: `metric "m1", report "r1": report may not set num_cookie_buckets, which project_defaults.system_profile_preset "experiment" sets`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := ProjectConfigData{CustomerId: 1, ProjectId: 10, CustomerName: "customer_name", ProjectName: "project_name"}
+			err := parseProjectConfigData(tt.yaml, &c)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("parseProjectConfigData(%s) = %v, want error containing %q", tt.name, err, tt.wantErr)
+			}
+		})
+	}
+}

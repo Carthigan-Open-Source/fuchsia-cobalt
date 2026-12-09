@@ -374,6 +374,18 @@ func TestValidateProjectConfigDatasProjectDefaultsAlsoLogLocallyOnly(t *testing.
 	}
 }
 
+// project_defaults may set only system_profile_preset. The parser has already copied
+// the profile onto the reports, so the validator only checks that the block
+// isn't empty.
+func TestValidateProjectConfigDatasProjectDefaultsSystemProfilePresetOnly(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
+	configs := projectDefaultsTestConfigs(&config.ProjectDefaults{SystemProfilePreset: "device"}, m)
+	config_parser.ExpandDefaults(configs)
+	if err := ValidateProjectConfigDatas(configs); err != nil {
+		t.Fatalf("ValidateProjectConfigDatas(project_defaults with only system_profile_preset) unexpected error: %v", err)
+	}
+}
+
 func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -397,7 +409,7 @@ func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
 		{
 			name:        "empty_project_defaults",
 			defaults:    &config.ProjectDefaults{},
-			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date or also_log_locally: true"},
+			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date, also_log_locally: true, or system_profile_preset"},
 		},
 		{
 			name:          "metric_without_meta_data_still_needs_max_release_stage",
