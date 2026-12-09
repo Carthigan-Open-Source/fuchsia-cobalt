@@ -4,8 +4,12 @@
 
 #include "src/observation_store/envelope_maker.h"
 
+#include <ostream>
+#include <string>
 #include <utility>
+#include <vector>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include "src/lib/util/not_null.h"
@@ -47,6 +51,22 @@ class FakeEncryptedMessageMaker : public util::EncryptedMessageMaker {
  private:
   bool should_succeed_ = true;
 };
+
+struct ExpectedObs {
+  uint32_t metric_id;
+  std::string random_id;
+  uint64_t private_index;
+  std::string contribution_id;
+
+  bool operator==(const ExpectedObs& other) const = default;
+
+  friend std::ostream& operator<<(std::ostream& os, const ExpectedObs& obs) {
+    return os << "{metric_id: " << obs.metric_id << ", random_id: \"" << obs.random_id
+              << "\", private_index: " << obs.private_index << ", contribution_id: \""
+              << obs.contribution_id << "\"}";
+  }
+};
+
 }  // namespace
 
 class EnvelopeMakerTest : public ::testing::Test {
@@ -226,7 +246,7 @@ TEST_F(EnvelopeMakerTest, TestThrice) {
 
 // Tests the MergeWith() method.
 TEST_F(EnvelopeMakerTest, MergeWith) {
-  // Add metric 1 batch to EnvelopeMaker 1 with strings 0..9
+  // Add metric 1 batch to EnvelopeMaker 1 with observations of sizes [20, 30).
   uint32_t metric_id = kFirstMetricId;
   int expected_num_batches = 1;
   int expected_this_batch_index = 0;
@@ -234,7 +254,7 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
   AddManyObservations(10, 20, metric_id, expected_num_batches, expected_this_batch_index,
                       expected_this_batch_size);
 
-  // Add metric 2 batch to EnvelopeMaker 1 with strings 0..9
+  // Add metric 2 batch to EnvelopeMaker 1 with observations of sizes [20, 30).
   metric_id = kSecondMetricId;
   expected_num_batches = 2;
   expected_this_batch_index = 1;
@@ -244,21 +264,22 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
   // Take EnvelopeMaker 1 and create EnvelopeMaker 2.
   auto envelope_maker1 = ResetEnvelopeMaker();
 
-  // Add metric 2 batch to EnvelopeMaker 2 with strings 10..19
+  // Add metric 2 batch to EnvelopeMaker 2 with distinct sizes [30, 40).
   metric_id = kSecondMetricId;
   expected_num_batches = 1;
   expected_this_batch_index = 0;
-  AddManyObservations(10, 20, metric_id, expected_num_batches, expected_this_batch_index,
+  AddManyObservations(20, 30, metric_id, expected_num_batches, expected_this_batch_index,
                       expected_this_batch_size);
 
-  // Add metric 3 to EnvelopeMaker 2 with strings 0..9
+  // Add metric 3 to EnvelopeMaker 2 with observations of sizes [20, 30).
   metric_id = kThirdMetricId;
   expected_num_batches = 2;
   expected_this_batch_index = 1;
   AddManyObservations(10, 20, metric_id, expected_num_batches, expected_this_batch_index,
                       expected_this_batch_size);
-  // Take EnvelopeMaker 2,
+  // Take EnvelopeMaker 2.
   auto envelope_maker2 = ResetEnvelopeMaker();
+  const size_t expected_merged_size = envelope_maker1->Size() + envelope_maker2->Size();
 
   // Now invoke MergeWith to merge EnvelopeMaker 2 into EnvelopeMaker 1.
   envelope_maker1->MergeWith(std::move(envelope_maker2));
@@ -268,9 +289,10 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
 
   // EnvelopeMaker 1 should have three batches for Metrics 1, 2, 3
   EXPECT_FALSE(envelope_maker1->Empty());
+  EXPECT_EQ(expected_merged_size, envelope_maker1->Size());
   ASSERT_EQ(3, envelope_maker1->GetEnvelope(encrypt_.get()).batch_size());
 
-  // Iterate through each of the batches and check it.
+  // Iterate through each of the batches and check its serialized observations.
   for (int index = 0; index < 3; index++) {
     // Batch 0 and 2 should have 10 encrypted observations and batch
     // 1 should have 20 because batch 1 from EnvelopeMaker 2 was merged
@@ -280,17 +302,30 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
     auto expected_num_observations = (index == 1 ? 20 : 10);
     ASSERT_EQ(expected_num_observations, batch.encrypted_observation_size());
 
-    // Check each one of the observations.
-    for (int i = 0; i < expected_num_observations; i++) {
-      // TODO(https://fxbug.dev/278913456): Extract the serialized observation.
+    std::vector<std::string> expected_ciphertexts;
+    for (int i = 10; i < 20; i++) {
+      expected_ciphertexts.emplace_back(6 + i, 'x');
     }
+    if (index == 1) {
+      for (int i = 20; i < 30; i++) {
+        expected_ciphertexts.emplace_back(6 + i, 'x');
+      }
+    }
+
+    std::vector<std::string> actual_ciphertexts;
+    actual_ciphertexts.reserve(batch.encrypted_observation_size());
+    for (const EncryptedMessage& encrypted_message : batch.encrypted_observation()) {
+      actual_ciphertexts.push_back(encrypted_message.ciphertext());
+    }
+    // MergeWith moves observations from |other| via ReleaseLast(), reversing their order.
+    EXPECT_THAT(actual_ciphertexts, ::testing::UnorderedElementsAreArray(expected_ciphertexts));
   }
 
   // Now we want to test that after the MergeWith() operation the EnvelopeMaker
   // is still usable. Put EnvelopeMaker 1 back as the test EnvelopeMaker.
   envelope_maker_ = std::move(envelope_maker1);
 
-  // Add string observations 10..19 to metric ID 1 batches 1, 2 and 3.
+  // Add observations to metric IDs 1, 2, and 3.
   for (int metric_id = 1; metric_id <= 3; metric_id++) {
     expected_num_batches = 3;
     expected_this_batch_index = metric_id - 1;
@@ -298,6 +333,95 @@ TEST_F(EnvelopeMakerTest, MergeWith) {
     AddManyObservations(10, 20, metric_id, expected_num_batches, expected_this_batch_index,
                         expected_this_batch_size);
   }
+}
+
+TEST_F(EnvelopeMakerTest, MergeWithPreservesUnencryptedObservationsAndContributionIds) {
+  auto store_unencrypted = [](EnvelopeMaker& maker, const ExpectedObs& item) {
+    auto stored = std::make_unique<StoredObservation>();
+    stored->set_contribution_id(item.contribution_id);
+    stored->mutable_unencrypted()->set_random_id(item.random_id);
+    stored->mutable_unencrypted()->mutable_private_index()->set_index(item.private_index);
+
+    auto metadata = std::make_unique<ObservationMetadata>();
+    metadata->set_customer_id(kCustomerId);
+    metadata->set_project_id(kProjectId);
+    metadata->set_metric_id(item.metric_id);
+    metadata->set_day_index(kUtcDayIndex);
+
+    ASSERT_EQ(StatusCode::OK,
+              maker.StoreObservation(std::move(stored), std::move(metadata)).error_code());
+  };
+
+  auto maker1 = std::make_unique<EnvelopeMaker>();
+  auto maker2 = std::make_unique<EnvelopeMaker>();
+
+  const std::vector<ExpectedObs> maker1_items = {
+      {.metric_id = kFirstMetricId,
+       .random_id = "m1_0",
+       .private_index = 100,
+       .contribution_id = "c_m1_0"},
+      {.metric_id = kSecondMetricId,
+       .random_id = "m2_0",
+       .private_index = 200,
+       .contribution_id = "c_m2_0"},
+      {.metric_id = kSecondMetricId,
+       .random_id = "m2_1",
+       .private_index = 201,
+       .contribution_id = "c_m2_1"},
+  };
+  const std::vector<ExpectedObs> maker2_items = {
+      {.metric_id = kSecondMetricId,
+       .random_id = "m2_2",
+       .private_index = 202,
+       .contribution_id = "c_m2_2"},
+      {.metric_id = kSecondMetricId,
+       .random_id = "m2_3",
+       .private_index = 203,
+       .contribution_id = "c_m2_3"},
+      {.metric_id = kThirdMetricId,
+       .random_id = "m3_0",
+       .private_index = 300,
+       .contribution_id = "c_m3_0"},
+  };
+
+  for (const ExpectedObs& item : maker1_items) {
+    store_unencrypted(*maker1, item);
+  }
+  for (const ExpectedObs& item : maker2_items) {
+    store_unencrypted(*maker2, item);
+  }
+
+  const size_t expected_merged_size = maker1->Size() + maker2->Size();
+  maker1->MergeWith(std::move(maker2));
+  EXPECT_EQ(maker2, nullptr);
+  EXPECT_EQ(expected_merged_size, maker1->Size());
+
+  const Envelope& envelope = maker1->GetEnvelope(encrypt_.get());
+  EXPECT_FALSE(maker1->has_encryption_failure());
+  ASSERT_EQ(3, envelope.batch_size());
+
+  std::vector<ExpectedObs> actual_items;
+  for (const ObservationBatch& batch : envelope.batch()) {
+    EXPECT_EQ(kCustomerId, batch.meta_data().customer_id());
+    EXPECT_EQ(kProjectId, batch.meta_data().project_id());
+    EXPECT_EQ(kUtcDayIndex, batch.meta_data().day_index());
+
+    for (const EncryptedMessage& encrypted_message : batch.encrypted_observation()) {
+      Observation recovered_observation;
+      ASSERT_TRUE(recovered_observation.ParseFromString(encrypted_message.ciphertext()));
+      ASSERT_TRUE(recovered_observation.has_private_index());
+      actual_items.push_back({
+          .metric_id = batch.meta_data().metric_id(),
+          .random_id = recovered_observation.random_id(),
+          .private_index = recovered_observation.private_index().index(),
+          .contribution_id = encrypted_message.contribution_id(),
+      });
+    }
+  }
+
+  std::vector<ExpectedObs> expected_items = maker1_items;
+  expected_items.insert(expected_items.end(), maker2_items.begin(), maker2_items.end());
+  EXPECT_THAT(actual_items, ::testing::UnorderedElementsAreArray(expected_items));
 }
 
 // Tests that EnvelopeMaker returns kObservationTooBig when it is supposed to.
