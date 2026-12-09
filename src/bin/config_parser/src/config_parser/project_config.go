@@ -16,6 +16,12 @@ import (
 	"yamlpb"
 )
 
+// ReportKey identifies a report within a project by its metric and report IDs.
+type ReportKey struct {
+	MetricId uint32
+	ReportId uint32
+}
+
 // Represents the configuration of a single project. If `IsDeleted` is true,
 // the object represents a deleted customer and only should have a CustomerId
 // also be set.
@@ -31,6 +37,13 @@ type ProjectConfigData struct {
 	DeletedProjectIds             []uint32
 	ProjectConfigFile             *config.ProjectConfigFile
 	IsDeletedCustomer             bool
+	// PrivacyPresetReports records reports whose release stage and privacy came
+	// from a `privacy_preset` in YAML. Keyed by metric/report ID so it survives
+	// metric filtering such as --exclude_metric.
+	PrivacyPresetReports map[ReportKey]bool
+	// HasPrivacyPresets is true when the file defined a non-empty privacy_presets
+	// block, recorded before --exclude_metric filtering.
+	HasPrivacyPresets bool
 }
 
 // deriveOtherTimeZonePolicies sets time_zone_policy to OTHER_TIME_ZONE on
@@ -57,7 +70,8 @@ func deriveOtherTimeZonePolicies(rawMap map[string]any, metrics []*config.Metric
 }
 
 // reportDescriptor describes ReportDefinition, whose fields named blocks such
-// as system profile presets and aggregation presets copy onto reports.
+// as system profile presets, aggregation presets, and privacy presets copy onto
+// reports.
 var reportDescriptor = (&config.ReportDefinition{}).ProtoReflect().Descriptor()
 
 func cloneJSONValue(v any) any {
@@ -106,11 +120,13 @@ func mapEntryLabel(m map[string]any, nameKey string) string {
 var topLevelRawKeyJSONNames = map[string]string{
 	"systemProfilePresets": "system_profile_presets",
 	"aggregationPresets":   "aggregation_presets",
+	"privacyPresets":       "privacy_presets",
 }
 
 var reportRawKeyJSONNames = map[string]string{
 	"systemProfilePreset": "system_profile_preset",
 	"aggregationPreset":   "aggregation_preset",
+	"privacyPreset":       "privacy_preset",
 }
 
 // rejectRawKeyJSONNames returns an error if m has a key from jsonNames.
@@ -141,20 +157,26 @@ func rejectRawKeyJSONNamesInFile(rawMap map[string]any) error {
 // forEachRawReport calls fn with each report's raw YAML map and the labels of
 // the report and its metric, stopping at the first error.
 func forEachRawReport(rawMap map[string]any, fn func(reportMap map[string]any, metricLabel, reportLabel string) error) error {
+	return forEachRawReportWithIndex(rawMap, func(_, _ int, reportMap map[string]any, metricLabel, reportLabel string) error {
+		return fn(reportMap, metricLabel, reportLabel)
+	})
+}
+
+func forEachRawReportWithIndex(rawMap map[string]any, fn func(metricIdx, reportIdx int, reportMap map[string]any, metricLabel, reportLabel string) error) error {
 	rawMetrics, _ := rawMap["metric_definitions"].([]any)
-	for _, rawMetric := range rawMetrics {
+	for mIdx, rawMetric := range rawMetrics {
 		metricMap, ok := rawMetric.(map[string]any)
 		if !ok {
 			continue
 		}
 		metricLabel := mapEntryLabel(metricMap, "metric_name")
 		rawReports, _ := metricMap["reports"].([]any)
-		for _, rawReport := range rawReports {
+		for rIdx, rawReport := range rawReports {
 			reportMap, ok := rawReport.(map[string]any)
 			if !ok {
 				continue
 			}
-			if err := fn(reportMap, metricLabel, mapEntryLabel(reportMap, "report_name")); err != nil {
+			if err := fn(mIdx, rIdx, reportMap, metricLabel, mapEntryLabel(reportMap, "report_name")); err != nil {
 				return err
 			}
 		}
@@ -439,10 +461,250 @@ func resolveAggregationPresets(rawMap map[string]any) error {
 	return nil
 }
 
+// allowedPrivacyPresetKeys lists the fields a privacy preset may set: release
+// stage and privacy policy configuration. Consent exemption
+// (exempt_from_consent) and per-report encoding, range, or sketch parameters
+// (including num_index_points and shuffled_dp.poisson_mean) stay on each report.
+var allowedPrivacyPresetKeys = map[string]bool{
+	"max_release_stage":   true,
+	"privacy_mechanism":   true,
+	"shuffled_dp":         true,
+	"reporting_threshold": true,
+}
+
+// allowedPrivacyPresetShuffledDpKeys lists the policy fields a shuffled DP
+// privacy preset may set inside shuffled_dp.
+var allowedPrivacyPresetShuffledDpKeys = map[string]bool{
+	"epsilon":             true,
+	"delta":               true,
+	"reporting_threshold": true,
+}
+
+// allowedReportShuffledDpKeysWithPreset lists the per-report encoding fields a
+// report using a shuffled DP privacy preset may set inside its own shuffled_dp.
+var allowedReportShuffledDpKeysWithPreset = map[string]bool{
+	"poisson_mean":                           true,
+	"skip_poisson_mean_validation_test_only": true,
+}
+
+// checkPrivacyPreset checks that the fields of one privacy preset form a
+// complete, consistent pair of max_release_stage and privacy policy settings.
+// fields is the preset's raw YAML map, and r holds the same fields unmarshaled.
+func checkPrivacyPreset(fields map[string]any, r *config.ReportDefinition) error {
+	if r.MaxReleaseStage == config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+		return fmt.Errorf("must set max_release_stage")
+	}
+	if _, ok := config.ReleaseStage_name[int32(r.MaxReleaseStage)]; !ok {
+		return fmt.Errorf("unknown max_release_stage %v", r.MaxReleaseStage)
+	}
+	if _, has := fields["privacy_mechanism"]; has && r.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED {
+		return fmt.Errorf("privacy_mechanism must not be PRIVACY_MECHANISM_UNSPECIFIED")
+	}
+
+	_, hasShuffled := fields["shuffled_dp"]
+	_, hasTopThreshold := fields["reporting_threshold"]
+
+	switch r.PrivacyMechanism {
+	case config.ReportDefinition_DE_IDENTIFICATION:
+		if hasShuffled {
+			return fmt.Errorf("DE_IDENTIFICATION preset may not set shuffled_dp")
+		}
+		if hasTopThreshold && r.ReportingThreshold == 0 {
+			return fmt.Errorf("reporting_threshold must be > 0")
+		}
+		return nil
+	case config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED:
+		if !hasShuffled {
+			return fmt.Errorf("must set shuffled_dp or privacy_mechanism: DE_IDENTIFICATION")
+		}
+	case config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY:
+		// Validated as a shuffled DP preset below.
+	default:
+		return fmt.Errorf("unsupported privacy_mechanism %v", r.PrivacyMechanism)
+	}
+
+	shuffledMap, ok := fields["shuffled_dp"].(map[string]any)
+	if !hasShuffled || !ok {
+		return fmt.Errorf("must set shuffled_dp with reporting_threshold")
+	}
+	for _, k := range sortedKeys(shuffledMap) {
+		if !allowedPrivacyPresetShuffledDpKeys[k] {
+			return fmt.Errorf("shuffled_dp may not set %q; a privacy preset's shuffled_dp may set only %s", k, strings.Join(sortedKeys(allowedPrivacyPresetShuffledDpKeys), ", "))
+		}
+	}
+	if _, hasThresh := shuffledMap["reporting_threshold"]; !hasThresh || r.GetShuffledDp().GetReportingThreshold() == 0 {
+		return fmt.Errorf("must set shuffled_dp with reporting_threshold")
+	}
+	sdp := r.GetShuffledDp()
+	if sdp.Epsilon <= 0 {
+		return fmt.Errorf("shuffled_dp.epsilon is %f, must be > 0", sdp.Epsilon)
+	}
+	if sdp.Delta <= 0 || sdp.Delta >= 1 {
+		return fmt.Errorf("shuffled_dp.delta %e must be > 0 and < 1", sdp.Delta)
+	}
+	if hasTopThreshold {
+		return fmt.Errorf("set reporting_threshold inside shuffled_dp, not at top level")
+	}
+	return nil
+}
+
+func parsePrivacyPresets(rawMap map[string]any) (map[string]map[string]any, error) {
+	rawPresets, exists := rawMap["privacy_presets"]
+	if !exists {
+		return nil, nil
+	}
+	delete(rawMap, "privacy_presets")
+
+	presetsMap, ok := rawPresets.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("privacy_presets must be a mapping")
+	}
+
+	presets := make(map[string]map[string]any, len(presetsMap))
+	for _, name := range sortedKeys(presetsMap) {
+		fields, ok := presetsMap[name].(map[string]any)
+		if !ok || len(fields) == 0 {
+			return nil, fmt.Errorf("privacy_preset %q must be a non-empty mapping", name)
+		}
+		if err := yamlpb.RejectJSONFieldNames(fields, reportDescriptor); err != nil {
+			return nil, fmt.Errorf("privacy_preset %q: %v", name, err)
+		}
+		for _, k := range sortedKeys(fields) {
+			if !allowedPrivacyPresetKeys[k] {
+				return nil, fmt.Errorf("privacy_preset %q may not set %q; a privacy preset may set only %s", name, k, strings.Join(sortedKeys(allowedPrivacyPresetKeys), ", "))
+			}
+		}
+		// Check the values here, so a bad value fails even when no report uses
+		// the preset yet.
+		var r config.ReportDefinition
+		if err := yamlpb.UnmarshalMap(fields, &r); err != nil {
+			return nil, fmt.Errorf("privacy_preset %q: %v", name, err)
+		}
+		if err := checkPrivacyPreset(fields, &r); err != nil {
+			return nil, fmt.Errorf("privacy_preset %q: %v", name, err)
+		}
+		presets[name] = fields
+	}
+	return presets, nil
+}
+
+// applyPrivacyPresets copies the privacy preset each report names onto the
+// report, records the preset names used in used, and records the (metricIdx,
+// reportIdx) positions of reports that used a preset in presetReports. A report
+// using a preset may not also set max_release_stage, privacy_mechanism, or
+// reporting_threshold. With a DE_IDENTIFICATION preset it may not set
+// shuffled_dp or num_index_points; with a shuffled DP preset it sets
+// num_index_points and shuffled_dp.poisson_mean (and optionally
+// skip_poisson_mean_validation_test_only) on the report, merged with the
+// preset's shuffled_dp policy fields.
+func applyPrivacyPresets(rawMap map[string]any, presets map[string]map[string]any, used map[string]bool, presetReports map[[2]int]bool) error {
+	disallowedOnReport := sortedKeys(allowedPrivacyPresetKeys)
+	return forEachRawReportWithIndex(rawMap, func(mIdx, rIdx int, reportMap map[string]any, metricLabel, reportLabel string) error {
+		raw, has := reportMap["privacy_preset"]
+		if !has {
+			return nil
+		}
+		name, ok := raw.(string)
+		if !ok || name == "" {
+			return fmt.Errorf("metric %q, report %q: privacy_preset must be a non-empty string", metricLabel, reportLabel)
+		}
+		fields, exists := presets[name]
+		if !exists {
+			return fmt.Errorf("metric %q, report %q: unknown privacy_preset %q", metricLabel, reportLabel, name)
+		}
+		_, presetHasShuffled := fields["shuffled_dp"]
+		for _, k := range disallowedOnReport {
+			if k == "shuffled_dp" && presetHasShuffled {
+				continue
+			}
+			if _, has := reportMap[k]; has {
+				return fmt.Errorf("metric %q, report %q: report using privacy_preset %q may not also set %s", metricLabel, reportLabel, name, k)
+			}
+		}
+		if !presetHasShuffled {
+			if _, has := reportMap["num_index_points"]; has {
+				return fmt.Errorf("metric %q, report %q: report using privacy_preset %q may not also set num_index_points", metricLabel, reportLabel, name)
+			}
+		}
+		var reportShuffledMap map[string]any
+		if presetHasShuffled {
+			if rawReportShuffled, has := reportMap["shuffled_dp"]; has {
+				var ok bool
+				reportShuffledMap, ok = rawReportShuffled.(map[string]any)
+				if !ok {
+					return fmt.Errorf("metric %q, report %q: shuffled_dp must be a mapping", metricLabel, reportLabel)
+				}
+				for _, k := range sortedKeys(reportShuffledMap) {
+					if !allowedReportShuffledDpKeysWithPreset[k] {
+						return fmt.Errorf("metric %q, report %q: report using privacy_preset %q may not set shuffled_dp.%s; only %s may be set on the report", metricLabel, reportLabel, name, k, strings.Join(sortedKeys(allowedReportShuffledDpKeysWithPreset), ", "))
+					}
+				}
+			}
+		}
+		used[name] = true
+		presetReports[[2]int{mIdx, rIdx}] = true
+		delete(reportMap, "privacy_preset")
+		for k, v := range fields {
+			if k == "shuffled_dp" {
+				merged := cloneJSONValue(v).(map[string]any)
+				for rk, rv := range reportShuffledMap {
+					merged[rk] = cloneJSONValue(rv)
+				}
+				reportMap[k] = merged
+				continue
+			}
+			reportMap[k] = cloneJSONValue(v)
+		}
+		return nil
+	})
+}
+
+// resolvePrivacyPresets reads the top-level privacy_presets block, copies the
+// preset each report names onto the report, rejects unknown and unused
+// presets, and returns whether any presets were defined and the (metricIdx,
+// reportIdx) positions of reports that used a preset.
+func resolvePrivacyPresets(rawMap map[string]any) (bool, map[[2]int]bool, error) {
+	presets, err := parsePrivacyPresets(rawMap)
+	if err != nil {
+		return false, nil, err
+	}
+	used := make(map[string]bool, len(presets))
+	presetReports := map[[2]int]bool{}
+	if err := applyPrivacyPresets(rawMap, presets, used, presetReports); err != nil {
+		return false, nil, err
+	}
+	for _, name := range sortedKeys(presets) {
+		if !used[name] {
+			return false, nil, fmt.Errorf("unused privacy_preset %q", name)
+		}
+	}
+	return len(presets) > 0, presetReports, nil
+}
+
+// recordPrivacyPresetReports translates YAML (metricIdx, reportIdx) positions
+// into metric/report ID keys on c right after unmarshaling, while metrics and
+// reports still line up one to one with the YAML entries.
+func recordPrivacyPresetReports(presetIndices map[[2]int]bool, c *ProjectConfigData) {
+	if len(presetIndices) == 0 {
+		c.PrivacyPresetReports = nil
+		return
+	}
+	c.PrivacyPresetReports = make(map[ReportKey]bool, len(presetIndices))
+	for mIdx, metric := range c.ProjectConfigFile.MetricDefinitions {
+		for rIdx, report := range metric.Reports {
+			if presetIndices[[2]int{mIdx, rIdx}] {
+				c.PrivacyPresetReports[ReportKey{MetricId: metric.Id, ReportId: report.Id}] = true
+			}
+		}
+	}
+}
+
 // Parse the configuration for one project from the yaml string provided into
 // the ProjectConfigFile field in ProjectConfigData.
 func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 	c.ProjectConfigFile = &config.ProjectConfigFile{}
+	c.PrivacyPresetReports = nil
+	c.HasPrivacyPresets = false
 	rawMap, err := yamlpb.UnmarshalToMap(y)
 	if err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
@@ -457,6 +719,10 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
 	if err := resolveAggregationPresets(rawMap); err != nil {
+		return fmt.Errorf("Error while parsing yaml: %v", err)
+	}
+	hasPrivacyPresets, presetReportIndices, err := resolvePrivacyPresets(rawMap)
+	if err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
 	}
 	if err := yamlpb.UnmarshalMap(rawMap, c.ProjectConfigFile); err != nil {
@@ -477,6 +743,8 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 			}
 		}
 	}
+	c.HasPrivacyPresets = hasPrivacyPresets
+	recordPrivacyPresetReports(presetReportIndices, c)
 
 	return nil
 }

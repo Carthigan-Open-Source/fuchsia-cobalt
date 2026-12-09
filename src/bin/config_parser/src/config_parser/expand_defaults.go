@@ -5,9 +5,9 @@ import (
 )
 
 func ExpandDefaults(configs []ProjectConfigData) {
-	for _, c := range configs {
-		if !c.IsDeletedCustomer {
-			expandDefaultsForConfig(&c)
+	for i := range configs {
+		if !configs[i].IsDeletedCustomer {
+			expandDefaultsForConfig(&configs[i])
 		}
 	}
 }
@@ -16,12 +16,38 @@ func expandDefaultsForConfig(c *ProjectConfigData) {
 	defaults := c.ProjectConfigFile.GetProjectDefaults()
 	for _, metric := range c.ProjectConfigFile.MetricDefinitions {
 		expandDefaultsForMetric(metric, defaults)
+		deriveMetricMaxReleaseStageFromPrivacyPresets(metric, c.PrivacyPresetReports)
 		if metric.MetricType == config.MetricDefinition_STRUCT {
 			expandDefaultsForStructMetric(metric)
 		}
 		for _, report := range metric.Reports {
 			expandDefaultsForReport(report)
 		}
+	}
+}
+
+// deriveMetricMaxReleaseStageFromPrivacyPresets sets metric.MetaData.MaxReleaseStage
+// to the highest report.MaxReleaseStage when the metric left max_release_stage
+// unset and every one of its reports came from a privacy_preset.
+func deriveMetricMaxReleaseStageFromPrivacyPresets(metric *config.MetricDefinition, presetReports map[ReportKey]bool) {
+	if len(metric.Reports) == 0 || metric.GetMetaData().GetMaxReleaseStage() != config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+		return
+	}
+	var maxStage config.ReleaseStage
+	for _, r := range metric.Reports {
+		if !presetReports[ReportKey{MetricId: metric.Id, ReportId: r.Id}] ||
+			r.MaxReleaseStage == config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+			return
+		}
+		if r.MaxReleaseStage > maxStage {
+			maxStage = r.MaxReleaseStage
+		}
+	}
+	if maxStage != config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+		if metric.MetaData == nil {
+			metric.MetaData = &config.MetricDefinition_Metadata{}
+		}
+		metric.MetaData.MaxReleaseStage = maxStage
 	}
 }
 

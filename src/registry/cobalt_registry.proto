@@ -13,8 +13,8 @@ import "src/registry/metric_definition.proto";
 // ProjectConfigFile is a representation of a yaml config file (metrics.yaml)
 // for a single cobalt project.
 //
-// Authoring file-level defaults, system profile presets, and aggregation presets in
-// metrics.yaml:
+// Authoring file-level defaults, system profile presets, aggregation presets, and
+// privacy presets in metrics.yaml:
 //
 // A project's metrics.yaml file may define a top-level `project_defaults`
 // block (see ProjectDefaults) that the config parser copies onto each metric
@@ -87,8 +87,45 @@ import "src/registry/metric_definition.proto";
 //       aggregation_preset: unique_devices_daily
 //       local_aggregation_period: WINDOW_7_DAYS
 //
-// Unknown and unused system profile presets and aggregation presets are rejected at
-// parse time.
+// A file may also define named `privacy_presets`, reusable bundles of release
+// stage and privacy policy settings that a report uses with
+// `privacy_preset: <name>`. Every preset must set `max_release_stage` together
+// with either:
+//   - `shuffled_dp` (with `epsilon`, `delta`, and `reporting_threshold`), and
+//     optionally `privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY`, or
+//   - `privacy_mechanism: DE_IDENTIFICATION` (with optional positive
+//     `reporting_threshold`).
+// Per-report encoding fields (`shuffled_dp.poisson_mean`,
+// `shuffled_dp.skip_poisson_mean_validation_test_only`, and `num_index_points`)
+// and `exempt_from_consent` stay on each report, not in presets. A report using
+// a preset may not also set `max_release_stage`, `privacy_mechanism`, or
+// `reporting_threshold`; with a `DE_IDENTIFICATION` preset it may not set
+// `shuffled_dp` or `num_index_points`, and with a shuffled DP preset its own
+// `shuffled_dp` may set only `poisson_mean` and
+// `skip_poisson_mean_validation_test_only` (merged with the preset's
+// `shuffled_dp`). If a metric leaves `meta_data.max_release_stage` unset and
+// every one of its reports uses a `privacy_preset`, the metric derives its
+// `max_release_stage` as the highest stage among its reports:
+//
+//   privacy_presets:
+//     ga_dp:
+//       max_release_stage: GA
+//       shuffled_dp: {epsilon: 1.0986, delta: 1e-3, reporting_threshold: 1000000}
+//     dogfood_deident:
+//       max_release_stage: DOGFOOD
+//       privacy_mechanism: DE_IDENTIFICATION
+//   metric_definitions:
+//   - metric_name: daily_usage
+//     reports:
+//     - report_name: daily_device_counts
+//       privacy_preset: ga_dp
+//       shuffled_dp: {poisson_mean: 0.0015}
+//       num_index_points: 1
+//     - report_name: daily_dogfood_counts
+//       privacy_preset: dogfood_deident
+//
+// Unknown and unused system profile presets, aggregation presets, and privacy presets
+// are rejected at parse time.
 message ProjectConfigFile {
   reserved 1, 2, 3;
 
