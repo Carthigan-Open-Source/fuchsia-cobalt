@@ -321,3 +321,41 @@ metric_definitions:
 		})
 	}
 }
+
+func TestParseProjectConfigDataProjectDefaultsAlsoLogLocally(t *testing.T) {
+	y := `
+project_defaults:
+  also_log_locally: true
+metric_definitions:
+- metric_name: inherits
+  id: 1
+  meta_data:
+    max_release_stage: GA
+    expiration_date: "2026/05/04"
+# Proto3 can't tell an explicit false from an unset field without checking the
+# raw YAML, so explicit false still inherits true. That isn't necessarily the
+# desired behavior, but it doesn't matter much because also_log_locally isn't
+# meant to be checked in anyway.
+- metric_name: explicit_false_still_logs
+  id: 2
+  meta_data:
+    max_release_stage: GA
+    expiration_date: "2026/05/04"
+    also_log_locally: false
+`
+	c := ProjectConfigData{
+		CustomerId:   1,
+		ProjectId:    10,
+		CustomerName: "customer_name",
+		ProjectName:  "project_name",
+	}
+	if err := parseProjectConfigData(y, &c); err != nil {
+		t.Fatalf("parseProjectConfigData() unexpected error: %v", err)
+	}
+	ExpandDefaults([]ProjectConfigData{c})
+	for _, m := range c.ProjectConfigFile.MetricDefinitions {
+		if !m.GetMetaData().GetAlsoLogLocally() {
+			t.Errorf("ExpandDefaults() metric %q AlsoLogLocally = false, want true from the file-level default", m.MetricName)
+		}
+	}
+}

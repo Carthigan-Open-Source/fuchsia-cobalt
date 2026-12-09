@@ -35,6 +35,17 @@ func expandDefaultsForMetric(metric *config.MetricDefinition, defaults *config.P
 			metric.MetaData.ExpirationDate = defaults.ExpirationDate
 		}
 	}
+
+	// also_log_locally is for local development only (config_change_validator
+	// rejects committing it), so a file-level true turns it on for every metric
+	// in the file. A metric can't turn it back off, because proto3 can't tell an
+	// explicit false from an unset field.
+	if defaults.GetAlsoLogLocally() {
+		if metric.MetaData == nil {
+			metric.MetaData = &config.MetricDefinition_Metadata{}
+		}
+		metric.MetaData.AlsoLogLocally = true
+	}
 }
 
 var DefaultSystemProfileSelectionPolicy = map[config.ReportDefinition_ReportType]config.SystemProfileSelectionPolicy{

@@ -569,7 +569,8 @@ func runProjectDefaultsCases(t *testing.T, tests []projectDefaultsCase) {
 }
 
 // Valid metrics, which always set their own max_release_stage: they inherit
-// the file's expiration_date unless they set their own.
+// the file's expiration_date unless they set their own, and turn on
+// also_log_locally when the file does.
 func TestExpandDefaultsProjectDefaults(t *testing.T) {
 	runProjectDefaultsCases(t, []projectDefaultsCase{
 		{
@@ -597,6 +598,34 @@ func TestExpandDefaultsProjectDefaults(t *testing.T) {
 				MaxReleaseStage: config.ReleaseStage_GA,
 			},
 		},
+		{
+			name:     "file_also_log_locally_turns_on_every_metric",
+			defaults: &config.ProjectDefaults{AlsoLogLocally: true},
+			metricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2026/05/04",
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2026/05/04",
+				MaxReleaseStage: config.ReleaseStage_GA,
+				AlsoLogLocally:  true,
+			},
+		},
+		{
+			name: "file_expiration_date_and_also_log_locally_both_apply",
+			defaults: &config.ProjectDefaults{
+				ExpirationDate: "2026/05/04",
+				AlsoLogLocally: true,
+			},
+			metricMeta: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2026/05/04",
+				MaxReleaseStage: config.ReleaseStage_GA,
+				AlsoLogLocally:  true,
+			},
+		},
 	})
 }
 
@@ -611,6 +640,14 @@ func TestExpandDefaultsLeavesInvalidMetaDataForValidator(t *testing.T) {
 			metricMeta: nil,
 			wantMetricMeta: &config.MetricDefinition_Metadata{
 				ExpirationDate: "2026/05/04",
+			},
+		},
+		{
+			name:       "metric_without_meta_data_gets_only_also_log_locally",
+			defaults:   &config.ProjectDefaults{AlsoLogLocally: true},
+			metricMeta: nil,
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				AlsoLogLocally: true,
 			},
 		},
 		{

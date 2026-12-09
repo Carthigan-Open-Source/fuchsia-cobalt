@@ -49,6 +49,12 @@ message ProjectConfigFile {
 message ProjectDefaults {
   // Inherited by metrics whose own meta_data.expiration_date is unset.
   string expiration_date = 1;
+
+  // Turns on local logging for every metric in the file. For local development
+  // only: config_change_validator rejects registry changes that set it. A
+  // metric can't turn it back off, because proto3 can't tell an explicit false
+  // from an unset field.
+  bool also_log_locally = 2;
 }
 
 // Configuration for the Cobalt projects of a customer.

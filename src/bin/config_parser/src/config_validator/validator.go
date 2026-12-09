@@ -197,7 +197,10 @@ func validateReportExperimentNamespaces(metrics []*config.MetricDefinition, hasE
 // metric overrides it, so a bad date can't sit unnoticed.
 func validateProjectDefaults(d *config.ProjectDefaults) error {
 	if d.ExpirationDate == "" {
-		return fmt.Errorf("project_defaults: set expiration_date")
+		if d.AlsoLogLocally {
+			return nil
+		}
+		return fmt.Errorf("project_defaults: set expiration_date or also_log_locally: true")
 	}
 	if err := validateExpirationDate(d.ExpirationDate); err != nil {
 		return fmt.Errorf("project_defaults: %v", err)

@@ -360,6 +360,20 @@ func TestValidateProjectConfigDatasProjectDefaultsExpirationDate(t *testing.T) {
 	}
 }
 
+// project_defaults turns on also_log_locally without an expiration_date when
+// every metric sets its own date.
+func TestValidateProjectConfigDatasProjectDefaultsAlsoLogLocallyOnly(t *testing.T) {
+	m := makeValidMetricWithMultipleValidReports()
+	configs := projectDefaultsTestConfigs(&config.ProjectDefaults{AlsoLogLocally: true}, m)
+	config_parser.ExpandDefaults(configs)
+	if err := ValidateProjectConfigDatas(configs); err != nil {
+		t.Fatalf("ValidateProjectConfigDatas() unexpected error: %v", err)
+	}
+	if !m.GetMetaData().GetAlsoLogLocally() {
+		t.Errorf("ExpandDefaults() metric AlsoLogLocally = false, want true from project_defaults")
+	}
+}
+
 func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -383,7 +397,7 @@ func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
 		{
 			name:        "empty_project_defaults",
 			defaults:    &config.ProjectDefaults{},
-			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date"},
+			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date or also_log_locally: true"},
 		},
 		{
 			name:          "metric_without_meta_data_still_needs_max_release_stage",
