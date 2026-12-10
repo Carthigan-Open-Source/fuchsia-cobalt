@@ -130,8 +130,8 @@ func validateProjectConfigData(c *config_parser.ProjectConfigData, deletedCustom
 		return fmt.Errorf("Internal customer %d can not contain experiments", c.CustomerId)
 	}
 
-	if d := c.ProjectConfigFile.GetProjectDefaults(); d != nil {
-		if err := validateProjectDefaults(d); err != nil {
+	if c.ProjectConfigFile.GetProjectDefaults() != nil {
+		if err := validateProjectDefaults(c); err != nil {
 			return err
 		}
 	}
@@ -194,14 +194,49 @@ func validateReportExperimentNamespaces(metrics []*config.MetricDefinition, hasE
 }
 
 // validateProjectDefaults checks a file's project_defaults block even when every
-// metric overrides it, so a bad date can't sit unnoticed.
-func validateProjectDefaults(d *config.ProjectDefaults) error {
-	if d.ExpirationDate == "" && !d.AlsoLogLocally && d.SystemProfilePreset == "" {
-		return fmt.Errorf("project_defaults: set expiration_date, also_log_locally: true, or system_profile_preset")
+// metric overrides it, and enforces that de_identified_only_config cannot be
+// used alongside privacy_presets or non-DE_IDENTIFICATION reports.
+func validateProjectDefaults(c *config_parser.ProjectConfigData) error {
+	d := c.ProjectConfigFile.GetProjectDefaults()
+	if d.ExpirationDate == "" && !d.AlsoLogLocally && d.SystemProfilePreset == "" &&
+		d.DeIdentifiedOnlyConfig == nil {
+		return fmt.Errorf("project_defaults: set expiration_date, also_log_locally: true, system_profile_preset, or de_identified_only_config")
 	}
 	if d.ExpirationDate != "" {
 		if err := validateExpirationDate(d.ExpirationDate); err != nil {
 			return fmt.Errorf("project_defaults: %v", err)
+		}
+	}
+	if deident := d.GetDeIdentifiedOnlyConfig(); deident != nil {
+		if deident.MaxReleaseStage != config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+			if _, ok := config.ReleaseStage_name[int32(deident.MaxReleaseStage)]; !ok {
+				return fmt.Errorf("project_defaults.de_identified_only_config: unknown max_release_stage %v", deident.MaxReleaseStage)
+			}
+		}
+		if !deident.DeIdentificationOnlyProject {
+			return fmt.Errorf("project_defaults.de_identified_only_config: de_identification_only_project must be true")
+		}
+		if c.HasPrivacyPresets || len(c.PrivacyPresetReports) > 0 {
+			return fmt.Errorf("project_defaults.de_identified_only_config: may not be used in a project that defines privacy_presets")
+		}
+		hasNonDeIdent := c.HasNonDeIdentificationReport
+		if !hasNonDeIdent {
+			for _, m := range c.ProjectConfigFile.MetricDefinitions {
+				for _, r := range m.Reports {
+					if (r.PrivacyMechanism != config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED &&
+						r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION) ||
+						r.PrivacyConfig != nil {
+						hasNonDeIdent = true
+						break
+					}
+				}
+				if hasNonDeIdent {
+					break
+				}
+			}
+		}
+		if hasNonDeIdent {
+			return fmt.Errorf("project_defaults.de_identified_only_config: may not be set in a project that has non-DE_IDENTIFICATION reports")
 		}
 	}
 	return nil

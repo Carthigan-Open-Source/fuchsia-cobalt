@@ -301,6 +301,43 @@ metric_definitions:
 `,
 			wantSubstrs: []string{`unknown field "max_release_stage"`},
 		},
+		{
+			name: "camel_case_de_identified_only_config",
+			yaml: `
+project_defaults:
+  deIdentifiedOnlyConfig:
+    de_identification_only_project: true
+metric_definitions:
+- metric_name: the_metric_name
+  id: 1
+`,
+			wantSubstrs: []string{`project_defaults: use the proto field name "de_identified_only_config", not "deIdentifiedOnlyConfig"`},
+		},
+		{
+			name: "camel_case_de_identification_only_project",
+			yaml: `
+project_defaults:
+  de_identified_only_config:
+    deIdentificationOnlyProject: true
+metric_definitions:
+- metric_name: the_metric_name
+  id: 1
+`,
+			wantSubstrs: []string{`project_defaults.de_identified_only_config: use the proto field name "de_identification_only_project", not "deIdentificationOnlyProject"`},
+		},
+		{
+			name: "camel_case_max_release_stage",
+			yaml: `
+project_defaults:
+  de_identified_only_config:
+    de_identification_only_project: true
+    maxReleaseStage: GA
+metric_definitions:
+- metric_name: the_metric_name
+  id: 1
+`,
+			wantSubstrs: []string{`project_defaults.de_identified_only_config: use the proto field name "max_release_stage", not "maxReleaseStage"`},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1239,8 +1276,40 @@ metric_definitions:
 	if err := parseProjectConfigData("metric_definitions:\n- id: 1\n  metric_name: plain\n", &c); err != nil {
 		t.Fatalf("parseProjectConfigData(plain) unexpected error: %v", err)
 	}
-	if c.HasPrivacyPresets || len(c.PrivacyPresetReports) != 0 {
-		t.Errorf("reused ProjectConfigData retained preset state: HasPrivacyPresets=%v PrivacyPresetReports=%v", c.HasPrivacyPresets, c.PrivacyPresetReports)
+	if c.HasPrivacyPresets || len(c.PrivacyPresetReports) != 0 || c.HasNonDeIdentificationReport {
+		t.Errorf("reused ProjectConfigData retained state: HasPrivacyPresets=%v PrivacyPresetReports=%v HasNonDeIdentificationReport=%v", c.HasPrivacyPresets, c.PrivacyPresetReports, c.HasNonDeIdentificationReport)
+	}
+}
+
+func TestParseProjectConfigDataRecordsNonDeIdentificationBeforeExclude(t *testing.T) {
+	y := `
+metric_definitions:
+- id: 1
+  metric_name: dp_metric
+  reports:
+  - id: 1
+    report_name: dp_rep
+    shuffled_dp: {epsilon: 1.0, delta: 1e-3, reporting_threshold: 10000, poisson_mean: 0.01}
+- id: 2
+  metric_name: deident_metric
+  reports:
+  - id: 1
+    report_name: deident_rep
+    privacy_mechanism: DE_IDENTIFICATION
+`
+	c := ProjectConfigData{CustomerId: 1, ProjectId: 10, CustomerName: "customer_name", ProjectName: "project_name"}
+	if err := parseProjectConfigData(y, &c); err != nil {
+		t.Fatalf("parseProjectConfigData() unexpected error: %v", err)
+	}
+	if !c.HasNonDeIdentificationReport {
+		t.Fatalf("HasNonDeIdentificationReport = false, want true")
+	}
+	configs, err := RemoveExcludedMetrics([]string{"1:10:1"}, []ProjectConfigData{c})
+	if err != nil {
+		t.Fatalf("RemoveExcludedMetrics() unexpected error: %v", err)
+	}
+	if !configs[0].HasNonDeIdentificationReport {
+		t.Errorf("RemoveExcludedMetrics() lost HasNonDeIdentificationReport")
 	}
 }
 

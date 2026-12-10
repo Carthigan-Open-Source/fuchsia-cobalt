@@ -626,7 +626,114 @@ func TestExpandDefaultsProjectDefaults(t *testing.T) {
 				AlsoLogLocally:  true,
 			},
 		},
+		{
+			name: "metric_inherits_max_release_stage_when_de_identification_only_project_and_metadata_nil",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			metricMeta: nil,
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				MaxReleaseStage: config.ReleaseStage_GA,
+			},
+		},
+		{
+			name: "metric_overrides_max_release_stage",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			metricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2026/05/04",
+				MaxReleaseStage: config.ReleaseStage_DOGFOOD,
+			},
+			wantMetricMeta: &config.MetricDefinition_Metadata{
+				ExpirationDate:  "2026/05/04",
+				MaxReleaseStage: config.ReleaseStage_DOGFOOD,
+			},
+		},
+		{
+			name: "max_release_stage_without_de_identification_only_project_not_expanded",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					MaxReleaseStage: config.ReleaseStage_GA,
+				},
+			},
+			metricMeta:     nil,
+			wantMetricMeta: nil,
+		},
 	})
+}
+
+func TestExpandDefaultsDeIdentificationOnlyProject(t *testing.T) {
+	deidentOnly := func() *config.ProjectDefaults {
+		return &config.ProjectDefaults{
+			DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+				DeIdentificationOnlyProject: true,
+			},
+		}
+	}
+	tests := []struct {
+		name     string
+		defaults *config.ProjectDefaults
+		report   *config.ReportDefinition
+		want     config.ReportDefinition_PrivacyMechanism
+	}{
+		{
+			name:     "de_identification_only_project_fills_de_identification",
+			defaults: deidentOnly(),
+			report:   &config.ReportDefinition{},
+			want:     config.ReportDefinition_DE_IDENTIFICATION,
+		},
+		{
+			name:     "shuffled_dp_takes_precedence_over_de_identification_only_project",
+			defaults: deidentOnly(),
+			report: &config.ReportDefinition{
+				PrivacyConfig: &config.ReportDefinition_ShuffledDp{
+					ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+						ReportingThreshold: 10000,
+					},
+				},
+			},
+			want: config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
+		},
+		{
+			name:     "explicit_mechanism_not_overridden",
+			defaults: deidentOnly(),
+			report: &config.ReportDefinition{
+				PrivacyMechanism: config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
+			},
+			want: config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := ProjectConfigData{
+				CustomerName: "fuchsia",
+				CustomerId:   1,
+				ProjectName:  "local_storage",
+				ProjectId:    1,
+				ProjectConfigFile: &config.ProjectConfigFile{
+					ProjectDefaults: tc.defaults,
+					MetricDefinitions: []*config.MetricDefinition{
+						{
+							Id:         1,
+							MetricName: "test_metric",
+							Reports:    []*config.ReportDefinition{tc.report},
+						},
+					},
+				},
+			}
+			ExpandDefaults([]ProjectConfigData{c})
+			if got := tc.report.PrivacyMechanism; got != tc.want {
+				t.Errorf("ExpandDefaults() for %q: PrivacyMechanism = %v, want %v", tc.name, got, tc.want)
+			}
+		})
+	}
 }
 
 // Metrics the validator rejects because meta_data is missing or has no
@@ -665,18 +772,26 @@ func TestProjectDefaultsCompileLikeExplicitValues(t *testing.T) {
 	withDefaults := `
 project_defaults:
   expiration_date: "2026/05/04"
+  de_identified_only_config:
+    de_identification_only_project: true
+    max_release_stage: GA
 metric_definitions:
 - id: 1
   metric_name: inherits
   metric_type: OCCURRENCE
-  meta_data:
-    max_release_stage: GA
+  reports:
+  - id: 1
+    report_name: r1
 - id: 2
   metric_name: overrides
   metric_type: OCCURRENCE
   meta_data:
     max_release_stage: DEBUG
     expiration_date: "2026/01/01"
+  reports:
+  - id: 1
+    report_name: r2
+    privacy_mechanism: DE_IDENTIFICATION
 `
 	explicit := `
 metric_definitions:
@@ -686,12 +801,20 @@ metric_definitions:
   meta_data:
     max_release_stage: GA
     expiration_date: "2026/05/04"
+  reports:
+  - id: 1
+    report_name: r1
+    privacy_mechanism: DE_IDENTIFICATION
 - id: 2
   metric_name: overrides
   metric_type: OCCURRENCE
   meta_data:
     max_release_stage: DEBUG
     expiration_date: "2026/01/01"
+  reports:
+  - id: 1
+    report_name: r2
+    privacy_mechanism: DE_IDENTIFICATION
 `
 	compile := func(y string) *config.CobaltRegistry {
 		t.Helper()

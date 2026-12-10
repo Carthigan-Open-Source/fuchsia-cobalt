@@ -386,6 +386,194 @@ func TestValidateProjectConfigDatasProjectDefaultsSystemProfilePresetOnly(t *tes
 	}
 }
 
+// A pure DE_IDENTIFICATION project without privacy_presets may use
+// project_defaults.de_identified_only_config to default privacy_mechanism and
+// optionally max_release_stage.
+func TestValidateProjectConfigDatasProjectDefaultsDeIdentificationOnlyProject(t *testing.T) {
+	tests := []struct {
+		name             string
+		defaults         *config.ProjectDefaults
+		clearMetricStage bool
+		wantStage        config.ReleaseStage
+	}{
+		{
+			name: "mechanism_default_only",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+				},
+			},
+			clearMetricStage: false,
+			wantStage:        config.ReleaseStage_DEBUG,
+		},
+		{
+			name: "mechanism_and_max_release_stage_default",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			clearMetricStage: true,
+			wantStage:        config.ReleaseStage_GA,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := makeValidMetricWithMultipleValidReports()
+			if tc.clearMetricStage {
+				m.MetaData.MaxReleaseStage = config.ReleaseStage_RELEASE_STAGE_NOT_SET
+			}
+			for _, r := range m.Reports {
+				r.PrivacyMechanism = config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED
+			}
+			configs := projectDefaultsTestConfigs(tc.defaults, m)
+			config_parser.ExpandDefaults(configs)
+			if err := ValidateProjectConfigDatas(configs); err != nil {
+				t.Fatalf("ValidateProjectConfigDatas(%s) unexpected error: %v", tc.name, err)
+			}
+			if got := m.MetaData.MaxReleaseStage; got != tc.wantStage {
+				t.Errorf("metric MaxReleaseStage = %v, want %v", got, tc.wantStage)
+			}
+			for _, r := range m.Reports {
+				if got := r.PrivacyMechanism; got != config.ReportDefinition_DE_IDENTIFICATION {
+					t.Errorf("report %q PrivacyMechanism = %v, want DE_IDENTIFICATION", r.ReportName, got)
+				}
+			}
+		})
+	}
+}
+
+func makeValidDPReport(id uint32, name string, stage config.ReleaseStage) *config.ReportDefinition {
+	r := makeValidReportWithNameAndType(name, config.ReportDefinition_UNIQUE_DEVICE_COUNTS)
+	r.Id = id
+	r.MaxReleaseStage = stage
+	r.LocalAggregationPeriod = config.WindowSize_WINDOW_1_DAY
+	r.LocalAggregationProcedure = config.ReportDefinition_AT_LEAST_ONCE
+	r.SystemProfileSelection = config.SystemProfileSelectionPolicy_SELECT_LAST
+	r.PrivacyMechanism = config.ReportDefinition_SHUFFLED_DIFFERENTIAL_PRIVACY
+	r.NumIndexPoints = 1
+	r.ReportingThreshold = 10000
+	r.PrivacyConfig = &config.ReportDefinition_ShuffledDp{
+		ShuffledDp: &config.ReportDefinition_ShuffledDifferentialPrivacyConfig{
+			Epsilon:                           1.0,
+			Delta:                             1e-3,
+			ReportingThreshold:                10000,
+			PoissonMean:                       0.01,
+			DevicePrivacyDependencySet:        config.ReportDefinition_ShuffledDifferentialPrivacyConfig_V1,
+			SkipPoissonMeanValidationTestOnly: true,
+		},
+	}
+	return r
+}
+
+func TestValidateProjectConfigDatasDeIdentificationOnlyProjectGuardErrors(t *testing.T) {
+	tests := []struct {
+		name               string
+		defaults           *config.ProjectDefaults
+		reports            func() []*config.ReportDefinition
+		hasPrivacyPresets  bool
+		hasNonDeIdentParse bool
+		wantSubstr         string
+	}{
+		{
+			name: "empty_de_identified_only_config_rejected",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{},
+			},
+			reports:    func() []*config.ReportDefinition { return []*config.ReportDefinition{makeValidReport()} },
+			wantSubstr: "project_defaults.de_identified_only_config: de_identification_only_project must be true",
+		},
+		{
+			name: "max_release_stage_without_de_identification_only_project_rejected",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					MaxReleaseStage: config.ReleaseStage_GA,
+				},
+			},
+			reports:    func() []*config.ReportDefinition { return []*config.ReportDefinition{makeValidReport()} },
+			wantSubstr: "project_defaults.de_identified_only_config: de_identification_only_project must be true",
+		},
+		{
+			name: "unknown_max_release_stage_rejected",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage(999),
+				},
+			},
+			reports:    func() []*config.ReportDefinition { return []*config.ReportDefinition{makeValidReport()} },
+			wantSubstr: "project_defaults.de_identified_only_config: unknown max_release_stage 999",
+		},
+		{
+			name: "rejected_when_file_defines_privacy_presets",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			reports:           func() []*config.ReportDefinition { return []*config.ReportDefinition{makeValidReport()} },
+			hasPrivacyPresets: true,
+			wantSubstr:        "project_defaults.de_identified_only_config: may not be used in a project that defines privacy_presets",
+		},
+		{
+			name: "rejected_when_file_has_dp_report",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			reports: func() []*config.ReportDefinition {
+				return []*config.ReportDefinition{makeValidDPReport(1, "dp_rep", config.ReleaseStage_GA)}
+			},
+			wantSubstr: "project_defaults.de_identified_only_config: may not be set in a project that has non-DE_IDENTIFICATION reports",
+		},
+		{
+			name: "rejected_when_file_has_future_non_deident_mechanism",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+				},
+			},
+			reports: func() []*config.ReportDefinition {
+				r := makeValidReport()
+				r.PrivacyMechanism = config.ReportDefinition_PrivacyMechanism(99)
+				return []*config.ReportDefinition{r}
+			},
+			wantSubstr: "project_defaults.de_identified_only_config: may not be set in a project that has non-DE_IDENTIFICATION reports",
+		},
+		{
+			name: "rejected_when_dp_report_was_excluded_at_parse_time",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			reports:            func() []*config.ReportDefinition { return []*config.ReportDefinition{makeValidReport()} },
+			hasNonDeIdentParse: true,
+			wantSubstr:         "project_defaults.de_identified_only_config: may not be set in a project that has non-DE_IDENTIFICATION reports",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := makeSomeValidMetric()
+			m.Reports = tc.reports()
+			configs := projectDefaultsTestConfigs(tc.defaults, m)
+			configs[0].HasPrivacyPresets = tc.hasPrivacyPresets
+			configs[0].HasNonDeIdentificationReport = tc.hasNonDeIdentParse
+			config_parser.ExpandDefaults(configs)
+			err := ValidateProjectConfigDatas(configs)
+			if err == nil || !strings.Contains(err.Error(), tc.wantSubstr) {
+				t.Errorf("ValidateProjectConfigDatas(%s) = %v, want error containing %q", tc.name, err, tc.wantSubstr)
+			}
+		})
+	}
+}
+
 func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -409,7 +597,7 @@ func TestValidateProjectConfigDatasProjectDefaultsErrors(t *testing.T) {
 		{
 			name:        "empty_project_defaults",
 			defaults:    &config.ProjectDefaults{},
-			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date, also_log_locally: true, or system_profile_preset"},
+			wantSubstrs: []string{"customer5/project3", "project_defaults: set expiration_date, also_log_locally: true, system_profile_preset, or de_identified_only_config"},
 		},
 		{
 			name:          "metric_without_meta_data_still_needs_max_release_stage",

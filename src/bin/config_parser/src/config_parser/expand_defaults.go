@@ -22,6 +22,11 @@ func expandDefaultsForConfig(c *ProjectConfigData) {
 		}
 		for _, report := range metric.Reports {
 			expandDefaultsForReport(report)
+			if defaults.GetDeIdentifiedOnlyConfig().GetDeIdentificationOnlyProject() &&
+				report.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED &&
+				report.PrivacyConfig == nil {
+				report.PrivacyMechanism = config.ReportDefinition_DE_IDENTIFICATION
+			}
 		}
 	}
 }
@@ -59,6 +64,16 @@ func expandDefaultsForMetric(metric *config.MetricDefinition, defaults *config.P
 		}
 		if metric.MetaData.ExpirationDate == "" {
 			metric.MetaData.ExpirationDate = defaults.ExpirationDate
+		}
+	}
+
+	if deident := defaults.GetDeIdentifiedOnlyConfig(); deident.GetDeIdentificationOnlyProject() &&
+		deident.GetMaxReleaseStage() != config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+		if metric.MetaData == nil {
+			metric.MetaData = &config.MetricDefinition_Metadata{}
+		}
+		if metric.MetaData.MaxReleaseStage == config.ReleaseStage_RELEASE_STAGE_NOT_SET {
+			metric.MetaData.MaxReleaseStage = deident.MaxReleaseStage
 		}
 	}
 

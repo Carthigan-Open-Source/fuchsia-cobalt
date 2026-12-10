@@ -44,6 +44,10 @@ type ProjectConfigData struct {
 	// HasPrivacyPresets is true when the file defined a non-empty privacy_presets
 	// block, recorded before --exclude_metric filtering.
 	HasPrivacyPresets bool
+	// HasNonDeIdentificationReport is true when any report in the file sets a
+	// privacy mechanism other than DE_IDENTIFICATION or sets privacy_config,
+	// recorded before --exclude_metric filtering.
+	HasNonDeIdentificationReport bool
 }
 
 // deriveOtherTimeZonePolicies sets time_zone_policy to OTHER_TIME_ZONE on
@@ -705,6 +709,7 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 	c.ProjectConfigFile = &config.ProjectConfigFile{}
 	c.PrivacyPresetReports = nil
 	c.HasPrivacyPresets = false
+	c.HasNonDeIdentificationReport = false
 	rawMap, err := yamlpb.UnmarshalToMap(y)
 	if err != nil {
 		return fmt.Errorf("Error while parsing yaml: %v", err)
@@ -740,6 +745,11 @@ func parseProjectConfigData(y string, c *ProjectConfigData) (err error) {
 		for _, r := range e.Reports {
 			if r.Id == 0 {
 				return fmt.Errorf("Report named '%v' does not have a report id specified.", r.ReportName)
+			}
+			if (r.PrivacyMechanism != config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED &&
+				r.PrivacyMechanism != config.ReportDefinition_DE_IDENTIFICATION) ||
+				r.PrivacyConfig != nil {
+				c.HasNonDeIdentificationReport = true
 			}
 		}
 	}

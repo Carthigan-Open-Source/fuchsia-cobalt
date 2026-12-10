@@ -9,6 +9,7 @@ package cobalt;
 option go_package = "src/registry;config";
 
 import "src/registry/metric_definition.proto";
+import "src/registry/report_definition.proto";
 
 // ProjectConfigFile is a representation of a yaml config file (metrics.yaml)
 // for a single cobalt project.
@@ -143,10 +144,7 @@ message ProjectConfigFile {
 // Defaults that a metrics.yaml file sets once for all of its metrics and
 // reports. The config parser copies them onto each metric or report, so they
 // never appear in the compiled CobaltRegistry. A value set on an individual
-// metric or report takes precedence over the default here. Only the fields
-// below can be set at file level; in particular there is no file-level
-// max_release_stage, because one edit to a shared stage could move every
-// metric in the file to production.
+// metric or report takes precedence over the default here.
 message ProjectDefaults {
   // Inherited by metrics whose own meta_data.expiration_date is unset.
   string expiration_date = 1;
@@ -161,6 +159,28 @@ message ProjectDefaults {
   // when they set neither `system_profile_preset` nor `system_profile_field`. A report
   // that sets either one replaces this default rather than adding to it.
   string system_profile_preset = 3;
+
+  // Defaults for projects where every report uses DE_IDENTIFICATION without
+  // `privacy_presets`.
+  DeIdentifiedOnlyConfig de_identified_only_config = 4;
+}
+
+// Defaults that apply only to projects where every report uses
+// DE_IDENTIFICATION without `privacy_presets`.
+message DeIdentifiedOnlyConfig {
+  // Declares that every report in this project uses DE_IDENTIFICATION without
+  // `privacy_presets`, and sets DE_IDENTIFICATION as the default
+  // privacy_mechanism for reports that leave privacy_mechanism and
+  // privacy_config unset. Must be true when `de_identified_only_config` is set;
+  // rejected if any report in the file uses a non-DE_IDENTIFICATION privacy
+  // mechanism or sets privacy_config, or if the file defines `privacy_presets`.
+  bool de_identification_only_project = 1;
+
+  // Inherited by metrics whose own meta_data.max_release_stage is unset.
+  // Requires `de_identification_only_project: true`. Projects that use
+  // differential privacy or `privacy_presets` derive metric release stages from
+  // their presets instead.
+  ReleaseStage max_release_stage = 2;
 }
 
 // Configuration for the Cobalt projects of a customer.
