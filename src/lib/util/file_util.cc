@@ -101,7 +101,13 @@ lib::statusor::StatusOr<std::string> ReadHexFile(const Path& file_path) {
         .Build();
   }
 
-  return absl::HexStringToBytes(hex);
+  std::string bytes;
+  if (!absl::HexStringToBytes(hex, &bytes)) {
+    return util::StatusBuilder(StatusCode::FAILED_PRECONDITION, "Failed to decode hex file")
+        .WithContexts(file_path)
+        .Build();
+  }
+  return bytes;
 }
 
 std::string ReadHexFileOrDefault(const Path& file_path, const std::string& default_string) {
