@@ -447,6 +447,138 @@ TEST_F(DelayedLocalAggregateStorageTest, MigrateAtLeastOnce) {
       day_index);
 }
 
+TEST_F(DelayedLocalAggregateStorageTest, DropsBucketsWithInvalidStringHashIndices) {
+  {
+    StatusOr<MetricAggregateRef> agg_or =
+        storage_->GetMetricAggregate(lib::CustomerIdentifier(kCustomerId)
+                                         .ForProject(kProjectId)
+                                         .ForMetric(kStringMetricMetricId));
+    ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+    MetricAggregateRef agg = std::move(agg_or).value();
+
+    agg.aggregate()->set_version(100);
+    ASSERT_EQ(agg.Save().error_code(), StatusCode::OK);
+  }
+  storage_->WaitUntilSave(kMaxWait);
+
+  GlobalAggregates aggregates;
+  Status status = fs().Read(local_aggregation_store_path(), &aggregates);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+
+  const uint32_t kLegacyHourId = 100;
+  const uint32_t kValidHourId = 101;
+  const uint32_t kOutOfBoundsHourId = 102;
+  const uint32_t kLegacyDayIndex = 100;
+  const uint32_t kValidDayIndex = 101;
+  const uint32_t kDeprecatedLegacyDayIndex = 102;
+
+  bool field_set = false;
+  for (MetricAggregateEntry& entry : *aggregates.mutable_metric_aggregates()) {
+    if (entry.customer_id() == kCustomerId && entry.project_id() == kProjectId &&
+        entry.metric_id() == kStringMetricMetricId) {
+      field_set = true;
+
+      // Hourly STRING_COUNTS report.
+      ReportAggregate& hourly_report =
+          (*entry.mutable_aggregate()->mutable_by_report_id())[kStringMetricStringCountsReportId];
+      {
+        AggregationPeriodBucket& legacy_bucket =
+            (*hourly_report.mutable_hourly()->mutable_by_hour_id())[kLegacyHourId];
+        EventCodesAggregateData* data =
+            legacy_bucket.add_system_profile_aggregates()->add_by_event_code();
+        (*data->mutable_data()->mutable_string_histogram()->mutable_histogram())[0] = 3;
+      }
+      {
+        AggregationPeriodBucket& valid_bucket =
+            (*hourly_report.mutable_hourly()->mutable_by_hour_id())[kValidHourId];
+        valid_bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("hello"));
+        EventCodesAggregateData* data =
+            valid_bucket.add_system_profile_aggregates()->add_by_event_code();
+        (*data->mutable_data()->mutable_string_histogram()->mutable_histogram())[0] = 5;
+      }
+      {
+        AggregationPeriodBucket& oob_bucket =
+            (*hourly_report.mutable_hourly()->mutable_by_hour_id())[kOutOfBoundsHourId];
+        oob_bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("hello"));
+        EventCodesAggregateData* data =
+            oob_bucket.add_system_profile_aggregates()->add_by_event_code();
+        (*data->mutable_data()->mutable_string_histogram()->mutable_histogram())[1] = 2;
+      }
+
+      // Daily UNIQUE_DEVICE_STRING_COUNTS report.
+      ReportAggregate& daily_report =
+          (*entry.mutable_aggregate()
+                ->mutable_by_report_id())[kStringMetricUniqueDeviceStringCountsReport7DaysReportId];
+      {
+        AggregationPeriodBucket& legacy_bucket =
+            (*daily_report.mutable_daily()->mutable_by_day_index())[kLegacyDayIndex];
+        EventCodesAggregateData* data =
+            legacy_bucket.add_system_profile_aggregates()->add_by_event_code();
+        (*data->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+            UniqueString();
+      }
+      {
+        AggregationPeriodBucket& valid_bucket =
+            (*daily_report.mutable_daily()->mutable_by_day_index())[kValidDayIndex];
+        valid_bucket.add_string_hashes_ff64(util::FarmhashFingerprint64("world"));
+        EventCodesAggregateData* data =
+            valid_bucket.add_system_profile_aggregates()->add_by_event_code();
+        (*data->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+            UniqueString();
+      }
+      {
+        AggregationPeriodBucket& deprecated_legacy_bucket =
+            (*daily_report.mutable_daily()->mutable_by_day_index())[kDeprecatedLegacyDayIndex];
+        EventCodesAggregateData* data = deprecated_legacy_bucket.add_deprecated_by_event_code();
+        (*data->mutable_data()->mutable_unique_strings()->mutable_unique_strings())[0] =
+            UniqueString();
+      }
+    }
+  }
+  ASSERT_TRUE(field_set);
+
+  status = fs().Write(local_aggregation_store_path(), aggregates);
+  ASSERT_EQ(status.error_code(), StatusCode::OK);
+  InitStorage();
+
+  StatusOr<MetricAggregateRef> agg_or = storage_->GetMetricAggregate(
+      lib::CustomerIdentifier(kCustomerId).ForProject(kProjectId).ForMetric(kStringMetricMetricId));
+  ASSERT_EQ(agg_or.status().error_code(), StatusCode::OK);
+
+  const ReportAggregate& hourly_report =
+      agg_or.value().aggregate()->by_report_id().at(kStringMetricStringCountsReportId);
+  EXPECT_FALSE(hourly_report.hourly().by_hour_id().contains(kLegacyHourId));
+  EXPECT_FALSE(hourly_report.hourly().by_hour_id().contains(kOutOfBoundsHourId));
+  ASSERT_TRUE(hourly_report.hourly().by_hour_id().contains(kValidHourId));
+  const AggregationPeriodBucket& valid_hourly =
+      hourly_report.hourly().by_hour_id().at(kValidHourId);
+  ASSERT_EQ(valid_hourly.string_hashes_ff64_size(), 1);
+  EXPECT_EQ(valid_hourly.string_hashes_ff64(0), util::FarmhashFingerprint64("hello"));
+  EXPECT_EQ(valid_hourly.system_profile_aggregates(0)
+                .by_event_code(0)
+                .data()
+                .string_histogram()
+                .histogram()
+                .at(0),
+            5);
+
+  const ReportAggregate& daily_report = agg_or.value().aggregate()->by_report_id().at(
+      kStringMetricUniqueDeviceStringCountsReport7DaysReportId);
+  EXPECT_FALSE(daily_report.daily().by_day_index().contains(kLegacyDayIndex));
+  EXPECT_FALSE(daily_report.daily().by_day_index().contains(kDeprecatedLegacyDayIndex));
+  ASSERT_TRUE(daily_report.daily().by_day_index().contains(kValidDayIndex));
+  const AggregationPeriodBucket& valid_daily =
+      daily_report.daily().by_day_index().at(kValidDayIndex);
+  ASSERT_EQ(valid_daily.string_hashes_ff64_size(), 1);
+  EXPECT_EQ(valid_daily.string_hashes_ff64(0), util::FarmhashFingerprint64("world"));
+  EXPECT_TRUE(valid_daily.system_profile_aggregates(0)
+                  .by_event_code(0)
+                  .data()
+                  .unique_strings()
+                  .unique_strings()
+                  .contains(0));
+}
+
 TEST_F(DelayedLocalAggregateStorageTest, FlattensStoredData) {
   {
     GlobalAggregates aggregates;

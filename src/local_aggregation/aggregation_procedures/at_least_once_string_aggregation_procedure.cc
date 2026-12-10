@@ -52,7 +52,7 @@ void AtLeastOnceStringAggregationProcedure::MergeAggregateData(
   // Merge in the aggregate data's mapping of indexes to their count.
   // This only works correctly if the AggregateData objects are both part of the same
   // AggregationPeriodBucket, such that their string_index values both refer to the same repeated
-  // string_hashes field in the bucket.
+  // string_hashes_ff64 field in the bucket.
   for (const auto &[string_index, unique_string] :
        aggregate_data.unique_strings().unique_strings()) {
     if (merged_aggregate_data.unique_strings().unique_strings().contains(string_index)) {
@@ -88,26 +88,7 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
   // of string hashes in the hashes vector above.
   std::map<std::string, uint32_t> seen_hashes;
 
-  // Observation generation should use Farmhash Fingerprint 64 if a multi-day report has a mix of
-  // legacy and FF64 across multiple days. Use legacy hashes only if buckets is not empty and all
-  // buckets stores legacy hashes.
-  //
-  // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer
-  // store them.
-  const bool generate_observation_use_legacy_hash =
-      !buckets.empty() && std::all_of(buckets.begin(), buckets.end(), [](const auto &b) {
-        return static_cast<bool>(b.use_legacy_hash);
-      });
-
   for (const AggregateDataToGenerate &bucket : buckets) {
-    // Drop aggregated data for any bucket that doesn't match the correct string hash.
-    // Note, buckets using FF64 string hashes are never expected to be dropped because the function
-    // takes precedence over the legacy function when determining
-    // `generate_observation_use_legacy_hash`.
-    if (generate_observation_use_legacy_hash != bucket.use_legacy_hash) {
-      continue;
-    }
-
     for (const EventCodesAggregateData &aggregate_data : bucket.aggregate_data) {
       std::vector<uint32_t> event_vector(aggregate_data.event_codes().begin(),
                                          aggregate_data.event_codes().end());
@@ -154,8 +135,7 @@ AtLeastOnceStringAggregationProcedure::GenerateSingleObservation(
     return {nullptr};
   }
 
-  return logger::encoder::EncodeStringHistogramObservation(hashes, data,
-                                                           generate_observation_use_legacy_hash);
+  return logger::encoder::EncodeStringHistogramObservation(hashes, data);
 }
 
 void AtLeastOnceStringAggregationProcedure::ObservationsCommitted(

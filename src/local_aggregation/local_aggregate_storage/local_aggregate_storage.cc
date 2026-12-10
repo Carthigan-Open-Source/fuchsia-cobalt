@@ -47,6 +47,32 @@ const ReportDefinition* FindReportDefinition(const MetricDefinition& metric_defi
   return nullptr;
 }
 
+// Returns true if any string aggregate entry in |bucket| references an index
+// outside |bucket.string_hashes_ff64()| (for example, legacy 128-bit hash
+// buckets whose removed string_hashes field is no longer populated).
+bool HasInvalidStringHashIndices(const AggregationPeriodBucket& bucket) {
+  const uint32_t num_hashes = static_cast<uint32_t>(bucket.string_hashes_ff64_size());
+  for (const SystemProfileAggregate& system_profile_agg : bucket.system_profile_aggregates()) {
+    for (const EventCodesAggregateData& data : system_profile_agg.by_event_code()) {
+      if (data.data().has_string_histogram()) {
+        for (const auto& entry : data.data().string_histogram().histogram()) {
+          if (entry.first >= num_hashes) {
+            return true;
+          }
+        }
+      }
+      if (data.data().has_unique_strings()) {
+        for (const auto& entry : data.data().unique_strings().unique_strings()) {
+          if (entry.first >= num_hashes) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 void LocalAggregateStorage::MigrateAggregationPeriodBucket(
@@ -118,9 +144,9 @@ bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
   bool changed = false;
 
   if (metric.deprecated_by_system_profile_size() > 0) {
-    // NOTE(fxbug.dev/42168374): This is needed to clean up excess by_system_profiles in the aggregate
-    // store. Do not delete unless you are *certain* there are no devices in the wild that still
-    // need this cleanup
+    // NOTE(fxbug.dev/42168374): This is needed to clean up excess by_system_profiles in the
+    // aggregate store. Do not delete unless you are *certain* there are no devices in the wild that
+    // still need this cleanup
     metric.clear_deprecated_by_system_profile();
     changed = true;
     LOG(INFO) << "Cleared the local aggregate data storage use of the DEPRECATED_by_system_profile "
@@ -146,8 +172,11 @@ bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
     ++report_it;
 
     switch (report.time_period_case()) {
-      case ReportAggregate::kHourly:
-        for (auto& [hour_id, bucket] : *report.mutable_hourly()->mutable_by_hour_id()) {
+      case ReportAggregate::kHourly: {
+        auto* by_hour_id = report.mutable_hourly()->mutable_by_hour_id();
+        for (auto bucket_it = by_hour_id->begin(); bucket_it != by_hour_id->end();) {
+          uint32_t hour_id = bucket_it->first;
+          AggregationPeriodBucket& bucket = bucket_it->second;
           if (bucket.deprecated_by_event_code_size() > 0) {
             changed = true;
             MigrateAggregationPeriodBucket(bucket, util::TimeInfo::FromHourId(hour_id),
@@ -157,6 +186,14 @@ bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
                          "for report: "
                       << report_id << " hour id: " << hour_id;
           }
+          if (HasInvalidStringHashIndices(bucket)) {
+            changed = true;
+            LOG(WARNING) << "Dropping local aggregate bucket with out-of-bounds string hash "
+                            "indices for report: "
+                         << report_id << " hour id: " << hour_id;
+            bucket_it = by_hour_id->erase(bucket_it);
+            continue;
+          }
           if (report_def->system_profile_selection() != REPORT_ALL &&
               bucket.system_profile_aggregates_size() > 1) {
             if (MigrateReportAllData(customer_name, project_name, bucket, metric_definition,
@@ -167,10 +204,15 @@ bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
                                report_def->system_profile_selection());
             }
           }
+          ++bucket_it;
         }
         break;
-      case ReportAggregate::kDaily:
-        for (auto& [day_index, bucket] : *report.mutable_daily()->mutable_by_day_index()) {
+      }
+      case ReportAggregate::kDaily: {
+        auto* by_day_index = report.mutable_daily()->mutable_by_day_index();
+        for (auto bucket_it = by_day_index->begin(); bucket_it != by_day_index->end();) {
+          uint32_t day_index = bucket_it->first;
+          AggregationPeriodBucket& bucket = bucket_it->second;
           if (bucket.deprecated_by_event_code_size() > 0) {
             changed = true;
             MigrateAggregationPeriodBucket(bucket, util::TimeInfo::FromDayIndex(day_index),
@@ -180,6 +222,14 @@ bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
                          "for report: "
                       << report_id << " day index: " << day_index;
           }
+          if (HasInvalidStringHashIndices(bucket)) {
+            changed = true;
+            LOG(WARNING) << "Dropping local aggregate bucket with out-of-bounds string hash "
+                            "indices for report: "
+                         << report_id << " day index: " << day_index;
+            bucket_it = by_day_index->erase(bucket_it);
+            continue;
+          }
           if (report_def->system_profile_selection() != REPORT_ALL &&
               bucket.system_profile_aggregates_size() > 1) {
             if (MigrateReportAllData(customer_name, project_name, bucket, metric_definition,
@@ -190,8 +240,10 @@ bool LocalAggregateStorage::MigrateStoredData(const std::string& customer_name,
                                report_def->system_profile_selection());
             }
           }
+          ++bucket_it;
         }
         break;
+      }
       default:
         // Ignore empty ReportAggregate.
         break;

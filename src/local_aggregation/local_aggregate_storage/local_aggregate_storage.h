@@ -113,6 +113,7 @@ class LocalAggregateStorage {
   // occurred. Changes that are migrated include:
   // - data that is using deprecated fields, is migrated to use the new fields
   // - data is migrated to reflect registry changes that change the way data is stored
+  // - buckets with out-of-bounds string hash indices (e.g., from legacy 128-bit hashes) are dropped
   // Returns true if the data was changed.
   bool MigrateStoredData(const std::string &customer_name, const std::string &project_name,
                          MetricAggregate &metric, const MetricDefinition &metric_definition,

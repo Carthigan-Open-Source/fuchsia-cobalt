@@ -97,14 +97,11 @@ message HourlyAggregate {
 // reports, this will be the data for a single day of the (possibly multi-day)
 // aggregation period.
 message AggregationPeriodBucket {
-  reserved 1, 3;
+  reserved 1, 2, 3;
+  reserved "string_hashes";
 
   // DEPRECATED: use by_event_code in the appropriate SystemProfileAggregate.
   repeated EventCodesAggregateData deprecated_by_event_code = 4;
-
-  // TODO(https://fxbug.dev/322409910): Delete string_hashes after clients
-  // no longer store the field.
-  repeated bytes string_hashes = 2 [deprecated = true];
 
   // Used for metrics of type STRING only. The list is append only, as the
   // indexes into the list appear below in the StringHistogram.histogram map.
@@ -113,12 +110,7 @@ message AggregationPeriodBucket {
   // WARNING: for multi-day aggregation periods, more than string_buffer_max
   // entries may be stored in different buckets for days that make up the
   // aggregation period. Apply string_buffer_max limits to the combination of
-  // all the string_hashes found in all the aggregation period buckets.
-  //
-  // Only one of `string_hashes` or `string_hashes_ff64` should be used.
-  //
-  // Note, Cobalt local aggregation does not yet support this field and it shouldn't be
-  // used.
+  // all the string_hashes_ff64 found in all the aggregation period buckets.
   repeated bytes string_hashes_ff64 = 6;
 
   // Aggregates for this report, with the filtered system profile they apply
@@ -218,18 +210,18 @@ message IntegerHistogram {
 // Aggregates a histogram of counts of all the strings that occurred in the
 // period.
 message StringHistogram {
-  // A mapping from the string's index in the string_hashes field of this
+  // A mapping from the string's index in the string_hashes_ff64 field of this
   // period's bucket, to the count of the number of times that string occurred.
   // The keys are the position of the hash of the string in the repeated
-  // string_hashes field. The values are how many times a string with that hash
-  // occurred in the period.
+  // string_hashes_ff64 field. The values are how many times a string with that
+  // hash occurred in the period.
   map<uint32, sint64> histogram = 2;
 }
 
 // Aggregates all of the unique strings that occurred in the period.
 message UniqueStrings {
-  // A map of the string (identified by its index into the string_hashes field)
-  // to the information about if/when that string has been sent.
+  // A map of the string (identified by its index into the string_hashes_ff64
+  // field) to the information about if/when that string has been sent.
   map<uint32, UniqueString> unique_strings = 1;
 }
 

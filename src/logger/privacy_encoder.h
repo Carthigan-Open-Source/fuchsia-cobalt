@@ -5,6 +5,8 @@
 #ifndef COBALT_SRC_LOGGER_PRIVACY_ENCODER_H_
 #define COBALT_SRC_LOGGER_PRIVACY_ENCODER_H_
 
+#include <functional>
+
 #include "src/algorithms/privacy/count_min.h"
 #include "src/algorithms/random/random.h"
 #include "src/pb/observation.pb.h"
@@ -108,6 +110,11 @@ class PrivacyEncoder {
                                                       const MetricDefinition &metric_def,
                                                       const ReportDefinition &report_def,
                                                       size_t num_cells_per_hash, size_t num_hashes);
+
+  static lib::statusor::StatusOr<std::vector<uint64_t>> PrepareIndexVectorForStringReport(
+      const Observation &observation, const MetricDefinition &metric_def, size_t num_cells_per_hash,
+      size_t num_hashes,
+      const std::function<uint64_t(size_t cell_index, uint64_t cell_value)> &get_value_index);
 
   static std::vector<std::unique_ptr<Observation>> ObservationsFromIndices(
       const std::vector<uint64_t> &indices);

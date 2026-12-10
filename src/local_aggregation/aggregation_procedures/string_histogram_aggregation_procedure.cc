@@ -39,7 +39,7 @@ void StringHistogramAggregationProcedure::MergeAggregateData(AggregateData &merg
   // Merge in the aggregate data's mapping of indexes to their count.
   // This only works correctly if the AggregateData objects are both part of the same
   // AggregationPeriodBucket, such that their string_index values both refer to the same repeated
-  // string_hashes field in the bucket.
+  // string_hashes_ff64 field in the bucket.
   for (const auto &[string_index, count] : aggregate_data.string_histogram().histogram()) {
     (*merged_aggregate_data.mutable_string_histogram()->mutable_histogram())[string_index] += count;
   }
@@ -75,7 +75,7 @@ StringHistogramAggregationProcedure::GenerateHourlyObservation(
     hashes.push_back(hash);
   }
 
-  return logger::encoder::EncodeStringHistogramObservation(hashes, data, bucket.use_legacy_hash);
+  return logger::encoder::EncodeStringHistogramObservation(hashes, data);
 }
 
 std::string StringHistogramAggregationProcedure::DebugString() const { return "STRING_HISTOGRAM"; }

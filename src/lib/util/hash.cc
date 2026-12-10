@@ -35,14 +35,6 @@ std::string LittleEndianBytes(const std::initializer_list<uint64_t> values) {
 
 }  // namespace
 
-std::string FarmhashFingerprint(const std::string &data) {
-  const farmhash::uint128_t fingerprint = farmhash::Fingerprint128(data);
-  return LittleEndianBytes({
-      farmhash::Uint128Low64(fingerprint),
-      farmhash::Uint128High64(fingerprint),
-  });
-}
-
 std::string FarmhashFingerprint64(const std::string &data) {
   return LittleEndianBytes({
       farmhash::Fingerprint64(data),

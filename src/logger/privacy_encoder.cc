@@ -465,12 +465,10 @@ PrivacyEncoder::PrepareIndexVectorForFleetwideHistogramsReport(const Observation
   return occurred_indices;
 }
 
-lib::statusor::StatusOr<std::vector<uint64_t>>
-PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &observation,
-                                                        const MetricDefinition &metric_def,
-                                                        const ReportDefinition &report_def,
-                                                        size_t num_cells_per_hash,
-                                                        size_t num_hashes) {
+lib::statusor::StatusOr<std::vector<uint64_t>> PrivacyEncoder::PrepareIndexVectorForStringReport(
+    const Observation &observation, const MetricDefinition &metric_def, size_t num_cells_per_hash,
+    size_t num_hashes,
+    const std::function<uint64_t(size_t cell_index, uint64_t cell_value)> &get_value_index) {
   if (!observation.has_string_histogram()) {
     return Status(StatusCode::INVALID_ARGUMENT,
                   "observation type is not StringHistogramObservation.");
@@ -484,25 +482,17 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
                                       string_histogram.event_codes().end());
     CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
 
-    // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
-    // them. Use legacy hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
-    const RepeatedPtrField<std::string> &string_hashes =
-        observation.string_histogram().string_hashes().empty()
-            ? observation.string_histogram().string_hashes_ff64()
-            : observation.string_histogram().string_hashes();
     CB_ASSIGN_OR_RETURN(
         CountMin<uint64_t> count_min,
-        MakeCountMinSketch(string_histogram, string_hashes, num_cells_per_hash, num_hashes));
+        MakeCountMinSketch(string_histogram, observation.string_histogram().string_hashes_ff64(),
+                           num_cells_per_hash, num_hashes));
 
     for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
       CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
       if (cell_value > 0) {
-        uint64_t clipped_count = ClipCount(cell_value, report_def);
-        uint64_t count_min_index =
-            HistogramBucketAndCountToIndex(cell_index, clipped_count, report_def.max_count(),
-                                           report_def.num_index_points(), gen_.get());
+        uint64_t value_index = get_value_index(cell_index, cell_value);
         occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(
-            count_min_index, event_vector_index, num_event_vectors - 1));
+            value_index, event_vector_index, num_event_vectors - 1));
       }
     }
   }
@@ -510,41 +500,27 @@ PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &obser
 }
 
 lib::statusor::StatusOr<std::vector<uint64_t>>
+PrivacyEncoder::PrepareIndexVectorForStringCountsReport(const Observation &observation,
+                                                        const MetricDefinition &metric_def,
+                                                        const ReportDefinition &report_def,
+                                                        size_t num_cells_per_hash,
+                                                        size_t num_hashes) {
+  return PrepareIndexVectorForStringReport(
+      observation, metric_def, num_cells_per_hash, num_hashes,
+      [this, &report_def](size_t cell_index, uint64_t cell_value) {
+        uint64_t clipped_count = ClipCount(cell_value, report_def);
+        return HistogramBucketAndCountToIndex(cell_index, clipped_count, report_def.max_count(),
+                                              report_def.num_index_points(), gen_.get());
+      });
+}
+
+lib::statusor::StatusOr<std::vector<uint64_t>>
 PrivacyEncoder::PrepareIndexVectorForUniqueDeviceStringCountsReport(
     const Observation &observation, const MetricDefinition &metric_def,
     const ReportDefinition &report_def, size_t num_cells_per_hash, size_t num_hashes) {
-  if (!observation.has_string_histogram()) {
-    return Status(StatusCode::INVALID_ARGUMENT,
-                  "observation type is not StringHistogramObservation.");
-  }
-  CB_ASSIGN_OR_RETURN(const uint64_t num_event_vectors,
-                      GetNumEventVectors(metric_def.metric_dimensions()));
-  std::vector<uint64_t> occurred_indices;
-
-  for (const auto &string_histogram : observation.string_histogram().string_histograms()) {
-    std::vector<uint32_t> event_codes(string_histogram.event_codes().begin(),
-                                      string_histogram.event_codes().end());
-    CB_ASSIGN_OR_RETURN(auto event_vector_index, EventVectorToIndex(event_codes, metric_def));
-
-    // TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
-    // them. Use legacy hashes if they're present. Use Farmhash Fingerprint 64 hashes otherwise.
-    const RepeatedPtrField<std::string> &string_hashes =
-        observation.string_histogram().string_hashes().empty()
-            ? observation.string_histogram().string_hashes_ff64()
-            : observation.string_histogram().string_hashes();
-    CB_ASSIGN_OR_RETURN(
-        CountMin<uint64_t> count_min,
-        MakeCountMinSketch(string_histogram, string_hashes, num_cells_per_hash, num_hashes));
-
-    for (size_t cell_index = 0; cell_index < count_min.size(); ++cell_index) {
-      CB_ASSIGN_OR_RETURN(uint64_t cell_value, count_min.GetCellValue(cell_index));
-      if (cell_value > 0) {
-        occurred_indices.push_back(ValueAndEventVectorIndicesToIndex(cell_index, event_vector_index,
-                                                                     num_event_vectors - 1));
-      }
-    }
-  }
-  return occurred_indices;
+  return PrepareIndexVectorForStringReport(
+      observation, metric_def, num_cells_per_hash, num_hashes,
+      [](size_t cell_index, uint64_t /*cell_value*/) { return cell_index; });
 }
 
 int64_t PrivacyEncoder::ClipValue(int64_t value, const ReportDefinition &report_def) {

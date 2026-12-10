@@ -73,18 +73,14 @@ lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeIndexHistogramObserv
 
 lib::statusor::StatusOr<std::unique_ptr<Observation>> EncodeStringHistogramObservation(
     const std::vector<std::string>& hashes,
-    const std::vector<std::tuple<EventCodes, Histogram>>& data, bool use_legacy_hash) {
+    const std::vector<std::tuple<EventCodes, Histogram>>& data) {
   auto observation = std::make_unique<Observation>();
 
   StringHistogramObservation* string_histogram_observation =
       observation->mutable_string_histogram();
 
   for (const std::string& hash : hashes) {
-    if (use_legacy_hash) {
-      string_histogram_observation->add_string_hashes(hash);
-    } else {
-      string_histogram_observation->add_string_hashes_ff64(hash);
-    }
+    string_histogram_observation->add_string_hashes_ff64(hash);
   }
 
   for (const auto& [event_codes, histogram] : data) {

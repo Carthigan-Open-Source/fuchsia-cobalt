@@ -172,34 +172,14 @@ AggregationPeriodBucket &AggregationProcedure::GetAggregationPeriodBucket(
 
 namespace {
 
-// Selects the bucket's active string hash list, continuing to use legacy hashes if they are
-// already stored in the bucket and Farmhash Fingerprint 64 hashes otherwise.
-//
-// TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer store
-// them.
-struct StringHashBuffer {
-  bool use_legacy_hash;
-  const google::protobuf::RepeatedPtrField<std::string> *hashes;
-
-  [[nodiscard]] std::string Hash(const std::string &string_value) const {
-    return use_legacy_hash ? util::FarmhashFingerprint(string_value)
-                           : util::FarmhashFingerprint64(string_value);
-  }
-
-  [[nodiscard]] std::optional<uint32_t> FindIndex(const std::string &hash_bytes) const {
-    for (int i = 0; i < hashes->size(); ++i) {
-      if (hashes->at(i) == hash_bytes) {
-        return static_cast<uint32_t>(i);
-      }
+[[nodiscard]] std::optional<uint32_t> FindStringHashIndex(
+    const google::protobuf::RepeatedPtrField<std::string> &hashes, const std::string &hash_bytes) {
+  for (int i = 0; i < hashes.size(); ++i) {
+    if (hashes.at(i) == hash_bytes) {
+      return static_cast<uint32_t>(i);
     }
-    return std::nullopt;
   }
-};
-
-StringHashBuffer GetStringHashBuffer(const AggregationPeriodBucket &bucket) {
-  const bool use_legacy_hash = !bucket.string_hashes().empty();
-  return {.use_legacy_hash = use_legacy_hash,
-          .hashes = use_legacy_hash ? &bucket.string_hashes() : &bucket.string_hashes_ff64()};
+  return std::nullopt;
 }
 
 }  // namespace
@@ -207,29 +187,25 @@ StringHashBuffer GetStringHashBuffer(const AggregationPeriodBucket &bucket) {
 bool AggregationProcedure::CanBufferString(const std::string &string_value,
                                            const AggregationPeriodBucket &bucket,
                                            const uint32_t string_buffer_max) {
-  const StringHashBuffer buffer = GetStringHashBuffer(bucket);
-  if (static_cast<uint32_t>(buffer.hashes->size()) < string_buffer_max) {
+  if (static_cast<uint32_t>(bucket.string_hashes_ff64_size()) < string_buffer_max) {
     return true;
   }
-  return buffer.FindIndex(buffer.Hash(string_value)).has_value();
+  return FindStringHashIndex(bucket.string_hashes_ff64(), util::FarmhashFingerprint64(string_value))
+      .has_value();
 }
 
 std::optional<uint32_t> AggregationProcedure::BufferString(const std::string &string_value,
                                                            AggregationPeriodBucket &bucket,
                                                            const uint32_t string_buffer_max) {
-  const StringHashBuffer buffer = GetStringHashBuffer(bucket);
-  const std::string bytes = buffer.Hash(string_value);
-  if (const std::optional<uint32_t> index = buffer.FindIndex(bytes); index.has_value()) {
+  const std::string bytes = util::FarmhashFingerprint64(string_value);
+  if (const std::optional<uint32_t> index = FindStringHashIndex(bucket.string_hashes_ff64(), bytes);
+      index.has_value()) {
     return index;
   }
 
-  if (static_cast<uint32_t>(buffer.hashes->size()) < string_buffer_max) {
-    const uint32_t index = static_cast<uint32_t>(buffer.hashes->size());
-    if (buffer.use_legacy_hash) {
-      bucket.add_string_hashes(bytes);
-    } else {
-      bucket.add_string_hashes_ff64(bytes);
-    }
+  if (static_cast<uint32_t>(bucket.string_hashes_ff64_size()) < string_buffer_max) {
+    const uint32_t index = static_cast<uint32_t>(bucket.string_hashes_ff64_size());
+    bucket.add_string_hashes_ff64(bytes);
     return index;
   }
   return std::nullopt;
@@ -449,23 +425,6 @@ util::TimeInfo AggregationProcedure::GetStartTimeInfo(
   return current_time_info;
 }
 
-namespace {
-
-// Create aggregate data needed to generate a single string histogram observation for a aggregation
-// period bucket. Use legacy hashes if they're present. Use Farmhash Fingerprint 64 hashes
-// otherwise.
-//
-// TODO(https://fxbug.dev/322409910): Delete usage of legacy hash after clients no longer
-// store them.
-AggregateDataToGenerate GetAggregateDataToGenerateForFF64Migration(AggregationPeriodBucket *agg) {
-  if (!agg->string_hashes().empty()) {
-    return AggregateDataToGenerate(agg->string_hashes(), /*use_legacy_hash=*/true);
-  }
-  return AggregateDataToGenerate(agg->string_hashes_ff64(), /*use_legacy_hash=*/false);
-}
-
-}  // namespace
-
 std::map<uint64_t, std::vector<AggregateDataToGenerate>>
 AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info,
                                                  ReportAggregate &aggregate) const {
@@ -484,7 +443,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
           continue;
         }
         AggregationPeriodBucket *agg = &(*aggregate.mutable_daily()->mutable_by_day_index())[i];
-        AggregateDataToGenerate agg_to_generate = GetAggregateDataToGenerateForFF64Migration(agg);
+        AggregateDataToGenerate agg_to_generate(agg->string_hashes_ff64());
         for (SystemProfileAggregate &system_profile_aggregate :
              *agg->mutable_system_profile_aggregates()) {
           bool has_data = false;
@@ -525,7 +484,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
         AggregationPeriodBucket *agg = &(*aggregate.mutable_daily()->mutable_by_day_index())[i];
         for (SystemProfileAggregate &system_profile_aggregate :
              *agg->mutable_system_profile_aggregates()) {
-          AggregateDataToGenerate agg_to_generate = GetAggregateDataToGenerateForFF64Migration(agg);
+          AggregateDataToGenerate agg_to_generate(agg->string_hashes_ff64());
           for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
             if (HasAggregateData(data.data())) {
               agg_to_generate.aggregate_data.push_back(data);
@@ -544,7 +503,7 @@ AggregationProcedure::GetAggregateDataToGenerate(const util::TimeInfo &time_info
           &(*aggregate.mutable_hourly()->mutable_by_hour_id())[start_time_info.hour_id];
       for (SystemProfileAggregate &system_profile_aggregate :
            *agg->mutable_system_profile_aggregates()) {
-        AggregateDataToGenerate agg_to_generate = GetAggregateDataToGenerateForFF64Migration(agg);
+        AggregateDataToGenerate agg_to_generate(agg->string_hashes_ff64());
         for (EventCodesAggregateData &data : *system_profile_aggregate.mutable_by_event_code()) {
           if (HasAggregateData(data.data())) {
             agg_to_generate.aggregate_data.push_back(data);
