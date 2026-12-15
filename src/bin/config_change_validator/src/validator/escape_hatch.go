@@ -10,7 +10,7 @@ import (
 
 var (
 	skipCompatCheckPattern = regexp.MustCompile(`(?m:^COBALT_BACKWARDS_INCOMPATIBLE_CHANGE_DATA_CORRUPTION_POSSIBLE *= *(1|yes|true|ok)$)`)
-	assertEqualPattern     = regexp.MustCompile(`(?m:^COBALT_ASSERT_EQUAL_REGISTRY *= *(1|yes|true|ok)$)`)
+	assertEqualPattern     = regexp.MustCompile(`(?m:^COBALT_ASSERT_EQUAL_REGISTRY *= *(1|yes|true|ok)[ \t]*\r?$)`)
 )
 
 // ShouldSkipCompatibilityChecks reports whether commitMsg opts out of

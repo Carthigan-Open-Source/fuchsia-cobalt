@@ -51,6 +51,10 @@ func TestShouldAssertEqual(t *testing.T) {
 		{"AssertEqual(true)", "COBALT_ASSERT_EQUAL_REGISTRY =true", true},
 		{"AssertEqual(ok)", "COBALT_ASSERT_EQUAL_REGISTRY  =  ok", true},
 		{"NotOnItsOwnLine", ".. COBALT_ASSERT_EQUAL_REGISTRY=true ..", false},
+		{"TrailingText", "COBALT_ASSERT_EQUAL_REGISTRY=true extra", false},
+		{"TrailingSpaces", "COBALT_ASSERT_EQUAL_REGISTRY=true   ", true},
+		{"TrailingTab", "COBALT_ASSERT_EQUAL_REGISTRY=true\t", true},
+		{"TrailingCRLF", "Refactor metrics.yaml\r\n\r\nCOBALT_ASSERT_EQUAL_REGISTRY=true \r\n", true},
 		{"MultilineAssertEqual", "Refactor metrics.yaml\n\nCOBALT_ASSERT_EQUAL_REGISTRY = true\nBug: b/579556045", true},
 	}
 
