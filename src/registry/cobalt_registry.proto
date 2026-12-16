@@ -1,0 +1,238 @@
+// Copyright 2017 The Fuchsia Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+syntax = "proto3";
+
+package cobalt;
+
+option go_package = "src/registry;config";
+
+import "src/registry/metric_definition.proto";
+import "src/registry/report_definition.proto";
+
+// ProjectConfigFile is a representation of a yaml config file (metrics.yaml)
+// for a single cobalt project.
+//
+// Authoring file-level defaults, system profile presets, aggregation presets, and
+// privacy presets in metrics.yaml:
+//
+// A project's metrics.yaml file may define a top-level `project_defaults`
+// block (see ProjectDefaults) that the config parser copies onto each metric
+// before producing the compiled CobaltRegistry. A value set on an individual
+// metric or report takes precedence over the value in `project_defaults`.
+//
+// A file may also define named `system_profile_presets`. Each one is a group of
+// report fields that go together: `system_profile_field` (required), and
+// optionally `num_cookie_buckets`, `single_experiment_id_per_row`, and
+// `experiment_id`. A report uses one with `system_profile_preset: <name>`, and
+// `project_defaults.system_profile_preset` names the profile that reports use when
+// they don't pick one:
+//
+//   project_defaults:
+//     expiration_date: "2027/05/01"
+//     system_profile_preset: device
+//   system_profile_presets:
+//     device:
+//       system_profile_field: [BOARD_NAME, PRODUCT_NAME]
+//     experiment:
+//       system_profile_field: [BOARD_NAME, COOKIE_BUCKET, EXPERIMENT_IDS]
+//       num_cookie_buckets: 20
+//       single_experiment_id_per_row: true
+//       experiment_id: [12345, 12346]
+//     dedicated_experiment:
+//       system_profile_field: [BOARD_NAME, COOKIE_BUCKET, EXPERIMENT_IDS]
+//       num_cookie_buckets: 20
+//   metric_definitions:
+//   - metric_name: daily_usage
+//     meta_data:
+//       max_release_stage: GA
+//     reports:
+//     - report_name: daily_device_counts
+//       ...
+//     - report_name: experiment_counts
+//       system_profile_preset: experiment
+//     - report_name: dedicated_experiment_counts
+//       system_profile_preset: dedicated_experiment
+//       experiment_id: [12347]
+//       cookie_bucket_scope: "my_study"
+//     - report_name: arch_counts
+//       system_profile_field: [ARCH]
+//
+// Report daily_device_counts uses the device profile from project_defaults.
+// A report that sets `system_profile_preset` or writes `system_profile_field` itself
+// (even an empty list) doesn't use `project_defaults.system_profile_preset`, so
+// arch_counts collects only ARCH. A report may set fields its profile leaves
+// out, like experiment_id above, but not fields the profile sets.
+//
+// A file may also define named `aggregation_presets`, which set how a report
+// aggregates and when it reports. A report uses one with
+// `aggregation_preset: <name>`. A preset may set only `report_type`,
+// `local_aggregation_period`, `local_aggregation_procedure`,
+// `local_aggregation_procedure_percentile_n`, `system_profile_selection`, and
+// `reporting_interval`, and a key the report writes itself replaces the
+// preset's value:
+//
+//   aggregation_presets:
+//     unique_devices_daily:
+//       report_type: UNIQUE_DEVICE_COUNTS
+//       system_profile_selection: SELECT_LAST
+//       local_aggregation_period: WINDOW_1_DAY
+//       local_aggregation_procedure: AT_LEAST_ONCE
+//   metric_definitions:
+//   - metric_name: daily_usage
+//     reports:
+//     - report_name: daily_device_counts
+//       aggregation_preset: unique_devices_daily
+//     - report_name: weekly_device_counts
+//       aggregation_preset: unique_devices_daily
+//       local_aggregation_period: WINDOW_7_DAYS
+//
+// A file may also define named `privacy_presets`, reusable bundles of release
+// stage and privacy policy settings that a report uses with
+// `privacy_preset: <name>`. Every preset must set `max_release_stage` together
+// with either:
+//   - `shuffled_dp` (with `epsilon`, `delta`, and `reporting_threshold`), and
+//     optionally `privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY`, or
+//   - `privacy_mechanism: DE_IDENTIFICATION` (with optional positive
+//     `reporting_threshold`).
+// Per-report encoding fields (`shuffled_dp.poisson_mean`,
+// `shuffled_dp.skip_poisson_mean_validation_test_only`, and `num_index_points`)
+// and `exempt_from_consent` stay on each report, not in presets. A report using
+// a preset may not also set `max_release_stage`, `privacy_mechanism`, or
+// `reporting_threshold`; with a `DE_IDENTIFICATION` preset it may not set
+// `shuffled_dp` or `num_index_points`, and with a shuffled DP preset its own
+// `shuffled_dp` may set only `poisson_mean` and
+// `skip_poisson_mean_validation_test_only` (merged with the preset's
+// `shuffled_dp`). If a metric leaves `meta_data.max_release_stage` unset and
+// every one of its reports uses a `privacy_preset`, the metric derives its
+// `max_release_stage` as the highest stage among its reports:
+//
+//   privacy_presets:
+//     ga_dp:
+//       max_release_stage: GA
+//       shuffled_dp: {epsilon: 1.0986, delta: 1e-3, reporting_threshold: 1000000}
+//     dogfood_deident:
+//       max_release_stage: DOGFOOD
+//       privacy_mechanism: DE_IDENTIFICATION
+//   metric_definitions:
+//   - metric_name: daily_usage
+//     reports:
+//     - report_name: daily_device_counts
+//       privacy_preset: ga_dp
+//       shuffled_dp: {poisson_mean: 0.0015}
+//       num_index_points: 1
+//     - report_name: daily_dogfood_counts
+//       privacy_preset: dogfood_deident
+//
+// Unknown and unused system profile presets, aggregation presets, and privacy presets
+// are rejected at parse time.
+message ProjectConfigFile {
+  reserved 1, 2, 3;
+
+  // Cobalt metric registration.
+  repeated MetricDefinition metric_definitions = 4;
+
+  // Metric IDs that have been previously used and deleted from this project.
+  // These IDs must not be reused in new metrics.
+  repeated uint32 deleted_metric_ids = 5;
+
+  // Optional defaults for every metric in this file.
+  ProjectDefaults project_defaults = 6;
+}
+
+// Defaults that a metrics.yaml file sets once for all of its metrics and
+// reports. The config parser copies them onto each metric or report, so they
+// never appear in the compiled CobaltRegistry. A value set on an individual
+// metric or report takes precedence over the default here.
+message ProjectDefaults {
+  // Inherited by metrics whose own meta_data.expiration_date is unset.
+  string expiration_date = 1;
+
+  // Turns on local logging for every metric in the file. For local development
+  // only: config_change_validator rejects registry changes that set it. A
+  // metric can't turn it back off, because proto3 can't tell an explicit false
+  // from an unset field.
+  bool also_log_locally = 2;
+
+  // Names the entry in the file's `system_profile_presets` block that reports use
+  // when they set neither `system_profile_preset` nor `system_profile_field`. A report
+  // that sets either one replaces this default rather than adding to it.
+  string system_profile_preset = 3;
+
+  // Defaults for projects where every report uses DE_IDENTIFICATION without
+  // `privacy_presets`.
+  DeIdentifiedOnlyConfig de_identified_only_config = 4;
+}
+
+// Defaults that apply only to projects where every report uses
+// DE_IDENTIFICATION without `privacy_presets`.
+message DeIdentifiedOnlyConfig {
+  // Declares that every report in this project uses DE_IDENTIFICATION without
+  // `privacy_presets`, and sets DE_IDENTIFICATION as the default
+  // privacy_mechanism for reports that leave privacy_mechanism and
+  // privacy_config unset. Must be true when `de_identified_only_config` is set;
+  // rejected if any report in the file uses a non-DE_IDENTIFICATION privacy
+  // mechanism or sets privacy_config, or if the file defines `privacy_presets`.
+  bool de_identification_only_project = 1;
+
+  // Inherited by metrics whose own meta_data.max_release_stage is unset.
+  // Requires `de_identification_only_project: true`. Projects that use
+  // differential privacy or `privacy_presets` derive metric release stages from
+  // their presets instead.
+  ReleaseStage max_release_stage = 2;
+}
+
+// Configuration for the Cobalt projects of a customer.
+message CustomerConfig {
+  string customer_name = 1;
+  uint32 customer_id = 2;
+  repeated ProjectConfig projects = 3;
+
+  // If no experiments_namespaces are specified for individual projects, the
+  // customer's experiments namespaces are used as default.
+  repeated string experiments_namespaces = 4;
+
+  // Project IDs that have been previously used and deleted from this customer.
+  // These IDs must not be reused in new projects.
+  repeated uint32 deleted_project_ids = 5;
+}
+
+// Configuration for a Cobalt project.
+message ProjectConfig {
+  string project_name = 1;
+  uint32 project_id = 2;
+  repeated MetricDefinition metrics = 3;
+  string project_contact = 4;
+
+  // Identifier of the app that is expected to log the metrics for this project.
+  // Depending on the platform, this may represent an "app" or "component", and
+  // the format of package identifiers may be different.
+  string app_package_identifier = 7;
+
+  // Experiment namespaces supported for experiment ids in this project.
+  repeated string experiments_namespaces = 5;
+
+  // Metric IDs that have been previously used and deleted from this project.
+  // These IDs must not be reused in new metrics.
+  repeated uint32 deleted_metric_ids = 6;
+}
+
+// CobaltRegistry holds a set of metrics and reports registered with Cobalt.
+//
+// A CobaltRegistry can be in one of two states:
+//
+// (1) It can contain data for a single Cobalt project. In this case, there is a single
+//     CustomerConfig which contains a single ProjectConfig.
+//
+// (2) It can contain data for multiple Cobalt projects. In this case, there may be any number of
+//     |customers|, which in turn may contain any number of ProjectConfigs.
+message CobaltRegistry {
+  reserved 1, 2, 3, 4;
+  // Cobalt customer registration.
+  repeated CustomerConfig customers = 5;
+
+  // Customer IDs that have been previously used and deleted from the registry.
+  // These IDs must not be reused for new customers.
+  repeated uint32 deleted_customer_ids = 6;
+}

@@ -1,0 +1,469 @@
+metric_definitions:
+  - id: 1
+    metric_name: "occurrence_metric"
+    metric_type: OCCURRENCE
+    metric_semantics: [NETWORK_COMMUNICATION]
+    time_zone_policy: UTC
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_occurrence_counts_report"
+        report_type: FLEETWIDE_OCCURRENCE_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        # TODO(https://fxbug.dev/42166340): This is an invalid configuration.
+        # system_profile_selection should not be set for
+        # FLEETWIDE_OCCURRENCE_COUNTS metrics, and requires setting
+        # skip_validation = true in BUILD.gn
+        system_profile_selection: SELECT_LAST
+      - id: 2
+        report_name: "unique_device_counts_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 3
+        report_name: "unique_device_counts_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 4
+        report_name: "unique_device_counts_select_first_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_field: [OS, SYSTEM_VERSION, EXPERIMENT_IDS]
+        experiment_id: [1, 2222, 3333]
+        system_profile_selection: SELECT_FIRST
+      - id: 5
+        report_name: "unique_device_counts_select_first_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 6
+        report_name: "unique_device_counts_report_all_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION, EXPERIMENT_IDS]
+        experiment_id: [1, 2222, 3333]
+        system_profile_selection: REPORT_ALL
+      - id: 7
+        report_name: "unique_device_counts_report_all_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
+      - id: 8
+        report_name: "unique_device_counts_select_most_common_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_MOST_COMMON
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 9
+        report_name: "unique_device_counts_select_most_common_report_7_days"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_MOST_COMMON
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 10
+        report_name: "hourly_device_histograms"
+        report_type: HOURLY_VALUE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        int_buckets:
+          linear:
+            floor: 1
+            num_buckets: 100
+            step_size: 1
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 11
+        report_name: "hourly_device_histograms_report_all"
+        report_type: HOURLY_VALUE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        int_buckets:
+          linear:
+            floor: 1
+            num_buckets: 100
+            step_size: 1
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
+      - id: 12
+        report_name: "not_collected_debug_report"
+        report_type: FLEETWIDE_OCCURRENCE_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        max_release_stage: DEBUG
+  - id: 2
+    metric_name: "integer_metric"
+    metric_type: INTEGER
+    metric_semantics: [LATENCY]
+    metric_units: MICROSECONDS
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_means_report"
+        report_type: FLEETWIDE_MEANS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 2
+        report_name: "unique_device_numeric_stats_report_7_day_sum"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: SUM_PROCEDURE
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 3
+        report_name: "unique_device_numeric_stats_report_7_day_min"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MIN_PROCEDURE
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 4
+        report_name: "unique_device_numeric_stats_report_7_day_max"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MAX_PROCEDURE
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 5
+        report_name: "unique_device_numeric_stats_report_7_day_mean"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MEAN
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 6
+        report_name: "unique_device_numeric_stats_report_7_day_median"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MEDIAN
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 7
+        report_name: "unique_device_numeric_stats_report_7_day_75th_percentile"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 75
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 8
+        report_name: "unique_device_numeric_stats_report_7_day_99th_percentile"
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 99
+        local_aggregation_period: WINDOW_7_DAYS
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 9
+        report_name: "hourly_value_numeric_stats_sum"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: SUM_PROCEDURE
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 10
+        report_name: "hourly_value_numeric_stats_min"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MIN_PROCEDURE
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 11
+        report_name: "hourly_value_numeric_stats_max"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MAX_PROCEDURE
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 12
+        report_name: "hourly_value_numeric_stats_mean"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MEAN
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 13
+        report_name: "hourly_value_numeric_stats_median"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: MEDIAN
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 14
+        report_name: "hourly_value_numeric_stats_75th_percentile"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 75
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 15
+        report_name: "hourly_value_numeric_stats_99th_percentile"
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: PERCENTILE_N
+        local_aggregation_procedure_percentile_n: 99
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 16
+        report_name: "fleetwide_histograms"
+        report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        int_buckets:
+          linear:
+            floor: 1
+            num_buckets: 100
+            step_size: 1
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+  - id: 3
+    metric_name: "integer_histogram_metric"
+    metric_type: INTEGER_HISTOGRAM
+    int_buckets:
+      linear:
+        floor: 1
+        num_buckets: 100
+        step_size: 1
+    metric_semantics: [LATENCY]
+    metric_units: MICROSECONDS
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_histograms"
+        report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+  - id: 4
+    metric_name: "string_metric"
+    metric_type: STRING
+    metric_semantics: [LATENCY]
+    string_candidate_file: "candidates.txt"
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "string_counts"
+        report_type: STRING_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        string_buffer_max: 5
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 2
+        report_name: "unique_device_string_counts_report_1_day"
+        report_type: UNIQUE_DEVICE_STRING_COUNTS
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        string_buffer_max: 5
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 3
+        report_name: "unique_device_string_counts_report_7_days"
+        report_type: UNIQUE_DEVICE_STRING_COUNTS
+        local_aggregation_period: WINDOW_7_DAYS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        string_buffer_max: 5
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+  - id: 5
+    metric_name: "expedited_occurrence_metric"
+    metric_type: OCCURRENCE
+    metric_semantics: [NETWORK_COMMUNICATION]
+    metric_dimensions:
+      - dimension: FirstDimension
+        event_codes:
+          45: Code45
+          46: Code46
+          47: Code47
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "at_least_once_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 2
+        report_name: "at_least_once_7_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 3
+        report_name: "select_first_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_1_DAY
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 4
+        report_name: "select_first_7_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_7_DAYS
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 5
+        report_name: "report_all_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
+      - id: 6
+        report_name: "report_all_7_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_7_DAYS
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: REPORT_ALL
+
+  - id: 6
+    metric_name: "expedited_string_metric"
+    metric_type: STRING
+    metric_semantics: [LATENCY]
+    string_candidate_file: "candidates.txt"
+    meta_data:
+      expiration_date: "2021/01/01"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "unique_device_string_counts_report_1_day"
+        report_type: UNIQUE_DEVICE_STRING_COUNTS
+        local_aggregation_period: WINDOW_1_DAY
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        string_buffer_max: 5
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+      - id: 2
+        report_name: "unique_device_string_counts_report_7_days"
+        report_type: UNIQUE_DEVICE_STRING_COUNTS
+        local_aggregation_period: WINDOW_7_DAYS
+        expedited_sending: true
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        string_buffer_max: 5
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_FIRST
+  - id: 7
+    metric_name: "occurrence_other_tz_metric"
+    metric_type: OCCURRENCE
+    metric_semantics: [NETWORK_COMMUNICATION]
+    time_zone_policy: OTHER_TIME_ZONE
+    other_time_zone: "Africa/Cairo"
+    meta_data:
+      expiration_date: "2023/02/10"
+      max_release_stage: GA
+    reports:
+      - id: 1
+        report_name: "fleetwide_occurrence_counts_report"
+        report_type: FLEETWIDE_OCCURRENCE_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 2
+        report_name: "unique_device_counts_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: AT_LEAST_ONCE
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 100
+        system_profile_field: [OS, SYSTEM_VERSION]
+        system_profile_selection: SELECT_LAST
+      - id: 3
+        report_name: "unique_device_counts_select_first_report_1_day"
+        report_type: UNIQUE_DEVICE_COUNTS
+        local_aggregation_procedure: SELECT_FIRST
+        local_aggregation_period: WINDOW_1_DAY
+        privacy_mechanism: DE_IDENTIFICATION
+        event_vector_buffer_max: 1
+        system_profile_field: [OS, SYSTEM_VERSION, EXPERIMENT_IDS]
+        experiment_id: [1, 2222, 3333]
+        system_profile_selection: SELECT_FIRST

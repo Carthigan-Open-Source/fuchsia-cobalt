@@ -1,0 +1,37 @@
+# Copyright 2017 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+visibility = [ "$cobalt_root/*" ]
+
+static_library("crypto_util") {
+  sources = [
+    "errors.cc",
+    "errors.h",
+    "random.cc",
+    "random.h",
+    "types.h",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  public_deps = [ "//third_party/boringssl" ]
+}
+
+source_set("random_test_utils") {
+  testonly = true
+  sources = [ "random_test_utils.h" ]
+  deps = [ ":crypto_util" ]
+}
+
+source_set("tests") {
+  testonly = true
+  sources = [ "random_test.cc" ]
+
+  deps = [
+    ":crypto_util",
+    ":random_test_utils",
+    "//third_party/googletest:gtest",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+}

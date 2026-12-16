@@ -1,0 +1,209 @@
+{
+  "customers": [
+    {
+      "name": "the_customer",
+      "id": 10,
+      "projects": [
+        {
+          "name": "the_project",
+          "id": 5,
+          "project_contact": "",
+          "metrics": [
+            {
+              "name": "the_metric_name",
+              "id": 100,
+              "metric_type": "UNSET",
+              "expiration_date": "",
+              "dimensions": null,
+              "max_event_code": null,
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": [
+                {
+                  "name": "the_report",
+                  "id": 10,
+                  "report_type": "FLEETWIDE_OCCURRENCE_COUNTS",
+                  "report_type_id": 11,
+                  "privacy_mechanism": "PRIVACY_MECHANISM_UNSPECIFIED",
+                  "event_vector_buffer_max": 0,
+                  "string_buffer_max": 0,
+                  "system_profile_field": null,
+                  "local_aggregation_period": 0,
+                  "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": [
+                    48954961,
+                    48954962
+                  ]
+                },
+                {
+                  "name": "the_other_report",
+                  "id": 20,
+                  "report_type": "HOURLY_VALUE_NUMERIC_STATS",
+                  "report_type_id": 18,
+                  "privacy_mechanism": "PRIVACY_MECHANISM_UNSPECIFIED",
+                  "event_vector_buffer_max": 0,
+                  "string_buffer_max": 0,
+                  "system_profile_field": null,
+                  "local_aggregation_period": 0,
+                  "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
+                }
+              ]
+            },
+            {
+              "name": "the_other_metric_name",
+              "id": 200,
+              "metric_type": "OCCURRENCE",
+              "expiration_date": "",
+              "dimensions": [
+                ""
+              ],
+              "max_event_code": [
+                200
+              ],
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": [
+                {
+                  "name": "the_report",
+                  "id": 10,
+                  "report_type": "FLEETWIDE_OCCURRENCE_COUNTS",
+                  "report_type_id": 11,
+                  "privacy_mechanism": "PRIVACY_MECHANISM_UNSPECIFIED",
+                  "event_vector_buffer_max": 0,
+                  "string_buffer_max": 0,
+                  "system_profile_field": null,
+                  "local_aggregation_period": 0,
+                  "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
+                }
+              ]
+            },
+            {
+              "name": "event groups",
+              "id": 300,
+              "metric_type": "OCCURRENCE",
+              "expiration_date": "",
+              "dimensions": [
+                "The First Group",
+                "A second group",
+                ""
+              ],
+              "max_event_code": [
+                2,
+                0,
+                0
+              ],
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": [
+                {
+                  "name": "the_report",
+                  "id": 30,
+                  "report_type": "FLEETWIDE_OCCURRENCE_COUNTS",
+                  "report_type_id": 11,
+                  "privacy_mechanism": "SHUFFLED_DIFFERENTIAL_PRIVACY",
+                  "event_vector_buffer_max": 0,
+                  "string_buffer_max": 0,
+                  "system_profile_field": null,
+                  "local_aggregation_period": 0,
+                  "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
+                }
+              ]
+            },
+            {
+              "name": "linear buckets",
+              "id": 400,
+              "metric_type": "UNSET",
+              "expiration_date": "",
+              "dimensions": null,
+              "max_event_code": null,
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": null
+            },
+            {
+              "name": "exponential buckets",
+              "id": 500,
+              "metric_type": "UNSET",
+              "expiration_date": "",
+              "dimensions": null,
+              "max_event_code": null,
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": [
+                {
+                  "name": "report",
+                  "id": 40,
+                  "report_type": "REPORT_TYPE_UNSET",
+                  "report_type_id": 0,
+                  "privacy_mechanism": "PRIVACY_MECHANISM_UNSPECIFIED",
+                  "event_vector_buffer_max": 0,
+                  "string_buffer_max": 0,
+                  "system_profile_field": null,
+                  "local_aggregation_period": 0,
+                  "local_aggregation_procedure": "LOCAL_AGGREGATION_PROCEDURE_UNSET",
+                  "local_aggregation_procedure_percentile_n": 0,
+                  "experiment_id": null
+                }
+              ]
+            },
+            {
+              "name": "metric",
+              "id": 600,
+              "metric_type": "UNSET",
+              "expiration_date": "",
+              "dimensions": [
+                "First",
+                "Second"
+              ],
+              "max_event_code": [
+                0,
+                0
+              ],
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": null
+            },
+            {
+              "name": "second metric",
+              "id": 601,
+              "metric_type": "UNSET",
+              "expiration_date": "",
+              "dimensions": [
+                "First",
+                "Second"
+              ],
+              "max_event_code": [
+                0,
+                0
+              ],
+              "metric_semantics": null,
+              "metric_units": "METRIC_UNITS_OTHER",
+              "metric_units_other": "",
+              "string_candidate_file": "",
+              "reports": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

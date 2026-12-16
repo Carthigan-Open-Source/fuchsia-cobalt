@@ -1,0 +1,39 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+package(default_applicable_licenses = ["//:license"])
+
+# LINT.IfChange
+_REGISTRY_PROTOS = [
+    "cobalt_registry",
+    "metric_definition",
+    "project",
+    "report_definition",
+    "window_size",
+]
+
+genrule(
+    name = "cobalt_registry_proto_go_gen",
+    srcs = [name + ".proto" for name in _REGISTRY_PROTOS],
+    outs = [name + ".pb.go" for name in _REGISTRY_PROTOS],
+    cmd = "$(location @com_google_protobuf//:protoc) --proto_path=third_party/cobalt --plugin=protoc-gen-go=$(location //third_party/golibs/vendor/google.golang.org/protobuf/cmd/protoc-gen-go) --go_out=paths=source_relative:$(RULEDIR)/../.. $(SRCS)",
+    tools = [
+        "//third_party/golibs/vendor/google.golang.org/protobuf/cmd/protoc-gen-go",
+        "@com_google_protobuf//:protoc",
+    ],
+)
+
+go_library(
+    name = "cobalt_registry_proto_go",
+    srcs = [":cobalt_registry_proto_go_gen"],
+    importpath = "config",
+    visibility = ["//third_party/cobalt:__subpackages__"],
+    deps = [
+        "//third_party/golibs/vendor/google.golang.org/protobuf/reflect/protoreflect",
+        "//third_party/golibs/vendor/google.golang.org/protobuf/runtime/protoimpl",
+    ],
+)
+# LINT.ThenChange(BUILD.gn)

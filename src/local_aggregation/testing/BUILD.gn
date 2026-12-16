@@ -1,0 +1,68 @@
+# Copyright 2020 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+visibility = [ "$cobalt_root/*" ]
+testonly = true
+
+import("$cobalt_root/metrics_registry.gni")
+
+metrics_registry("test_registry") {
+  skip_validation = true
+  global = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
+  directories = [ "test_registry" ]
+  namespace = "cobalt.local_aggregation"
+  var_name = "cobalt_registry_base64"
+
+  generate_cc = true
+}
+
+metrics_registry("test_privacy_registry") {
+  skip_validation = true
+  global = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
+  directories = [ "test_privacy_registry" ]
+  namespace = "cobalt.local_aggregation.privacy"
+  var_name = "cobalt_registry_base64"
+
+  generate_cc = true
+}
+
+metrics_registry("report_all_test_registry_with_select_last_set") {
+  skip_validation = true
+  global = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
+  directories = [ "test_registry_with_select_last_set" ]
+  namespace = "cobalt.report_all_test.with_select_last_set"
+  var_name = "registry_base64"
+
+  generate_cc = true
+}
+
+metrics_registry("report_all_test_registry_with_report_all_set") {
+  global = true
+  features = [
+    "generate-config-base64",
+    "testing",
+  ]
+  directories = [ "test_registry_with_report_all_set" ]
+  namespace = "cobalt.report_all_test.with_report_all_set"
+  var_name = "registry_base64"
+
+  generate_cc = true
+}
+
+source_set("test_local_aggregation") {
+  sources = [ "test_local_aggregation.h" ]
+  deps = [ "..:local_aggregation" ]
+}

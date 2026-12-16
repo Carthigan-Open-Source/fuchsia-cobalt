@@ -1,0 +1,153 @@
+# Copyright 2020 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+##########################################################################
+#  This file contains MetricDefinitions used in Logger tests.
+#  It is compiled into all_report_types_test_registry.h.
+##########################################################################
+
+metric_definitions:
+
+- id: 5
+  metric_name: "LedgerMemoryUsage"
+  metric_type: INTEGER
+  # Two metric dimensions defined
+  metric_dimensions:
+    # The first dimension has max_event_code set
+    - dimension: FirstDimension
+      event_codes:
+        45: CODE45
+      max_event_code: 100
+    # The second dimension does not have max_event_code set
+    - dimension: SecondDimension
+      event_codes:
+        46: CODE46
+        47: CODE47
+  reports:
+    - report_name: "LedgerMemoryUsage_Aggregated"
+      id: 12
+      report_type: HOURLY_VALUE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
+    - report_name: "LedgerMemoryUsage_Histogram"
+      id: 13
+      report_type: FLEETWIDE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
+    - report_name: "LedgerMemoryUsage_PerDeviceMax"
+      id: 14
+      report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
+  meta_data: &meta_data
+    max_release_stage: GA
+
+- id: 15
+  metric_name: "NewReadCacheHits"
+  metric_type: OCCURRENCE
+  # One defined dimension with max_event_code set and no event_codes defined.
+  metric_dimensions:
+    - dimension: FirstDimension
+      max_event_code: 111
+  reports:
+    - report_name: "NewReadCacheHitCounts"
+      id: 1
+      report_type: FLEETWIDE_OCCURRENCE_COUNTS
+      privacy_mechanism: DE_IDENTIFICATION
+      system_profile_selection: SELECT_FIRST
+    - report_name: "NewReadCacheHitHistograms"
+      id: 2
+      report_type: HOURLY_VALUE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
+      system_profile_selection: SELECT_FIRST
+    - report_name: "NewReadCacheHitStats"
+      id: 3
+      report_type: HOURLY_VALUE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
+      system_profile_selection: SELECT_FIRST
+  meta_data: *meta_data
+
+- id: 16
+  metric_name: "NewStreamingTime"
+  metric_type: INTEGER
+  metric_semantics: [LATENCY]
+  metric_units: SECONDS
+  metric_dimensions:
+    - event_codes:
+        0: StreamTypeA
+        1: StreamTypeB
+        2: StreamTypeC
+  reports:
+    - report_name: "NewStreamingTime_PerDeviceTotal"
+      id: 1
+      report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
+  meta_data: *meta_data
+
+- id: 16
+  metric_name: "NewLoginModuleFrameRate"
+  metric_type: INTEGER
+  metric_semantics: [FRAME_RENDERING]
+  metric_units_other: "FPS"
+  # One defined dimension with max_event_code not set and one
+  # event_code defined.
+  metric_dimensions:
+    - dimension: FirstDimension
+      event_codes:
+        45: CODE
+  reports:
+    - report_name: "NewLoginModuleFrameRate_Aggregated"
+      id: 1
+      report_type: FLEETWIDE_MEANS
+      privacy_mechanism: DE_IDENTIFICATION
+    - report_name: "NewLoginModuleFrameRate_Histogram"
+      id: 2
+      report_type: FLEETWIDE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
+      int_buckets:
+        linear:
+          floor: 0
+          num_buckets: 120
+          step_size: 1000
+    - report_name: "NewLoginModuleFrameRate_PerDevice"
+      id: 3
+      report_type: UNIQUE_DEVICE_NUMERIC_STATS
+      privacy_mechanism: DE_IDENTIFICATION
+      local_aggregation_procedure: SUM_PROCEDURE
+  meta_data: *meta_data
+
+- id: 17
+  metric_name: "NewFileSystemWriteTimes"
+  metric_type: INTEGER_HISTOGRAM
+  metric_semantics: [USAGE_COUNTING]
+  metric_dimensions:
+    - event_codes:
+        47: CODE
+  int_buckets:
+    linear:
+      floor: 0
+      num_buckets: 10
+      step_size: 1
+  reports:
+    - report_name: "NewFileSystemWriteTimes_Histogram"
+      id: 1
+      report_type: FLEETWIDE_HISTOGRAMS
+      privacy_mechanism: DE_IDENTIFICATION
+      int_buckets:
+        linear:
+          floor: 0
+          num_buckets: 120
+          step_size: 1000
+  meta_data: *meta_data
+
+- id: 18
+  metric_name: "NewComponent"
+  metric_type: STRING
+  metric_semantics: [USAGE_COUNTING]
+  # No metric dimensions defined.
+  string_candidate_file: application_names.txt
+  reports:
+    - report_name: "NewComponent_Histogram"
+      id: 1
+      report_type: STRING_COUNTS
+      privacy_mechanism: DE_IDENTIFICATION
+      string_buffer_max: 30
+  meta_data: *meta_data

@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package cobalt;
+
+option go_package = "cobalt_public_keys_go_proto";
+
+// A proto containing both the key index and the key itself.
+message CobaltPublicKey {
+  // A serialized Tink Keyset containing public key(s) in binary format.
+  bytes public_tink_keyset = 1;
+
+  // Which key was used to encrypt this message?
+  uint32 key_index = 2;
+
+  // Timestamp (in seconds since epoch) when this key expires. Clients should
+  // avoid encrypting messages with an expired key as backend services may
+  // rotate the corresponding private key, causing decryption to fail and
+  // observations to be dropped.
+  int64 expiration_timestamp_secs = 3;
+}
+
+// Container for distributing public keys to clients.
+message CobaltPublicKeys {
+  // Production key sets
+  CobaltPublicKey prod_shuffler_key = 1;
+  CobaltPublicKey prod_analyzer_key = 2;
+
+  // Dev and test key sets
+  CobaltPublicKey dev_shuffler_key = 3;
+  CobaltPublicKey dev_analyzer_key = 4;
+}

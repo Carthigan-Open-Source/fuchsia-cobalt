@@ -1,0 +1,133 @@
+# Copyright 2019 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+source_set("cobalt_config") {
+  sources = [
+    "cobalt_config.cc",
+    "cobalt_config.h",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  public_deps = [
+    ":diagnostics_interface",
+    "$cobalt_root/src/lib/clearcut",
+    "$cobalt_root/src/lib/util:encrypted_message_util",
+    "$cobalt_root/src/lib/util:file_system",
+    "$cobalt_root/src/local_aggregation/local_aggregate_storage",
+    "$cobalt_root/src/logger:project_context",
+    "$cobalt_root/src/registry:cobalt_registry_proto",
+    "$cobalt_root/src/system_data:client_secret",
+    "$cobalt_root/src/system_data:configuration_data",
+  ]
+}
+
+source_set("diagnostics_interface") {
+  sources = [ "diagnostics_interface.h" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [ "$cobalt_root/src/public/lib:registry_identifiers" ]
+  public_deps = [
+    "$cobalt_root/src/public/lib:report_spec",
+    "$cobalt_root/src/public/lib:status",
+  ]
+}
+
+source_set("cobalt_service_interface") {
+  sources = [ "cobalt_service_interface.h" ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [
+    "$cobalt_root/src/logger:logger_interface",
+    "$cobalt_root/src/logger:project_context",
+    "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/public/lib:registry_identifiers",
+    "$cobalt_root/src/public/lib:report_spec",
+    "$cobalt_root/src/system_data",
+  ]
+}
+
+source_set("clockless_cobalt_service_interface") {
+  sources = [ "clockless_cobalt_service_interface.h" ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [
+    "$cobalt_root/src/logger:logger_interface",
+    "$cobalt_root/src/logger:project_context",
+    "$cobalt_root/src/public/lib:clock_interfaces",
+    "$cobalt_root/src/public/lib:registry_identifiers",
+    "$cobalt_root/src/public/lib:report_spec",
+    "$cobalt_root/src/system_data",
+  ]
+}
+
+source_set("cobalt_service") {
+  sources = [
+    "cobalt_service.cc",
+    "cobalt_service.h",
+  ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [
+    ":clockless_cobalt_service_interface",
+    ":cobalt_config",
+    ":cobalt_service_interface",
+    ":diagnostics_interface",
+    "$cobalt_root/src/lib/util:consistent_proto_store",
+    "$cobalt_root/src/lib/util:posix_file_system",
+    "$cobalt_root/src/local_aggregation:local_aggregation",
+    "$cobalt_root/src/logger",
+    "$cobalt_root/src/logger:project_context_factory",
+    "$cobalt_root/src/logger:undated_event_manager",
+    "$cobalt_root/src/observation_store",
+    "$cobalt_root/src/public/lib:registry_identifiers",
+    "$cobalt_root/src/public/lib:report_spec",
+    "$cobalt_root/src/system_data",
+    "$cobalt_root/src/system_data:client_secret",
+    "$cobalt_root/src/system_data:configuration_data",
+  ]
+
+  public_deps = [
+    "$cobalt_root/src/lib/util:not_null",
+    "$cobalt_root/src/uploader:shipping_manager",
+  ]
+}
+
+source_set("cobalt_config_test") {
+  testonly = true
+
+  sources = [ "cobalt_config_test.cc" ]
+
+  configs += [ "$cobalt_root:cobalt_config" ]
+
+  deps = [
+    ":cobalt_config",
+    "//third_party/googletest:gtest",
+  ]
+}
+
+source_set("cobalt_service_test") {
+  testonly = true
+  sources = [ "cobalt_service_test.cc" ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+  deps = [
+    ":cobalt_service",
+    "$cobalt_root/src/lib/util:posix_file_system",
+    "$cobalt_root/src/observation_store",
+    "//third_party/googletest:gmock",
+    "//third_party/googletest:gtest",
+  ]
+}
+
+group("tests") {
+  testonly = true
+
+  deps = [
+    ":cobalt_config_test",
+    ":cobalt_service_test",
+    "lib:tests",
+  ]
+}

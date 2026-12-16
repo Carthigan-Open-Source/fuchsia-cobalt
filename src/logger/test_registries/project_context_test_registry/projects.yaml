@@ -1,0 +1,19 @@
+customers:
+- customer_name: CustomerA
+  customer_id: 123
+
+  projects:
+    - project_name: ProjectA1
+      project_id: 1
+      project_contact: nobody@example.com
+    - project_name: ProjectA2
+      project_id: 2
+      project_contact: nobody@example.com
+
+- customer_name: CustomerB
+  customer_id: 234
+
+  projects:
+    - project_name: ProjectB1
+      project_id: 1
+      project_contact: nobody@example.com

@@ -1,0 +1,36 @@
+visibility = [ "$cobalt_root/*" ]
+
+source_set("buckets_config") {
+  sources = [
+    "buckets_config.cc",
+    "buckets_config.h",
+  ]
+  public_deps = [
+    "$cobalt_root/src:logging",
+    "$cobalt_root/src/registry:cobalt_registry_proto",
+  ]
+
+  public_configs = [ "$cobalt_root:cobalt_config" ]
+
+  # Make public
+  visibility = []
+  visibility = [ "*" ]
+}
+
+source_set("buckets_config_test") {
+  testonly = true
+  sources = [ "buckets_config_test.cc" ]
+  public_deps = [ "$cobalt_root/src/registry:cobalt_registry_proto" ]
+  deps = [
+    ":buckets_config",
+    "$cobalt_root/src:logging",
+    "//third_party/googletest:gtest",
+  ]
+  configs += [ "$cobalt_root:cobalt_config" ]
+}
+
+group("tests") {
+  testonly = true
+
+  deps = [ ":buckets_config_test" ]
+}

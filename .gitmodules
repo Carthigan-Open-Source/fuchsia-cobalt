@@ -1,0 +1,58 @@
+[submodule "third_party/googletest"]
+	path = third_party/googletest/src
+	url = https://fuchsia.googlesource.com/third_party/github.com/google/googletest
+[submodule "third_party/go/src/github.com/golang/glog"]
+	path = third_party/go/src/github.com/golang/glog
+	url = https://fuchsia.googlesource.com/third_party/golang/glog
+[submodule "third_party/gflags"]
+	path = third_party/gflags
+	url = https://fuchsia.googlesource.com/third_party/gflags
+[submodule "third_party/glog"]
+	path = third_party/glog
+	url = https://fuchsia.googlesource.com/third_party/glog
+[submodule "third_party/protobuf"]
+	path = third_party/protobuf/src
+	url = https://fuchsia.googlesource.com/third_party/protobuf/
+[submodule "third_party/zlib"]
+	path = third_party/zlib
+	url = https://fuchsia.googlesource.com/third_party/zlib
+[submodule "third_party/go/src/gopkg.in/yaml.v2"]
+	path = third_party/go/src/gopkg.in/yaml.v2
+	url = https://fuchsia.googlesource.com/third_party/github.com/go-yaml/yaml
+	branch = v2
+[submodule "third_party/cobalt_config"]
+	path = third_party/cobalt_config
+	url = https://fuchsia.googlesource.com/cobalt-registry
+[submodule "third_party/tink-cc"]
+	path = third_party/tink-cc/src
+	url = https://fuchsia.googlesource.com/third_party/github.com/tink-crypto/tink-cc
+[submodule "third_party/go/src/github.com/google/go-cmp"]
+	path = third_party/go/src/github.com/google/go-cmp
+	url = https://fuchsia.googlesource.com/third_party/github.com/google/go-cmp
+[submodule "third_party/python/mock"]
+	path = third_party/python/mock
+	url = https://fuchsia.googlesource.com/third_party/python/testing-cabal/mock
+[submodule "third_party/pytoml"]
+	path = third_party/pytoml
+	url = https://fuchsia.googlesource.com/third_party/pytoml
+[submodule "third_party/github.com/google/farmhash"]
+	path = third_party/github.com/google/farmhash
+	url = https://fuchsia.googlesource.com/third_party/github.com/google/farmhash
+[submodule "third_party/go/src/google.golang.org/protobuf"]
+	path = third_party/go/src/google.golang.org/protobuf
+	url = https://fuchsia.googlesource.com/third_party/github.com/protocolbuffers/protobuf-go
+[submodule "third_party/go/src/gonum.org/v1/gonum"]
+	path = third_party/go/src/gonum.org/v1/gonum
+	url = https://fuchsia.googlesource.com/third_party/github.com/gonum/gonum/
+[submodule "build/secondary/third_party/protobuf"]
+	path = build/secondary/third_party/protobuf
+	url = https://fuchsia.googlesource.com/protobuf-gn
+[submodule "third_party/pyyaml"]
+	path = third_party/pyyaml
+	url = https://fuchsia.googlesource.com/third_party/pyyaml
+[submodule "third_party/boringssl/src"]
+	path = third_party/boringssl/src
+	url = https://fuchsia.googlesource.com/third_party/boringssl
+[submodule "third_party/abseil-cpp/src"]
+	path = third_party/abseil-cpp/src
+	url = https://fuchsia.googlesource.com/third_party/abseil-cpp/

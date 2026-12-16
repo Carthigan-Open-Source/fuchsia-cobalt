@@ -1,0 +1,32 @@
+// Copyright 2018 The Fuchsia Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+syntax = "proto2";
+
+package cobalt.clearcut_protos;
+
+import "src/lib/clearcut/clearcut_log_source.proto";
+
+message ClientInfo {
+  enum ClientType {
+    FUCHSIA = 17;
+  }
+  optional ClientType client_type = 1;
+}
+
+message LogEvent {
+  optional int32 event_code = 11;
+
+  optional bytes source_extension = 6;
+}
+
+message LogRequest {
+  optional ClientInfo client_info = 1;
+  optional LogSourceEnum.LogSource log_source = 2 [default = UNKNOWN];
+  repeated LogEvent log_event = 3;
+}
+
+message LogResponse {
+  optional int64 next_request_wait_millis = 1 [default = -1];
+}

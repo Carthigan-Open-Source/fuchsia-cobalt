@@ -1,0 +1,5 @@
+trackers: {
+  issue_tracker: {
+    component_id: 1352589
+  }
+}

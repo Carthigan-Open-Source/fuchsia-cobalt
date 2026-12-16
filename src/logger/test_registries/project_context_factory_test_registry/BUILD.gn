@@ -1,0 +1,51 @@
+# Copyright 2019 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+visibility = [ "$cobalt_root/*" ]
+
+import("$cobalt_root/metrics_registry.gni")
+
+metrics_registry("a") {
+  customer_id = 11
+  project_id = 1
+  skip_validation = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
+  directories = [ "." ]
+  namespace = "cobalt.logger.a"
+  var_name = "cobalt_registry_base64"
+
+  generate_cc = true
+}
+
+metrics_registry("b") {
+  customer_id = 22
+  project_id = 1
+  skip_validation = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
+  directories = [ "." ]
+  namespace = "cobalt.logger.b"
+  var_name = "cobalt_registry_base64"
+
+  generate_cc = true
+}
+
+metrics_registry("c") {
+  global = true
+  skip_validation = true
+  features = [
+    "testing",
+    "generate-config-base64",
+  ]
+  directories = [ "." ]
+  namespace = "cobalt.logger.c"
+  var_name = "cobalt_registry_base64"
+
+  generate_cc = true
+}
