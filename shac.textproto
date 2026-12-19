@@ -1,0 +1,28 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+min_shac_version: "0.1.69"
+
+requirements {
+  direct {
+    url: "fuchsia.googlesource.com/shac-project/generic-checks"
+    alias: "generic-checks"
+    version: "e0b5f7c18286739809636e0fbb74bbadcc49d1de"
+  }
+}
+
+# Declared for compatibility with `fx lint` / `fx format-code` when Cobalt is
+# checked out under third_party/cobalt in a Fuchsia tree.
+vars: [
+  {
+    name: "fuchsia_dir"
+    description: "relative path to the root of the fuchsia repository (unused)"
+    default: "../.."
+  },
+  {
+    name: "fuchsia_build_dir"
+    description: "relative path to the fuchsia build output directory (unused)"
+    default: "out/default"
+  }
+]
