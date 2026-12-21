@@ -787,6 +787,9 @@ message ReportDefinition {
   SystemProfileSelectionPolicy system_profile_selection = 103;
 
   // Maximum ReleaseStage for which this Report is allowed to be collected.
+  // When unset (RELEASE_STAGE_NOT_SET), the report inherits its parent
+  // metric's meta_data.max_release_stage. config_parser clears this field
+  // when it matches the parent metric's max_release_stage.
   ReleaseStage max_release_stage = 105;
 
   // Report can be collected even if the user/device has not consented.
