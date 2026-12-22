@@ -22,6 +22,10 @@ func expandDefaultsForConfig(c *ProjectConfigData) {
 		}
 		for _, report := range metric.Reports {
 			expandDefaultsForReport(report)
+			if report.MaxReleaseStage != config.ReleaseStage_RELEASE_STAGE_NOT_SET &&
+				report.MaxReleaseStage == metric.GetMetaData().GetMaxReleaseStage() {
+				report.MaxReleaseStage = config.ReleaseStage_RELEASE_STAGE_NOT_SET
+			}
 			if defaults.GetDeIdentifiedOnlyConfig().GetDeIdentificationOnlyProject() &&
 				report.PrivacyMechanism == config.ReportDefinition_PRIVACY_MECHANISM_UNSPECIFIED &&
 				report.PrivacyConfig == nil {

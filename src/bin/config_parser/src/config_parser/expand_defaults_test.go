@@ -839,3 +839,176 @@ metric_definitions:
 		t.Errorf("ExpandDefaults() then MergeConfigs() with project_defaults differs from explicit values (-want +got):\n%s", diff)
 	}
 }
+
+type reportMaxReleaseStageCase struct {
+	name       string
+	defaults   *config.ProjectDefaults
+	metricMeta *config.MetricDefinition_Metadata
+	report     *config.ReportDefinition
+	preset     bool
+	want       config.ReleaseStage
+}
+
+func runReportMaxReleaseStageCases(t *testing.T, tests []reportMaxReleaseStageCase) {
+	t.Helper()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var presetReports map[ReportKey]bool
+			if tc.preset {
+				presetReports = map[ReportKey]bool{{MetricId: 1, ReportId: tc.report.Id}: true}
+			}
+			c := ProjectConfigData{
+				CustomerName:         "fuchsia",
+				CustomerId:           1,
+				ProjectName:          "local_storage",
+				ProjectId:            1,
+				PrivacyPresetReports: presetReports,
+				ProjectConfigFile: &config.ProjectConfigFile{
+					ProjectDefaults: tc.defaults,
+					MetricDefinitions: []*config.MetricDefinition{
+						{
+							Id:         1,
+							MetricName: "test_metric",
+							MetaData:   tc.metricMeta,
+							Reports:    []*config.ReportDefinition{tc.report},
+						},
+					},
+				},
+			}
+			ExpandDefaults([]ProjectConfigData{c})
+			if got := tc.report.MaxReleaseStage; got != tc.want {
+				t.Errorf("ExpandDefaults() for %q: report.MaxReleaseStage = %v, want %v", tc.name, got, tc.want)
+			}
+		})
+	}
+}
+
+// Redundant report max_release_stage values matching the parent metric are
+// cleared to RELEASE_STAGE_NOT_SET, while narrower overrides are preserved.
+func TestExpandDefaultsStripsRedundantReportMaxReleaseStage(t *testing.T) {
+	runReportMaxReleaseStageCases(t, []reportMaxReleaseStageCase{
+		{
+			name:       "clears_matching_explicit_metric_stage",
+			metricMeta: &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+			report:     &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_GA},
+			want:       config.ReleaseStage_RELEASE_STAGE_NOT_SET,
+		},
+		{
+			name: "clears_matching_project_defaults_metric_stage",
+			defaults: &config.ProjectDefaults{
+				DeIdentifiedOnlyConfig: &config.DeIdentifiedOnlyConfig{
+					DeIdentificationOnlyProject: true,
+					MaxReleaseStage:             config.ReleaseStage_GA,
+				},
+			},
+			report: &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_GA},
+			want:   config.ReleaseStage_RELEASE_STAGE_NOT_SET,
+		},
+		{
+			name:   "clears_matching_privacy_preset_derived_metric_stage",
+			report: &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_DOGFOOD},
+			preset: true,
+			want:   config.ReleaseStage_RELEASE_STAGE_NOT_SET,
+		},
+		{
+			name:       "keeps_unset_report_stage_unset",
+			metricMeta: &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+			report:     &config.ReportDefinition{Id: 1},
+			want:       config.ReleaseStage_RELEASE_STAGE_NOT_SET,
+		},
+		{
+			name:       "keeps_narrower_report_stage",
+			metricMeta: &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_GA},
+			report:     &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_DOGFOOD},
+			want:       config.ReleaseStage_DOGFOOD,
+		},
+	})
+}
+
+// Invalid or incomplete max_release_stage combinations are left untouched so
+// config_validator can still report them.
+func TestExpandDefaultsLeavesInvalidReportMaxReleaseStageForValidator(t *testing.T) {
+	runReportMaxReleaseStageCases(t, []reportMaxReleaseStageCase{
+		{
+			name:       "leaves_wider_report_stage_for_validator",
+			metricMeta: &config.MetricDefinition_Metadata{MaxReleaseStage: config.ReleaseStage_DOGFOOD},
+			report:     &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_GA},
+			want:       config.ReleaseStage_GA,
+		},
+		{
+			name:       "leaves_report_stage_when_metric_stage_unset",
+			metricMeta: &config.MetricDefinition_Metadata{},
+			report:     &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_GA},
+			want:       config.ReleaseStage_GA,
+		},
+		{
+			name:   "leaves_report_stage_when_metric_metadata_nil",
+			report: &config.ReportDefinition{Id: 1, MaxReleaseStage: config.ReleaseStage_GA},
+			want:   config.ReleaseStage_GA,
+		},
+	})
+}
+
+// Migrating a metric whose reports omitted max_release_stage to privacy_presets
+// produces the exact same compiled CobaltRegistry proto.
+func TestExpandDefaultsPrivacyPresetMatchesOmittedReportStage(t *testing.T) {
+	withPresets := `
+privacy_presets:
+  ga_dp:
+    max_release_stage: GA
+    shuffled_dp: {epsilon: 1.0986, delta: 1e-3, reporting_threshold: 1000000}
+  dogfood_dp:
+    max_release_stage: DOGFOOD
+    shuffled_dp: {epsilon: 1.0986, delta: 1e-3, reporting_threshold: 1000}
+metric_definitions:
+- id: 1
+  metric_name: m1
+  metric_type: OCCURRENCE
+  reports:
+  - id: 1
+    report_name: ga_rep
+    privacy_preset: ga_dp
+    shuffled_dp: {poisson_mean: 0.0015}
+    num_index_points: 1
+  - id: 2
+    report_name: dogfood_rep
+    privacy_preset: dogfood_dp
+    shuffled_dp: {poisson_mean: 0.0015}
+    num_index_points: 1
+`
+	explicitOmitted := `
+metric_definitions:
+- id: 1
+  metric_name: m1
+  metric_type: OCCURRENCE
+  meta_data:
+    max_release_stage: GA
+  reports:
+  - id: 1
+    report_name: ga_rep
+    privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
+    shuffled_dp: {epsilon: 1.0986, delta: 1e-3, reporting_threshold: 1000000, poisson_mean: 0.0015}
+    num_index_points: 1
+  - id: 2
+    report_name: dogfood_rep
+    max_release_stage: DOGFOOD
+    privacy_mechanism: SHUFFLED_DIFFERENTIAL_PRIVACY
+    shuffled_dp: {epsilon: 1.0986, delta: 1e-3, reporting_threshold: 1000, poisson_mean: 0.0015}
+    num_index_points: 1
+`
+	compile := func(y string) *config.CobaltRegistry {
+		t.Helper()
+		c := ProjectConfigData{CustomerName: "fuchsia", CustomerId: 1, ProjectName: "test_app", ProjectId: 10}
+		if err := parseProjectConfigData(y, &c); err != nil {
+			t.Fatalf("parseProjectConfigData() unexpected error: %v", err)
+		}
+		configs := []ProjectConfigData{c}
+		ExpandDefaults(configs)
+		reg := MergeConfigs(configs)
+		return &reg
+	}
+	got, want := compile(withPresets), compile(explicitOmitted)
+	if !proto.Equal(want, got) {
+		t.Errorf("privacy_presets compiled registry differs from explicit YAML omitting matching report stage:\nwant:\n%s\ngot:\n%s", prototext.Format(want), prototext.Format(got))
+	}
+}
