@@ -154,13 +154,15 @@ class FileObservationStore : public ObservationStore {
     std::unique_ptr<google::protobuf::io::ZeroCopyOutputStream> active_file;
     // files_taken lists the filenames that have been "Taken" from the store.
     // These should not be used to construct EnvelopeHolders for
-    // TakeNextEnvelopeHolder(). If an EnvelopeHolder is returned, the
-    // associated file names should also be removed from this list.
+    // TakeNextEnvelopeHolder(). Filenames are removed when the EnvelopeHolder
+    // is returned or destroyed after deleting its files.
     std::set<std::string> files_taken;
     // The total size in bytes of the finalized files. This should be kept up to
     // date as files are added to/removed from the store.
     size_t finalized_bytes;
   };
+
+  friend class FileObservationStoreTest;
 
   util::ProtectedFields<Fields> protected_fields_;
 

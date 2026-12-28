@@ -4,6 +4,7 @@
 
 #include "src/observation_store/file_observation_store.h"
 
+#include <algorithm>
 #include <ctime>
 #include <format>
 #include <iomanip>
@@ -344,8 +345,20 @@ bool FileObservationStore::Empty() const { return Size() == 0; }
 FileObservationStore::FileEnvelopeHolder::~FileEnvelopeHolder() {
   auto fields = store_.protected_fields_.lock();
   for (const auto &file_name : file_names_) {
-    fields->finalized_bytes -= fs_.FileSize(FullPath(file_name)).ConsumeValueOr(0);
-    fs_.Delete(FullPath(file_name));
+    std::string full_path = FullPath(file_name);
+    size_t file_size = fs_.FileSize(full_path).ConsumeValueOr(0);
+    // Decrement finalized_bytes even if Delete() fails so Empty() becomes true
+    // and ShippingManager does not spin trying to take an orphaned file.
+    fields->finalized_bytes -= std::min(fields->finalized_bytes, file_size);
+    // Check !FileExists() as well to avoid logging a false-positive error if
+    // DeleteData() already removed the file, and to still clean up files_taken
+    // if a file was removed externally.
+    if (fs_.Delete(full_path) || !fs_.FileExists(full_path)) {
+      fields->files_taken.erase(file_name);
+    } else {
+      LOG(ERROR) << store_.name_ << ": Failed to delete finalized observation file `" << full_path
+                 << "`.";
+    }
   }
 }
 
