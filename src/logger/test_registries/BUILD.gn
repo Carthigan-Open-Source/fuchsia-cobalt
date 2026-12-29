@@ -6,20 +6,6 @@ visibility = [ "$cobalt_root/*" ]
 
 import("$cobalt_root/metrics_registry.gni")
 
-metrics_registry("all_report_types_test_registry") {
-  global = true
-  skip_validation = true
-  features = [
-    "generate-config-base64",
-    "testing",
-  ]
-  directories = [ "all_report_types_test_registry" ]
-  namespace = "cobalt.logger.testing.all_report_types"
-  var_name = "cobalt_registry_base64"
-
-  generate_cc = true
-}
-
 metrics_registry("project_context_test_registry") {
   global = true
   skip_validation = true

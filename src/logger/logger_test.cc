@@ -21,15 +21,10 @@
 #include "src/local_aggregation/testing/test_local_aggregation.h"
 #include "src/logger/fake_logger.h"
 #include "src/logger/logger_test_utils.h"
+#include "src/logger/test_registries/test_registry.cb.h"
 #include "src/observation_store/fake_observation_store.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
-// Generated from all_reports_test_registry.yaml
-// Namespace: cobalt::logger::testing::all_report_types
-#include "src/logger/test_registries/all_report_types_test_registry.cb.h"
-// Generated from test_registry.yaml
-// Namespace: cobalt::logger::testing::cobalt_new
-#include "src/logger/test_registries/test_registry.cb.h"
 
 namespace cobalt::logger {
 
@@ -63,8 +58,8 @@ constexpr int kYear = kDay * 365;
     uint32_t expected_bucket_index, FakeObservationStore& store,
     TestUpdateRecipient* update_recipient) {
   const std::vector<uint32_t> expected_report_ids = {
-      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateAggregatedReportId,
-      testing::all_report_types::kNewLoginModuleFrameRateNewLoginModuleFrameRateHistogramReportId};
+      testing::cobalt_new::kNewLoginModuleFrameRateNewLoginModuleFrameRateAggregatedReportId,
+      testing::cobalt_new::kNewLoginModuleFrameRateNewLoginModuleFrameRateHistogramReportId};
   std::vector<Observation> observations(expected_report_ids.size());
   if (!testing::FetchObservations(&observations, expected_report_ids, store, update_recipient)) {
     return ::testing::AssertionFailure() << "Failed to fetch expected observations";
@@ -110,10 +105,7 @@ constexpr int kYear = kDay * 365;
 
 class LoggerTest : public util::testing::TestWithFiles {
  protected:
-  void SetUp() override { SetUpFromMetrics(testing::all_report_types::kCobaltRegistryBase64); }
-
-  // Set up LoggerTest using a base64-encoded registry.
-  void SetUpFromMetrics(const std::string& registry_base64) {
+  void SetUp() override {
     MakeTestFolder();
 
     // Create a mock clock which does not increment by default when called.  Set
@@ -142,7 +134,8 @@ class LoggerTest : public util::testing::TestWithFiles {
     cfg.local_aggregation_backfill_days = 0;
     cfg.local_aggregate_store_dir = test_folder() + "/local_aggregation_store_dir";
 
-    project_context_factory_ = GetTestProjectContextFactory(registry_base64);
+    project_context_factory_ =
+        GetTestProjectContextFactory(testing::cobalt_new::kCobaltRegistryBase64);
 
     local_aggregation_ =
         std::make_unique<TestLocalAggregation>(cfg, *project_context_factory_, system_data_, fs(),
@@ -156,9 +149,11 @@ class LoggerTest : public util::testing::TestWithFiles {
 
     std::vector<uint32_t> fake_experiment_ids = {123456789, 987654321};
     logger_ = std::make_unique<Logger>(
-        util::WrapNotNullUniquePtr(GetTestProject(registry_base64)).value(), *local_aggregation_,
-        *observation_writer_, system_data_, validated_clock_.get(), *civil_time_converter_,
-        undated_event_manager_, fake_experiment_ids, internal_metrics_.get());
+        util::WrapNotNullUniquePtr(GetTestProject(testing::cobalt_new::kCobaltRegistryBase64))
+            .value(),
+        *local_aggregation_, *observation_writer_, system_data_, validated_clock_.get(),
+        *civil_time_converter_, undated_event_manager_, fake_experiment_ids,
+        internal_metrics_.get());
   }
 
   void TearDown() override { logger_.reset(); }
@@ -187,13 +182,15 @@ class LoggerTest : public util::testing::TestWithFiles {
   void GenerateAggregatedObservations(int day_delta) {
     std::chrono::system_clock::time_point time =
         mock_clock_->peek_now() + std::chrono::hours((util::kNumHoursPerDay * day_delta) + 12);
-    local_aggregation_->GenerateAggregatedObservations(time);
+    ASSERT_EQ(StatusCode::OK,
+              local_aggregation_->GenerateAggregatedObservations(time).error_code());
   }
 
   void GenerateHourlyAggregatedObservations(int hour_delta) {
     std::chrono::system_clock::time_point time =
         mock_clock_->peek_now() + std::chrono::hours(hour_delta);
-    local_aggregation_->GenerateAggregatedObservations(time);
+    ASSERT_EQ(StatusCode::OK,
+              local_aggregation_->GenerateAggregatedObservations(time).error_code());
   }
 
   std::unique_ptr<Logger> logger_;
@@ -216,11 +213,10 @@ class LoggerTest : public util::testing::TestWithFiles {
 
 TEST_F(LoggerTest, LogOccurrence) {
   // Use no event codes when the metric has one dimension. Expect kOk.
-  EXPECT_EQ(StatusCode::OK,
-            logger_
-                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
-                                std::vector<uint32_t>({}))
-                .error_code());
+  EXPECT_EQ(StatusCode::OK, logger_
+                                ->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 303,
+                                                std::vector<uint32_t>({}))
+                                .error_code());
 
   // Generate up until last hour
   GenerateHourlyAggregatedObservations(-1);
@@ -229,9 +225,9 @@ TEST_F(LoggerTest, LogOccurrence) {
   GenerateHourlyAggregatedObservations(1);
 
   std::vector<uint32_t> expected_report_ids = {
-      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitCountsReportId,
-      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
-      testing::all_report_types::kNewReadCacheHitsNewReadCacheHitStatsReportId};
+      testing::cobalt_new::kNewReadCacheHitsNewReadCacheHitCountsReportId,
+      testing::cobalt_new::kNewReadCacheHitsNewReadCacheHitHistogramsReportId,
+      testing::cobalt_new::kNewReadCacheHitsNewReadCacheHitStatsReportId};
   EXPECT_TRUE(CheckNumericEventObservations(expected_report_ids, 0, "", 303, *observation_store_,
                                             update_recipient_.get()));
   ResetObservationStore();
@@ -242,16 +238,15 @@ TEST_F(LoggerTest, LogOccurrence) {
   // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
   EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
             logger_
-                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
+                ->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 303,
                                 std::vector<uint32_t>({43, 44}))
                 .error_code());
 
   // All good, expect OK.
-  EXPECT_EQ(StatusCode::OK,
-            logger_
-                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 303,
-                                std::vector<uint32_t>({43}))
-                .error_code());
+  EXPECT_EQ(StatusCode::OK, logger_
+                                ->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 303,
+                                                std::vector<uint32_t>({43}))
+                                .error_code());
 
   // Generate just for the current (next) hour
   GenerateHourlyAggregatedObservations(1);
@@ -272,39 +267,36 @@ TEST_F(LoggerTest, LogOccurrenceWithInvalidMetric) {
 // event without recording or buffering it.
 TEST_F(LoggerTest, LogOccurrenceZeroIgnored) {
   validated_clock_->SetAccurate(true);
-  EXPECT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {42})
-                .error_code());
+  EXPECT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 0, {42}).error_code());
   EXPECT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   validated_clock_->SetAccurate(false);
-  EXPECT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {42})
-                .error_code());
+  EXPECT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 0, {42}).error_code());
   EXPECT_EQ(0, local_aggregation_->num_events_added());
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   validated_clock_->SetAccurate(true);
-  EXPECT_EQ(StatusCode::OK,
-            logger_
-                ->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {42},
-                                start_time_)
-                .error_code());
+  EXPECT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 0, {42}, start_time_)
+          .error_code());
   EXPECT_EQ(0, local_aggregation_->num_events_added());
 
   // Invalid arguments still fail validation even when count is 0.
   EXPECT_EQ(
       StatusCode::INVALID_ARGUMENT,
       logger_->LogOccurrence(100000 /* A metric id that doesn't exist */, 0, {}).error_code());
-  EXPECT_EQ(
-      StatusCode::INVALID_ARGUMENT,
-      logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 0, {43, 44})
-          .error_code());
-  EXPECT_EQ(
-      StatusCode::INVALID_ARGUMENT,
-      logger_->LogOccurrence(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 0, {})
-          .error_code());
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 0, {43, 44})
+                .error_code());
+  EXPECT_EQ(StatusCode::INVALID_ARGUMENT,
+            logger_->LogOccurrence(testing::cobalt_new::kNewLoginModuleFrameRateMetricId, 0, {})
+                .error_code());
 }
 
 TEST_F(LoggerTest, LogInteger) {
@@ -313,11 +305,10 @@ TEST_F(LoggerTest, LogInteger) {
   ResetObservationStore();
 
   // Use no event codes when the metric has one dimension. Expect StatusCode::OK.
-  ASSERT_EQ(StatusCode::OK,
-            logger_
-                ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
-                             std::vector<uint32_t>({}))
-                .error_code());
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogInteger(testing::cobalt_new::kNewLoginModuleFrameRateMetricId,
+                                             5123, std::vector<uint32_t>({}))
+                                .error_code());
   GenerateHourlyAggregatedObservations(1);
   // Linear buckets with floor=0, step_size=1000 place 5123 in bucket index 6.
   EXPECT_TRUE(CheckLoginModuleFrameRateObservations({}, 5123, 6u, *observation_store_,
@@ -330,16 +321,15 @@ TEST_F(LoggerTest, LogInteger) {
   // Use two event codes when the metric has one dimension. Expect StatusCode::INVALID_ARGUMENT.
   ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             logger_
-                ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
+                ->LogInteger(testing::cobalt_new::kNewLoginModuleFrameRateMetricId, 5123,
                              std::vector<uint32_t>({45, 46}))
                 .error_code());
 
   // All good.
-  ASSERT_EQ(StatusCode::OK,
-            logger_
-                ->LogInteger(testing::all_report_types::kNewLoginModuleFrameRateMetricId, 5123,
-                             std::vector<uint32_t>({45}))
-                .error_code());
+  ASSERT_EQ(StatusCode::OK, logger_
+                                ->LogInteger(testing::cobalt_new::kNewLoginModuleFrameRateMetricId,
+                                             5123, std::vector<uint32_t>({45}))
+                                .error_code());
   GenerateHourlyAggregatedObservations(1);
   EXPECT_TRUE(CheckLoginModuleFrameRateObservations({45u}, 5123, 6u, *observation_store_,
                                                     update_recipient_.get()));
@@ -354,14 +344,14 @@ TEST_F(LoggerTest, LogIntegerHistogram) {
   auto histogram = testing::NewHistogram(indices, counts);
   ASSERT_EQ(StatusCode::OK,
             logger_
-                ->LogIntegerHistogram(testing::all_report_types::kNewFileSystemWriteTimesMetricId,
+                ->LogIntegerHistogram(testing::cobalt_new::kNewFileSystemWriteTimesMetricId,
                                       std::move(histogram), std::vector<uint32_t>({47}))
                 .error_code());
   GenerateHourlyAggregatedObservations(1);
 
   Observation observation;
   const uint32_t expected_report_id =
-      testing::all_report_types::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
+      testing::cobalt_new::kNewFileSystemWriteTimesNewFileSystemWriteTimesHistogramReportId;
   ASSERT_TRUE(testing::FetchSingleObservation(&observation, expected_report_id, *observation_store_,
                                               update_recipient_.get()));
   ASSERT_TRUE(observation.has_index_histogram());
@@ -390,7 +380,7 @@ TEST_F(LoggerTest, LogString) {
   // metric dimensions defined. Expect kInvalidArgument.
   ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             logger_
-                ->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
+                ->LogString(testing::cobalt_new::kNewComponentMetricId, "component4",
                             std::vector<uint32_t>({44}))
                 .error_code());
 
@@ -398,14 +388,14 @@ TEST_F(LoggerTest, LogString) {
   // metric dimensions defined. Expect kInvalidArgument.
   ASSERT_EQ(StatusCode::INVALID_ARGUMENT,
             logger_
-                ->LogString(testing::all_report_types::kNewComponentMetricId, "component4",
+                ->LogString(testing::cobalt_new::kNewComponentMetricId, "component4",
                             std::vector<uint32_t>({0, 0}))
                 .error_code());
 
   // Use an empty vector of event codes when the metric does not have any metric
   // dimensions set. This is good.
   ASSERT_EQ(StatusCode::OK, logger_
-                                ->LogString(testing::all_report_types::kNewComponentMetricId,
+                                ->LogString(testing::cobalt_new::kNewComponentMetricId,
                                             "component4", std::vector<uint32_t>({}))
                                 .error_code());
 
@@ -413,7 +403,7 @@ TEST_F(LoggerTest, LogString) {
 
   Observation observation;
   ASSERT_TRUE(testing::FetchSingleObservation(
-      &observation, testing::all_report_types::kNewComponentNewComponentHistogramReportId,
+      &observation, testing::cobalt_new::kNewComponentNewComponentHistogramReportId,
       *observation_store_, update_recipient_.get()));
   ASSERT_TRUE(observation.has_string_histogram());
   const StringHistogramObservation& string_histogram = observation.string_histogram();
@@ -430,28 +420,28 @@ TEST_F(LoggerTest, LogString) {
 
 TEST_F(LoggerTest, TestPausingLogging) {
   ASSERT_EQ(internal_logger_->call_count(), 0);
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   ASSERT_EQ(internal_logger_->call_count(), 1);
   logger_->PauseInternalLogging();
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   ASSERT_EQ(internal_logger_->call_count(), 1);
   logger_->ResumeInternalLogging();
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   ASSERT_EQ(internal_logger_->call_count(), 2);
 }
 
 // Tests the events are not sent to the UndatedEventManager.
 TEST_F(LoggerTest, AccurateClockEventsLogged) {
   validated_clock_->SetAccurate(true);
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that only an Observation is generated, no events are cached.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
   ASSERT_EQ(0, undated_event_manager_->NumSavedEvents());
@@ -460,9 +450,9 @@ TEST_F(LoggerTest, AccurateClockEventsLogged) {
 // Tests the diversion of events to the UndatedEventManager.
 TEST_F(LoggerTest, InaccurateClockEventsSaved) {
   validated_clock_->SetAccurate(false);
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that no immediate Observations were generated, and an event is cached.
   ASSERT_EQ(0, local_aggregation_->num_events_added());
   ASSERT_EQ(1, undated_event_manager_->NumSavedEvents());
@@ -471,18 +461,18 @@ TEST_F(LoggerTest, InaccurateClockEventsSaved) {
 // Tests the diversion of events to the UndatedEventManager stops once the clock becomes accurate.
 TEST_F(LoggerTest, InaccurateClockEventsSavedOnlyWhileClockIsInaccurate) {
   validated_clock_->SetAccurate(false);
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that no immediate Observations were generated, and an event is cached.
   ASSERT_EQ(0, local_aggregation_->num_events_added());
   ASSERT_EQ(1, undated_event_manager_->NumSavedEvents());
 
   // Clock becomes accurate.
   validated_clock_->SetAccurate(true);
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that now Observations are generated, the one event is still cached.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
   ASSERT_EQ(1, undated_event_manager_->NumSavedEvents());
@@ -495,9 +485,9 @@ TEST_F(LoggerTest, AlreadyDeletedError) {
   undated_event_manager_.reset();
   // Error is returned because the clock should become accurate if the UndatedEventManager is
   // deleted.
-  ASSERT_EQ(StatusCode::FAILED_PRECONDITION,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::FAILED_PRECONDITION,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that no immediate Observations were generated, and no events are cached.
   ASSERT_EQ(0, local_aggregation_->num_events_added());
 }
@@ -508,9 +498,9 @@ TEST_F(LoggerTest, AlreadyDeletedRaceCondition) {
   validated_clock_->SetAccurate({false, true});
   // Delete the UndatedEventManager.
   undated_event_manager_.reset();
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that the immediate Observation was generated.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
 }
@@ -522,9 +512,9 @@ TEST_F(LoggerTest, AlreadyFlushedError) {
   IncrementingSystemClock system_clock(std::chrono::system_clock::duration(0));
   system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that one immediate Observation was generated, and no events are cached.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
   ASSERT_EQ(0, undated_event_manager_->NumSavedEvents());
@@ -538,17 +528,15 @@ TEST_F(LoggerTest, ClockBecomesAccurateRaceCondition) {
   IncrementingSystemClock system_clock(std::chrono::system_clock::duration(0));
   system_clock.set_time(std::chrono::system_clock::time_point(std::chrono::seconds(10 * kYear)));
   undated_event_manager_->Flush(&system_clock, internal_metrics_.get());
-  ASSERT_EQ(StatusCode::OK,
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42})
-                .error_code());
+  ASSERT_EQ(
+      StatusCode::OK,
+      logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}).error_code());
   // Check that an immediate Observation is generated, and no events are cached after Flush.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
   ASSERT_EQ(0, undated_event_manager_->NumSavedEvents());
 }
 
 TEST_F(LoggerTest, LogInOtherTimeZone) {
-  SetUpFromMetrics(testing::cobalt_new::kCobaltRegistryBase64);
-
   // The day index of `start_time_` with respect to UTC.
   // Since `start_time_` is 6 hours after midnight UTC, the day index of `start_time_` should be 1
   // less in the initial time zone of `civil_time_converter_` (UTC-8h).
@@ -605,7 +593,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_store_dir = test_folder() + "/local_aggregation_store_dir";
 
     project_context_factory_ =
-        GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
+        GetTestProjectContextFactory(testing::cobalt_new::kCobaltRegistryBase64);
 
     local_aggregation_ =
         std::make_unique<TestLocalAggregation>(cfg, *project_context_factory_, system_data_, fs(),
@@ -613,7 +601,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 
     std::vector<uint32_t> empty_experiment_ids = {};
     logger_ = std::make_unique<Logger>(
-        util::WrapNotNullUniquePtr(GetTestProject(testing::all_report_types::kCobaltRegistryBase64))
+        util::WrapNotNullUniquePtr(GetTestProject(testing::cobalt_new::kCobaltRegistryBase64))
             .value(),
         *local_aggregation_, *observation_writer_, system_data_, *civil_time_converter_,
         empty_experiment_ids);
@@ -637,7 +625,7 @@ class NoValidatedClockLoggerTest : public util::testing::TestWithFiles {
 // Tests the events are logged to the event loggers.
 TEST_F(NoValidatedClockLoggerTest, AccurateClockEventsLogged) {
   ASSERT_EQ(Status::OkStatus(),
-            logger_->LogOccurrence(testing::all_report_types::kNewReadCacheHitsMetricId, 1, {42}));
+            logger_->LogOccurrence(testing::cobalt_new::kNewReadCacheHitsMetricId, 1, {42}));
   // Check that an Observation is generated.
   ASSERT_EQ(1, local_aggregation_->num_events_added());
   // Verify a reasonable day index is generated by the logger's system clock.

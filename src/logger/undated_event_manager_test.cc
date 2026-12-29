@@ -20,12 +20,10 @@
 #include "src/logger/internal_metrics_config.cb.h"
 #include "src/logger/logger_test_utils.h"
 #include "src/logger/project_context.h"
+#include "src/logger/test_registries/test_registry.cb.h"
 #include "src/observation_store/fake_observation_store.h"
 #include "src/system_data/client_secret.h"
 #include "src/system_data/fake_system_data.h"
-// Generated from all_reports_test_registry.yaml
-// Namespace: cobalt::logger::testing::all_report_types
-#include "src/logger/test_registries/all_report_types_test_registry.cb.h"
 
 namespace cobalt::logger {
 
@@ -80,7 +78,7 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
     cfg.local_aggregate_store_dir = local_aggregation_store_path();
 
     project_context_factory_ =
-        GetTestProjectContextFactory(testing::all_report_types::kCobaltRegistryBase64);
+        GetTestProjectContextFactory(testing::cobalt_new::kCobaltRegistryBase64);
 
     local_aggregation_ =
         std::make_unique<TestLocalAggregation>(cfg, *project_context_factory_, system_data_, fs(),
@@ -118,12 +116,12 @@ class UndatedEventManagerTest : public util::testing::TestWithFiles {
 // Test that the UndatedEventManager can outlive the source of the ProjectContext.
 TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
   std::shared_ptr<ProjectContext> project_context =
-      GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
+      GetTestProject(testing::cobalt_new::kCobaltRegistryBase64);
 
   // Create an event and save it.
-  auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
-                          .value();
+  auto event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kNewReadCacheHitsMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
 
@@ -154,12 +152,12 @@ TEST_F(UndatedEventManagerTest, DeletedProjectContext) {
 
 TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
   std::shared_ptr<ProjectContext> project_context =
-      GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
+      GetTestProject(testing::cobalt_new::kCobaltRegistryBase64);
 
   // Create an event and save it.
-  auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
-                          .value();
+  auto event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kNewReadCacheHitsMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -186,12 +184,12 @@ TEST_F(UndatedEventManagerTest, OneImmediatelyFlushedEvent) {
 
 TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
   std::shared_ptr<ProjectContext> project_context =
-      GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
+      GetTestProject(testing::cobalt_new::kCobaltRegistryBase64);
 
   // Create an event and save it.
-  auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
-                          .value();
+  auto event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kNewReadCacheHitsMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -220,30 +218,30 @@ TEST_F(UndatedEventManagerTest, OneDayDelayInSystemClockAccuracy) {
 
 TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   std::shared_ptr<ProjectContext> project_context =
-      GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
+      GetTestProject(testing::cobalt_new::kCobaltRegistryBase64);
 
   // Create some events and save them. These will be dropped
-  auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kLedgerMemoryUsageMetricId)
-                          .value();
+  auto event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kSettingsChangedMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(1);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
-  event_record = EventRecord::MakeEventRecord(project_context,
-                                              testing::all_report_types::kNewReadCacheHitsMetricId)
-                     .value();
+  event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kNewReadCacheHitsMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(99);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
-  event_record = EventRecord::MakeEventRecord(project_context,
-                                              testing::all_report_types::kLedgerMemoryUsageMetricId)
-                     .value();
+  event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kSettingsChangedMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(98);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
-  event_record = EventRecord::MakeEventRecord(project_context,
-                                              testing::all_report_types::kNewReadCacheHitsMetricId)
-                     .value();
+  event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kNewReadCacheHitsMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(97);
   ASSERT_NE(nullptr, event_record->metric());
   ASSERT_EQ(StatusCode::OK, undated_event_manager_->Save(std::move(event_record)).error_code());
@@ -252,8 +250,8 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   // Each event is on a different day.
   for (int i = kMaxSavedEvents; i > 0; i--) {
     mock_boot_clock_->increment_by(std::chrono::hours(24));
-    event_record = EventRecord::MakeEventRecord(
-                       project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
+    event_record = EventRecord::MakeEventRecord(project_context,
+                                                testing::cobalt_new::kNewReadCacheHitsMetricId)
                        .value();
     event_record->event()->mutable_occurrence_event()->add_event_code(i);
     ASSERT_NE(nullptr, event_record->metric());
@@ -277,8 +275,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
   std::chrono::system_clock::time_point start_time =
       kSystemTimePoint - std::chrono::hours(24 * (kMaxSavedEvents - 1));
   for (int i = 0; i < kMaxSavedEvents; i++) {
-    EXPECT_EQ(testing::all_report_types::kNewReadCacheHitsMetricId,
-              local_aggregation_->metric_id(i));
+    EXPECT_EQ(testing::cobalt_new::kNewReadCacheHitsMetricId, local_aggregation_->metric_id(i));
     EXPECT_EQ(start_time + std::chrono::hours(24 * i), local_aggregation_->timestamp(i));
   }
   // Two internal metric calls for the number of cached and dropped events.
@@ -289,7 +286,7 @@ TEST_F(UndatedEventManagerTest, TooManyEventsToStore) {
 
 TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   std::shared_ptr<ProjectContext> project_context =
-      GetTestProject(testing::all_report_types::kCobaltRegistryBase64);
+      GetTestProject(testing::cobalt_new::kCobaltRegistryBase64);
 
   // Flush the empty manager, this will not generate any observations.
   ASSERT_EQ(StatusCode::OK,
@@ -299,9 +296,9 @@ TEST_F(UndatedEventManagerTest, SaveAfterFlush) {
   EXPECT_EQ(0, undated_event_manager_->NumSavedEvents());
 
   // Create an event and try to save it.
-  auto event_record = EventRecord::MakeEventRecord(
-                          project_context, testing::all_report_types::kNewReadCacheHitsMetricId)
-                          .value();
+  auto event_record =
+      EventRecord::MakeEventRecord(project_context, testing::cobalt_new::kNewReadCacheHitsMetricId)
+          .value();
   event_record->event()->mutable_occurrence_event()->add_event_code(42);
   ASSERT_NE(nullptr, event_record->metric());
 
