@@ -14,7 +14,7 @@ source_set("random") {
 
   configs += [ "$cobalt_root:cobalt_config" ]
 
-  deps = [ "//third_party/boringssl" ]
+  deps = [ "//third_party/boringssl:crypto" ]
 }
 
 source_set("random_test") {

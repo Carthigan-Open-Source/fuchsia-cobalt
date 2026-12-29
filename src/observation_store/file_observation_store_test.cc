@@ -43,54 +43,6 @@ std::string GetTestDirName(const std::string &base) {
   return fname.str();
 }
 
-class FileObservationStoreTest : public ::testing::Test {
- public:
-  FileObservationStoreTest()
-      : test_dir_name_(GetTestDirName(test_dir_base)),
-        encrypt_(util::EncryptedMessageMaker::MakeUnencrypted()) {
-    EXPECT_TRUE(fs_.MakeDirectory(test_dir_name_));
-    MakeStore();
-  }
-
-  void MakeStore() {
-    store_ = std::make_unique<FileObservationStore>(kMaxBytesPerObservation, kMaxBytesPerEnvelope,
-                                                    kMaxBytesTotal, fs_, nullptr, test_dir_name_);
-  }
-
-  void TearDown() override {
-    store_->DeleteData();
-    fs_.Delete(test_dir_name_);
-  }
-
-  // Adds an Observation to the FileObservationStore with the given |metric_id|
-  // and such that FileObservationStore will consider the size of the
-  // Observation to be equal to  |num_bytes|.
-  Status AddObservation(size_t num_bytes, uint32_t metric_id = kMetricId,
-                        std::optional<SystemProfile> system_profile = std::nullopt) {
-    auto message = std::make_unique<EncryptedMessage>();
-    // We subtract 1 from |num_bytes| because FileObservationStore adds one
-    // to its definition of size.
-    CHECK(num_bytes > 4);
-    message->set_ciphertext(std::string(num_bytes - 4, 'x'));
-    auto metadata = std::make_unique<ObservationMetadata>();
-    metadata->set_customer_id(kCustomerId);
-    metadata->set_project_id(kProjectId);
-    metadata->set_metric_id(metric_id);
-
-    if (system_profile.has_value()) {
-      *metadata->mutable_system_profile() = *system_profile;
-    }
-
-    return store_->StoreObservation(std::move(message), std::move(metadata), false);
-  }
-
- protected:
-  PosixFileSystem fs_;
-  std::string test_dir_name_;
-  std::unique_ptr<FileObservationStore> store_;
-  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_;
-};
-
 class FakeEncryptedMessageMaker : public util::EncryptedMessageMaker {
  public:
   explicit FakeEncryptedMessageMaker(bool should_succeed = true)
@@ -115,7 +67,84 @@ class FakeEncryptedMessageMaker : public util::EncryptedMessageMaker {
   bool should_succeed_ = true;
 };
 
+class FailingDeleteFileSystem : public PosixFileSystem {
+ public:
+  bool Delete(const std::string &file) override {
+    if (fail_deletes_) {
+      return false;
+    }
+    return PosixFileSystem::Delete(file);
+  }
+
+  void set_fail_deletes(bool fail_deletes) { fail_deletes_ = fail_deletes; }
+
+ private:
+  bool fail_deletes_ = false;
+};
+
 }  // namespace
+
+class FileObservationStoreTest : public ::testing::Test {
+ public:
+  FileObservationStoreTest()
+      : test_dir_name_(GetTestDirName(test_dir_base)),
+        encrypt_(util::EncryptedMessageMaker::MakeUnencrypted()) {
+    EXPECT_TRUE(fs_.MakeDirectory(test_dir_name_));
+    MakeStore();
+  }
+
+  void MakeStore() {
+    store_ = std::make_unique<FileObservationStore>(kMaxBytesPerObservation, kMaxBytesPerEnvelope,
+                                                    kMaxBytesTotal, fs_, nullptr, test_dir_name_);
+  }
+
+  void TearDown() override {
+    store_->DeleteData();
+    fs_.Delete(test_dir_name_);
+  }
+
+  // Adds an Observation to the FileObservationStore with the given |metric_id|
+  // and such that FileObservationStore will consider the size of the
+  // Observation to be equal to  |num_bytes|.
+  static Status AddObservationToStore(FileObservationStore &store, size_t num_bytes,
+                                      uint32_t metric_id = kMetricId,
+                                      std::optional<SystemProfile> system_profile = std::nullopt) {
+    auto message = std::make_unique<EncryptedMessage>();
+    // We subtract 1 from |num_bytes| because FileObservationStore adds one
+    // to its definition of size.
+    CHECK(num_bytes > 4);
+    message->set_ciphertext(std::string(num_bytes - 4, 'x'));
+    auto metadata = std::make_unique<ObservationMetadata>();
+    metadata->set_customer_id(kCustomerId);
+    metadata->set_project_id(kProjectId);
+    metadata->set_metric_id(metric_id);
+
+    if (system_profile.has_value()) {
+      *metadata->mutable_system_profile() = *system_profile;
+    }
+
+    return store.StoreObservation(std::move(message), std::move(metadata), false);
+  }
+
+  Status AddObservation(size_t num_bytes, uint32_t metric_id = kMetricId,
+                        std::optional<SystemProfile> system_profile = std::nullopt) {
+    return AddObservationToStore(*store_, num_bytes, metric_id, std::move(system_profile));
+  }
+
+  static std::string FullPath(const FileObservationStore &store, const std::string &file_name) {
+    return store.FullPath(file_name);
+  }
+
+  static size_t NumFilesTaken(const FileObservationStore &store) {
+    return store.protected_fields_.const_lock()->files_taken.size();
+  }
+
+ protected:
+  PosixFileSystem fs_;
+  std::string test_dir_name_;
+  std::unique_ptr<FileObservationStore> store_;
+  util::PinnedUniquePtr<util::EncryptedMessageMaker> encrypt_;
+};
 
 // Adds some small Observations and checks that the count of received
 // Observations is incremented correctly. Checks that ResetObservationCount()
@@ -756,6 +785,117 @@ TEST_F(FileObservationStoreTest, NullEncrypterAbortsEnvelopeAndSetsEncryptionFai
   const Envelope &null_env = envelope->GetEnvelope(nullptr);
   EXPECT_TRUE(envelope->has_encryption_failure());
   EXPECT_EQ(null_env.batch_size(), 0);
+}
+
+TEST_F(FileObservationStoreTest, FilesTakenClearedWhenEnvelopeHolderDestroyed) {
+  for (int i = 0; i < 8; i++) {
+    ASSERT_EQ(StatusCode::OK, AddObservation(kMaxBytesPerObservation).error_code());
+  }
+
+  EXPECT_EQ(NumFilesTaken(*store_), 0u);
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> first = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(first, nullptr);
+  EXPECT_EQ(NumFilesTaken(*store_), 1u);
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> second = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(second, nullptr);
+  EXPECT_EQ(NumFilesTaken(*store_), 2u);
+
+  // Returning and re-taking keeps files_taken accurate.
+  store_->ReturnEnvelopeHolder(std::move(first));
+  EXPECT_EQ(NumFilesTaken(*store_), 1u);
+  first = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(first, nullptr);
+  EXPECT_EQ(NumFilesTaken(*store_), 2u);
+
+  // Merging transfers ownership of all filenames to one holder; destroying it erases all of them.
+  first->MergeWith(std::move(second));
+  EXPECT_EQ(NumFilesTaken(*store_), 2u);
+
+  first.reset();
+  EXPECT_EQ(NumFilesTaken(*store_), 0u);
+  EXPECT_TRUE(store_->Empty());
+}
+
+struct FailingDeleteStoreEnv {
+  FailingDeleteFileSystem fs;
+  std::string dir;
+  FileObservationStore store;
+
+  explicit FailingDeleteStoreEnv(std::string dir_path)
+      : dir(std::move(dir_path)),
+        store(kMaxBytesPerObservation, kMaxBytesPerEnvelope, kMaxBytesTotal, fs, nullptr, dir) {
+    EXPECT_TRUE(fs.MakeDirectory(dir));
+  }
+
+  ~FailingDeleteStoreEnv() {
+    fs.set_fail_deletes(false);
+    store.DeleteData();
+    fs.DeleteRecursive(dir);
+  }
+};
+
+TEST_F(FileObservationStoreTest, DeleteDataBeforeHolderDestroyedDoesNotUnderflow) {
+  FailingDeleteStoreEnv env(test_dir_name_ + "_underflow");
+  ASSERT_EQ(StatusCode::OK, AddObservationToStore(env.store, 50).error_code());
+  std::unique_ptr<ObservationStore::EnvelopeHolder> holder = env.store.TakeNextEnvelopeHolder();
+  ASSERT_NE(holder, nullptr);
+  ASSERT_GT(env.store.Size(), 0u);
+  EXPECT_EQ(NumFilesTaken(env.store), 1u);
+
+  // Fail file deletes during DeleteData() so finalized_bytes resets to 0
+  // while the non-empty finalized file stays on disk.
+  env.fs.set_fail_deletes(true);
+  env.store.DeleteData();
+  EXPECT_EQ(NumFilesTaken(env.store), 0u);
+  EXPECT_EQ(env.store.Size(), 0u);
+  std::vector<std::string> files = env.store.ListFinalizedFiles();
+  ASSERT_EQ(files.size(), 1u);
+  ASSERT_GT(env.fs.FileSize(FullPath(env.store, files[0])).ConsumeValueOr(0), 0u);
+
+  holder.reset();
+  EXPECT_EQ(NumFilesTaken(env.store), 0u);
+  EXPECT_EQ(env.store.Size(), 0u);
+}
+
+TEST_F(FileObservationStoreTest, FilesTakenClearedWhenTakenFileDeletedExternally) {
+  ASSERT_EQ(StatusCode::OK, AddObservation(50).error_code());
+  std::unique_ptr<ObservationStore::EnvelopeHolder> holder = store_->TakeNextEnvelopeHolder();
+  ASSERT_NE(holder, nullptr);
+  EXPECT_EQ(NumFilesTaken(*store_), 1u);
+
+  std::vector<std::string> files = store_->ListFinalizedFiles();
+  ASSERT_EQ(files.size(), 1u);
+  ASSERT_TRUE(fs_.Delete(FullPath(*store_, files[0])));
+  EXPECT_EQ(NumFilesTaken(*store_), 1u);
+
+  holder.reset();
+  EXPECT_EQ(NumFilesTaken(*store_), 0u);
+}
+
+TEST_F(FileObservationStoreTest, FilesTakenRetainedWhenDeleteFails) {
+  FailingDeleteStoreEnv env(test_dir_name_ + "_fail_delete");
+  ASSERT_EQ(StatusCode::OK, AddObservationToStore(env.store, 50).error_code());
+
+  std::unique_ptr<ObservationStore::EnvelopeHolder> holder = env.store.TakeNextEnvelopeHolder();
+  ASSERT_NE(holder, nullptr);
+  ASSERT_GT(env.store.Size(), 0u);
+  EXPECT_EQ(NumFilesTaken(env.store), 1u);
+
+  env.fs.set_fail_deletes(true);
+  holder.reset();
+
+  // The file could not be deleted: retain its name in files_taken to avoid
+  // duplicate uploads, while marking the store empty so ShippingManager idles.
+  EXPECT_EQ(NumFilesTaken(env.store), 1u);
+  EXPECT_TRUE(env.store.Empty());
+  EXPECT_EQ(env.store.TakeNextEnvelopeHolder(), nullptr);
+
+  env.fs.set_fail_deletes(false);
+  env.store.DeleteData();
+  EXPECT_EQ(NumFilesTaken(env.store), 0u);
+  EXPECT_EQ(env.store.Size(), 0u);
 }
 
 TEST(FilenameGenerator, PadsTimestamp) {
