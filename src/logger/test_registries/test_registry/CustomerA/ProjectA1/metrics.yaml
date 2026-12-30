@@ -3,7 +3,8 @@
 # found in the LICENSE file.
 
 ##########################################################################
-#  This file contains MetricDefinitions used in EventLogger tests.
+#  This file contains MetricDefinitions used in Logger, EventLogger, and
+#  UndatedEventManager tests.
 #  It is compiled into test_registry.h.
 ##########################################################################
 
@@ -164,4 +165,103 @@ metric_definitions:
         system_profile_selection: SELECT_LAST
     meta_data:
       expiration_date: "2025/01/01"
+      max_release_stage: GA
+
+  - id: 15
+    metric_name: "NewReadCacheHits"
+    metric_type: OCCURRENCE
+    # One defined dimension with max_event_code set and no event_codes defined.
+    metric_dimensions:
+      - dimension: FirstDimension
+        max_event_code: 111
+    reports:
+      - report_name: "NewReadCacheHitCounts"
+        id: 1
+        report_type: FLEETWIDE_OCCURRENCE_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_selection: SELECT_FIRST
+      - report_name: "NewReadCacheHitHistograms"
+        id: 2
+        report_type: HOURLY_VALUE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_selection: SELECT_FIRST
+      - report_name: "NewReadCacheHitStats"
+        id: 3
+        report_type: HOURLY_VALUE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        system_profile_selection: SELECT_FIRST
+    meta_data:
+      max_release_stage: GA
+
+  - id: 16
+    metric_name: "NewLoginModuleFrameRate"
+    metric_type: INTEGER
+    metric_semantics: [FRAME_RENDERING]
+    metric_units_other: "FPS"
+    # One defined dimension with max_event_code not set and one
+    # event_code defined.
+    metric_dimensions:
+      - dimension: FirstDimension
+        event_codes:
+          45: CODE
+    reports:
+      - report_name: "NewLoginModuleFrameRate_Aggregated"
+        id: 1
+        report_type: FLEETWIDE_MEANS
+        privacy_mechanism: DE_IDENTIFICATION
+      - report_name: "NewLoginModuleFrameRate_Histogram"
+        id: 2
+        report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        int_buckets:
+          linear:
+            floor: 0
+            num_buckets: 120
+            step_size: 1000
+      - report_name: "NewLoginModuleFrameRate_PerDevice"
+        id: 3
+        report_type: UNIQUE_DEVICE_NUMERIC_STATS
+        privacy_mechanism: DE_IDENTIFICATION
+        local_aggregation_procedure: SUM_PROCEDURE
+    meta_data:
+      max_release_stage: GA
+
+  - id: 17
+    metric_name: "NewFileSystemWriteTimes"
+    metric_type: INTEGER_HISTOGRAM
+    metric_semantics: [USAGE_COUNTING]
+    metric_dimensions:
+      - event_codes:
+          47: CODE
+    int_buckets:
+      linear:
+        floor: 0
+        num_buckets: 10
+        step_size: 1
+    reports:
+      - report_name: "NewFileSystemWriteTimes_Histogram"
+        id: 1
+        report_type: FLEETWIDE_HISTOGRAMS
+        privacy_mechanism: DE_IDENTIFICATION
+        int_buckets:
+          linear:
+            floor: 0
+            num_buckets: 120
+            step_size: 1000
+    meta_data:
+      max_release_stage: GA
+
+  - id: 18
+    metric_name: "NewComponent"
+    metric_type: STRING
+    metric_semantics: [USAGE_COUNTING]
+    # No metric dimensions defined.
+    string_candidate_file: application_names.txt
+    reports:
+      - report_name: "NewComponent_Histogram"
+        id: 1
+        report_type: STRING_COUNTS
+        privacy_mechanism: DE_IDENTIFICATION
+        string_buffer_max: 30
+    meta_data:
       max_release_stage: GA
